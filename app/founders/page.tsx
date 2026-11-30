@@ -33,7 +33,7 @@ const FAQ = [
   ["Do I have to pay now?", "No. Reserving secures your founder spot. We schedule your install, then invoice you — nothing up front."],
   ["How does install work?", "White-glove. We bring the right hardware for your wall, mount the hub (and a Lantern in each child's room), and set everything up."],
   ["Is my family's data private?", "Yes. A child's data stays private, never sold, on-device where possible. Privacy-first is core to Harbor."],
-  ["What does it cost after?", "The wall is a one-time purchase you own. Harbor Plus (cloud sync) is optional — the daily core always works without it."],
+  ["What does it cost after?", "The wall is a one-time purchase you own. Editing from your phone and calendar sync are included. Harbor Plus is optional extras, and the daily core always works without it."],
   ["Which tablet do I need?", "We help you choose at signup, and it comes in the box. You don't source anything."],
 ];
 

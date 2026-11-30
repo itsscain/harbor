@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Bell, CalendarPlus, ChevronRight, CreditCard, Globe, Home, Images, KeyRound, Lock, Monitor, SunMoon, Tablet, Users } from "lucide-react";
 import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -61,11 +62,11 @@ const fmtTime = (t: string | null) => {
   return `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h >= 12 ? "PM" : "AM"}`;
 };
 
-function Row({ emoji, label, value, onClick, href, trailing }: { emoji: string; label: string; value?: string; onClick?: () => void; href?: string; trailing?: React.ReactNode }) {
+function Row({ icon: Icon, label, value, onClick, href, trailing }: { icon: LucideIcon; label: string; value?: string; onClick?: () => void; href?: string; trailing?: React.ReactNode }) {
   const inner = (
     <>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-xl" aria-hidden>
-        {emoji}
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+        <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-fg">{label}</span>
@@ -108,46 +109,46 @@ export function SettingsList({ data }: { data: SettingsData }) {
     <>
       <Group title="Your family">
         <li>
-          <Row emoji="🏠" label="Family name" value={data.familyName} onClick={() => setSheet("name")} />
+          <Row icon={Home} label="Family name" value={data.familyName} onClick={() => setSheet("name")} />
         </li>
         <li>
-          <Row emoji="🕒" label="Time zone" value={tzLabel(data.timezone)} onClick={() => setSheet("tz")} />
+          <Row icon={Globe} label="Time zone" value={tzLabel(data.timezone)} onClick={() => setSheet("tz")} />
         </li>
         <li>
-          <Row emoji="👥" label="Grown-ups" value="Co-parents and wall profiles" href="/app/family" />
+          <Row icon={Users} label="Grown-ups" value="Co-parents and wall profiles" href="/app/family" />
         </li>
       </Group>
 
       <Group title="The wall">
         <li>
-          <Row emoji="🔒" label="Wall PIN" value={data.pinSet ? "On" : "Not set — keeps little hands out of settings"} onClick={() => setSheet("pin")} />
+          <Row icon={Lock} label="Wall PIN" value={data.pinSet ? "On" : "Not set — keeps little hands out of settings"} onClick={() => setSheet("pin")} />
         </li>
         <li>
-          <Row emoji="🖥️" label="When nobody's using it" value={wallSummary} onClick={() => setSheet("wall")} />
+          <Row icon={Monitor} label="When nobody's using it" value={wallSummary} onClick={() => setSheet("wall")} />
         </li>
         <li>
-          <Row emoji="📱" label="Screens" value={data.screens ? `${data.screens} ${data.screens === 1 ? "screen" : "screens"}` : "Set up your wall"} href="/app/devices" />
+          <Row icon={Tablet} label="Screens" value={data.screens ? `${data.screens} ${data.screens === 1 ? "screen" : "screens"}` : "Set up your wall"} href="/app/devices" />
         </li>
         <li>
-          <Row emoji="📅" label="Calendars" value={data.calendars} href="/app/calendars" />
+          <Row icon={CalendarPlus} label="Calendars" value={data.calendars} href="/app/calendars" />
         </li>
       </Group>
 
       <Group title="This phone">
         <li>
-          <Row emoji="🔔" label="Notifications" value="What reaches your phone" onClick={() => setSheet("notifications")} />
+          <Row icon={Bell} label="Notifications" value="What reaches your phone" onClick={() => setSheet("notifications")} />
         </li>
         <li>
-          <Row emoji="🌓" label="Appearance" trailing={<ThemeToggle initial={data.theme} />} />
+          <Row icon={SunMoon} label="Appearance" trailing={<ThemeToggle initial={data.theme} />} />
         </li>
       </Group>
 
       <Group title="Account">
         <li>
-          <Row emoji="🔑" label="Change password" href="/account/password" />
+          <Row icon={KeyRound} label="Change password" href="/account/password" />
         </li>
         <li>
-          <Row emoji="✨" label="Harbor Plus" value="Extras for your family" href="/app/billing" />
+          <Row icon={CreditCard} label="Harbor Plus" value="Extras for your family" href="/app/billing" />
         </li>
       </Group>
 
@@ -347,9 +348,19 @@ function WallScreenForm({ wall }: { wall: SettingsData["wall"] }) {
       <Field label="Weather for (optional)" htmlFor="ws-city" hint="The forecast shows on the wall.">
         <Input id="ws-city" name="weatherCity" maxLength={80} defaultValue={wall.weatherCity} placeholder="Austin, Texas" />
       </Field>
+      <Link href="/app/photos" className="flex min-h-14 items-center gap-3 rounded-xl border border-line px-3.5 py-3 transition hover:bg-surface-2">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-accent" aria-hidden>
+          <Images className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-fg">Family photos</span>
+          <span className="block text-sm text-fg-muted">What the wall shows while it rests — private to your family</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
+      </Link>
       <div className="rounded-xl border border-line">
-        <Disclosure summary={<span className="text-[15px] font-semibold text-fg">Photo slideshow</span>} bodyClassName="px-4 pb-4">
-          <Field label="Photo links" htmlFor="ws-photos" hint="One image link per line — they fade between each other while the wall rests.">
+        <Disclosure summary={<span className="text-[15px] font-semibold text-fg">Photos from links</span>} bodyClassName="px-4 pb-4">
+          <Field label="Photo links" htmlFor="ws-photos" hint="One image link per line. They show after your family photos while the wall rests.">
             <Textarea id="ws-photos" name="homePhotos" defaultValue={wall.photos.join("\n")} placeholder={"https://…/photo1.jpg\nhttps://…/photo2.jpg"} className="font-mono text-xs" />
           </Field>
         </Disclosure>

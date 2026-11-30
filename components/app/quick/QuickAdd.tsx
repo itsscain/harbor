@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
+import { Bell, CalendarPlus, ClipboardCheck, ListChecks, MessageSquare, ShoppingBasket, Star, UserPlus } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -83,15 +85,15 @@ export function QuickAddProvider({ kids, tz, children }: { kids: ChipChild[]; tz
 }
 
 // ── The menu ─────────────────────────────────────────────────────────────────
-const TILES: { kind: QuickKind | "routine" | "child"; emoji: string; label: string; sub: string }[] = [
-  { kind: "stars", emoji: "⭐", label: "Give stars", sub: "Cheer someone on" },
-  { kind: "note", emoji: "💬", label: "Message the wall", sub: "Pop up or pin it" },
-  { kind: "event", emoji: "📅", label: "Event", sub: "Practice, party, appointment" },
-  { kind: "todo", emoji: "🔔", label: "Reminder", sub: "Shows on the day it's due" },
-  { kind: "grocery", emoji: "🛒", label: "Groceries", sub: "Add to the list" },
-  { kind: "chore", emoji: "🧹", label: "Chore", sub: "A job that earns stars" },
-  { kind: "routine", emoji: "🗓️", label: "Routine", sub: "Morning, bedtime…" },
-  { kind: "child", emoji: "👶", label: "Add a child", sub: "Grow the family" },
+const TILES: { kind: QuickKind | "routine" | "child"; icon: LucideIcon; label: string; sub: string }[] = [
+  { kind: "stars", icon: Star, label: "Give stars", sub: "Cheer someone on" },
+  { kind: "note", icon: MessageSquare, label: "Message the wall", sub: "Pop up or pin it" },
+  { kind: "event", icon: CalendarPlus, label: "Event", sub: "Practice, party, appointment" },
+  { kind: "todo", icon: Bell, label: "Reminder", sub: "Shows on the day it's due" },
+  { kind: "grocery", icon: ShoppingBasket, label: "Groceries", sub: "Add to the list" },
+  { kind: "chore", icon: ClipboardCheck, label: "Chore", sub: "A job that earns stars" },
+  { kind: "routine", icon: ListChecks, label: "Routine", sub: "Morning, bedtime…" },
+  { kind: "child", icon: UserPlus, label: "Add a child", sub: "Grow the family" },
 ];
 
 function AddMenu({ kids, childId, onPick }: { kids: ChipChild[]; childId?: string; onPick: (k: QuickKind) => void }) {
@@ -115,8 +117,8 @@ function AddMenu({ kids, childId, onPick }: { kids: ChipChild[]; childId?: strin
           }}
           className="tap flex min-h-[5.5rem] flex-col items-start gap-1 rounded-2xl border border-line bg-surface-2/60 p-3.5 text-left transition hover:border-accent/50 hover:bg-surface-2 active:scale-[0.98]"
         >
-          <span className="text-2xl leading-none" aria-hidden>
-            {t.emoji}
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-surface text-accent" aria-hidden>
+            <t.icon className="h-5 w-5" />
           </span>
           <span className="font-semibold text-fg">{t.label}</span>
           <span className="text-xs leading-snug text-fg-muted">{t.sub}</span>

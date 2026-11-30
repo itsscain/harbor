@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Ban, LifeBuoy, MessageSquare, Sparkles, Star, Wind } from "lucide-react";
 import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -21,7 +22,7 @@ const ok = async (fn: () => Promise<unknown>) => {
   return { ok: true } as const;
 };
 
-function Tile({ emoji, label, onClick, disabled }: { emoji: string; label: string; onClick: () => void; disabled?: boolean }) {
+function Tile({ icon: Icon, label, onClick, disabled }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -29,9 +30,7 @@ function Tile({ emoji, label, onClick, disabled }: { emoji: string; label: strin
       disabled={disabled}
       className="tap flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-surface px-1 text-center text-sm font-semibold leading-tight text-fg transition hover:border-accent/50 active:scale-[0.97] disabled:opacity-45"
     >
-      <span className="text-xl leading-none" aria-hidden>
-        {emoji}
-      </span>
+      <Icon className="h-5 w-5 text-accent" aria-hidden />
       {label}
     </button>
   );
@@ -48,16 +47,16 @@ export function KidQuickActions({ kidId, kidName, inBreak, grounded }: { kidId: 
   return (
     <>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        <Tile emoji="⭐" label="Stars" onClick={() => quick.open("stars", kidId)} />
-        <Tile emoji="💬" label="Note" onClick={() => quick.open("note", kidId)} />
+        <Tile icon={Star} label="Stars" onClick={() => quick.open("stars", kidId)} />
+        <Tile icon={MessageSquare} label="Note" onClick={() => quick.open("note", kidId)} />
         <Tile
-          emoji="🌬️"
+          icon={Wind}
           label="Calm breath"
           disabled={pending}
           onClick={() => run(() => calmBreath({ childId: kidId }), { success: `Calm breath started on ${kidName}'s wall` })}
         />
-        <Tile emoji="🛟" label="Calm-down break" disabled={inBreak} onClick={() => setSheet("break")} />
-        <Tile emoji="⛔" label="Grounding" disabled={grounded} onClick={() => setSheet("ground")} />
+        <Tile icon={LifeBuoy} label="Calm-down break" disabled={inBreak} onClick={() => setSheet("break")} />
+        <Tile icon={Ban} label="Grounding" disabled={grounded} onClick={() => setSheet("ground")} />
       </div>
 
       <Sheet

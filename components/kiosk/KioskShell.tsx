@@ -35,6 +35,7 @@ import { effectiveAppearance, wallThemeAt, type WallTheme } from "@/lib/kiosk/ap
 import { toMembers, memberMap, type Member } from "@/lib/members";
 import { minutesIntoDayInTz } from "@/lib/tz";
 import { FEATURES } from "@/lib/features";
+import { forgetPhotosExcept } from "@/lib/kiosk/media";
 import { cn } from "@/lib/cn";
 
 /** Whether `nowMs` falls in quiet hours, in the FAMILY time zone (handles overnight). */
@@ -130,6 +131,19 @@ export function KioskShell({
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || (b.taken_at ?? b.created_at).localeCompare(a.taken_at ?? a.created_at))
     .slice(0, 40)
     .map((p) => p.id);
+  // Photos removed on a phone (or taken off the wall) leave this wall's disk too. Only once the
+  // wall really has the family's photo list — a snapshot without one never clears anything.
+  const wallPhotoKey = Array.isArray(snap?.photos)
+    ? snap.photos
+        .filter((p) => p.show_on_wall && !p.deleted_at)
+        .map((p) => p.id)
+        .sort()
+        .join(",")
+    : null;
+  useEffect(() => {
+    if (wallPhotoKey === null) return;
+    void forgetPhotosExcept(wallPhotoKey ? wallPhotoKey.split(",") : []);
+  }, [wallPhotoKey]);
   const quietConfigured = Boolean(quietStart && quietEnd);
   const sleepEnabled = screensaverOn || quietConfigured;
   const quietNow = inQuietHours(quietStart, quietEnd, now, tz);

@@ -122,7 +122,7 @@ export function FounderIntake({ builds, lanternBase, utm }: { builds: PublicBuil
         </Field>
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" name="wants_plus" className="h-4 w-4 rounded border-harbor-100" />
-          I&apos;m interested in Harbor Plus (cloud sync) — optional, not billed now
+          I&apos;m interested in Harbor Plus (optional extras like Patterns) — not billed now
         </label>
         {/* the live quote */}
         <div className="mt-2 rounded-2xl bg-harbor-50/60 p-4 text-sm">

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Copy, Plus, Share2 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { BedDouble, ChevronRight, Copy, Lamp, Monitor, Plus, Share2 } from "lucide-react";
 import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -110,7 +111,7 @@ export function ScreensView({ screens, kids, autoAdd = false }: { screens: Scree
 // ── Add ──────────────────────────────────────────────────────────────────────
 type ScreenType = "wall" | "outpost" | "lantern";
 
-function TypeOption({ selected, onSelect, emoji, title, sub }: { selected: boolean; onSelect: () => void; emoji: string; title: string; sub: string }) {
+function TypeOption({ selected, onSelect, icon: Icon, title, sub }: { selected: boolean; onSelect: () => void; icon: LucideIcon; title: string; sub: string }) {
   return (
     <button
       type="button"
@@ -119,8 +120,8 @@ function TypeOption({ selected, onSelect, emoji, title, sub }: { selected: boole
       onClick={onSelect}
       className={cn("flex min-h-16 w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition", selected ? "border-accent bg-accent/10" : "border-line hover:border-accent/50")}
     >
-      <span className="text-2xl" aria-hidden>
-        {emoji}
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+        <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0">
         <span className="block font-semibold text-fg">{title}</span>
@@ -138,9 +139,9 @@ function AddScreen({ kids, onCode, onDone }: { kids: ChipChild[]; onCode: (code:
   return (
     <div className="space-y-5 pb-1">
       <div className="space-y-2" role="radiogroup" aria-label="What kind of screen?">
-        <TypeOption selected={type === "wall"} onSelect={() => setType("wall")} emoji="🖥️" title="Family wall" sub="The main screen everyone shares" />
-        <TypeOption selected={type === "outpost"} onSelect={() => setType("outpost")} emoji="🛏️" title="Bedroom screen" sub="A spare tablet with one kid's routines" />
-        <TypeOption selected={type === "lantern"} onSelect={() => setType("lantern")} emoji="🏮" title="Lantern" sub="A bedside light that shows its own code" />
+        <TypeOption selected={type === "wall"} onSelect={() => setType("wall")} icon={Monitor} title="Family wall" sub="The main screen everyone shares" />
+        <TypeOption selected={type === "outpost"} onSelect={() => setType("outpost")} icon={BedDouble} title="Bedroom screen" sub="A spare tablet with one kid's routines" />
+        <TypeOption selected={type === "lantern"} onSelect={() => setType("lantern")} icon={Lamp} title="Lantern" sub="A bedside light that shows its own code" />
       </div>
 
       {type !== "wall" && kids.length > 0 && (

@@ -1,7 +1,8 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
-import { Check, ChevronRight, Plus } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Bell, CalendarPlus, Check, ChevronRight, Plus, UtensilsCrossed } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -34,16 +35,14 @@ type Editing = { kind: "event"; data: PlanEvent } | { kind: "reminder"; data: Re
 const MEAL_ORDER: Record<string, number> = { breakfast: 0, lunch: 1, snack: 2, dinner: 3 };
 const MEAL_LABEL: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 
-function Tile({ emoji, label, onClick }: { emoji: string; label: string; onClick: () => void }) {
+function Tile({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className="tap flex min-h-[4rem] flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-surface text-sm font-semibold text-fg transition hover:border-accent/50 active:scale-[0.97]"
     >
-      <span className="text-xl leading-none" aria-hidden>
-        {emoji}
-      </span>
+      <Icon className="h-5 w-5 text-accent" aria-hidden />
       {label}
     </button>
   );
@@ -83,7 +82,8 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium text-fg">{r.edit.title}</span>
             <span className="block truncate text-sm text-fg-muted">
-              🔔 Reminder{r.who ? ` · ${r.who}` : ""}
+              <Bell className="mr-1 inline h-3.5 w-3.5 -translate-y-px" aria-hidden />
+              Reminder{r.who ? ` · ${r.who}` : ""}
               {r.overdueLabel && <span className="font-semibold text-beacon"> · {r.overdueLabel}</span>}
             </span>
           </span>
@@ -129,9 +129,9 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
   return (
     <>
       <div className="mb-6 grid grid-cols-3 gap-2">
-        <Tile emoji="📅" label="Event" onClick={() => quick.open("event")} />
-        <Tile emoji="🔔" label="Reminder" onClick={() => quick.open("todo")} />
-        <Tile emoji="🍽️" label="Dinner" onClick={() => newDinner(firstOpenDinner)} />
+        <Tile icon={CalendarPlus} label="Event" onClick={() => quick.open("event")} />
+        <Tile icon={Bell} label="Reminder" onClick={() => quick.open("todo")} />
+        <Tile icon={UtensilsCrossed} label="Dinner" onClick={() => newDinner(firstOpenDinner)} />
       </div>
 
       {model.overdue.some((r) => !gone.includes(r.key)) && (

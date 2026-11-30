@@ -1,5 +1,23 @@
 import Link from "next/link";
-import { Anchor, Waves, Sliders, Tablet, ListChecks, Gift, CalendarDays, Check, X, WifiOff, Lock, MicOff } from "lucide-react";
+import {
+  Anchor,
+  Waves,
+  Sliders,
+  Tablet,
+  ListChecks,
+  Gift,
+  CalendarDays,
+  CalendarSync,
+  ClipboardCheck,
+  ShoppingBasket,
+  UtensilsCrossed,
+  Images,
+  Check,
+  X,
+  WifiOff,
+  Lock,
+  MicOff,
+} from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
 import { HarborScene } from "@/components/brand/illustrations";
 import { WaitlistForm } from "@/components/marketing/WaitlistForm";
@@ -36,10 +54,14 @@ const MOAT = [
 ];
 
 const BASICS = [
+  { icon: CalendarDays, label: "A color-coded family calendar — day, week & month" },
+  { icon: CalendarSync, label: "Two-way Google sync, plus iCloud, Outlook & school calendars" },
+  { icon: ClipboardCheck, label: "Chore charts for kids and grown-ups" },
+  { icon: ShoppingBasket, label: "Grocery and to-do lists, as many as you need" },
+  { icon: UtensilsCrossed, label: "Weekly meals & recipes, straight to the grocery list" },
+  { icon: Images, label: "A private family photo frame" },
   { icon: ListChecks, label: "Visual routines & first-then boards" },
   { icon: Gift, label: "Stars, rewards & a cooperative family goal" },
-  { icon: CalendarDays, label: "Two-way Google Calendar sync" },
-  { icon: Anchor, label: "Calm Tools & guided Anchor sessions" },
 ];
 
 const COMPARE: { feature: string; harbor: string; skylight: string; harborWins: boolean }[] = [
@@ -49,17 +71,17 @@ const COMPARE: { feature: string; harbor: string; skylight: string; harborWins: 
   { feature: "Sensory adaptation", harbor: "Per-child intensity", skylight: "One setting for all", harborWins: true },
   { feature: "You own it", harbor: "One payment, works offline forever", skylight: "Subscription + hardware lock-in", harborWins: true },
   { feature: "Privacy", harbor: "Local-first · no always-on mic", skylight: "Cloud-first", harborWins: true },
-  { feature: "Calendar & meal planning", harbor: "Two-way sync + capture", skylight: "Two-way sync + capture", harborWins: false },
+  { feature: "Calendar & meal planning", harbor: "Two-way sync + iCloud, Outlook & school", skylight: "Two-way sync + capture", harborWins: false },
 ];
 
 const FAQ = [
   {
     q: "What does Harbor do that Skylight doesn't?",
-    a: "Everything Skylight does — routines, rewards, two-way calendar sync, meal planning — plus the part a calendar can't touch: it meets a child in the meltdown with guided, multi-sensory co-regulation (Anchor), learns their rhythms to help you see it coming (Tides), and adapts its whole sensory intensity to the child in front of it.",
+    a: "Everything Skylight does — a shared family calendar with two-way sync, chore charts for everyone, lists, meal planning, a photo frame, routines and rewards — plus the part a calendar can't touch: it meets a child in the meltdown with guided, multi-sensory co-regulation (Anchor), learns their rhythms to help you see it coming (Tides), and adapts its whole sensory intensity to the child in front of it.",
   },
   {
     q: "Do I need to pay monthly?",
-    a: "No. The wall is a one-time install and runs entirely on the device — it keeps working forever with no required subscription. Harbor Plus is optional and only adds cloud backup, edit-from-your-phone sync, calendar sync, and insights.",
+    a: "No. The wall is a one-time install and runs on the device itself — it keeps working forever with no required subscription. Editing from your phone, calendar sync and family photos are included. Harbor Plus is optional extras: Patterns (a gentle look at how the week went), more routines and templates, and new features first.",
   },
   {
     q: "Is there an always-on microphone?",
@@ -67,7 +89,7 @@ const FAQ = [
   },
   {
     q: "What if the internet goes down?",
-    a: "Nothing changes. The daily core — routines, rewards, Calm Tools, Anchor — runs local-first on the tablet and works with the internet unplugged. Sync just resumes when you're back online (with Plus).",
+    a: "Nothing changes. The daily core — routines, rewards, Calm Tools, Anchor — runs local-first on the tablet and works with the internet unplugged. Changes from your phone and your calendars catch up as soon as you're back online.",
   },
   {
     q: "Who is Harbor for?",
@@ -118,9 +140,9 @@ export default function Landing() {
             </h1>
             <p className="mt-5 font-display text-2xl font-bold text-beacon">Especially on the hard days.</p>
             <p className="mx-auto mt-5 max-w-xl text-lg text-white/70 lg:mx-0">
-              The wall-mounted home base for busy and neurodivergent families — visual routines, rewards,
-              and two-way calendar sync, plus the one thing a calendar can&apos;t do: meet a child in the
-              meltdown with guided, multi-sensory co-regulation.
+              The wall-mounted home base for busy and neurodivergent families — the family calendar,
+              chores, lists, meals and routines in one calm place, plus the one thing a calendar
+              can&apos;t do: meet a child in the meltdown with guided, multi-sensory co-regulation.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
               <Link
@@ -263,8 +285,8 @@ export default function Landing() {
             {[
               "Runs fully offline on the tablet",
               "Your one-time install — you own it",
-              "Optional Harbor Plus adds cloud backup, calendar sync & insights",
-              "Cancel Plus anytime; the wall keeps working as-is",
+              "Phone editing, calendar sync & photos included",
+              "Harbor Plus is optional extras — cancel anytime",
             ].map((item) => (
               <li key={item} className="flex items-start gap-3 rounded-xl bg-white/10 px-4 py-3">
                 {item.startsWith("Runs fully") ? (

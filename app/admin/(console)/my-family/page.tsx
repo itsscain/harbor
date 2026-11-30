@@ -43,8 +43,8 @@ export default async function MyFamilyPage() {
             Your own Harbor — on the house
           </h2>
           <p className="mt-2 text-sm text-muted">
-            This creates your family household with Harbor Plus included (cloud
-            backup, edit-from-your-phone, insights), seeds a calm corner, and gives
+            This creates your family household with Harbor Plus included (Patterns
+            and the other extras), seeds a calm corner, and gives
             you a one-time link to open on your wall tablet. No payment, ever.
           </p>
           <form action={setupMyFamily} className="mt-4 flex flex-wrap items-end gap-3">

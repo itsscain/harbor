@@ -3621,6 +3621,15 @@ export type Database = {
         Returns: Json
       }
       legacy_to_rrule: { Args: { p: string }; Returns: string }
+      photo_purge_candidates: {
+        Args: { p_limit?: number }
+        Returns: {
+          name: string
+          photo_id: string
+          reason: string
+        }[]
+      }
+      photo_purge_finish: { Args: { p_limit?: number }; Returns: number }
       reset_household: { Args: { p_household: string }; Returns: undefined }
       routine_is_mine: { Args: { r: string }; Returns: boolean }
       rpc_founder_spots_remaining: { Args: never; Returns: Json }

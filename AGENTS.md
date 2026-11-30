@@ -153,6 +153,12 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   wipe clears it). Wall: Photos tab (`PhotosView`: grid + full-screen viewer/slideshow) and the resting
   photo frame (favorites first, then newest; pasted `homePhotos` links still work after them). Phone:
   `/app/photos` (More → Photos; upload many, caption, favorite, keep off the wall, remove with Undo).
+  **Removed photos really go (0093)**: a removed photo keeps its files 30 days, then the pulse (:00 tick,
+  hourly) runs `lib/photos/purge.ts` → `photo_purge_candidates` (files of photos removed 30+ days ago +
+  files with no photo row a day on; NEVER a file a live photo points at) → Storage API delete →
+  `photo_purge_finish` (muted row delete). Both functions are service-role only. The wall drops the cached
+  bytes of photos removed or taken off the wall (`forgetPhotosExcept` in media.ts, run by KioskShell) —
+  only once its snapshot has a `photos` list (pass the COMPLETE list: anything missing is deleted).
   Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2b-2 Google rewrite, P3 chores for
   everyone, P4 lists + meals, P5 photos + sleep).
 - **Harbor Learn** (`FEATURES.learn`): a child's second wall screen (the "My Day | Learn" switch
@@ -355,6 +361,10 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   pane can't play sound to you). Grades 6–8 read on their own (voice "keys").
 - **Stripe** (`lib/stripe/*`, `app/api/stripe/*`): guarded by `isStripeConfigured()`
   so the app runs keyless. Webhook → `plus_subscriptions` + `households.plus_active`.
+  What Plus includes lives in ONE list: `PLUS_FEATURES` in `app/app/(parent)/billing/page.tsx` (extras only —
+  phone editing, calendar sync and photos are free). Marketing copy (`app/page.tsx`, `/founders`, the
+  founder intake) must say the same; the hero's `components/marketing/KioskMockup.tsx` is a static drawing of
+  the wall's Today (day look) — redraw it when Today changes shape.
 - **Types**: `lib/database.types.ts` is generated from the live schema (Supabase MCP
   `generate_typescript_types`); convenience aliases in `lib/types.ts`.
 
@@ -372,6 +382,8 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   production). Add/edit flows open a `Sheet`; pick values with `ChipGroup`/`ChildChips`,
   `Stepper`, `DayPicker`, `TimeList`, `EmojiPicker`, `ColorPicker`, `DateChips`/`TimeChips`
   (all in `components/ui`). One-tap buttons use `useQuickAction` (toast + Undo + optimistic).
+  Chrome (rows, tiles, menus, empty states) uses lucide icons in the `bg-surface-2 text-accent` square —
+  never emoji. Emoji appear only as family content the family chose (a routine's, event's or screen's icon).
 - Each `/app` area keeps its result-returning actions next to its page
   (`children/kid-actions.ts`, `plan/plan-actions.ts`, `medication/med-actions.ts`,
   `devices/device-actions.ts`, `settings/settings-actions.ts`, `quick-actions.ts` for Today and

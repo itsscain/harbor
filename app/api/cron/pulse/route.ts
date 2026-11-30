@@ -4,6 +4,7 @@ import { tzFromSettings, minutesIntoDayInTz, dayKeyInTz, weekdayInTz, formatTime
 import { eventsForDay } from "@/lib/kiosk/calendar";
 import type { KioskEvent } from "@/lib/kiosk/types";
 import { notify } from "@/lib/notifications/dispatch";
+import { purgeRemovedPhotos } from "@/lib/photos/purge";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -130,7 +131,18 @@ async function handle(req: Request) {
     }
   }
 
-  return Response.json({ ok: true, households: (households ?? []).length, events, reminders, meds });
+  // Housekeeping on the :00 pulse (hourly): the files of photos removed 30+ days ago and of
+  // uploads that never finished. Never allowed to get in the way of the reminders above.
+  let photos: { files: number; rows: number } | undefined;
+  if (now.getUTCMinutes() < 15) {
+    try {
+      photos = await purgeRemovedPhotos(admin);
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : e);
+    }
+  }
+
+  return Response.json({ ok: true, households: (households ?? []).length, events, reminders, meds, ...(photos ? { photos } : {}) });
 }
 
 // Supabase pg_cron calls this via net.http_post (POST); a manual/browser check uses GET.

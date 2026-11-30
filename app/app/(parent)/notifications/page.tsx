@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getMyHousehold } from "@/lib/household";
 import { tzFromSettings, dayKeyInTz } from "@/lib/tz";
@@ -50,9 +51,7 @@ export default async function NotificationsPage() {
       <PageHeader title="Notifications" subtitle="What Harbor flagged for you." actions={rows.some((n) => n.status === "unread") ? <MarkAllRead /> : undefined} />
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-          <p className="text-3xl" aria-hidden>
-            🔔
-          </p>
+          <Bell className="mx-auto h-8 w-8 text-fg-subtle" aria-hidden />
           <p className="mt-1 font-semibold text-fg">You&apos;re all caught up</p>
           <p className="mx-auto mt-0.5 max-w-sm text-sm text-fg-muted">Harbor lets you know here when something needs you — a hard moment, a request, or a win to celebrate.</p>
         </div>

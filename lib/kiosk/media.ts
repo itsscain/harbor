@@ -104,6 +104,31 @@ export async function loadPhotos(secret: string, ids: string[], size: PhotoSize)
   return out;
 }
 
+/** Drop the kept bytes of every photo NOT in `keep` — one removed on a phone or taken off the wall
+ *  shouldn't sit on the wall's disk until the cache happens to fill up. Pass the family's complete
+ *  list of photos the wall may show (never a partial one: anything missing is deleted). Brought
+ *  back later (Undo), a photo is simply fetched again. */
+export async function forgetPhotosExcept(keep: Iterable<string>): Promise<number> {
+  const live = new Set(keep);
+  const idOf = (path: string) => /^\/__media\/([^/]+)\//.exec(path)?.[1] ?? null;
+  for (const key of [...objectUrls.keys()]) {
+    const id = idOf(key);
+    if (id && !live.has(id)) objectUrls.delete(key); // not revoked: a fading frame may still show it
+  }
+  if (typeof caches === "undefined") return 0;
+  try {
+    const cache = await caches.open(MEDIA_CACHE);
+    const gone = (await cache.keys()).filter((req) => {
+      const id = idOf(new URL(req.url).pathname);
+      return id !== null && !live.has(id);
+    });
+    await Promise.all(gone.map((req) => cache.delete(req)));
+    return gone.length;
+  } catch {
+    return 0; // best-effort; the next change tries again
+  }
+}
+
 /** React: object URLs for `ids` at `size`, filled in as they arrive. */
 export function usePhotoUrls(secret: string | null | undefined, ids: string[], size: PhotoSize): Record<string, string> {
   const [urls, setUrls] = useState<Record<string, string>>({});
