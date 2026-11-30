@@ -118,9 +118,17 @@ export async function restoreMeal(id: string): Promise<PlanResult> {
 }
 
 // ── Shared lists (the wall's Groceries + To-do) ──────────────────────────────
-export async function addListItems(kind: string, text: string): Promise<PlanResult> {
+/** Add one or more items (commas / new lines) to a list — by its id, or (older callers) a kind. */
+export async function addListItems(listOrKind: string, text: string): Promise<PlanResult> {
   const { household, supabase } = await ctx();
-  const list_kind = LIST_KINDS.includes(kind) ? kind : "grocery";
+  let list_id: string | null = null;
+  let list_kind = LIST_KINDS.includes(listOrKind) ? listOrKind : "grocery";
+  if (/^[0-9a-f-]{36}$/i.test(listOrKind)) {
+    const { data: list } = await supabase.from("lists").select("id, kind").eq("id", listOrKind).eq("household_id", household.id).is("deleted_at", null).maybeSingle();
+    if (!list) return { ok: false, error: "That list isn't there anymore." };
+    list_id = list.id;
+    list_kind = list.kind === "custom" ? "custom" : list.kind;
+  }
   const names = text
     .split(/[,\n]/)
     .map((s) => s.trim())
@@ -129,7 +137,7 @@ export async function addListItems(kind: string, text: string): Promise<PlanResu
   if (!names.length) return { ok: false, error: "Type something to add." };
   const { data, error } = await supabase
     .from("list_items")
-    .insert(names.map((name) => ({ household_id: household.id, name: name.slice(0, 80), list_kind, added_by_label: "Phone" })))
+    .insert(names.map((name) => ({ household_id: household.id, name: name.slice(0, 80), list_kind, list_id, added_by_label: "Phone" })))
     .select("id");
   if (error) return { ok: false, error: "Couldn't add that. Try again." };
   revalidatePath("/app/lists");

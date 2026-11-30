@@ -12,9 +12,20 @@ export type ListItem = { id: string; name: string; checked: boolean; addedBy: st
 
 type Op = { t: "add"; items: ListItem[] } | { t: "check"; id: string; checked: boolean } | { t: "remove"; ids: string[] } | { t: "rename"; id: string; name: string };
 
-/** One shared list (Groceries or the wall's To-do). Add several at once with commas; check off
- *  in a tap; remove with Undo. Everything shows on the wall within a second. */
-export function FamilyList({ kind, items }: { kind: "grocery" | "todo"; items: ListItem[] }) {
+/** One family list (Groceries, To-do or any the family made). Add several at once with commas;
+ *  check off in a tap; remove with Undo. Everything shows on the wall within a second. */
+export function FamilyList({
+  listId,
+  kind,
+  icon,
+  items,
+}: {
+  /** The list (its id), or — for older callers — just its kind. */
+  listId?: string;
+  kind: "grocery" | "todo" | "custom";
+  icon?: string | null;
+  items: ListItem[];
+}) {
   const { run } = useQuickAction();
   const [text, setText] = useState("");
   const [renaming, setRenaming] = useState<ListItem | null>(null);
@@ -33,7 +44,7 @@ export function FamilyList({ kind, items }: { kind: "grocery" | "todo"; items: L
   });
   const open = list.filter((i) => !i.checked);
   const done = list.filter((i) => i.checked);
-  const noun = kind === "grocery" ? "item" : "to-do";
+  const noun = kind === "todo" ? "to-do" : "item";
 
   const add = () => {
     const t = text.trim();
@@ -44,7 +55,7 @@ export function FamilyList({ kind, items }: { kind: "grocery" | "todo"; items: L
       .filter(Boolean)
       .map((n, i) => ({ id: `temp-${Date.now()}-${i}`, name: n, checked: false, addedBy: "Phone" }));
     setText("");
-    run(() => addListItems(kind, t), { optimistic: () => apply({ t: "add", items: temps }) });
+    run(() => addListItems(listId ?? kind, t), { optimistic: () => apply({ t: "add", items: temps }) });
   };
   const toggle = (i: ListItem) => {
     if (i.id.startsWith("temp-")) return;
@@ -110,7 +121,7 @@ export function FamilyList({ kind, items }: { kind: "grocery" | "todo"; items: L
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={400}
-          placeholder={kind === "grocery" ? "Milk, eggs, bananas…" : "Add a to-do…"}
+          placeholder={kind === "grocery" ? "Milk, eggs, bananas…" : kind === "todo" ? "Add a to-do…" : "Add items — commas for several"}
           aria-label={`Add ${noun}s`}
           className="min-w-0 flex-1"
         />
@@ -122,7 +133,7 @@ export function FamilyList({ kind, items }: { kind: "grocery" | "todo"; items: L
       {open.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
           <p className="text-2xl" aria-hidden>
-            {kind === "grocery" ? "🛒" : "✅"}
+            {icon ?? (kind === "grocery" ? "🛒" : kind === "todo" ? "✅" : "📝")}
           </p>
           <p className="mt-1 font-semibold text-fg">{done.length ? "All done!" : "Nothing on the list"}</p>
           <p className="mt-0.5 text-sm text-fg-muted">Add a few at once with commas. The wall shows it right away.</p>
@@ -135,7 +146,7 @@ export function FamilyList({ kind, items }: { kind: "grocery" | "todo"; items: L
         <section className="mt-6">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-fg-muted">
-              {kind === "grocery" ? "Got it" : "Done"} · {done.length}
+              {kind === "todo" ? "Done" : "Got it"} · {done.length}
             </h2>
             <Button
               size="sm"
@@ -154,7 +165,7 @@ export function FamilyList({ kind, items }: { kind: "grocery" | "todo"; items: L
         </section>
       )}
 
-      <Sheet open={!!renaming} onClose={() => setRenaming(null)} title={kind === "grocery" ? "Edit item" : "Edit to-do"}>
+      <Sheet open={!!renaming} onClose={() => setRenaming(null)} title={kind === "todo" ? "Edit to-do" : "Edit item"}>
         <form
           className="space-y-5"
           onSubmit={(e) => {

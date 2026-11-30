@@ -177,9 +177,19 @@ function makeState(empty: boolean, photos: boolean): KioskState {
           ev("e15", "Work trip", at(2, "06:00"), at(4, "20:00"), { assignee_ids: [JESS], location: "Chicago" }),
         ],
     store_items: [],
+    lists: empty
+      ? []
+      : [
+          { id: "L-g", name: "Groceries", kind: "grocery", icon: "🛒", color: null, show_on_wall: true, sort_order: 0 },
+          { id: "L-t", name: "To-do", kind: "todo", icon: "✅", color: null, show_on_wall: true, sort_order: 1 },
+          { id: "L-b", name: "Beach trip", kind: "custom", icon: "🏖️", color: null, show_on_wall: true, sort_order: 2 },
+        ],
     list_items: empty
       ? []
       : [
+          { id: "b1", list_id: "L-b", list_kind: "custom", name: "Sunscreen", category: null, quantity: null, checked: false, added_by_label: "Jess", sort_order: 0 },
+          { id: "b2", list_id: "L-b", list_kind: "custom", name: "Beach towels", category: null, quantity: "4", checked: false, added_by_label: null, sort_order: 1 },
+          { id: "b3", list_id: "L-b", list_kind: "custom", name: "Snorkel set", category: null, quantity: null, checked: true, added_by_label: "Marcus", sort_order: 2 },
           { id: "g1", list_kind: "grocery", name: "Milk", category: "Dairy", quantity: "2", checked: false, added_by_label: "Jess", sort_order: 0 },
           { id: "g2", list_kind: "grocery", name: "Eggs", category: "Dairy", quantity: null, checked: false, added_by_label: "Wall", sort_order: 1 },
           { id: "g3", list_kind: "grocery", name: "Bananas", category: "Produce", quantity: null, checked: false, added_by_label: null, sort_order: 2 },
@@ -284,17 +294,21 @@ export function WallPreview({ view, theme, photos, empty }: { view: string; them
           const day = pp[personId]?.completed ?? [];
           return { ...s, personProgress: { ...pp, [personId]: { date: dayKey(0), completed: [...day, st.id] } } };
         }),
-      addListItem: (name: string, opts?: { list_kind?: string }) =>
+      addListItem: (name: string, opts?: { list_kind?: string; list_id?: string | null }) =>
         setState((s) => ({
           ...s,
           snapshot: {
             ...s.snapshot,
             list_items: [
               ...s.snapshot.list_items,
-              { id: `n${Date.now()}`, list_kind: opts?.list_kind ?? "grocery", name: name.trim(), category: null, quantity: null, checked: false, added_by_label: "Wall", sort_order: 99 },
+              { id: `n${Date.now()}`, list_id: opts?.list_id ?? null, list_kind: opts?.list_kind ?? "grocery", name: name.trim(), category: null, quantity: null, checked: false, added_by_label: "Wall", sort_order: 99 },
             ],
           },
         })),
+      removeListItem: (id: string) =>
+        setState((s) => ({ ...s, snapshot: { ...s.snapshot, list_items: s.snapshot.list_items.filter((i) => i.id !== id) } })),
+      clearCheckedItems: (listId: string) =>
+        setState((s) => ({ ...s, snapshot: { ...s.snapshot, list_items: s.snapshot.list_items.filter((i) => !(i.checked && i.list_id === listId)) } })),
       checkListItem: (id: string, checked: boolean) =>
         setState((s) => ({
           ...s,

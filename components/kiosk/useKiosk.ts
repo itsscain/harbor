@@ -736,14 +736,16 @@ export function useKiosk() {
 
   // Shared lists: optimistic add/check, synced via the guarded list_ops push.
   const addListItem = useCallback(
-    (name: string, opts?: { category?: string | null; list_kind?: string }) => {
+    (name: string, opts?: { category?: string | null; list_kind?: string; list_id?: string | null }) => {
       const trimmed = name.trim();
       if (!trimmed) return;
       update((s) => {
         const client_id = crypto.randomUUID();
+        const list = opts?.list_id ? (s.snapshot.lists ?? []).find((l) => l.id === opts.list_id) : null;
         const item: KioskListItem = {
           id: client_id,
-          list_kind: opts?.list_kind ?? "grocery",
+          list_id: list?.id ?? null,
+          list_kind: list ? (list.kind === "custom" ? "custom" : list.kind) : (opts?.list_kind ?? "grocery"),
           name: trimmed,
           category: opts?.category ?? null,
           quantity: null,
@@ -764,7 +766,8 @@ export function useKiosk() {
               client_id,
               name: trimmed,
               category: opts?.category ?? null,
-              list_kind: item.list_kind,
+              list_kind: item.list_kind === "custom" ? "todo" : item.list_kind,
+              list_id: item.list_id ?? null,
               added_by_label: "Wall",
               created_at: new Date().toISOString(),
             },
@@ -789,6 +792,31 @@ export function useKiosk() {
           ...s.outbox,
           { kind: "list_check", id, checked, created_at: new Date().toISOString() },
         ],
+      }));
+    },
+    [update],
+  );
+
+  // Remove one item, or clear a list's checked-off items (Harbor 3 · P4a).
+  const removeListItem = useCallback(
+    (id: string) => {
+      update((s) => ({
+        ...s,
+        snapshot: { ...s.snapshot, list_items: (s.snapshot.list_items ?? []).filter((li) => li.id !== id) },
+        outbox: [...s.outbox, { kind: "list_remove", id, created_at: new Date().toISOString() }],
+      }));
+    },
+    [update],
+  );
+  const clearCheckedItems = useCallback(
+    (listId: string) => {
+      update((s) => ({
+        ...s,
+        snapshot: {
+          ...s.snapshot,
+          list_items: (s.snapshot.list_items ?? []).filter((li) => !(li.checked && li.list_id === listId)),
+        },
+        outbox: [...s.outbox, { kind: "list_clear", list_id: listId, created_at: new Date().toISOString() }],
       }));
     },
     [update],
@@ -834,6 +862,8 @@ export function useKiosk() {
     redeem,
     redeemStoreItem,
     addListItem,
+    removeListItem,
+    clearCheckedItems,
     checkListItem,
     syncNow: runSync,
   };

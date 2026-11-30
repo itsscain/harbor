@@ -49,6 +49,10 @@ export function categoryOf(m: Mutation): string {
       return "list_ops:add";
     case "list_check":
       return "list_ops:check";
+    case "list_remove":
+      return "list_ops:remove";
+    case "list_clear":
+      return "list_ops:clear";
     case "request":
       return "requests";
   }
@@ -58,7 +62,8 @@ export function categoryOf(m: Mutation): string {
 function opIdOf(m: Mutation): string | null {
   if ("op_id" in m && m.op_id) return m.op_id;
   if (m.kind === "list_add") return m.client_id;
-  if (m.kind === "list_check") return m.id;
+  if (m.kind === "list_check" || m.kind === "list_remove") return m.id;
+  if (m.kind === "list_clear") return m.list_id;
   return null;
 }
 
@@ -179,11 +184,14 @@ function buildPayload(outbox: Mutation[]): Json {
         name: m.name,
         category: m.category,
         list_kind: m.list_kind,
+        list_id: m.list_id ?? null,
         added_by_label: m.added_by_label,
         created_at: m.created_at,
       });
     else if (m.kind === "list_check")
       list_ops.push({ op: "check", id: m.id, checked: m.checked, created_at: m.created_at });
+    else if (m.kind === "list_remove") list_ops.push({ op: "remove", id: m.id, created_at: m.created_at });
+    else if (m.kind === "list_clear") list_ops.push({ op: "clear", list_id: m.list_id, created_at: m.created_at });
     else if (m.kind === "request")
       requests.push({
         op_id: m.op_id,
@@ -227,6 +235,7 @@ function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): Kio
       // Always the complete (small) list — replace, never merge.
       calendar_sources: Array.isArray(snap.calendar_sources) ? snap.calendar_sources : (state.snapshot.calendar_sources ?? []),
       store_items: pull(state.snapshot.store_items ?? [], snap.store_items),
+      lists: pull(state.snapshot.lists ?? [], snap.lists),
       list_items: pull(state.snapshot.list_items ?? [], snap.list_items),
       wall_messages: pull(state.snapshot.wall_messages ?? [], snap.wall_messages),
       wall_commands: pull(state.snapshot.wall_commands ?? [], snap.wall_commands),

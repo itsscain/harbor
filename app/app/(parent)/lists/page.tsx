@@ -1,64 +1,62 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getMyHousehold } from "@/lib/household";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FamilyList, type ListItem } from "@/components/app/plan/FamilyLists";
-import { cn } from "@/lib/cn";
+import { ListsNav, type ListTab } from "@/components/app/lists/ListsNav";
 
 export const metadata = { title: "Lists" };
 export const dynamic = "force-dynamic";
 
-// The wall's two shared lists — Groceries and To-do — on your phone.
+// The family's lists — Groceries, To-do and any the family makes — on your phone, the same as the wall.
 export default async function ListsPage({ searchParams }: { searchParams: Promise<{ list?: string }> }) {
   const household = await getMyHousehold();
   if (!household) return <PageHeader title="Lists" subtitle="No household yet." />;
   const { list } = await searchParams;
-  const kind = list === "todo" ? "todo" : "grocery";
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("list_items")
-    .select("id, name, checked, list_kind, added_by_label, created_at")
-    .eq("household_id", household.id)
-    .in("list_kind", ["grocery", "todo"])
-    .is("deleted_at", null)
-    .order("created_at");
-  const rows = data ?? [];
-  const items: ListItem[] = rows
-    .filter((r) => r.list_kind === kind)
-    .map((r) => ({ id: r.id, name: r.name, checked: r.checked, addedBy: r.added_by_label }));
-  const openCount = (k: string) => rows.filter((r) => r.list_kind === k && !r.checked).length;
-
-  const tabs = [
-    { key: "grocery", label: "Groceries", href: "/app/lists" },
-    { key: "todo", label: "To-do", href: "/app/lists?list=todo" },
-  ];
+  const [{ data: lists }, { data: rows }] = await Promise.all([
+    supabase
+      .from("lists")
+      .select("id, name, kind, icon, show_on_wall, sort_order")
+      .eq("household_id", household.id)
+      .is("deleted_at", null)
+      .order("sort_order")
+      .order("created_at"),
+    supabase
+      .from("list_items")
+      .select("id, name, checked, list_id, list_kind, added_by_label, created_at")
+      .eq("household_id", household.id)
+      .is("deleted_at", null)
+      .order("created_at"),
+  ]);
+  const all = lists ?? [];
+  // Old links (?list=todo) still land on the right list.
+  const current = all.find((l) => l.id === list) ?? all.find((l) => l.kind === list) ?? all[0];
+  const items = rows ?? [];
+  const onList = (id: string) => items.filter((r) => r.list_id === id);
+  const tabs: ListTab[] = all.map((l) => ({
+    id: l.id,
+    name: l.name,
+    icon: l.icon,
+    kind: l.kind as ListTab["kind"],
+    showOnWall: l.show_on_wall,
+    open: onList(l.id).filter((r) => !r.checked).length,
+  }));
 
   return (
     <>
       <PageHeader title="Lists" subtitle="The same lists as the wall — add here or there." />
-      <nav aria-label="Lists" className="mb-5 flex gap-1 rounded-2xl border border-line bg-surface p-1">
-        {tabs.map((t) => {
-          const on = t.key === kind;
-          const n = openCount(t.key);
-          return (
-            <Link
-              key={t.key}
-              href={t.href}
-              replace
-              scroll={false}
-              aria-current={on ? "page" : undefined}
-              className={cn(
-                "flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition",
-                on ? "bg-accent/15 text-fg" : "text-fg-muted hover:bg-surface-2 hover:text-fg",
-              )}
-            >
-              {t.label}
-              {n > 0 && <span className="rounded-full bg-surface-2 px-1.5 text-xs tabular-nums text-fg-muted">{n}</span>}
-            </Link>
-          );
-        })}
-      </nav>
-      <FamilyList key={kind} kind={kind} items={items} />
+      <ListsNav lists={tabs} currentId={current?.id ?? null} />
+      {current ? (
+        <FamilyList
+          key={current.id}
+          listId={current.id}
+          kind={current.kind as "grocery" | "todo" | "custom"}
+          icon={current.icon}
+          items={onList(current.id).map((r): ListItem => ({ id: r.id, name: r.name, checked: r.checked, addedBy: r.added_by_label }))}
+        />
+      ) : (
+        <p className="rounded-2xl border border-line bg-surface p-5 text-sm text-fg-muted">No lists yet — make one above.</p>
+      )}
     </>
   );
 }

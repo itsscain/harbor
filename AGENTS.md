@@ -127,6 +127,15 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   is still in the outbox). Wall: `ChoresView` (`ChoresBoard.tsx`) = a column per person + Anyone ("Who
   did it?" sheet), Today / This week grid. Phone: `/app/chores` (More → Chores; `chores/chore-actions.ts`,
   `components/app/chores/ChoresApp.tsx`).
+- **Family lists (0090, P4a)**: `lists` (name, kind grocery | todo | custom, icon, `show_on_wall`, order;
+  every family has Groceries + To-do — backfilled, and `households_default_lists` makes them for new
+  families). `list_items.list_id` says which list; `list_items_compat` files an item that only names a
+  kind onto the family's first list of that kind and keeps `list_kind` right (custom → 'custom', which
+  older walls don't show). Wall push `list_ops` ops add (with `list_id`) / check / **remove** / **clear**
+  (a list's checked items) — `list_ops:remove` + `list_ops:clear` are in `categoryOf` AND `accepts`.
+  Wall: `ListsView` (every shown list; Edit to remove, "Clear checked"). Phone: `/app/lists` chips per
+  list + New list / List settings (`lists/list-actions.ts`, `components/app/lists/ListsNav.tsx`);
+  `addListItems(listIdOrKind, text)` in plan-actions.
   Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2b-2 Google rewrite, P3 chores for
   everyone, P4 lists + meals, P5 photos + sleep).
 - **Harbor Learn** (`FEATURES.learn`): a child's second wall screen (the "My Day | Learn" switch

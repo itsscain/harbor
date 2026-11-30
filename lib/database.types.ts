@@ -1710,6 +1710,7 @@ export type Database = {
           deleted_at: string | null
           household_id: string
           id: string
+          list_id: string | null
           list_kind: string
           name: string
           quantity: string | null
@@ -1724,6 +1725,7 @@ export type Database = {
           deleted_at?: string | null
           household_id: string
           id?: string
+          list_id?: string | null
           list_kind?: string
           name: string
           quantity?: string | null
@@ -1738,6 +1740,7 @@ export type Database = {
           deleted_at?: string | null
           household_id?: string
           id?: string
+          list_id?: string | null
           list_kind?: string
           name?: string
           quantity?: string | null
@@ -1747,6 +1750,63 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "list_items_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "list_items_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lists: {
+        Row: {
+          color: string | null
+          created_at: string
+          deleted_at: string | null
+          household_id: string
+          icon: string | null
+          id: string
+          kind: string
+          name: string
+          show_on_wall: boolean
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          household_id: string
+          icon?: string | null
+          id?: string
+          kind?: string
+          name: string
+          show_on_wall?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          household_id?: string
+          icon?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          show_on_wall?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lists_household_id_fkey"
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"

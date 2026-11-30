@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { DevShell } from "../kid/DevShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PlanAgenda } from "@/components/app/plan/PlanAgenda";
+import { ListsNav } from "@/components/app/lists/ListsNav";
 import { FamilyList, type ListItem } from "@/components/app/plan/FamilyLists";
 import { MedsView } from "@/components/app/meds/MedsView";
 import { dayKeyInTz, formatInTz, wallTimeToUtcMs } from "@/lib/tz";
@@ -174,6 +175,15 @@ export default async function DevPlanPage({ searchParams }: { searchParams: Prom
       {view === "lists" || view === "todo" ? (
         <>
           <PageHeader title="Lists" subtitle="The same lists as the wall — add here or there." />
+          <ListsNav
+            currentId={view === "todo" ? "L-t" : "L-g"}
+            lists={[
+              { id: "L-g", name: "Groceries", icon: "🛒", kind: "grocery", showOnWall: true, open: 4 },
+              { id: "L-t", name: "To-do", icon: "✅", kind: "todo", showOnWall: true, open: 0 },
+              { id: "L-b", name: "Beach trip", icon: "🏖️", kind: "custom", showOnWall: true, open: 2 },
+              { id: "L-c", name: "Costco run", icon: "🛍️", kind: "custom", showOnWall: false, open: 7 },
+            ]}
+          />
           <FamilyList kind={view === "todo" ? "todo" : "grocery"} items={view === "todo" ? [] : LIST} />
         </>
       ) : view === "meds" ? (

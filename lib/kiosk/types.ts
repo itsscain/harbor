@@ -262,8 +262,22 @@ export type KioskStoreItem = {
   enabled: boolean;
 };
 
+/** A family list (Harbor 3 · 0090): Groceries, To-do, and any the family adds. */
+export type KioskList = {
+  id: string;
+  name: string;
+  kind: "grocery" | "todo" | "custom";
+  icon: string | null;
+  color: string | null;
+  show_on_wall: boolean;
+  sort_order: number;
+  deleted_at?: string | null;
+};
+
 export type KioskListItem = {
   id: string;
+  /** Which list it's on (0090); older rows only had list_kind. */
+  list_id?: string | null;
   list_kind: string;
   name: string;
   category: string | null;
@@ -394,6 +408,8 @@ export type KioskSnapshot = {
   /** Harbor 3 (0085): calendars shown on the wall (always the full list). */
   calendar_sources?: KioskCalendarSource[];
   store_items: KioskStoreItem[];
+  /** Harbor 3 (0090): the family's lists. */
+  lists?: KioskList[];
   list_items: KioskListItem[];
   wall_messages: KioskWallMessage[];
   /** Command (Parent Power) — live parent→wall pops + kid→parent asks. */
@@ -456,10 +472,14 @@ export type Mutation =
       name: string;
       category: string | null;
       list_kind: string;
+      /** The list it goes on (0090+ servers); older servers file it by list_kind. */
+      list_id?: string | null;
       added_by_label: string | null;
       created_at: string;
     }
   | { kind: "list_check"; id: string; checked: boolean; created_at: string }
+  | { kind: "list_remove"; id: string; created_at: string }
+  | { kind: "list_clear"; list_id: string; created_at: string }
   | {
       kind: "request";
       op_id: string;
