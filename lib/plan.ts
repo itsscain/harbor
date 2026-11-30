@@ -3,9 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { Household } from "@/lib/types";
 import type { KioskEvent } from "@/lib/kiosk/types";
-import { occursOn } from "@/lib/kiosk/calendar";
-import { childColor } from "@/lib/kiosk/colors";
-import { tzFromSettings, dayKeyInTz, formatInTz, formatTimeInTz, minutesIntoDayInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
+import { eventsInRange, ruleOf } from "@/lib/calendar/expand";
+import { describeRRule } from "@/lib/calendar/rrule";
+import { eventMembers, memberMap, toMembers, type Member } from "@/lib/members";
+import { tzFromSettings, dayKeyInTz, formatInTz, formatTimeInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 
 // The Plan tab's agenda: the next two weeks as one list — events (repeats expanded with the
 // wall's own rules), reminders, and meals — grouped by day in the family time zone.
@@ -28,7 +29,19 @@ export type EventEdit = {
 export type ReminderEdit = { id: string; title: string; dueDate: string; childId: string | null; done: boolean };
 export type MealEdit = { id: string | null; date: string; title: string; emoji: string | null; mealType: string; notes: string | null };
 
-export type PlanEvent = { kind: "event"; key: string; time: string; sortMin: number; color: string; who: string | null; repeatLabel: string | null; edit: EventEdit };
+export type PlanEvent = {
+  kind: "event";
+  key: string;
+  time: string;
+  sortMin: number;
+  color: string;
+  who: string | null;
+  repeatLabel: string | null;
+  edit: EventEdit;
+  /** Harbor 3: the stored row + the date shown, for the full event editor. */
+  raw: KioskEvent;
+  occurrence: string;
+};
 export type PlanReminder = { kind: "reminder"; key: string; who: string | null; overdueLabel: string | null; edit: ReminderEdit };
 export type PlanMeal = { kind: "meal"; key: string; edit: MealEdit };
 
@@ -44,9 +57,10 @@ export type PlanDay = {
   reminders: PlanReminder[];
 };
 
-export type PlanModel = { tz: string; todayKey: string; overdue: PlanReminder[]; days: PlanDay[]; kids: PlanKid[] };
+export type PlanModel = { tz: string; todayKey: string; overdue: PlanReminder[]; days: PlanDay[]; kids: PlanKid[]; members: Member[] };
 
-const REPEAT_LABEL: Record<string, string> = { daily: "Every day", weekdays: "Weekdays", weekly: "Every week" };
+const EVENT_COLS =
+  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, google_event_id";
 const addDays = (key: string, n: number) => {
   const d = new Date(`${key}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -61,16 +75,19 @@ export async function buildPlanModel(supabase: Db, household: Household, days = 
   const startIso = new Date(wallTimeToUtcMs(`${todayKey}T00:00`, tz)).toISOString();
   const endIso = new Date(wallTimeToUtcMs(`${addDays(lastKey, 1)}T00:00`, tz)).toISOString();
 
-  const [{ data: events }, { data: reminders }, { data: meals }, { data: kids }] = await Promise.all([
+  // Repeats (either rule column) reach forward from long ago; one-offs from a month back can
+  // still span into the window.
+  const sinceIso = new Date(Date.parse(startIso) - 31 * 86_400_000).toISOString();
+  const [{ data: events }, { data: reminders }, { data: meals }, { data: kids }, { data: people }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, child_id, title, emoji, location, starts_at, ends_at, all_day, is_countdown, person_label, color, responsible_label, recurrence_rule")
+      .select(EVENT_COLS)
       .eq("household_id", household.id)
       .is("deleted_at", null)
       .lt("starts_at", endIso)
-      .or(`starts_at.gte."${startIso}",recurrence_rule.not.is.null`)
+      .or(`starts_at.gte."${sinceIso}",recurrence_rule.not.is.null,rrule.not.is.null`)
       .order("starts_at")
-      .limit(500),
+      .limit(1000),
     supabase
       .from("reminders")
       .select("id, title, due_date, child_id, done, snoozed_until")
@@ -89,8 +106,12 @@ export async function buildPlanModel(supabase: Db, household: Household, days = 
       .lte("date", lastKey)
       .order("date")
       .order("sort_order"),
-    supabase.from("children").select("id, name, avatar, photo_url, color").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
+    supabase.from("children").select("id, name, avatar, photo_url, color, sort_order").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
+    supabase.from("people").select("id, name, avatar, photo_url, color, role, sort_order").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
   ]);
+  const members = toMembers({ children: kids ?? [], people: people ?? [] });
+  const byId = memberMap(members);
+  const occurrences = eventsInRange((events ?? []) as unknown as KioskEvent[], todayKey, lastKey, tz);
 
   const kidById = new Map((kids ?? []).map((k) => [k.id, k]));
   const whoOf = (id: string | null) => (id ? kidById.get(id)?.name ?? null : null);
@@ -125,18 +146,26 @@ export async function buildPlanModel(supabase: Db, household: Household, days = 
   for (let i = 0; i < days; i++) {
     const key = addDays(todayKey, i);
     const noon = new Date(wallTimeToUtcMs(`${key}T12:00`, tz));
-    const dayEvents: PlanEvent[] = ((events ?? []) as unknown as KioskEvent[])
-      .filter((e) => occursOn(e, noon, tz))
-      .map((e) => ({
-        kind: "event" as const,
-        key: `ev:${e.id}:${key}`,
-        time: e.all_day ? "All day" : formatTimeInTz(new Date(e.starts_at), tz),
-        sortMin: e.all_day ? -1 : minutesIntoDayInTz(new Date(e.starts_at), tz),
-        color: e.child_id && kidById.has(e.child_id) ? childColor(kidById.get(e.child_id)!) : (e.color ?? "#18606F"),
-        who: whoOf(e.child_id) ?? e.person_label,
-        repeatLabel: e.recurrence_rule ? (REPEAT_LABEL[e.recurrence_rule] ?? "Repeats") : null,
-        edit: toEdit(e),
-      }))
+    const dayEvents: PlanEvent[] = occurrences
+      .filter((o) => o.startKey <= key && o.endKey >= key)
+      .map((o) => {
+        const e = o.event;
+        const who = eventMembers(e, members, byId);
+        const rule = ruleOf(e);
+        const startsToday = o.startKey === key;
+        return {
+          kind: "event" as const,
+          key: `ev:${o.key}:${key}`,
+          time: o.allDay || !startsToday ? "All day" : formatTimeInTz(o.startMs, tz),
+          sortMin: o.allDay || !startsToday ? -1 : (o.startMs - wallTimeToUtcMs(`${key}T00:00`, tz)) / 60_000,
+          color: who[0]?.color ?? e.color ?? "#18606F",
+          who: who.length ? who.map((m) => m.name).join(", ") : e.person_label,
+          repeatLabel: rule ? describeRRule(rule) : null,
+          edit: toEdit(e),
+          raw: e,
+          occurrence: o.recurrenceKey ?? o.startKey,
+        };
+      })
       .sort((a, b) => a.sortMin - b.sortMin);
     const dayReminders = (reminders ?? []).filter((r) => effectiveDue(r) === key).map(reminderItem);
     const dayMeals: PlanMeal[] = (meals ?? [])
@@ -159,5 +188,6 @@ export async function buildPlanModel(supabase: Db, household: Household, days = 
     overdue: (reminders ?? []).filter((r) => effectiveDue(r) < todayKey).map(reminderItem),
     days: out,
     kids: kids ?? [],
+    members,
   };
 }

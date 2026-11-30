@@ -6,10 +6,13 @@ import { FamilyList, type ListItem } from "@/components/app/plan/FamilyLists";
 import { MedsView } from "@/components/app/meds/MedsView";
 import { dayKeyInTz, formatInTz, wallTimeToUtcMs } from "@/lib/tz";
 import type { PlanModel, PlanDay } from "@/lib/plan";
+import type { KioskEvent } from "@/lib/kiosk/types";
+import { toMembers } from "@/lib/members";
+import { CalendarApp } from "@/components/app/calendar/CalendarApp";
 import type { MedKid, MedLogDay } from "@/lib/meds";
 
 // Development-only: the Plan agenda, Lists and Medicine with mock data (404s in production).
-// /dev/plan?view=plan|lists|todo|meds
+// /dev/plan?view=plan|calendar|lists|todo|meds
 export const dynamic = "force-dynamic";
 
 const TZ = "America/New_York";
@@ -17,6 +20,53 @@ const KIDS = [
   { id: "00000000-0000-0000-0000-00000000000a", name: "Leo", avatar: "🦊", photo_url: null, color: "#36C6D6" },
   { id: "00000000-0000-0000-0000-00000000000b", name: "Mia", avatar: "🐬", photo_url: null, color: "#F472A8" },
 ];
+const PEOPLE = [
+  { id: "00000000-0000-0000-0000-0000000000d1", name: "Jess", avatar: null, photo_url: null, color: "#A57BF0", role: "parent", sort_order: 0 },
+  { id: "00000000-0000-0000-0000-0000000000d2", name: "Marcus", avatar: null, photo_url: null, color: "#FF9E45", role: "parent", sort_order: 1 },
+];
+const MEMBERS = toMembers({ children: KIDS.map((k, i) => ({ ...k, sort_order: i })), people: PEOPLE });
+
+/** A stored event row for the mocks. */
+function row(id: string, title: string, startIso: string, endIso: string | null, extra: Partial<KioskEvent> = {}): KioskEvent {
+  return {
+    id,
+    child_id: null,
+    title,
+    emoji: null,
+    location: null,
+    starts_at: startIso,
+    ends_at: endIso,
+    all_day: false,
+    is_countdown: false,
+    person_label: null,
+    color: null,
+    responsible_label: null,
+    recurrence_rule: null,
+    ...extra,
+  };
+}
+
+function nowFor(tz: string) {
+  const nowMs = Date.now();
+  return { nowMs, todayKey: dayKeyInTz(nowMs, tz) };
+}
+
+function mockEvents(): KioskEvent[] {
+  const today = dayKeyInTz(Date.now(), TZ);
+  const at = (n: number, hhmm: string) => {
+    const d = new Date(`${today}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return new Date(wallTimeToUtcMs(`${d.toISOString().slice(0, 10)}T${hhmm}`, TZ)).toISOString();
+  };
+  return [
+    row("c1", "Soccer practice", at(-7, "15:30"), at(-7, "16:45"), { assignee_ids: [KIDS[0].id, PEOPLE[1].id], rrule: "FREQ=WEEKLY", location: "Field 3", emoji: "⚽" }),
+    row("c2", "Piano lesson", at(0, "18:00"), at(0, "18:45"), { assignee_ids: [KIDS[1].id], rrule: "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH", notes: "Bring the recital book." }),
+    row("c3", "Dentist", at(1, "09:00"), at(1, "09:45"), { assignee_ids: [KIDS[0].id, PEOPLE[0].id] }),
+    row("c4", "Book club", at(0, "20:00"), at(0, "21:30"), { assignee_ids: [PEOPLE[0].id], rrule: "FREQ=MONTHLY;BYDAY=-1MO" }),
+    row("c5", "Ski weekend", at(5, "00:00"), at(8, "00:00"), { all_day: true }),
+    row("c6", "Doctor", at(2, "11:00"), at(2, "12:00"), { assignee_ids: [PEOPLE[1].id], is_private: true }),
+  ];
+}
 
 function mockPlan(): PlanModel {
   const today = dayKeyInTz(Date.now(), TZ);
@@ -49,12 +99,15 @@ function mockPlan(): PlanModel {
     who,
     repeatLabel: null as string | null,
     edit: { id, title, emoji, date: add(i), time, childId: null, repeat: null as string | null, location: null as string | null, countdown: false },
+    raw: row(id, title, new Date(wallTimeToUtcMs(`${add(i)}T${time ?? "00:00"}`, TZ)).toISOString(), null, { emoji, all_day: !time }),
+    occurrence: add(i),
     ...extra,
   });
   return {
     tz: TZ,
     todayKey: today,
     kids: KIDS,
+    members: MEMBERS,
     overdue: [
       { kind: "reminder", key: "rem:o1", who: null, overdueLabel: "Was due Oct 1", edit: { id: "o1", title: "Return library books", dueDate: add(-2), childId: null, done: false } },
     ],
@@ -126,6 +179,11 @@ export default async function DevPlanPage({ searchParams }: { searchParams: Prom
         <>
           <PageHeader title="Medicine" subtitle="Calm reminders on the wall, and a record of every dose." />
           <MedsView {...mockMeds()} />
+        </>
+      ) : view === "calendar" ? (
+        <>
+          <PageHeader title="Calendar" subtitle="Everyone's plans in one place — tap anything to change it." />
+          <CalendarApp events={mockEvents()} members={MEMBERS} tz={TZ} {...nowFor(TZ)} />
         </>
       ) : (
         <>

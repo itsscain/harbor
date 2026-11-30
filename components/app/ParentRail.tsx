@@ -2,22 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Users, LogOut, Plus } from "lucide-react";
+import { Home, Users, LogOut, Plus, CalendarDays } from "lucide-react";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
 import type { LucideIcon } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
 import { signOut } from "@/lib/actions/auth";
-import { PLAN_GROUPS, MORE_GROUPS, type NavItem } from "@/lib/app-nav";
+import { MORE_GROUPS, type NavItem } from "@/lib/app-nav";
 import { cn } from "@/lib/cn";
 
 // The Helm — the parent's persistent command rail on desktop. Mobile hides it and
 // ParentNav (bottom bar) takes over. Grouped by the same taxonomy the mobile hubs use:
-// Today · Family, then Plan, Your family, Look back, Harbor helps, Account.
+// Today · Calendar · Family, then Plan the days, Your family, Look back, Harbor helps, Account.
 const TOP: NavItem[] = [
   { href: "/app", label: "Today", desc: "", icon: Home },
+  { href: "/app/calendar", label: "Calendar", desc: "", icon: CalendarDays },
   { href: "/app/children", label: "Family", desc: "", icon: Users },
 ];
-const GROUPS = [...PLAN_GROUPS, ...MORE_GROUPS];
+const GROUPS = MORE_GROUPS;
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/app") return pathname === "/app";

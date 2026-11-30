@@ -88,10 +88,16 @@ export function firstName(name: string): string {
 }
 
 /* ── Who an event is for ─────────────────────────────────────────────────────
-   Until events carry assignees (Harbor 3 P2), an event belongs to its child, or to the
-   members its free-text labels name ("Dad", "Mom & Cade"); otherwise to everyone. */
+   An event belongs to its assignees (kids and/or grown-ups, 0084); a row written before
+   assignees existed belongs to its child, or to the members its free-text labels name ("Dad",
+   "Mom & Cade"); otherwise to everyone. */
 
-type EventLike = { child_id?: string | null; person_label?: string | null; responsible_label?: string | null };
+type EventLike = {
+  child_id?: string | null;
+  assignee_ids?: string[] | null;
+  person_label?: string | null;
+  responsible_label?: string | null;
+};
 
 /** Does a family-level label ("Dad", "Mom & Cade") name this member? */
 function labelNames(label: string | null | undefined, m: Member): boolean {
@@ -106,6 +112,10 @@ function labelNames(label: string | null | undefined, m: Member): boolean {
 
 /** The people an event is for: its child, else members its labels name. Empty = everyone. */
 export function eventMembers(e: EventLike, members: Member[], byId: Map<string, Member>): Member[] {
+  if (e.assignee_ids?.length) {
+    const who = resolveMembers(e.assignee_ids, byId);
+    if (who.length) return who;
+  }
   if (e.child_id) {
     const m = byId.get(e.child_id);
     return m ? [m] : [];

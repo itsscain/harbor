@@ -198,6 +198,22 @@ export type KioskEvent = {
   recurrence_rule: string | null;
   /** Set when the event came from a connected Google Calendar (sync affordance). */
   google_event_id?: string | null;
+  /** Harbor 3 (0084): who it's for — kids and/or grown-ups; empty = the whole family. */
+  assignee_ids?: string[] | null;
+  notes?: string | null;
+  /** Shown as "Busy" on the wall (no title/details). */
+  is_private?: boolean;
+  /** RFC 5545 RRULE ("FREQ=WEEKLY;BYDAY=MO,WE"); expanded by lib/calendar/expand.ts. */
+  rrule?: string | null;
+  /** Skipped dates of a series (YYYY-MM-DD). */
+  exdates?: string[] | null;
+  /** The zone its times were written in (null = the family's). */
+  tzid?: string | null;
+  series_until?: string | null;
+  /** An edited single date of a series: the series' id + the date it replaces. */
+  recurrence_parent_id?: string | null;
+  recurrence_date?: string | null;
+  deleted_at?: string | null;
 };
 
 export type KioskMeal = {

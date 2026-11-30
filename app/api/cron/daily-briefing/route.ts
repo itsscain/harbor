@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     // Today's events (recurrence-aware, in the family tz).
     const { data: evRows } = await admin
       .from("events")
-      .select("id, child_id, title, emoji, location, starts_at, ends_at, all_day, is_countdown, person_label, color, responsible_label, recurrence_rule")
+      .select("id, child_id, title, emoji, location, starts_at, ends_at, all_day, is_countdown, person_label, color, responsible_label, recurrence_rule, rrule, exdates, tzid, recurrence_parent_id, recurrence_date, assignee_ids, is_private")
       .eq("household_id", hh.id)
       .is("deleted_at", null);
     const todays = eventsForDay((evRows ?? []) as unknown as KioskEvent[], now, tz);
@@ -73,7 +73,7 @@ export async function GET(req: Request) {
         category: "events",
         title: `Today: ${todays.length} on the calendar`,
         body: `${list}${more}`,
-        route: "/app/plan",
+        route: "/app/calendar",
       });
       eventPings++;
     }

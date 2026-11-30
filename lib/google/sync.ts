@@ -2,6 +2,7 @@ import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAccessToken } from "./oauth";
+import { partsInTz, tzFromSettings } from "@/lib/tz";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 
@@ -90,9 +91,41 @@ function dayOf(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : d.toISOString().slice(0, 10);
 }
 
-type HarborEvent = { title: string; starts_at: string; ends_at: string | null; all_day: boolean | null; location: string | null };
+type HarborEvent = {
+  title: string;
+  starts_at: string;
+  ends_at: string | null;
+  all_day: boolean | null;
+  location: string | null;
+  notes?: string | null;
+  rrule?: string | null;
+  exdates?: string[] | null;
+  tzid?: string | null;
+  is_private?: boolean | null;
+};
 
-function harborToGoogle(e: HarborEvent) {
+/** The RRULE + skipped dates as Google's `recurrence` lines (Harbor 3: repeats reach Google). */
+function recurrenceLines(e: HarborEvent, zone: string): string[] | undefined {
+  if (!e.rrule) return undefined;
+  const lines = [`RRULE:${e.rrule.replace(/^RRULE:/i, "")}`];
+  const ex = (e.exdates ?? []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  if (ex.length) {
+    if (e.all_day) lines.push(`EXDATE;VALUE=DATE:${ex.map((d) => d.replace(/-/g, "")).join(",")}`);
+    else {
+      const p = partsInTz(Date.parse(e.starts_at), zone);
+      const hhmmss = `${String(p.hour).padStart(2, "0")}${String(p.minute).padStart(2, "0")}00`;
+      lines.push(`EXDATE;TZID=${zone}:${ex.map((d) => `${d.replace(/-/g, "")}T${hhmmss}`).join(",")}`);
+    }
+  }
+  return lines;
+}
+
+function harborToGoogle(e: HarborEvent, zone: string) {
+  const extra = {
+    description: e.notes ?? undefined,
+    visibility: e.is_private ? "private" : undefined,
+    recurrence: recurrenceLines(e, zone),
+  };
   if (e.all_day) {
     const date = dayOf(e.starts_at);
     let endDate: string;
@@ -103,15 +136,17 @@ function harborToGoogle(e: HarborEvent) {
       next.setUTCDate(next.getUTCDate() + 1);
       endDate = next.toISOString().slice(0, 10);
     }
-    return { summary: e.title, location: e.location ?? undefined, start: { date }, end: { date: endDate } };
+    return { summary: e.title, location: e.location ?? undefined, start: { date }, end: { date: endDate }, ...extra };
   }
   const start = new Date(e.starts_at);
   const end = e.ends_at ? new Date(e.ends_at) : new Date(start.getTime() + 60 * 60 * 1000);
+  // A repeating timed event needs its zone so Google repeats it at the same wall-clock time.
   return {
     summary: e.title,
     location: e.location ?? undefined,
-    start: { dateTime: start.toISOString() },
-    end: { dateTime: end.toISOString() },
+    start: { dateTime: start.toISOString(), timeZone: zone },
+    end: { dateTime: end.toISOString(), timeZone: zone },
+    ...extra,
   };
 }
 
@@ -212,19 +247,25 @@ export async function pushToGoogle(supabase: Sb, householdId: string): Promise<{
   const token = await validToken(supabase, householdId, conn);
   if (!token) return { pushed: 0 };
 
-  const { data: locals } = await supabase
-    .from("events")
-    .select("id, title, starts_at, ends_at, all_day, location")
-    .eq("household_id", householdId)
-    .is("google_event_id", null)
-    .is("deleted_at", null)
-    .limit(100);
+  const [{ data: locals }, { data: hh }] = await Promise.all([
+    supabase
+      .from("events")
+      .select("id, title, starts_at, ends_at, all_day, location, notes, rrule, exdates, tzid, is_private")
+      .eq("household_id", householdId)
+      .is("google_event_id", null)
+      .is("deleted_at", null)
+      // A single moved date of a series is mapped as a Google instance in P2b — not a new event.
+      .is("recurrence_parent_id", null)
+      .limit(100),
+    supabase.from("households").select("settings").eq("id", householdId).maybeSingle(),
+  ]);
+  const familyTz = tzFromSettings((hh?.settings ?? null) as Record<string, unknown> | null);
 
   let pushed = 0;
   for (const e of locals ?? []) {
     const res = await gcal(token, `${encodeURIComponent(conn.calendar_id)}/events`, {
       method: "POST",
-      body: JSON.stringify(harborToGoogle(e as HarborEvent)),
+      body: JSON.stringify(harborToGoogle(e as HarborEvent, (e as HarborEvent).tzid || familyTz)),
     });
     if (!res.ok) continue;
     const created = (await res.json()) as { id?: string };

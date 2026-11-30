@@ -184,7 +184,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       .order("due_date"),
     supabase
       .from("events")
-      .select("id, child_id, title, emoji, location, starts_at, ends_at, all_day, is_countdown, person_label, color, responsible_label, recurrence_rule")
+      .select("id, child_id, title, emoji, location, starts_at, ends_at, all_day, is_countdown, person_label, color, responsible_label, recurrence_rule, rrule, exdates, tzid, recurrence_parent_id, recurrence_date, assignee_ids, is_private")
       .eq("household_id", household.id)
       .is("deleted_at", null),
     supabase

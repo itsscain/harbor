@@ -13,6 +13,7 @@
     "@stripe/stripe-js": "^9.8.0",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
+    "ical.js": "^2.2.1",
     "idb": "^8.0.3",
     "kokoro-js": "^1.2.1",
     "lucide-react": "^1.21.0",

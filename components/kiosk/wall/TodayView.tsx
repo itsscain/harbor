@@ -23,7 +23,7 @@ import type { useKiosk } from "../useKiosk";
 import type { KioskEvent, KioskState } from "@/lib/kiosk/types";
 import type { Member } from "@/lib/members";
 import { eventInvolves, eventMembers, firstName } from "@/lib/members";
-import { eventsTouchingDay, minutesOnDay } from "@/lib/kiosk/calendar";
+import { eventsInRange, spanOnDay, type Occurrence } from "@/lib/calendar/expand";
 import { childDayStatus, personDayStatus } from "@/lib/kiosk/childStatus";
 import { serviceDay, tzOf } from "@/lib/kiosk/time";
 import { nextBirthday } from "@/lib/kiosk/birthday";
@@ -43,19 +43,30 @@ type Kiosk = ReturnType<typeof useKiosk>;
    ──────────────────────────────────────────────────────────────────────────── */
 
 type AgendaItem = {
+  o: Occurrence<KioskEvent>;
   e: KioskEvent;
   who: Member[];
   span: { start: number; end: number } | null;
   phase: "past" | "now" | "next" | "later";
 };
 
-function buildAgenda(events: KioskEvent[], date: Date, tz: string, nowMin: number | null, members: Member[], byId: Map<string, Member>) {
-  const items: AgendaItem[] = eventsTouchingDay(events, date, tz).map((e) => ({
-    e,
-    who: eventMembers(e, members, byId),
-    span: minutesOnDay(e, date, tz),
-    phase: "later" as AgendaItem["phase"],
-  }));
+/** What the wall may show of an event: private ones are just "Busy". */
+export function wallTitle(e: KioskEvent): string {
+  return e.is_private ? "Busy" : e.title;
+}
+
+function buildAgenda(events: KioskEvent[], dayKey: string, tz: string, nowMin: number | null, members: Member[], byId: Map<string, Member>) {
+  const items: AgendaItem[] = eventsInRange(events, dayKey, dayKey, tz).map((o) => {
+    const span = spanOnDay(o, dayKey, tz);
+    return {
+      o,
+      e: o.event,
+      who: eventMembers(o.event, members, byId),
+      // An event with no end gets a nominal hour so "now" can light it.
+      span: span && o.endMs <= o.startMs ? { start: span.start, end: Math.min(24 * 60, span.start + 60) } : span,
+      phase: "later" as AgendaItem["phase"],
+    };
+  });
   if (nowMin != null) {
     let nextMarked = false;
     for (const it of items) {
@@ -107,16 +118,18 @@ export function TodayView({
   const tz = tzOf(state);
   const today = serviceDay(state);
   const nowMin = minutesIntoDayInTz(now, tz);
-  const nowDate = useMemo(() => new Date(now), [now]);
-  const tomorrowDate = useMemo(() => new Date(now + 86_400_000), [now]);
+  // The calendar's "today" is the family's date now (the economy's service day can freeze on a
+  // suspect clock; events shouldn't).
+  const todayKey = dayKeyInTz(now, tz);
+  const tomorrowKey = dayKeyInTz(now + 86_400_000 + 3_600_000, tz); // +25h clears DST days
 
   const agenda = useMemo(
-    () => buildAgenda(snap.events ?? [], nowDate, tz, nowMin, members, byId),
-    [snap.events, nowDate, tz, nowMin, members, byId],
+    () => buildAgenda(snap.events ?? [], todayKey, tz, nowMin, members, byId),
+    [snap.events, todayKey, tz, nowMin, members, byId],
   );
   const tomorrow = useMemo(
-    () => buildAgenda(snap.events ?? [], tomorrowDate, tz, null, members, byId),
-    [snap.events, tomorrowDate, tz, members, byId],
+    () => buildAgenda(snap.events ?? [], tomorrowKey, tz, null, members, byId),
+    [snap.events, tomorrowKey, tz, members, byId],
   );
 
   const keep = (it: AgendaItem) => !filter || eventInvolves(it.e, it.who, filter);
@@ -147,7 +160,7 @@ export function TodayView({
           {allDay.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {allDay.map((it) => (
-                <AllDayChip key={it.e.id} item={it} />
+                <AllDayChip key={it.o.key} item={it} />
               ))}
             </div>
           )}
@@ -165,7 +178,7 @@ export function TodayView({
           ) : (
             <ol className="space-y-1.5">
               {timed.map((it) => (
-                <AgendaRow key={it.e.id} item={it} tz={tz} nowMin={nowMin} />
+                <AgendaRow key={it.o.key} item={it} tz={tz} nowMin={nowMin} />
               ))}
             </ol>
           )}
@@ -177,12 +190,12 @@ export function TodayView({
             ) : (
               <ul className="mt-1.5 space-y-1">
                 {tomorrowItems.map((it) => (
-                  <li key={it.e.id} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
+                  <li key={it.o.key} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
                     <span className="w-[76px] shrink-0 text-[15px] font-semibold tabular-nums text-kmute">
-                      {it.span ? formatTimeInTz(Date.parse(it.e.starts_at), tz) : "All day"}
+                      {it.span ? formatTimeInTz(it.o.startMs, tz) : "All day"}
                     </span>
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorOf(it) }} />
-                    <span className="min-w-0 flex-1 truncate text-[16px] font-medium text-ktext">{it.e.title}</span>
+                    <span className="min-w-0 flex-1 truncate text-[16px] font-medium text-ktext">{wallTitle(it.e)}</span>
                     <MemberStack members={it.who} size={24} />
                   </li>
                 ))}
@@ -238,18 +251,17 @@ function AllDayChip({ item }: { item: AgendaItem }) {
       style={{ background: memberTint(c, 16), boxShadow: `inset 0 0 0 1px ${memberTint(c, 40)}` }}
     >
       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c }} />
-      <span className="truncate">{item.e.title}</span>
+      <span className="truncate">{wallTitle(item.e)}</span>
       {item.who.length > 0 && <span className="shrink-0 font-medium text-kmute">· {item.who.map((m) => firstName(m.name)).join(", ")}</span>}
     </span>
   );
 }
 
 function AgendaRow({ item, tz, nowMin }: { item: AgendaItem; tz: string; nowMin: number }) {
-  const { e, who, span, phase } = item;
+  const { o, e, who, span, phase } = item;
   const c = colorOf(item);
-  const start = formatTimeInTz(Date.parse(e.starts_at), tz);
-  const endLabel =
-    span && e.ends_at && span.end > span.start ? formatTimeInTz(Date.parse(e.starts_at) + (span.end - span.start) * 60_000, tz) : null;
+  const start = formatTimeInTz(o.startMs, tz);
+  const endLabel = o.endMs > o.startMs && o.endKey === o.startKey ? formatTimeInTz(o.endMs, tz) : null;
   const whoText = who.length ? who.map((m) => firstName(m.name)).join(", ") : e.person_label || "Everyone";
   return (
     <li
@@ -267,7 +279,7 @@ function AgendaRow({ item, tz, nowMin }: { item: AgendaItem; tz: string; nowMin:
       <span className="w-1.5 self-stretch rounded-full" style={{ background: c }} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate font-display text-[21px] font-semibold leading-tight text-ktext">{e.title}</p>
+          <p className="truncate font-display text-[21px] font-semibold leading-tight text-ktext">{wallTitle(e)}</p>
           {phase === "now" && (
             <span className="shrink-0 rounded-full bg-kwater px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-konwater">
               Now
@@ -283,7 +295,7 @@ function AgendaRow({ item, tz, nowMin }: { item: AgendaItem; tz: string; nowMin:
           <span className="truncate font-medium" style={who.length === 1 ? { color: memberInk(who[0].color, 58) } : undefined}>
             {whoText}
           </span>
-          {e.location && (
+          {e.location && !e.is_private && (
             <>
               <span aria-hidden>·</span>
               <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -382,9 +394,9 @@ function MemberRow({
           {nextEvent && nextEvent.span && (
             <p className="truncate text-[14px] leading-5 text-kmute">
               <span className="font-semibold tabular-nums" style={{ color: memberInk(member.color, 55) }}>
-                {formatTimeInTz(Date.parse(nextEvent.e.starts_at), tz)}
+                {formatTimeInTz(nextEvent.o.startMs, tz)}
               </span>{" "}
-              {nextEvent.e.title}
+              {wallTitle(nextEvent.e)}
             </p>
           )}
         </div>
@@ -417,8 +429,8 @@ function HouseTiles({
 
   const countdown = useMemo(() => {
     const evs = (snap.events ?? [])
-      .filter((e) => e.is_countdown)
-      .map((e) => ({ title: e.title, days: daysBetween(today, dayKeyInTz(Date.parse(e.starts_at), tz)) }));
+      .filter((e) => e.is_countdown && !e.deleted_at)
+      .map((e) => ({ title: wallTitle(e), days: daysBetween(today, dayKeyInTz(Date.parse(e.starts_at), tz)) }));
     const bdays = snap.children
       .map((c) => {
         const nb = nextBirthday(c.birthday);

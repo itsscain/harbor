@@ -63,7 +63,7 @@ async function handle(req: Request) {
     // 1) EVENT reminders — a timed event starting within the next ~40 min. Deep-links to Calendar.
     const { data: evRows } = await admin
       .from("events")
-      .select("id, child_id, title, emoji, location, starts_at, ends_at, all_day, is_countdown, person_label, color, responsible_label, recurrence_rule")
+      .select("id, child_id, title, emoji, location, starts_at, ends_at, all_day, is_countdown, person_label, color, responsible_label, recurrence_rule, rrule, exdates, tzid, recurrence_parent_id, recurrence_date, assignee_ids, is_private")
       .eq("household_id", hh.id)
       .is("deleted_at", null);
     for (const e of eventsForDay((evRows ?? []) as unknown as KioskEvent[], now, tz)) {
@@ -77,7 +77,7 @@ async function handle(req: Request) {
         category: "events",
         title: `⏰ ${e.title}`,
         body: `Coming up at ${at}${e.location ? ` · ${e.location}` : ""}.`,
-        route: "/app/plan",
+        route: "/app/calendar",
       });
       events++;
     }

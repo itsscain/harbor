@@ -142,19 +142,25 @@ function makeState(empty: boolean, photos: boolean): KioskState {
     events: empty
       ? []
       : [
-          ev("e1", "School drop-off", at(0, "07:30"), at(0, "08:00"), { person_label: "Marcus" }),
-          ev("e2", "Field trip to the science museum", at(0, "00:00"), at(1, "00:00"), { child_id: AVA, all_day: true }),
-          ev("e3", "Lunch with Sam", at(0, "12:00"), at(0, "13:00"), { person_label: "Jess", location: "Corner Café" }),
-          ev("e4", "Piano lesson", at(0, "15:30"), at(0, "16:30"), { child_id: AVA, location: "Maple St Music" }),
-          ev("e5", "Soccer practice", at(0, "16:45"), at(0, "18:00"), { child_id: CADE, location: "Field 3", responsible_label: "Marcus drives" }),
+          ev("e1", "School drop-off", at(0, "07:30"), at(0, "08:00"), { assignee_ids: [MARCUS] }),
+          ev("e2", "Field trip to the science museum", at(0, "00:00"), at(1, "00:00"), { child_id: AVA, assignee_ids: [AVA], all_day: true }),
+          ev("e3", "Lunch with Sam", at(0, "12:00"), at(0, "13:00"), { assignee_ids: [JESS], location: "Corner Café" }),
+          ev("e4", "Piano lesson", at(0, "15:30"), at(0, "16:30"), { child_id: AVA, assignee_ids: [AVA], location: "Maple St Music", rrule: "FREQ=WEEKLY;BYDAY=MO", notes: "Bring the recital book." }),
+          // Soccer every Monday for Cade (Marcus drives); next week's practice moved to Tuesday.
+          ev("e5", "Soccer practice", at(-7, "16:45"), at(-7, "18:00"), { child_id: CADE, assignee_ids: [CADE, MARCUS], location: "Field 3", rrule: "FREQ=WEEKLY;BYDAY=MO" }),
+          ev("e5-moved", "Soccer practice (moved)", at(8, "17:00"), at(8, "18:15"), { child_id: CADE, assignee_ids: [CADE, MARCUS], location: "Field 1", recurrence_parent_id: "e5", recurrence_date: dayKey(7) }),
           ev("e6", "Family dinner at Grandma's", at(0, "18:30"), at(0, "19:45"), { location: "Grandma's house" }),
-          ev("e7", "Book club", at(0, "20:00"), at(0, "21:30"), { person_label: "Jess" }),
-          ev("e8", "Dentist", at(1, "09:00"), at(1, "09:45"), { child_id: LEO, location: "Bright Smiles" }),
-          ev("e9", "Swim team", at(1, "17:00"), at(1, "18:00"), { child_id: AVA }),
-          ev("e10", "Library day", at(-2, "10:00"), at(-2, "11:00"), { child_id: LEO, recurrence_rule: "weekly" }),
-          ev("e11", "Trash night", at(-1, "19:00"), at(-1, "19:15"), { recurrence_rule: "weekly", person_label: "Marcus" }),
+          // Book club: the last Monday of every month (today is one).
+          ev("e7", "Book club", at(0, "20:00"), at(0, "21:30"), { assignee_ids: [JESS], rrule: "FREQ=MONTHLY;BYDAY=-1MO" }),
+          ev("e8", "Dentist", at(1, "09:00"), at(1, "09:45"), { child_id: LEO, assignee_ids: [LEO, JESS], location: "Bright Smiles" }),
+          // Swim: every other week on Tue + Thu, skipping one date.
+          ev("e9", "Swim team", at(1, "17:00"), at(1, "18:00"), { child_id: AVA, assignee_ids: [AVA], rrule: "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH", exdates: [dayKey(3)] }),
+          ev("e10", "Library day", at(-2, "10:00"), at(-2, "11:00"), { child_id: LEO, assignee_ids: [LEO], rrule: "FREQ=WEEKLY" }),
+          ev("e11", "Trash night", at(-1, "19:00"), at(-1, "19:15"), { assignee_ids: [MARCUS], recurrence_rule: "weekly" }),
           ev("e12", "Christmas", new Date(`${xmas}T12:00:00Z`).toISOString(), null, { all_day: true, is_countdown: true }),
           ev("e13", "Ski weekend", at(5, "00:00"), at(8, "00:00"), { all_day: true }),
+          ev("e14", "Doctor", at(2, "11:00"), at(2, "12:00"), { assignee_ids: [MARCUS], is_private: true, location: "Clinic" }),
+          ev("e15", "Work trip", at(2, "06:00"), at(4, "20:00"), { assignee_ids: [JESS], location: "Chicago" }),
         ],
     store_items: [],
     list_items: empty

@@ -7,21 +7,21 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PlanAgenda } from "@/components/app/plan/PlanAgenda";
 import { PLAN_GROUPS } from "@/lib/app-nav";
 
-export const metadata = { title: "Plan" };
+export const metadata = { title: "Agenda" };
 export const dynamic = "force-dynamic";
 
 // Plan — the next two weeks in one list (events, reminders, dinners), then the other planning
 // tools. Everything here also shows on the wall.
 export default async function PlanPage() {
   const household = await getMyHousehold();
-  if (!household) return <PageHeader title="Plan" subtitle="No household yet." />;
+  if (!household) return <PageHeader title="Agenda" subtitle="No household yet." />;
   const supabase = await createClient();
   const model = await buildPlanModel(supabase, household);
-  const tools = PLAN_GROUPS.flatMap((g) => g.items);
+  const tools = PLAN_GROUPS.flatMap((g) => g.items).filter((t) => t.href !== "/app/plan");
 
   return (
     <>
-      <PageHeader title="Plan" subtitle="The next two weeks. Tap anything to change it — the wall updates right away." />
+      <PageHeader title="Agenda" subtitle="Events, reminders and dinners for the next two weeks. Tap anything to change it." />
       <PlanAgenda model={model} />
 
       <h2 className="mb-2 mt-8 text-title text-fg">More planning</h2>

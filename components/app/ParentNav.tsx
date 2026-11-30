@@ -31,7 +31,7 @@ function Tab({ t, unread }: { t: NavTab; unread: number }) {
   );
 }
 
-/** Mobile bottom bar — Today · Plan · (+) · Family · More. The center "+" adds or sends anything
+/** Mobile bottom bar — Today · Calendar · (+) · Family · More. The center "+" adds or sends anything
  *  from anywhere (stars, a note to the wall, an event, a to-do, groceries, a chore…). */
 export function ParentNav({ unread = 0 }: { unread?: number }) {
   const pathname = usePathname();

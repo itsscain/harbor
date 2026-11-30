@@ -17,26 +17,51 @@ type Parts = { year: number; month: number; day: number; hour: number; minute: n
 
 const WD: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
+// Building an Intl.DateTimeFormat is far costlier than using one, and calendars call these
+// hundreds of times per render — so formatters are cached per zone (+ options).
+const PARTS_FMT = new Map<string, Intl.DateTimeFormat>();
+const FMT = new Map<string, Intl.DateTimeFormat>();
+
+function partsFormatter(tz: string): Intl.DateTimeFormat {
+  let f = PARTS_FMT.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      weekday: "short",
+    });
+    PARTS_FMT.set(tz, f);
+  }
+  return f;
+}
+
+function formatter(tz: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = tz + "|" + JSON.stringify(opts);
+  let f = FMT.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, ...opts });
+    if (FMT.size > 200) FMT.clear(); // bounded — option sets are a small fixed family
+    FMT.set(key, f);
+  }
+  return f;
+}
+
 /** The calendar parts of an instant AS SEEN in `tz`. */
 export function partsInTz(date: Date | number, tz: string): Parts {
   const d = typeof date === "number" ? new Date(date) : date;
-  const f = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    weekday: "short",
-  });
+  const f = partsFormatter(tz);
   const o: Record<string, string> = {};
   for (const p of f.formatToParts(d)) o[p.type] = p.value;
   return {
     year: Number(o.year),
     month: Number(o.month),
     day: Number(o.day),
-    hour: Number(o.hour),
+    hour: Number(o.hour) % 24, // some engines print midnight as "24" even with h23
     minute: Number(o.minute),
     weekday: WD[o.weekday] ?? 0,
   };
@@ -62,13 +87,13 @@ export function weekdayInTz(date: Date | number, tz: string): number {
 /** "3:00 PM" — an instant's time formatted in `tz`. */
 export function formatTimeInTz(date: Date | number, tz: string): string {
   const d = typeof date === "number" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(d);
+  return formatter(tz, { hour: "numeric", minute: "2-digit" }).format(d);
 }
 
 /** A date/time string in `tz` with the given Intl options. */
 export function formatInTz(date: Date | number, tz: string, opts: Intl.DateTimeFormatOptions): string {
   const d = typeof date === "number" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-US", { timeZone: tz, ...opts }).format(d);
+  return formatter(tz, opts).format(d);
 }
 
 /** Interpret a wall-clock entry (datetime-local "YYYY-MM-DDTHH:mm", no zone) as a time

@@ -60,8 +60,26 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   landed, retries the rest and parks repeat failures in `deadLetter` (Debug panel). New push
   categories must be added to BOTH `categoryOf` and the RPC's `accepts`. Bulk server jobs set
   `harbor.mute_broadcast = on` (then `kiosk_nudge(household)` once) so they don't flood walls.
-  Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2 calendar model + Google/ICS, P3
-  chores for everyone, P4 lists + meals, P5 photos + sleep).
+  **Calendar (0084, P2a)**: an event is for `assignee_ids` (kids and/or grown-ups; empty = the
+  whole family), repeats by an RFC 5545 `rrule`, skips `exdates`, and a changed single date is its own
+  row (`recurrence_parent_id` + `recurrence_date`); `notes`, `is_private` (the wall shows "Busy" —
+  `wallTitle`), `tzid`. The `events_compat` trigger keeps `child_id` ↔ `assignee_ids` and
+  `recurrence_rule` (legacy words only, never RRULE text) ↔ `rrule` in step for old writers/walls.
+  ONE engine everywhere: `lib/calendar/rrule.ts` (parse/format/expand/describe — dates only) and
+  `lib/calendar/expand.ts` (`eventsInRange` → `Occurrence`s with real instants, DST-correct in the
+  event's zone; `spanOnDay` for grids). The old `occursOn`/`eventsForDay`/`eventsTouchingDay` in
+  lib/kiosk/calendar.ts are wrappers, so crons/Today/Plan agree. An off-rule start date is NOT an
+  occurrence (as ical.js/Google read RFC 5545). **After touching lib/calendar run
+  `node scripts/check-calendar.mjs`** (hand-checked fixtures + DST + random rules vs ical.js).
+  Selects of events must include the v2 columns (rrule, exdates, recurrence_parent_id, …) or new
+  repeats vanish. Wall: `CalendarView` = Day (a column per person when everyone's shown), Week
+  (spanning bars for all-day/multi-day), Month (titles + spanning bars), Schedule. Phone: Calendar tab
+  (`/app/calendar`, `components/app/calendar/CalendarApp.tsx`) + the one `EventEditor` (also used by the
+  Agenda at /app/plan) → `calendar/event-actions.ts` (`saveCalendarEvent` / `deleteCalendarEvent` with
+  scope one | following | all; editor model in `lib/calendar/editor.ts`). Google push sends RRULE +
+  EXDATE; single-date edits reach Google in P2b.
+  Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2b Google/ICS sources, P3 chores for
+  everyone, P4 lists + meals, P5 photos + sleep).
 - **Harbor Learn** (`FEATURES.learn`): a child's second wall screen (the "My Day | Learn" switch
   in `ChildView`, `components/kiosk/learn/ModeSwitch.tsx`). Six courses, Pre-K–5th, all code
   bundled for offline: `lib/learn/{reading,math,code,science,manners,faith}.ts` (worlds of numbered

@@ -7,17 +7,13 @@ import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ChipGroup, ChildChips } from "@/components/ui/Chips";
 import { EmojiPicker } from "@/components/ui/EmojiPicker";
-import { DateChips, TimeChips } from "@/components/ui/DateChips";
-import { Toggle } from "@/components/ui/Toggle";
+import { DateChips } from "@/components/ui/DateChips";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
 import { Disclosure } from "@/components/app/Disclosure";
 import { completeReminder, reopenReminder } from "@/app/app/(parent)/quick-actions";
 import {
-  saveEvent,
-  deleteEventSoft,
-  restoreEvent,
   saveReminder,
   deleteReminderSoft,
   restoreReminder,
@@ -25,10 +21,12 @@ import {
   deleteMealSoft,
   restoreMeal,
 } from "@/app/app/(parent)/plan/plan-actions";
-import type { PlanModel, PlanEvent, PlanReminder, PlanMeal, PlanKid, EventEdit, ReminderEdit, MealEdit } from "@/lib/plan";
+import type { PlanModel, PlanEvent, PlanReminder, PlanMeal, PlanKid, ReminderEdit, MealEdit } from "@/lib/plan";
+import { EventEditor } from "@/components/app/calendar/EventEditor";
+import { editorFromEvent } from "@/lib/calendar/editor";
 import { cn } from "@/lib/cn";
 
-type Editing = { kind: "event"; data: EventEdit } | { kind: "reminder"; data: ReminderEdit } | { kind: "meal"; data: MealEdit } | null;
+type Editing = { kind: "event"; data: PlanEvent } | { kind: "reminder"; data: ReminderEdit } | { kind: "meal"; data: MealEdit } | null;
 
 const MEAL_ORDER: Record<string, number> = { breakfast: 0, lunch: 1, snack: 2, dinner: 3 };
 const MEAL_LABEL: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
@@ -92,9 +90,9 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
     );
 
   const eventRow = (e: PlanEvent) =>
-    gone.includes(`ev:${e.edit.id}`) ? null : (
+    gone.includes(e.key) ? null : (
       <li key={e.key}>
-        <button type="button" onClick={() => setEditing({ kind: "event", data: e.edit })} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-surface-2">
+        <button type="button" onClick={() => setEditing({ kind: "event", data: e })} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-surface-2">
           <span className="w-16 shrink-0 text-sm font-semibold tabular-nums text-fg-muted">{e.time}</span>
           <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: e.color }} aria-hidden />
           <span className="text-xl leading-none" aria-hidden>
@@ -173,7 +171,14 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
         onClose={() => setEditing(null)}
         title={editing?.kind === "event" ? "Edit event" : editing?.kind === "reminder" ? "Edit reminder" : editing?.data.id ? "Edit meal" : "Plan a meal"}
       >
-        {editing?.kind === "event" && <EventEditForm key={editing.data.id} data={editing.data} kids={model.kids} tz={model.tz} onDelete={() => hide(`ev:${editing.data.id}`)} />}
+        {editing?.kind === "event" && (
+          <EventEditor
+            key={editing.data.key}
+            initial={editorFromEvent(editing.data.raw, editing.data.occurrence, model.tz)}
+            members={model.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, photo_url: m.photoUrl, color: m.color }))}
+            onDeleted={() => hide(editing.data.key)}
+          />
+        )}
         {editing?.kind === "reminder" && <ReminderEditForm key={editing.data.id} data={editing.data} kids={model.kids} tz={model.tz} onDelete={() => hide(`rem:${editing.data.id}`)} />}
         {editing?.kind === "meal" && (
           <MealForm key={editing.data.id ?? `new:${editing.data.date}`} data={editing.data} days={week.map((d) => ({ key: d.key, label: d.label }))} onDelete={() => hide(`meal:${editing.data.id}`)} />
@@ -189,64 +194,6 @@ function DeleteButton({ label, onClick, disabled }: { label: string; onClick: ()
     <Button type="button" variant="ghost" className="text-error" disabled={disabled} onClick={onClick}>
       {label}
     </Button>
-  );
-}
-
-function EventEditForm({ data, kids, tz, onDelete }: { data: EventEdit; kids: PlanKid[]; tz: string; onDelete: () => void }) {
-  const close = useSheetClose();
-  const { run, pending } = useQuickAction();
-  const [countdown, setCountdown] = useState(data.countdown);
-  return (
-    <ActionForm action={saveEvent.bind(null, data.id)} success="Event saved" className="space-y-5">
-      <div className="flex items-end gap-3">
-        <EmojiPicker name="emoji" defaultValue={data.emoji ?? "📅"} />
-        <Field label="What is it?" htmlFor="pe-title" className="flex-1">
-          <Input id="pe-title" name="title" required maxLength={120} defaultValue={data.title} />
-        </Field>
-      </div>
-      <Field label="When?">
-        <DateChips tz={tz} name="date" defaultValue={data.date} allowPast />
-      </Field>
-      <Field label="What time?">
-        <TimeChips name="time" defaultValue={data.time} />
-      </Field>
-      {kids.length > 0 && (
-        <Field label="Who's it for?">
-          <ChildChips name="child_id" kids={kids} everyone everyoneLabel="Whole family" defaultValue={data.childId ?? ""} />
-        </Field>
-      )}
-      <Field label="Repeats?" hint={data.repeat ? "Changes apply to every repeat." : undefined}>
-        <ChipGroup
-          name="repeat"
-          defaultValue={data.repeat ?? ""}
-          options={[
-            { value: "", label: "Just once" },
-            { value: "weekly", label: "Every week" },
-            { value: "weekdays", label: "Weekdays" },
-            { value: "daily", label: "Every day" },
-          ]}
-        />
-      </Field>
-      <div className="rounded-xl border border-line">
-        <Disclosure summary={<span className="text-[15px] font-semibold text-fg">More options</span>} bodyClassName="space-y-4 px-4 pb-4">
-          <Field label="Where? (optional)" htmlFor="pe-loc">
-            <Input id="pe-loc" name="location" maxLength={120} defaultValue={data.location ?? ""} placeholder="Field 3" />
-          </Field>
-          <Toggle checked={countdown} onChange={setCountdown} name="countdown" label="Count down on the wall" hint="“5 sleeps until…” — great for trips and parties" />
-        </Disclosure>
-      </div>
-      <FormError />
-      <SheetActions className="sm:justify-between">
-        <DeleteButton
-          label={data.repeat ? "Delete all repeats" : "Delete event"}
-          disabled={pending}
-          onClick={() => run(() => deleteEventSoft(data.id), { optimistic: onDelete, undo: () => restoreEvent(data.id), onDone: () => close?.() })}
-        />
-        <SubmitButton size="lg" confirmSaved={false}>
-          Save
-        </SubmitButton>
-      </SheetActions>
-    </ActionForm>
   );
 }
 

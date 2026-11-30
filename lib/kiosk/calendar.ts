@@ -1,49 +1,28 @@
 import type { KioskEvent } from "./types";
 import { DEFAULT_TZ, dayKeyInTz, minutesIntoDayInTz, weekdayInTz, formatTimeInTz } from "@/lib/tz";
+import { eventsInRange, spanOnDay } from "@/lib/calendar/expand";
+
+// Harbor 3: every "which events are on this day" question goes through the shared engine
+// (lib/calendar/expand.ts — RFC 5545 repeats, skipped dates, moved dates, DST-correct). These
+// keep their original signatures so the crons, Today and the phone's agenda all agree.
 
 /**
- * Whether an event occurs on `date`, expanding a simple recurrence rule on-device
- * (no network). Supported rules: "" (one-off), "daily", "weekdays", "weekly",
- * "weekly:0,2,4" (0=Sun..6=Sat). All day/weekday math is done in the family `tz`
- * so an event lands on the same calendar day on every device.
+ * Whether an event STARTS on `date` (a one-off on its day, or a repeat's occurrence), in the
+ * family `tz` so it lands on the same calendar day on every device. For one row in isolation —
+ * pass the whole list to eventsForDay so moved dates of a series are honoured.
  */
 export function occursOn(event: KioskEvent, date: Date, tz: string = DEFAULT_TZ): boolean {
-  const start = new Date(event.starts_at);
-  if (Number.isNaN(start.getTime())) return false;
-  const rule = (event.recurrence_rule ?? "").trim().toLowerCase();
-  const startKey = dayKeyInTz(start, tz);
-  const dateKey = dayKeyInTz(date, tz);
-
-  if (!rule) return startKey === dateKey;
-
-  // Recurring events only show on/after their first date (YYYY-MM-DD compares lexically).
-  if (dateKey < startKey) return false;
-
-  const dow = weekdayInTz(date, tz);
-  if (rule === "daily") return true;
-  if (rule === "weekdays") return dow >= 1 && dow <= 5;
-  if (rule === "weekly") return dow === weekdayInTz(start, tz);
-  if (rule.startsWith("weekly:")) {
-    const days = rule
-      .slice("weekly:".length)
-      .split(",")
-      .map((n) => Number(n.trim()))
-      .filter((n) => Number.isFinite(n));
-    return days.includes(dow);
-  }
-  return false;
+  const key = dayKeyInTz(date, tz);
+  return eventsInRange([event], key, key, tz).some((o) => o.startKey === key);
 }
 
-/** Minutes-since-midnight (in the family tz) for an event's start time (for sorting). */
-function startMinutes(event: KioskEvent, tz: string): number {
-  if (event.all_day) return -1;
-  return minutesIntoDayInTz(new Date(event.starts_at), tz);
-}
-
+/** Events that start on `date` (all-day first, then by time). A series' occurrence is
+ *  returned as the series row (its time of day is the occurrence's). */
 export function eventsForDay(events: KioskEvent[], date: Date, tz: string = DEFAULT_TZ): KioskEvent[] {
-  return events
-    .filter((e) => occursOn(e, date, tz))
-    .sort((a, b) => startMinutes(a, tz) - startMinutes(b, tz));
+  const key = dayKeyInTz(date, tz);
+  return eventsInRange(events, key, key, tz)
+    .filter((o) => o.startKey === key)
+    .map((o) => o.event);
 }
 
 /** Next `days` days (including today) that have at least one event. */
@@ -152,40 +131,27 @@ export function formatEventTime(event: KioskEvent, tz: string = DEFAULT_TZ): str
   return formatTimeInTz(new Date(event.starts_at), tz);
 }
 
-/** Everything on `date`: occurrences (eventsForDay) PLUS one-off events that span it (a
- *  3-day trip shows on all three days, not just the first). Sorted all-day first, then by
- *  start. Harbor 3 P2 replaces this with the rrule/expand engine. */
+/** Everything on `date`: occurrences starting that day PLUS ones that span it (a 3-day trip
+ *  shows on all three days). All-day first, then by start. */
 export function eventsTouchingDay(events: KioskEvent[], date: Date, tz: string = DEFAULT_TZ): KioskEvent[] {
-  const day = dayKeyInTz(date, tz);
+  const key = dayKeyInTz(date, tz);
   const seen = new Set<string>();
   const out: KioskEvent[] = [];
-  for (const e of eventsForDay(events, date, tz)) {
-    seen.add(e.id);
-    out.push(e);
+  for (const o of eventsInRange(events, key, key, tz)) {
+    if (seen.has(o.event.id)) continue;
+    seen.add(o.event.id);
+    out.push(o.event);
   }
-  for (const e of events) {
-    if (seen.has(e.id) || (e.recurrence_rule ?? "").trim() || !e.ends_at) continue;
-    const s = dayKeyInTz(new Date(e.starts_at), tz);
-    const en = dayKeyInTz(new Date(Date.parse(e.ends_at) - 1), tz); // an end at midnight belongs to the day before
-    if (day > s && day <= en) out.push(e);
-  }
-  return out.sort((a, b) => {
-    const am = a.all_day ? -1 : minutesIntoDayInTz(new Date(a.starts_at), tz);
-    const bm = b.all_day ? -1 : minutesIntoDayInTz(new Date(b.starts_at), tz);
-    return am - bm;
-  });
+  return out;
 }
 
-/** An event's span on `date` in minutes-of-day, or null when it fills the day (all-day,
- *  or a multi-day event on one of its middle/later days). */
+/** An event's span on `date` in minutes-of-day, or null when it fills the day (all-day, or a
+ *  middle day of a multi-day event). An event without an end gets a nominal hour. */
 export function minutesOnDay(e: KioskEvent, date: Date, tz: string = DEFAULT_TZ): { start: number; end: number } | null {
-  if (e.all_day) return null;
-  const startMs = Date.parse(e.starts_at);
-  if (Number.isNaN(startMs)) return null;
-  const durMin = e.ends_at ? Math.max(0, (Date.parse(e.ends_at) - startMs) / 60_000) : 60;
-  const recurring = !!(e.recurrence_rule ?? "").trim();
-  const startsToday = recurring || dayKeyInTz(startMs, tz) === dayKeyInTz(date, tz);
-  if (!startsToday || durMin >= 24 * 60) return null;
-  const start = minutesIntoDayInTz(startMs, tz);
-  return { start, end: Math.min(24 * 60, start + Math.max(durMin, 15)) };
+  const key = dayKeyInTz(date, tz);
+  const o = eventsInRange([e], key, key, tz)[0];
+  if (!o) return null;
+  const span = spanOnDay(o, key, tz);
+  if (!span) return null;
+  return o.endMs > o.startMs ? { start: span.start, end: Math.max(span.end, span.start + 15) } : { start: span.start, end: Math.min(24 * 60, span.start + 60) };
 }

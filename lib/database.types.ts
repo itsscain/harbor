@@ -657,62 +657,89 @@ export type Database = {
       events: {
         Row: {
           all_day: boolean
+          assignee_ids: string[]
           child_id: string | null
           color: string | null
           created_at: string
           deleted_at: string | null
           emoji: string | null
           ends_at: string | null
+          exdates: string[]
           google_event_id: string | null
           household_id: string
           id: string
           is_countdown: boolean
+          is_private: boolean
           location: string | null
+          notes: string | null
           person_label: string | null
+          recurrence_date: string | null
+          recurrence_parent_id: string | null
           recurrence_rule: string | null
           responsible_label: string | null
+          rrule: string | null
+          series_until: string | null
           starts_at: string
           title: string
+          tzid: string | null
           updated_at: string
         }
         Insert: {
           all_day?: boolean
+          assignee_ids?: string[]
           child_id?: string | null
           color?: string | null
           created_at?: string
           deleted_at?: string | null
           emoji?: string | null
           ends_at?: string | null
+          exdates?: string[]
           google_event_id?: string | null
           household_id: string
           id?: string
           is_countdown?: boolean
+          is_private?: boolean
           location?: string | null
+          notes?: string | null
           person_label?: string | null
+          recurrence_date?: string | null
+          recurrence_parent_id?: string | null
           recurrence_rule?: string | null
           responsible_label?: string | null
+          rrule?: string | null
+          series_until?: string | null
           starts_at: string
           title: string
+          tzid?: string | null
           updated_at?: string
         }
         Update: {
           all_day?: boolean
+          assignee_ids?: string[]
           child_id?: string | null
           color?: string | null
           created_at?: string
           deleted_at?: string | null
           emoji?: string | null
           ends_at?: string | null
+          exdates?: string[]
           google_event_id?: string | null
           household_id?: string
           id?: string
           is_countdown?: boolean
+          is_private?: boolean
           location?: string | null
+          notes?: string | null
           person_label?: string | null
+          recurrence_date?: string | null
+          recurrence_parent_id?: string | null
           recurrence_rule?: string | null
           responsible_label?: string | null
+          rrule?: string | null
+          series_until?: string | null
           starts_at?: string
           title?: string
+          tzid?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -728,6 +755,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_recurrence_parent_id_fkey"
+            columns: ["recurrence_parent_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -3096,6 +3130,7 @@ export type Database = {
         Args: { p_household: string; p_tz: string }
         Returns: Json
       }
+      legacy_to_rrule: { Args: { p: string }; Returns: string }
       reset_household: { Args: { p_household: string }; Returns: undefined }
       routine_is_mine: { Args: { r: string }; Returns: boolean }
       rpc_founder_spots_remaining: { Args: never; Returns: Json }
@@ -3140,6 +3175,8 @@ export type Database = {
         }[]
       }
       rpc_reserve_founder_spot: { Args: { p: Json }; Returns: Json }
+      rrule_to_legacy: { Args: { p: string }; Returns: string }
+      rrule_until: { Args: { p: string }; Returns: string }
       storage_member_is_mine: { Args: { p_name: string }; Returns: boolean }
     }
     Enums: {
