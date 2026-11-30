@@ -2,29 +2,35 @@
 
 import { useState } from "react";
 import { Plus, Check, ShoppingCart, ListTodo } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import { haptic, play, HAPTIC } from "@/lib/kiosk/feedback";
-import { KCard, KButton, KEyebrow } from "./ui";
+import { Pressable } from "./Pressable";
+import { KButton, KEmpty } from "./ui";
 import { cn } from "@/lib/cn";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type Kind = "grocery" | "todo";
 
-const KINDS: { key: Kind; label: string; icon: typeof ShoppingCart; empty: string; placeholder: string }[] = [
-  { key: "grocery", label: "Groceries", icon: ShoppingCart, empty: "🛒", placeholder: "Add an item…" },
-  { key: "todo", label: "To-do", icon: ListTodo, empty: "✅", placeholder: "Add a to-do…" },
+const KINDS: { key: Kind; label: string; icon: LucideIcon; placeholder: string; empty: string }[] = [
+  { key: "grocery", label: "Groceries", icon: ShoppingCart, placeholder: "Add to groceries…", empty: "The grocery list is empty" },
+  { key: "todo", label: "To-do", icon: ListTodo, placeholder: "Add a to-do…", empty: "Nothing to do — nice" },
 ];
 
+/** LISTS (Harbor 3, P1) — the family's shared lists on the wall: pick a list on the left,
+ *  add and check items on the right. Everything syncs to the phone. */
 export function ListsView({ kiosk }: { kiosk: Kiosk; onHome?: () => void }) {
   const [kind, setKind] = useState<Kind>("grocery");
   const [draft, setDraft] = useState("");
+  const [flash, setFlash] = useState<string | null>(null);
   const meta = KINDS.find((k) => k.key === kind)!;
+  const all = kiosk.state?.snapshot.list_items ?? [];
 
-  const items = (kiosk.state?.snapshot.list_items ?? [])
+  const items = all
     .filter((i) => i.list_kind === kind)
     .sort((a, b) => Number(a.checked) - Number(b.checked) || a.sort_order - b.sort_order);
-
-  const [flash, setFlash] = useState<string | null>(null);
+  const open = items.filter((i) => !i.checked);
+  const done = items.filter((i) => i.checked);
 
   function add(e: React.FormEvent) {
     e.preventDefault();
@@ -46,85 +52,128 @@ export function ListsView({ kiosk }: { kiosk: Kiosk; onHome?: () => void }) {
     kiosk.checkListItem(id, next);
   }
 
-  const remaining = items.filter((i) => !i.checked).length;
-
   return (
-    <div className="animate-enter mx-auto w-full max-w-2xl px-5 pb-28 pt-6 sm:px-6 sm:pt-8">
-      <header className="mb-5 flex items-end justify-between gap-3">
-        <div>
-          <KEyebrow>Shared lists</KEyebrow>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{meta.label}</h1>
-        </div>
-        <span className="pb-1 text-sm font-semibold tabular-nums text-kmute">{remaining} left</span>
-      </header>
-
-      {/* List switcher */}
-      <div className="mb-4 flex gap-2 rounded-xl bg-kpanel p-1.5 ring-1 ring-kline/55">
+    <div className="grid h-full min-h-0 grid-cols-[17.5rem_minmax(0,1fr)] gap-4 p-4">
+      {/* The lists */}
+      <nav aria-label="Lists" className="flex min-h-0 flex-col gap-2 overflow-y-auto">
+        <p className="px-2 pb-1 pt-1 text-xs font-bold uppercase tracking-[0.14em] text-kmute">Family lists</p>
         {KINDS.map((k) => {
+          const left = all.filter((i) => i.list_kind === k.key && !i.checked).length;
+          const on = k.key === kind;
           const Icon = k.icon;
-          const active = k.key === kind;
           return (
-            <button
+            <Pressable
               key={k.key}
+              haptics
               onClick={() => setKind(k.key)}
+              aria-current={on ? "true" : undefined}
               className={cn(
-                "flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-base font-bold transition active:scale-[0.98]",
-                active ? "bg-kwater text-harbor shadow-k" : "text-kmute hover:text-ktext",
+                "kiosk-tap flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition",
+                on ? "bg-kpanel shadow-k ring-2 ring-kwater/70" : "bg-kpanel/60 ring-1 ring-kline/60 hover:bg-kpanel",
               )}
             >
-              <Icon className="h-5 w-5" /> {k.label}
-            </button>
+              <span className={cn("flex h-11 w-11 items-center justify-center rounded-xl", on ? "bg-kwater/15 text-kwater" : "bg-kraise text-kmute")}>
+                <Icon className="h-6 w-6" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-display text-[18px] font-bold text-ktext">{k.label}</span>
+                <span className="block text-[14px] text-kmute">{left ? `${left} left` : "All done"}</span>
+              </span>
+            </Pressable>
           );
         })}
-      </div>
+      </nav>
 
-      <form onSubmit={add} className="mb-4 flex gap-2">
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={meta.placeholder}
-          className="flex-1 rounded-xl bg-kpanel px-4 py-4 text-lg text-ktext outline-none ring-1 ring-kline/55 transition placeholder:text-kmute focus:ring-2 focus:ring-kwater"
-        />
-        <KButton type="submit" variant="beacon" className="aspect-square h-auto w-16 px-0" aria-label="Add item">
-          <Plus className="h-7 w-7" />
-        </KButton>
-      </form>
+      {/* The chosen list */}
+      <section className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-kpanel shadow-k ring-1 ring-kline/60">
+        <div className="border-b border-kline/60 px-5 pb-4 pt-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h1 className="font-display text-[26px] font-bold tracking-tight text-ktext">{meta.label}</h1>
+            <span className="text-[15px] font-semibold tabular-nums text-kmute">{open.length} left</span>
+          </div>
+          <form onSubmit={add} className="mt-3 flex gap-2">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={meta.placeholder}
+              aria-label={meta.placeholder}
+              enterKeyHint="done"
+              className="min-w-0 flex-1 rounded-xl bg-kraise/70 px-4 py-3.5 text-[18px] text-ktext outline-none ring-1 ring-kline/60 transition placeholder:text-ksubtle focus:ring-2 focus:ring-kwater"
+            />
+            <KButton type="submit" variant="primary" size="lg" disabled={!draft.trim()} aria-label="Add item">
+              <Plus className="h-6 w-6" /> Add
+            </KButton>
+          </form>
+        </div>
 
-      <div className="space-y-2.5">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => toggle(item.id, item.checked)}
-            className={cn(
-              "flex w-full items-center gap-3 rounded-xl p-4 text-left ring-1 transition active:scale-[0.99]",
-              item.checked
-                ? "bg-emerald-500/10 ring-emerald-500/30"
-                : "bg-kpanel shadow-k ring-kline/55 hover:brightness-110",
-              !item.checked && flash === item.name.toLowerCase() && "animate-pop",
-            )}
-          >
-            <span
-              className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition",
-                item.checked ? "border-emerald-500 bg-emerald-500 text-white" : "border-kline/55",
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          {items.length === 0 ? (
+            <KEmpty icon={meta.icon} title={meta.empty} hint="Add the first one above — it shows up on everyone's phone." />
+          ) : (
+            <>
+              <ul className="grid gap-2 xl:grid-cols-2">
+                {open.map((item) => (
+                  <ItemRow key={item.id} item={item} flash={flash === item.name.toLowerCase()} onToggle={toggle} />
+                ))}
+              </ul>
+              {done.length > 0 && (
+                <>
+                  <p className="mt-5 px-2 pb-2 text-xs font-bold uppercase tracking-[0.14em] text-kmute">Got it · {done.length}</p>
+                  <ul className="grid gap-2 xl:grid-cols-2">
+                    {done.map((item) => (
+                      <ItemRow key={item.id} item={item} flash={false} onToggle={toggle} />
+                    ))}
+                  </ul>
+                </>
               )}
-            >
-              {item.checked && <Check className="h-5 w-5" />}
-            </span>
-            <span className={cn("flex-1 text-lg font-semibold", item.checked ? "text-kmute line-through" : "text-ktext")}>
-              {item.name}
-              {item.category && <span className="ml-2 text-sm font-normal text-kmute">{item.category}</span>}
-            </span>
-          </button>
-        ))}
-        {items.length === 0 && (
-          <KCard className="flex flex-col items-center justify-center p-10 text-center">
-            <span className="text-5xl">{meta.empty}</span>
-            <h3 className="mt-3 font-display text-lg font-bold text-ktext">Nothing here yet</h3>
-            <p className="mt-1.5 text-kmute">Add the first one — tap the box above.</p>
-          </KCard>
-        )}
-      </div>
+            </>
+          )}
+        </div>
+      </section>
     </div>
+  );
+}
+
+function ItemRow({
+  item,
+  flash,
+  onToggle,
+}: {
+  item: { id: string; name: string; category: string | null; quantity: string | null; checked: boolean; added_by_label: string | null };
+  flash: boolean;
+  onToggle: (id: string, checked: boolean) => void;
+}) {
+  return (
+    <li>
+      <button
+        onClick={() => onToggle(item.id, item.checked)}
+        aria-pressed={item.checked}
+        className={cn(
+          "kiosk-tap flex w-full items-center gap-3.5 rounded-xl px-4 py-3 text-left transition active:scale-[0.99]",
+          item.checked ? "bg-transparent" : "bg-kraise/50 hover:bg-kraise",
+          flash && "animate-pop",
+        )}
+      >
+        <span
+          className={cn(
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition",
+            item.checked ? "border-transparent bg-emerald-500 text-white" : "border-kline bg-kpanel",
+          )}
+        >
+          {item.checked && <Check className="h-5 w-5" strokeWidth={3} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn("block truncate text-[18px] font-semibold", item.checked ? "text-kmute line-through" : "text-ktext")}>
+            {item.name}
+            {item.quantity && <span className="ml-2 font-medium text-kmute">× {item.quantity}</span>}
+          </span>
+          {(item.category || item.added_by_label) && !item.checked && (
+            <span className="block truncate text-[13px] text-kmute">
+              {[item.category, item.added_by_label ? `added by ${item.added_by_label}` : null].filter(Boolean).join(" · ")}
+            </span>
+          )}
+        </span>
+      </button>
+    </li>
   );
 }

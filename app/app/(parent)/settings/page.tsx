@@ -5,6 +5,7 @@ import { isPushConfigured, env } from "@/lib/env";
 import { mergePrefs } from "@/lib/notifications/prefs";
 import { tzFromSettings } from "@/lib/tz";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { readAppearance } from "@/lib/kiosk/appearance";
 import { SettingsList, type SettingsData } from "@/components/app/settings/SettingsList";
 
 export const metadata = { title: "Settings" };
@@ -39,6 +40,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       quietEnd: typeof s.quietEnd === "string" ? s.quietEnd : null,
       weatherCity: (s.weather as { label?: string } | undefined)?.label ?? "",
       photos: Array.isArray(s.homePhotos) ? (s.homePhotos as string[]) : [],
+      appearance: readAppearance(s),
     },
     screens: screens ?? 0,
     google: {

@@ -171,7 +171,8 @@ export function useKiosk() {
 
       const merged: KioskState = {
         ...synced,
-        outbox: newEntries,
+        // What the server didn't take stays queued, ahead of anything new.
+        outbox: [...synced.outbox, ...newEntries],
         learnOutbox: [...(synced.learnOutbox ?? []), ...learnNew],
         learnEvents: [...(synced.learnEvents ?? []), ...eventsNew],
         progress,
@@ -804,6 +805,7 @@ export function useKiosk() {
     lastNudgeAt,
     lastPropagationMs,
     outboxDepth: state?.outbox.length ?? 0,
+    deadLetterDepth: state?.deadLetter?.length ?? 0,
     clockSuspect: state?.clockSuspect ?? false,
     // Device Management D3 — remote control signals for the shell.
     identifyAt,

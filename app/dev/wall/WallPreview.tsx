@@ -1,0 +1,289 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { KioskShell, type WallView } from "@/components/kiosk/KioskShell";
+import { Screensaver, SleepMode } from "@/components/kiosk/Screensaver";
+import type { useKiosk } from "@/components/kiosk/useKiosk";
+import type { WallTab } from "@/components/kiosk/wall/WallRail";
+import type { KioskEvent, KioskSnapshot, KioskState } from "@/lib/kiosk/types";
+import { dayKeyInTz, wallTimeToUtcMs } from "@/lib/tz";
+
+// Development-only mock wall for Harbor 3: the real KioskShell over an in-memory family —
+// two grown-ups, three kids, a busy day. Taps update local state (no network).
+
+type Kiosk = ReturnType<typeof useKiosk>;
+const TZ = "America/New_York";
+const HH = "00000000-0000-0000-0000-0000000000aa";
+const JESS = "00000000-0000-0000-0000-00000000a001";
+const MARCUS = "00000000-0000-0000-0000-00000000a002";
+const AVA = "00000000-0000-0000-0000-00000000c001";
+const CADE = "00000000-0000-0000-0000-00000000c002";
+const LEO = "00000000-0000-0000-0000-00000000c003";
+
+function dayKey(offset: number) {
+  return dayKeyInTz(Date.now() + offset * 86_400_000, TZ);
+}
+/** An instant at hh:mm on (today + offset), in the family zone. */
+function at(offset: number, hhmm: string) {
+  return new Date(wallTimeToUtcMs(`${dayKey(offset)}T${hhmm}`, TZ)).toISOString();
+}
+
+function ev(id: string, title: string, start: string, end: string | null, extra: Partial<KioskEvent> = {}): KioskEvent {
+  return {
+    id,
+    child_id: null,
+    title,
+    emoji: null,
+    location: null,
+    starts_at: start,
+    ends_at: end,
+    all_day: false,
+    is_countdown: false,
+    person_label: null,
+    color: null,
+    responsible_label: null,
+    recurrence_rule: null,
+    ...extra,
+  };
+}
+
+/** Stand-in "photos" drawn as SVG (no network): a sunset, a lake, a meadow. */
+function scene(sky: [string, string], hills: [string, string, string], sun: string): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'>
+<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${sky[0]}'/><stop offset='1' stop-color='${sky[1]}'/></linearGradient></defs>
+<rect width='1600' height='1000' fill='url(#s)'/><circle cx='1120' cy='420' r='120' fill='${sun}' opacity='.9'/>
+<path d='M0 640 Q 300 520 620 610 T 1600 560 V1000 H0Z' fill='${hills[0]}'/>
+<path d='M0 760 Q 420 640 860 740 T 1600 700 V1000 H0Z' fill='${hills[1]}'/>
+<path d='M0 880 Q 520 790 1000 870 T 1600 850 V1000 H0Z' fill='${hills[2]}'/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+const PHOTOS = [
+  scene(["#f7b267", "#f4845f"], ["#c0605a", "#8d4a59", "#4f3051"], "#ffe8a3"),
+  scene(["#9ad0ec", "#e3f4fb"], ["#5c9ead", "#326273", "#1d3a46"], "#fff6d6"),
+  scene(["#cde7b0", "#f4f1bb"], ["#8cb369", "#5b8e3c", "#2f5d2c"], "#fffbe0"),
+];
+
+function makeState(empty: boolean, photos: boolean): KioskState {
+  const now = new Date().toISOString();
+  const xmas = `${new Date().getFullYear()}-12-25`;
+  const step = (id: string, routine_id: string, order_index: number, label: string, icon: string) => ({
+    id,
+    routine_id,
+    order_index,
+    label,
+    icon,
+    photo_url: null,
+    step_type: "task" as const,
+    reward_points: 1,
+    start_time: null,
+    duration_min: null,
+  });
+  const snapshot: KioskSnapshot = {
+    household: {
+      id: HH,
+      name: "Rivera Family",
+      plus_active: false,
+      parent_pin_set: true,
+      settings: {
+        timezone: TZ,
+        weather: { lat: 40.71, lon: -74.0, label: "Home" },
+        family_goal: { label: "Pizza & movie night", target: 60, active: true },
+        homePhotos: photos ? PHOTOS : [],
+      },
+    },
+    people: [
+      { id: JESS, name: "Jess", avatar: null, photo_url: null, color: "#F472A8", role: "parent", settings: null, sort_order: 0 },
+      { id: MARCUS, name: "Marcus", avatar: null, photo_url: null, color: "#4AA8F0", role: "parent", settings: null, sort_order: 1 },
+    ],
+    children: [
+      { id: AVA, name: "Ava", avatar: "🦄", photo_url: null, color: "#A57BF0", birthday: "2016-02-11", ai_profile: null, sort_order: 0, settings: {} },
+      { id: CADE, name: "Cade", avatar: "🦖", photo_url: null, color: "#5FCB8E", birthday: "2019-03-14", ai_profile: null, sort_order: 1, settings: {} },
+      { id: LEO, name: "Leo", avatar: "🐻", photo_url: null, color: "#FF9E45", birthday: "2022-01-05", ai_profile: null, sort_order: 2, settings: {} },
+    ],
+    routines: empty
+      ? []
+      : [
+          { id: "r-ava", child_id: AVA, name: "Morning", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null },
+          { id: "r-cade", child_id: CADE, name: "Morning", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null },
+          { id: "r-leo", child_id: LEO, name: "Bedtime", type: "schedule", active: true, sort_order: 0, start_time: "19:00", end_time: "20:30", days_of_week: null },
+          { id: "r-jess", child_id: null, person_id: JESS, name: "Evening reset", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null },
+        ],
+    steps: empty
+      ? []
+      : [
+          step("s1", "r-ava", 0, "Get dressed", "👕"),
+          step("s2", "r-ava", 1, "Breakfast", "🥣"),
+          step("s3", "r-ava", 2, "Brush teeth", "🪥"),
+          step("s4", "r-ava", 3, "Pack backpack", "🎒"),
+          step("s5", "r-ava", 4, "Shoes on", "👟"),
+          step("c1", "r-cade", 0, "Get dressed", "👕"),
+          step("c2", "r-cade", 1, "Breakfast", "🥣"),
+          step("c3", "r-cade", 2, "Brush teeth", "🪥"),
+          step("c4", "r-cade", 3, "Shoes on", "👟"),
+          step("l1", "r-leo", 0, "Bath", "🛁"),
+          step("l2", "r-leo", 1, "Pajamas", "🧸"),
+          step("l3", "r-leo", 2, "Story", "📖"),
+          step("j1", "r-jess", 0, "Kitchen clean", "🧽"),
+          step("j2", "r-jess", 1, "Lunches packed", "🥪"),
+          step("j3", "r-jess", 2, "Tomorrow's plan", "🗓️"),
+        ],
+    chores: empty
+      ? []
+      : [
+          { id: "ch1", child_id: AVA, title: "Feed the cat", icon: "🐈", points: 2, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 0 },
+          { id: "ch2", child_id: AVA, title: "Empty dishwasher", icon: "🍽️", points: 3, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 1 },
+          { id: "ch3", child_id: CADE, title: "Make bed", icon: "🛏️", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 0 },
+          { id: "ch4", child_id: CADE, title: "Water plants", icon: "🪴", points: 2, days_of_week: null, rotation_member_ids: null, requires_approval: true, active: true, sort_order: 1 },
+          { id: "ch5", child_id: LEO, title: "Put toys away", icon: "🧸", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 0 },
+        ],
+    rewards: [],
+    calm_tools: [],
+    house_rules: empty ? [] : [{ id: "hr1", kind: "rule", title: "Kind words only", detail: null, emoji: "💬", sort_order: 0 }],
+    events: empty
+      ? []
+      : [
+          ev("e1", "School drop-off", at(0, "07:30"), at(0, "08:00"), { person_label: "Marcus" }),
+          ev("e2", "Field trip to the science museum", at(0, "00:00"), at(1, "00:00"), { child_id: AVA, all_day: true }),
+          ev("e3", "Lunch with Sam", at(0, "12:00"), at(0, "13:00"), { person_label: "Jess", location: "Corner Café" }),
+          ev("e4", "Piano lesson", at(0, "15:30"), at(0, "16:30"), { child_id: AVA, location: "Maple St Music" }),
+          ev("e5", "Soccer practice", at(0, "16:45"), at(0, "18:00"), { child_id: CADE, location: "Field 3", responsible_label: "Marcus drives" }),
+          ev("e6", "Family dinner at Grandma's", at(0, "18:30"), at(0, "19:45"), { location: "Grandma's house" }),
+          ev("e7", "Book club", at(0, "20:00"), at(0, "21:30"), { person_label: "Jess" }),
+          ev("e8", "Dentist", at(1, "09:00"), at(1, "09:45"), { child_id: LEO, location: "Bright Smiles" }),
+          ev("e9", "Swim team", at(1, "17:00"), at(1, "18:00"), { child_id: AVA }),
+          ev("e10", "Library day", at(-2, "10:00"), at(-2, "11:00"), { child_id: LEO, recurrence_rule: "weekly" }),
+          ev("e11", "Trash night", at(-1, "19:00"), at(-1, "19:15"), { recurrence_rule: "weekly", person_label: "Marcus" }),
+          ev("e12", "Christmas", new Date(`${xmas}T12:00:00Z`).toISOString(), null, { all_day: true, is_countdown: true }),
+          ev("e13", "Ski weekend", at(5, "00:00"), at(8, "00:00"), { all_day: true }),
+        ],
+    store_items: [],
+    list_items: empty
+      ? []
+      : [
+          { id: "g1", list_kind: "grocery", name: "Milk", category: "Dairy", quantity: "2", checked: false, added_by_label: "Jess", sort_order: 0 },
+          { id: "g2", list_kind: "grocery", name: "Eggs", category: "Dairy", quantity: null, checked: false, added_by_label: "Wall", sort_order: 1 },
+          { id: "g3", list_kind: "grocery", name: "Bananas", category: "Produce", quantity: null, checked: false, added_by_label: null, sort_order: 2 },
+          { id: "g4", list_kind: "grocery", name: "Tortillas", category: null, quantity: null, checked: false, added_by_label: "Marcus", sort_order: 3 },
+          { id: "g5", list_kind: "grocery", name: "Cheddar", category: "Dairy", quantity: null, checked: false, added_by_label: null, sort_order: 4 },
+          { id: "g6", list_kind: "grocery", name: "Bread", category: null, quantity: null, checked: true, added_by_label: null, sort_order: 5 },
+          { id: "t1", list_kind: "todo", name: "Sign permission slip", category: null, quantity: null, checked: false, added_by_label: "Jess", sort_order: 0 },
+          { id: "t2", list_kind: "todo", name: "Call the plumber", category: null, quantity: null, checked: false, added_by_label: null, sort_order: 1 },
+        ],
+    wall_messages: empty
+      ? []
+      : [{ id: "w1", child_id: null, body: "Grandma's at 6:30 — bring the pie!", emoji: null, author_label: "Jess", pinned: true, expires_at: null, created_at: now }],
+    reminders: empty ? [] : [{ id: "rm1", child_id: null, title: "Library books due", due_date: dayKey(0), done: false, snoozed_until: null }],
+    meals: empty
+      ? []
+      : [
+          { id: "m1", date: dayKey(0), meal_type: "dinner", title: "Chicken tacos", emoji: "🌮", notes: null, sort_order: 0 },
+          { id: "m2", date: dayKey(1), meal_type: "dinner", title: "Spaghetti & meatballs", emoji: "🍝", notes: null, sort_order: 0 },
+          { id: "m3", date: dayKey(-1), meal_type: "dinner", title: "Leftovers", emoji: null, notes: null, sort_order: 0 },
+        ],
+    server_time: now,
+  };
+  const today = dayKey(0);
+  return {
+    deviceSecret: "dev",
+    householdId: HH,
+    kind: "wall",
+    snapshot,
+    pinHash: "dev",
+    lastSync: now,
+    trustedAt: Date.now(),
+    points: { [AVA]: 34, [CADE]: 21, [LEO]: 9 },
+    progress: empty
+      ? {}
+      : {
+          [AVA]: { date: today, completed: ["s1", "s2", "s3", "ch1"] },
+          [CADE]: { date: today, completed: ["c1", "c2", "c3", "c4", "ch3"] },
+        },
+    personProgress: empty ? {} : { [JESS]: { date: today, completed: ["j1"] } },
+    streaks: { [AVA]: { count: 4, lastDate: dayKey(-1) } },
+    outbox: [],
+  };
+}
+
+const TABS = new Set(["today", "calendar", "chores", "lists", "kids"]);
+
+export function WallPreview({ view, theme, photos, empty }: { view: string; theme?: "day" | "night"; photos: boolean; empty: boolean }) {
+  const [state, setState] = useState<KioskState>(() => makeState(empty, photos));
+  const kiosk = useMemo(() => {
+    const base = {
+      state,
+      status: "ready",
+      online: true,
+      syncStatus: "ok",
+      lastSync: state.lastSync,
+      realtimeStatus: "connected",
+      lastNudgeAt: null,
+      lastPropagationMs: null,
+      outboxDepth: 0,
+      clockSuspect: false,
+      identifyAt: null,
+      deviceLabel: null,
+      paused: false,
+      deviceSettings: null,
+      verifyPin: async () => true,
+      syncNow: async () => {},
+      completeChore: (childId: string, chore: { id: string; points: number }) =>
+        setState((s) => {
+          const day = s.progress[childId]?.completed ?? [];
+          return {
+            ...s,
+            progress: { ...s.progress, [childId]: { date: dayKey(0), completed: [...day, chore.id] } },
+            points: { ...s.points, [childId]: (s.points[childId] ?? 0) + chore.points },
+          };
+        }),
+      completeStep: (childId: string, st: { id: string; reward_points: number }) =>
+        setState((s) => {
+          const day = s.progress[childId]?.completed ?? [];
+          return {
+            ...s,
+            progress: { ...s.progress, [childId]: { date: dayKey(0), completed: [...day, st.id] } },
+            points: { ...s.points, [childId]: (s.points[childId] ?? 0) + st.reward_points },
+          };
+        }),
+      completePersonStep: (personId: string, st: { id: string }) =>
+        setState((s) => {
+          const pp = s.personProgress ?? {};
+          const day = pp[personId]?.completed ?? [];
+          return { ...s, personProgress: { ...pp, [personId]: { date: dayKey(0), completed: [...day, st.id] } } };
+        }),
+      addListItem: (name: string, opts?: { list_kind?: string }) =>
+        setState((s) => ({
+          ...s,
+          snapshot: {
+            ...s.snapshot,
+            list_items: [
+              ...s.snapshot.list_items,
+              { id: `n${Date.now()}`, list_kind: opts?.list_kind ?? "grocery", name: name.trim(), category: null, quantity: null, checked: false, added_by_label: "Wall", sort_order: 99 },
+            ],
+          },
+        })),
+      checkListItem: (id: string, checked: boolean) =>
+        setState((s) => ({
+          ...s,
+          snapshot: { ...s.snapshot, list_items: s.snapshot.list_items.map((i) => (i.id === id ? { ...i, checked } : i)) },
+        })),
+    } as Record<string, unknown>;
+    return new Proxy(base, { get: (t, k: string) => (k in t ? t[k] : () => undefined) }) as unknown as Kiosk;
+  }, [state]);
+
+  const initial: WallView =
+    view === "child" ? { k: "child", id: CADE } : view === "parent" ? { k: "parent", id: JESS } : { k: "wall", tab: (TABS.has(view) ? view : "today") as WallTab };
+
+  return (
+    <div className="fixed inset-0 overflow-hidden overscroll-none select-none">
+      <div className="kiosk-root h-full w-full overflow-y-auto bg-kbg text-ktext" data-wall={theme === "day" ? "day" : undefined}>
+        {view === "saver" ? (
+          <Screensaver kiosk={kiosk} photos={photos ? PHOTOS : []} onWake={() => {}} onSelectChild={() => {}} />
+        ) : view === "sleep" ? (
+          <SleepMode tz={TZ} onWake={() => {}} />
+        ) : (
+          <KioskShell kiosk={kiosk} initialView={initial} forceTheme={theme} />
+        )}
+      </div>
+    </div>
+  );
+}

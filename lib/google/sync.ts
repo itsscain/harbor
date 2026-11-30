@@ -1,8 +1,21 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAccessToken } from "./oauth";
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
+
+/** The google_calendar row holds OAuth tokens, so it's read and written with the server-only
+ *  service client — signed-in family members can't select the token columns (0083). Callers
+ *  have already resolved `householdId` from the signed-in parent's own household. Falls back to
+ *  the caller's client where no service key exists (local dev). */
+function tokenTable(supabase: Sb) {
+  try {
+    return createAdminClient().from("google_calendar");
+  } catch {
+    return supabase.from("google_calendar");
+  }
+}
 
 // Two-way Google Calendar sync. Pull brings Google → Harbor (upsert by
 // google_event_id, soft-delete cancelled); push sends locally-created Harbor
@@ -22,8 +35,7 @@ type Conn = {
 };
 
 export async function getConnection(supabase: Sb, householdId: string): Promise<Conn | null> {
-  const { data } = await supabase
-    .from("google_calendar")
+  const { data } = await tokenTable(supabase)
     .select("access_token, refresh_token, token_expiry, calendar_id, sync_token")
     .eq("household_id", householdId)
     .maybeSingle();
@@ -32,8 +44,7 @@ export async function getConnection(supabase: Sb, householdId: string): Promise<
 
 /** Clear stored tokens so Settings shows "not connected" and the user can reconnect. */
 async function clearConnection(supabase: Sb, householdId: string) {
-  await supabase
-    .from("google_calendar")
+  await tokenTable(supabase)
     .update({ access_token: null, refresh_token: null, token_expiry: null, connected_email: null, sync_token: null })
     .eq("household_id", householdId);
 }
@@ -49,7 +60,7 @@ async function validToken(supabase: Sb, householdId: string, conn: Conn): Promis
   try {
     const t = await refreshAccessToken(conn.refresh_token);
     const expiry = new Date(Date.now() + (t.expires_in ?? 3600) * 1000).toISOString();
-    await supabase.from("google_calendar").update({ access_token: t.access_token, token_expiry: expiry }).eq("household_id", householdId);
+    await tokenTable(supabase).update({ access_token: t.access_token, token_expiry: expiry }).eq("household_id", householdId);
     return t.access_token;
   } catch {
     await clearConnection(supabase, householdId);
@@ -135,7 +146,7 @@ export async function pullFromGoogle(supabase: Sb, householdId: string): Promise
 
     const res = await gcal(token, `${encodeURIComponent(conn.calendar_id)}/events?${p.toString()}`);
     if (res.status === 410) {
-      await supabase.from("google_calendar").update({ sync_token: null }).eq("household_id", householdId);
+      await tokenTable(supabase).update({ sync_token: null }).eq("household_id", householdId);
       syncToken = undefined;
       pageToken = undefined;
       continue;
@@ -188,8 +199,7 @@ export async function pullFromGoogle(supabase: Sb, householdId: string): Promise
     if (!pageToken) break;
   }
 
-  await supabase
-    .from("google_calendar")
+  await tokenTable(supabase)
     .update({ sync_token: nextSyncToken ?? conn.sync_token, last_synced_at: new Date().toISOString() })
     .eq("household_id", householdId);
   return { pulled };

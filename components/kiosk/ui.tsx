@@ -1,13 +1,14 @@
 "use client";
 
 import { cn } from "@/lib/cn";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
 import { usePress } from "./Pressable";
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Harbor kiosk UI kit — the single source of truth for the wall's dark theme.
+   Harbor kiosk UI kit — the single source of truth for the wall's look, by day AND night
+   (every color here is a runtime --k-* token; see globals.css "The wall (kiosk) theme").
    Every surface, button, and pill on the kiosk should come from here so spacing,
    radius, elevation, and states stay consistent (Skylight-grade, calm dark).
    ──────────────────────────────────────────────────────────────────────────── */
@@ -41,9 +42,9 @@ const PILL_TONES = {
   default: "bg-kraise text-kmute ring-1 ring-kline/55",
   water: "bg-kwater/15 text-kwater ring-1 ring-kwater/30 shadow-[0_0_16px_-8px_rgba(60,188,217,.5)]",
   beacon: "bg-beacon/15 text-beacon ring-1 ring-beacon/30 shadow-[0_0_16px_-8px_rgba(246,178,61,.5)]",
-  good: "bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/30",
-  warn: "bg-amber-400/15 text-amber-200 ring-1 ring-amber-400/30",
-  danger: "bg-red-500/15 text-red-300 ring-1 ring-red-500/30",
+  good: "bg-emerald-500/15 text-kgood ring-1 ring-emerald-500/30",
+  warn: "bg-amber-400/15 text-kwarn ring-1 ring-amber-400/30",
+  danger: "bg-red-500/15 text-kdanger ring-1 ring-red-500/30",
 } as const;
 
 /** Rounded status/label pill. */
@@ -82,13 +83,13 @@ const BTN_SIZES = {
 // (light catching the lip); tonal gets the faint base highlight so it reads as lit glass.
 const BTN_VARIANTS = {
   primary:
-    "bg-kwater text-harbor font-semibold shadow-[0_0_22px_-8px_rgba(60,188,217,.55),inset_0_1px_0_rgba(255,255,255,.18)] hover:brightness-110 active:brightness-95",
+    "bg-kwater text-konwater font-semibold shadow-[0_0_22px_-8px_rgba(60,188,217,.55),inset_0_1px_0_rgba(255,255,255,.18)] hover:brightness-110 active:brightness-95",
   beacon:
     "bg-beacon text-harbor font-semibold shadow-[0_0_22px_-8px_rgba(246,178,61,.6),inset_0_1px_0_rgba(255,255,255,.22)] hover:brightness-105 active:brightness-95",
   tonal:
     "bg-kraise text-ktext ring-1 ring-kline/55 shadow-[inset_0_1px_0_rgba(255,250,240,.05)] hover:brightness-125",
   ghost: "bg-transparent text-kmute hover:bg-kraise hover:text-ktext",
-  danger: "bg-red-500/15 text-red-300 ring-1 ring-red-500/30 hover:bg-red-500/25",
+  danger: "bg-red-500/15 text-kdanger ring-1 ring-red-500/30 hover:bg-red-500/25",
 } as const;
 
 type KButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -206,5 +207,176 @@ export function KTopBar({
       </div>
       {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
     </header>
+  );
+}
+
+/* ── Harbor 3 organizer kit ─────────────────────────────────────────────────── */
+
+export type KSegment<T extends string> = { key: T; label: string; icon?: LucideIcon };
+
+/** Segmented control (Day · Week · Month…): a sunken track with the chosen one raised. */
+export function KSegmented<T extends string>({
+  items,
+  value,
+  onChange,
+  size = "md",
+  className,
+  label,
+}: {
+  items: KSegment<T>[];
+  value: T;
+  onChange: (key: T) => void;
+  size?: "sm" | "md";
+  className?: string;
+  label?: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className={cn("inline-flex items-center gap-1 rounded-xl bg-kraise p-1", className)}>
+      {items.map((it) => {
+        const on = it.key === value;
+        const Icon = it.icon;
+        return (
+          <button
+            key={it.key}
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(it.key)}
+            className={cn(
+              "kiosk-tap inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-all active:scale-[0.97]",
+              size === "sm" ? "min-h-10 px-3 text-sm" : "min-h-11 px-4 text-[15px]",
+              on ? "bg-kpanel text-ktext shadow-k ring-1 ring-kline/60" : "text-kmute hover:text-ktext",
+            )}
+          >
+            {Icon && <Icon className="h-4 w-4" />}
+            {it.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Section header inside a card: title (+ count) and an optional action on the right. */
+export function KSectionHeader({
+  title,
+  count,
+  icon: Icon,
+  right,
+  className,
+}: {
+  title: ReactNode;
+  count?: number | null;
+  icon?: LucideIcon;
+  right?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-center justify-between gap-3", className)}>
+      <h2 className="flex min-w-0 items-center gap-2 font-display text-[19px] font-bold tracking-tight text-ktext">
+        {Icon && <Icon className="h-5 w-5 shrink-0 text-kmute" />}
+        <span className="truncate">{title}</span>
+        {count != null && <span className="text-[15px] font-semibold tabular-nums text-kmute">{count}</span>}
+      </h2>
+      {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+    </div>
+  );
+}
+
+/** Calm empty state — an icon, a line, a hint. */
+export function KEmpty({ icon: Icon, title, hint, className }: { icon: LucideIcon; title: string; hint?: string; className?: string }) {
+  return (
+    <div className={cn("flex flex-col items-center justify-center px-6 py-8 text-center", className)}>
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-kraise text-kmute">
+        <Icon className="h-6 w-6" />
+      </span>
+      <p className="mt-3 font-display text-base font-bold text-ktext">{title}</p>
+      {hint && <p className="mt-1 max-w-xs text-sm text-kmute">{hint}</p>}
+    </div>
+  );
+}
+
+/** The one modal on the wall: a scrim + a card (bottom sheet on narrow screens, centered
+ *  on the wall). Esc, the X and the scrim close it; focus moves in and stays in. */
+export function KSheet({
+  title,
+  onClose,
+  children,
+  footer,
+  size = "md",
+  accent,
+  labelledBy,
+}: {
+  title?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: "sm" | "md" | "lg";
+  /** A member/event color shown as the sheet's top edge. */
+  accent?: string;
+  labelledBy?: string;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+      if (e.key !== "Tab" || !panel.current) return;
+      const f = panel.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      if (f.length === 0) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prev?.focus?.();
+    };
+  }, []);
+  const width = size === "sm" ? "max-w-sm" : size === "lg" ? "max-w-2xl" : "max-w-md";
+  return (
+    <div
+      className="animate-enter fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
+      style={{ background: "var(--k-scrim)" }}
+      onClick={onClose}
+    >
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className={cn(
+          "flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-kpanel text-ktext shadow-k-pop ring-1 ring-kline/60 outline-none sm:rounded-2xl",
+          width,
+        )}
+        style={accent ? { borderTop: `4px solid ${accent}` } : undefined}
+      >
+        {title != null && (
+          <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-5">
+            <div className="min-w-0 flex-1">{title}</div>
+            <KIconButton size="sm" variant="ghost" onClick={onClose} aria-label="Close">
+              <X className="h-5 w-5" />
+            </KIconButton>
+          </div>
+        )}
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        {footer && <div className="flex gap-2 border-t border-kline/60 p-4">{footer}</div>}
+      </div>
+    </div>
   );
 }

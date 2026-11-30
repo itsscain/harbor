@@ -12,15 +12,17 @@ import { cn } from "@/lib/cn";
 
 // The Helm — the parent's persistent command rail on desktop. Mobile hides it and
 // ParentNav (bottom bar) takes over. Grouped by the same taxonomy the mobile hubs use:
-// Today · Kids, then Plan, Your family, Look back, Harbor helps, Account.
+// Today · Family, then Plan, Your family, Look back, Harbor helps, Account.
 const TOP: NavItem[] = [
   { href: "/app", label: "Today", desc: "", icon: Home },
-  { href: "/app/children", label: "Kids", desc: "", icon: Users },
+  { href: "/app/children", label: "Family", desc: "", icon: Users },
 ];
 const GROUPS = [...PLAN_GROUPS, ...MORE_GROUPS];
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/app") return pathname === "/app";
+  // The Family row also covers the grown-ups page.
+  if (href === "/app/children" && (pathname === "/app/family" || pathname.startsWith("/app/family/"))) return true;
   return pathname === href || pathname.startsWith(href + "/");
 }
 

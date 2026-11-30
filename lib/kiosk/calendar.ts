@@ -151,3 +151,41 @@ export function formatEventTime(event: KioskEvent, tz: string = DEFAULT_TZ): str
   if (event.all_day) return "All day";
   return formatTimeInTz(new Date(event.starts_at), tz);
 }
+
+/** Everything on `date`: occurrences (eventsForDay) PLUS one-off events that span it (a
+ *  3-day trip shows on all three days, not just the first). Sorted all-day first, then by
+ *  start. Harbor 3 P2 replaces this with the rrule/expand engine. */
+export function eventsTouchingDay(events: KioskEvent[], date: Date, tz: string = DEFAULT_TZ): KioskEvent[] {
+  const day = dayKeyInTz(date, tz);
+  const seen = new Set<string>();
+  const out: KioskEvent[] = [];
+  for (const e of eventsForDay(events, date, tz)) {
+    seen.add(e.id);
+    out.push(e);
+  }
+  for (const e of events) {
+    if (seen.has(e.id) || (e.recurrence_rule ?? "").trim() || !e.ends_at) continue;
+    const s = dayKeyInTz(new Date(e.starts_at), tz);
+    const en = dayKeyInTz(new Date(Date.parse(e.ends_at) - 1), tz); // an end at midnight belongs to the day before
+    if (day > s && day <= en) out.push(e);
+  }
+  return out.sort((a, b) => {
+    const am = a.all_day ? -1 : minutesIntoDayInTz(new Date(a.starts_at), tz);
+    const bm = b.all_day ? -1 : minutesIntoDayInTz(new Date(b.starts_at), tz);
+    return am - bm;
+  });
+}
+
+/** An event's span on `date` in minutes-of-day, or null when it fills the day (all-day,
+ *  or a multi-day event on one of its middle/later days). */
+export function minutesOnDay(e: KioskEvent, date: Date, tz: string = DEFAULT_TZ): { start: number; end: number } | null {
+  if (e.all_day) return null;
+  const startMs = Date.parse(e.starts_at);
+  if (Number.isNaN(startMs)) return null;
+  const durMin = e.ends_at ? Math.max(0, (Date.parse(e.ends_at) - startMs) / 60_000) : 60;
+  const recurring = !!(e.recurrence_rule ?? "").trim();
+  const startsToday = recurring || dayKeyInTz(startMs, tz) === dayKeyInTz(date, tz);
+  if (!startsToday || durMin >= 24 * 60) return null;
+  const start = minutesIntoDayInTz(startMs, tz);
+  return { start, end: Math.min(24 * 60, start + Math.max(durMin, 15)) };
+}

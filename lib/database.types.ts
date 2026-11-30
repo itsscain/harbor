@@ -1830,6 +1830,7 @@ export type Database = {
           id: string
           name: string
           photo_url: string | null
+          profile_id: string | null
           role: string
           settings: Json
           sort_order: number
@@ -1844,6 +1845,7 @@ export type Database = {
           id?: string
           name: string
           photo_url?: string | null
+          profile_id?: string | null
           role?: string
           settings?: Json
           sort_order?: number
@@ -1858,6 +1860,7 @@ export type Database = {
           id?: string
           name?: string
           photo_url?: string | null
+          profile_id?: string | null
           role?: string
           settings?: Json
           sort_order?: number
@@ -1869,6 +1872,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "people_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3076,6 +3086,7 @@ export type Database = {
       hard_delete_child: { Args: { p_child: string }; Returns: undefined }
       household_is_mine: { Args: { hh: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      kiosk_nudge: { Args: { p_household: string }; Returns: undefined }
       kiosk_snapshot: {
         Args: { p_household: string; p_since: string }
         Returns: Json
@@ -3129,6 +3140,7 @@ export type Database = {
         }[]
       }
       rpc_reserve_founder_spot: { Args: { p: Json }; Returns: Json }
+      storage_member_is_mine: { Args: { p_name: string }; Returns: boolean }
     }
     Enums: {
       calm_tool_type: "breathing" | "feelings" | "break" | "social_story"

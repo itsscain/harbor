@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Star, Check, Info, RotateCw, ShieldCheck } from "lucide-react";
+import { Star, Check, Info, RotateCw, ShieldCheck, Heart, Sprout, ClipboardCheck } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskChild, KioskChore } from "@/lib/kiosk/types";
-import { todayKey } from "@/lib/kiosk/db";
 import { runsToday } from "@/lib/kiosk/calendar";
 import { choreAssignee, isRotating } from "@/lib/kiosk/chores";
 import { childColor } from "@/lib/kiosk/colors";
 import { activeGroundingFor } from "@/lib/kiosk/grounding";
 import { activeStreak } from "@/lib/kiosk/streak";
 import { familyChoreProgress } from "@/lib/kiosk/childStatus";
+import { serviceDay, tzOf } from "@/lib/kiosk/time";
 import { StreakBadge } from "./StreakBadge";
 import { chime, haptic, speak, cheer, HAPTIC } from "@/lib/kiosk/feedback";
 import { scaleCount } from "@/lib/kiosk/motion";
@@ -20,7 +20,7 @@ import { ChildAvatar } from "./ChildAvatar";
 import { BedtimeCountdown } from "./BedtimeCountdown";
 import { Confetti } from "./Confetti";
 import { ParentGate } from "./ParentGate";
-import { KEyebrow } from "./ui";
+import { KEmpty } from "./ui";
 import { cn } from "@/lib/cn";
 
 type Kiosk = ReturnType<typeof useKiosk>;
@@ -31,10 +31,13 @@ export function ChoresBoard({
   kiosk,
   onSelectChild,
   variant = "home",
+  filter = null,
 }: {
   kiosk: Kiosk;
   onSelectChild: (id: string) => void;
   variant?: "home" | "full";
+  /** The wall's person filter — show just this child. */
+  filter?: string | null;
 }) {
   const { state } = kiosk;
   const [celebrate, setCelebrate] = useState<{ id: string; points: number; intensity: number; reducedMotion: boolean } | null>(null);
@@ -42,14 +45,17 @@ export function ChoresBoard({
   if (!state) return null;
 
   const snap = state.snapshot;
-  const today = todayKey();
+  // Same family-tz service day completions are written under (useKiosk), and chore days
+  // evaluated in the family tz — so the board matches the kid's own screen.
+  const today = serviceDay(state);
+  const tz = tzOf(state);
   const children = [...snap.children].sort((a, b) => a.sort_order - b.sort_order);
   const allChores = snap.chores ?? [];
   const validIds = new Set(children.map((c) => c.id));
 
   const choresFor = (childId: string) =>
     allChores
-      .filter((c) => c.active && runsToday(c.days_of_week) && choreAssignee(c, validIds) === childId)
+      .filter((c) => c.active && runsToday(c.days_of_week, tz) && choreAssignee(c, validIds) === childId)
       .sort((a, b) => a.sort_order - b.sort_order);
 
   const completedToday = (childId: string) =>
@@ -81,14 +87,17 @@ export function ChoresBoard({
 
   // Always show every child so each is tappable into their screen (routines +
   // chores), even on a day with no chores assigned.
-  const rows = children.map((c) => ({ child: c, chores: choresFor(c.id) }));
+  const rows = children.filter((c) => !filter || c.id === filter).map((c) => ({ child: c, chores: choresFor(c.id) }));
 
   return (
-    <div className="space-y-3">
+    <div className={variant === "full" ? "grid items-start gap-3 lg:grid-cols-2" : "space-y-3"}>
       {rows.length === 0 && (
-        <p className="rounded-xl bg-kpanel p-6 text-center text-kmute ring-1 ring-kline/55">
-          No kids yet. A grown-up can add them in the Harbor app.
-        </p>
+        <KEmpty
+          className="lg:col-span-2"
+          icon={ClipboardCheck}
+          title={filter ? "No chores here" : "No kids yet"}
+          hint={filter ? "Chores are set up for kids in the Harbor app." : "A grown-up can add them in the Harbor app."}
+        />
       )}
       {rows.map(({ child, chores }) => {
         const done = completedToday(child.id);
@@ -100,7 +109,7 @@ export function ChoresBoard({
         const cs = readChildSettings(child);
         const bedtime = cs.bedtime;
         return (
-          <div key={child.id} className="rounded-xl bg-kpanel p-4 shadow-k ring-1 ring-kline/55 transition hover:ring-kline">
+          <div key={child.id} className="rounded-2xl bg-kpanel p-4 shadow-k ring-1 ring-kline/60">
 
             <div className="flex items-center gap-3">
               <button onClick={() => onSelectChild(child.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
@@ -108,7 +117,7 @@ export function ChoresBoard({
                   className="relative inline-flex shrink-0 items-center justify-center rounded-full p-[3px] transition-all"
                   style={
                     chores.length > 0
-                      ? { background: `conic-gradient(${color} ${Math.round((doneCount / chores.length) * 360)}deg, rgba(255,255,255,0.09) 0deg)` }
+                      ? { background: `conic-gradient(${color} ${Math.round((doneCount / chores.length) * 360)}deg, var(--k-raise) 0deg)` }
                       : undefined
                   }
                 >
@@ -127,7 +136,7 @@ export function ChoresBoard({
                     {chores.length === 0 ? (
                       "No chores today"
                     ) : (
-                      <span className={allDone ? "font-medium text-emerald-300" : undefined}>
+                      <span className={allDone ? "font-semibold text-kgood" : undefined}>
                         {allDone ? "All done" : `${doneCount} of ${chores.length} done`}
                       </span>
                     )}
@@ -136,8 +145,8 @@ export function ChoresBoard({
               </button>
               <div className="flex shrink-0 items-center gap-2">
                 <StreakBadge count={activeStreak(state.streaks, child.id)} compact />
-                <span className="flex items-center gap-1.5 text-beacon">
-                  <Star className="h-4 w-4 fill-beacon" />
+                <span className="flex items-center gap-1.5 text-kbeacon">
+                  <Star className="h-4 w-4 fill-current" />
                   <span className="font-display text-base font-bold tabular-nums">{state.points[child.id] ?? 0}</span>
                 </span>
               </div>
@@ -146,15 +155,15 @@ export function ChoresBoard({
             {bedtime && <BedtimeCountdown bedtime={bedtime} color={color} className="mt-2.5" />}
 
             {corner && (
-              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-violet-400/15 px-3 py-1 text-sm font-medium text-violet-200">
-                💜 In Anchor
+              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-violet-500/15 px-3 py-1 text-sm font-semibold text-ktext">
+                <Heart className="h-4 w-4 text-violet-500" /> Taking a calm moment
               </div>
             )}
 
             {reset && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-amber-400/10 p-2.5">
-                <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-sm font-semibold text-amber-200">
-                  🌱 {reset.lastDay ? "Last day of reset" : `Reset · ${reset.daysLeft} ${reset.daysLeft === 1 ? "day" : "days"} left`}
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-400/10 p-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-2.5 py-1 text-sm font-semibold text-kwarn">
+                  <Sprout className="h-4 w-4" /> {reset.lastDay ? "Last day of reset" : `Reset · ${reset.daysLeft} ${reset.daysLeft === 1 ? "day" : "days"} left`}
                 </span>
                 {reset.g.pause_screen_time && (
                   <span className="rounded-full bg-kraise px-2.5 py-1 text-xs font-medium text-kmute ring-1 ring-kline/55">No screen time</span>
@@ -163,7 +172,7 @@ export function ChoresBoard({
                   <span className="rounded-full bg-kraise px-2.5 py-1 text-xs font-medium text-kmute ring-1 ring-kline/55">No rewards store</span>
                 )}
                 {(reset.g.privileges_lost ?? []).map((p) => (
-                  <span key={p} className="rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-medium text-amber-200 ring-1 ring-amber-400/30">
+                  <span key={p} className="rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-medium text-kwarn ring-1 ring-amber-400/30">
                     {p}
                   </span>
                 ))}
@@ -198,7 +207,7 @@ export function ChoresBoard({
                       disabled={isDone}
                       aria-label={`${chore.title}${isDone ? " (done)" : ""}`}
                       className={cn(
-                        "kiosk-tap relative flex h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-medium",
+                        "kiosk-tap relative flex h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-[15px] font-semibold",
                         isDone ? "" : "bg-kraise text-ktext ring-1 ring-kline/55",
                         celebrating && "animate-pop",
                       )}
@@ -250,37 +259,38 @@ export function ChoresBoard({
   );
 }
 
-/** Full-screen Chores tab wrapper (header + the board). */
-export function ChoresView({ kiosk, onSelectChild }: { kiosk: Kiosk; onSelectChild: (id: string) => void }) {
+/** The Chores tab inside the wall shell: the family's teamwork today, then each kid's
+ *  chores (tap to check off; approval chores ask for the grown-up PIN). */
+export function ChoresView({
+  kiosk,
+  onSelectChild,
+  filter = null,
+}: {
+  kiosk: Kiosk;
+  onSelectChild: (id: string) => void;
+  filter?: string | null;
+}) {
+  const fp = kiosk.state ? familyChoreProgress(kiosk.state) : null;
+  const allDone = !!fp && fp.total > 0 && fp.done === fp.total;
   return (
-    <div className="animate-enter mx-auto w-full max-w-2xl px-5 pb-28 pt-6 sm:px-6 sm:pt-8">
-      <header className="mb-5">
-        <KEyebrow>Tap to check off</KEyebrow>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Chores</h1>
-      </header>
-      {kiosk.state &&
-        (() => {
-          const fp = familyChoreProgress(kiosk.state);
-          if (fp.total === 0) return null;
-          const allDone = fp.done === fp.total;
-          return (
-            <div className="mb-4 rounded-2xl bg-kpanel p-4 shadow-k ring-1 ring-kline/55">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-kmute">Family teamwork</span>
-                <span className="font-display font-bold tabular-nums text-ktext">
-                  {fp.done} <span className="text-kmute">of {fp.total}</span>
-                </span>
-              </div>
-              <div className="mt-2.5 h-3 overflow-hidden rounded-full bg-kraise">
-                <div className="h-full rounded-full bg-seafoam transition-all" style={{ width: `${fp.pct}%` }} />
-              </div>
-              <p className="mt-2 text-xs text-kmute">
-                {allDone ? "The whole family did it! 🎉" : "Every chore helps the whole family."}
-              </p>
+    <div className="h-full overflow-y-auto px-4 pb-6 pt-4">
+      <div className="mb-4 flex items-center gap-5 rounded-2xl bg-kpanel px-5 py-4 shadow-k ring-1 ring-kline/60">
+        <div className="min-w-0">
+          <h1 className="font-display text-[24px] font-bold tracking-tight text-ktext">Chores</h1>
+          <p className="text-[15px] text-kmute">{allDone ? "The whole family did it today." : "Tap a chore when it's done — every one helps the whole family."}</p>
+        </div>
+        {fp && fp.total > 0 && (
+          <div className="ml-auto flex w-[min(22rem,40%)] shrink-0 items-center gap-3">
+            <div className="h-3 flex-1 overflow-hidden rounded-full bg-kraise">
+              <div className="h-full rounded-full transition-all" style={{ width: `${fp.pct}%`, background: "var(--k-good)" }} />
             </div>
-          );
-        })()}
-      <ChoresBoard kiosk={kiosk} onSelectChild={onSelectChild} variant="full" />
+            <span className="font-display text-lg font-bold tabular-nums text-ktext">
+              {fp.done}<span className="text-kmute">/{fp.total}</span>
+            </span>
+          </div>
+        )}
+      </div>
+      <ChoresBoard kiosk={kiosk} onSelectChild={onSelectChild} variant="full" filter={filter} />
     </div>
   );
 }

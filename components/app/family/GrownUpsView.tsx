@@ -24,13 +24,24 @@ import {
   addPersonStepQuick,
   deletePersonStepSoft,
   restorePersonStep,
+  setPersonIsMe,
 } from "@/app/app/(parent)/family/family-actions";
+import { MemberPhotoField } from "@/components/app/MemberPhotoField";
 import { cn } from "@/lib/cn";
 
 export type AppMember = { profileId: string; email: string; isOwner: boolean };
 export type PersonStep = { id: string; label: string; icon: string | null };
 export type PersonRoutine = { id: string; name: string; active: boolean; withChildId: string | null; days: number[] | null; steps: PersonStep[] };
-export type Person = { id: string; name: string; avatar: string | null; role: string; color: string | null; photo_url: string | null; routines: PersonRoutine[] };
+export type Person = {
+  id: string;
+  name: string;
+  avatar: string | null;
+  role: string;
+  color: string | null;
+  photo_url: string | null;
+  profile_id?: string | null;
+  routines: PersonRoutine[];
+};
 
 const ROLE_LABEL: Record<string, string> = { parent: "Parent", caregiver: "Caregiver", sibling: "Older sibling" };
 
@@ -40,12 +51,15 @@ export function GrownUpsView({
   invitesAvailable,
   people,
   kids,
+  meId = null,
 }: {
   members: AppMember[];
   isOwner: boolean;
   invitesAvailable: boolean;
   people: Person[];
   kids: ChipChild[];
+  /** The signed-in grown-up's profile id ("This is me"). */
+  meId?: string | null;
 }) {
   const { run, pending } = useQuickAction();
   const [inviting, setInviting] = useState(false);
@@ -114,7 +128,8 @@ export function GrownUpsView({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-fg">{p.name}</span>
                       <span className="block truncate text-sm text-fg-muted">
-                        {ROLE_LABEL[p.role] ?? "Grown-up"} · {p.routines.length} {p.routines.length === 1 ? "routine" : "routines"}
+                        {ROLE_LABEL[p.role] ?? "Grown-up"}
+                        {meId && p.profile_id === meId ? " · you" : ""} · {p.routines.length} {p.routines.length === 1 ? "routine" : "routines"}
                       </span>
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
@@ -160,20 +175,34 @@ export function GrownUpsView({
       </Sheet>
 
       <Sheet open={!!openPerson} onClose={() => setOpenPerson(null)} title={openPerson === "new" ? "Add a grown-up to the wall" : (openPerson?.name ?? "")}>
-        {openPerson && <PersonPanel key={openPerson === "new" ? "new" : openPerson.id} person={openPerson === "new" ? null : openPerson} kids={kids} onDelete={hidePerson} />}
+        {openPerson && <PersonPanel key={openPerson === "new" ? "new" : openPerson.id} person={openPerson === "new" ? null : openPerson} kids={kids} onDelete={hidePerson} meId={meId} />}
       </Sheet>
     </>
   );
 }
 
-function PersonPanel({ person, kids, onDelete }: { person: Person | null; kids: ChipChild[]; onDelete: (id: string) => void }) {
+function PersonPanel({
+  person,
+  kids,
+  onDelete,
+  meId,
+}: {
+  person: Person | null;
+  kids: ChipChild[];
+  onDelete: (id: string) => void;
+  meId: string | null;
+}) {
   const close = useSheetClose();
   const { run, pending } = useQuickAction();
   const [routine, setRoutine] = useState<PersonRoutine | "new" | null>(null);
   const [goneR, hideR] = useOptimistic<string[], string>([], (cur, id) => [...cur, id]);
+  const [isMe, setIsMe] = useState(!!meId && person?.profile_id === meId);
 
   return (
     <div className="space-y-6 pb-1">
+      {person && (
+        <MemberPhotoField kind="person" memberId={person.id} name={person.name} photoUrl={person.photo_url} color={person.color ?? "#56c7e0"} />
+      )}
       <ActionForm action={savePerson.bind(null, person?.id ?? null)} closeOnSuccess={!person} className="space-y-5">
         <div className="flex items-end gap-3">
           <EmojiPicker name="avatar" defaultValue={person?.avatar ?? "💙"} label="Face" />
@@ -200,6 +229,20 @@ function PersonPanel({ person, kids, onDelete }: { person: Person | null; kids: 
           {person ? "Save" : "Add to the wall"}
         </SubmitButton>
       </ActionForm>
+
+      {person && meId && (
+        <div className="rounded-xl border border-line px-3.5">
+          <Toggle
+            checked={isMe}
+            onChange={(on) => {
+              setIsMe(on);
+              run(() => setPersonIsMe(person.id, on));
+            }}
+            label="This is me"
+            hint="Links this wall profile to your sign-in"
+          />
+        </div>
+      )}
 
       {person && (
         <>

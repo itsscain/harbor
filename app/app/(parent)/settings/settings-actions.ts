@@ -104,8 +104,16 @@ export async function saveWallScreen(formData: FormData): Promise<SettingsResult
     .filter((s) => /^https?:\/\//i.test(s))
     .slice(0, 30);
   const idle = Number(formData.get("idleSeconds"));
+  // Harbor 3 — bright by day, dark at night (or pinned either way).
+  const lookMode = String(formData.get("appearanceMode") ?? "auto");
+  const appearance = {
+    mode: lookMode === "day" || lookMode === "night" ? lookMode : "auto",
+    dayStart: hhmm(formData.get("dayStart")) ?? "06:30",
+    nightStart: hhmm(formData.get("nightStart")) ?? "19:30",
+  };
   const r = await mergeSettings(
     {
+      appearance,
       screensaver: formData.get("screensaver") === "on",
       idleSeconds: Number.isFinite(idle) && idle >= 30 ? Math.min(3600, Math.round(idle)) : 120,
       quietStart: hhmm(formData.get("quietStart")),

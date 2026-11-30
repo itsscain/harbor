@@ -44,23 +44,8 @@
   --shadow-pop: 0 8px 16px -4px rgba(12, 59, 71, 0.1), 0 24px 48px -12px rgba(12, 59, 71, 0.22);
   --shadow-button: 0 1px 2px rgba(12, 59, 71, 0.18), 0 2px 8px -2px rgba(24, 96, 111, 0.35);
 
-  /* ── Kiosk dark theme (the wall) — neutral, premium, Linear/Skylight-calm ─── */
-  --color-kbg: #0c1014; /* app background — deep neutral */
-  --color-kbg2: #0a0e12; /* deepest (headers / nav / overlays) */
-  --color-kpanel: #161b22; /* cards / surfaces */
-  --color-kraise: #1c232c; /* elevated / hover */
-  --color-kline: #2a323c; /* borders (used at /55 for hairlines) */
-  --color-kline-soft: #1b212a; /* subtle internal hairlines */
-  --color-ktext: #eef2f6; /* primary text — crisp */
-  --color-kmute: #8a94a0; /* secondary text — neutral */
-  --color-kwater: #3cbcd9; /* refined water accent for dark */
-  --shadow-k: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -16px rgba(0, 0, 0, 0.6);
-  --shadow-k-pop: 0 16px 48px -16px rgba(0, 0, 0, 0.7);
-
-  /* ── Harbor Depth v2 — elevation extensions (more rungs of depth) ─────────── */
-  --color-kobsidian: #070a0d; /* OLED-true base for night */
-  --color-ksunken: #0a0d11; /* below-surface wells */
-  --color-kfloat: #20272f; /* floating / dragged elements */
+  /* The wall's (kiosk) colors are RUNTIME tokens — see the `@theme inline` block below and
+     the `--k-*` values (night on :root, day on `.kiosk-root[data-wall="day"]`). */
 
   /* ── Motion v2 — easing tokens (CSS-driven, non-physical motion) ──────────── */
   --ease-harbor-out: cubic-bezier(0.22, 1, 0.36, 1); /* entrances (workhorse) */
@@ -73,6 +58,86 @@
   --shadow-bloom-sm: 0 0 12px -2px var(--bloom-color, rgba(60, 188, 217, 0.35));
   --shadow-bloom-md: 0 0 24px -2px var(--bloom-color, rgba(60, 188, 217, 0.4));
   --shadow-bloom-lg: 0 0 52px -4px var(--bloom-color, rgba(60, 188, 217, 0.45));
+}
+
+/* ── The wall (kiosk) theme: bright by day, dark at night ─────────────────────
+   Every kiosk utility (bg-kbg, text-ktext, ring-kline/55, shadow-k …) resolves to a
+   runtime `--k-*` var, so flipping `data-wall` on `.kiosk-root` reskins the whole wall.
+   Night = the original deep-water palette (the default everywhere, and always in a
+   child's world: ChildView/Learn/Anchor). Day = clean paper for the family organizer.
+   Hand-written CSS must use `var(--k-*)` — `@theme inline` never emits `--color-k*`. */
+@theme inline {
+  --color-kbg: var(--k-bg); /* app background */
+  --color-kbg2: var(--k-bg2); /* deepest (headers / nav / overlays) */
+  --color-kpanel: var(--k-panel); /* cards / surfaces */
+  --color-kraise: var(--k-raise); /* elevated / hover / tonal fills */
+  --color-kline: var(--k-line); /* borders (used at /55 for hairlines) */
+  --color-kline-soft: var(--k-line-soft); /* subtle internal hairlines */
+  --color-ktext: var(--k-text); /* primary text */
+  --color-kmute: var(--k-mute); /* secondary text */
+  --color-ksubtle: var(--k-subtle); /* tertiary text / placeholders */
+  --color-kwater: var(--k-water); /* the one accent */
+  --color-konwater: var(--k-on-water); /* text ON the accent */
+  --color-kbeacon: var(--k-beacon); /* beacon as TEXT/ICON (fills keep bg-beacon) */
+  --color-kgood: var(--k-good);
+  --color-kwarn: var(--k-warn);
+  --color-kdanger: var(--k-danger);
+  --color-kobsidian: var(--k-obsidian); /* OLED-true base for night */
+  --color-ksunken: var(--k-sunken); /* below-surface wells */
+  --color-kfloat: var(--k-float); /* floating / dragged elements */
+  --shadow-k: var(--k-shadow);
+  --shadow-k-pop: var(--k-shadow-pop);
+}
+
+:root,
+[data-wall="night"] {
+  --k-bg: #0c1014;
+  --k-bg2: #0a0e12;
+  --k-panel: #161b22;
+  --k-raise: #1c232c;
+  --k-line: #2a323c;
+  --k-line-soft: #1b212a;
+  --k-text: #eef2f6;
+  --k-mute: #8a94a0;
+  --k-subtle: #5f6874;
+  --k-water: #3cbcd9;
+  --k-on-water: #0c3b47;
+  --k-beacon: #f6b23d;
+  --k-good: #6ee7b7;
+  --k-warn: #fde68a;
+  --k-danger: #fca5a5;
+  --k-obsidian: #070a0d;
+  --k-sunken: #0a0d11;
+  --k-float: #20272f;
+  --k-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -16px rgba(0, 0, 0, 0.6);
+  --k-shadow-pop: 0 16px 48px -16px rgba(0, 0, 0, 0.7);
+  --k-scrim: rgba(3, 6, 10, 0.62); /* modal backdrop */
+}
+
+/* Day — paper, white cards, ink text; soft ink-tinted shadows instead of glow. */
+.kiosk-root[data-wall="day"],
+[data-wall="day"] {
+  --k-bg: #f5f4f0;
+  --k-bg2: #fbfaf7;
+  --k-panel: #ffffff;
+  --k-raise: #efede7;
+  --k-line: #e1ddd4;
+  --k-line-soft: #ece9e2;
+  --k-text: #18212b;
+  --k-mute: #5f6b78;
+  --k-subtle: #8a94a0;
+  --k-water: #0b7f95;
+  --k-on-water: #ffffff;
+  --k-beacon: #a86e00;
+  --k-good: #0f7a52;
+  --k-warn: #8a5300;
+  --k-danger: #b42318;
+  --k-obsidian: #f5f4f0;
+  --k-sunken: #f1efea;
+  --k-float: #ffffff;
+  --k-shadow: 0 1px 2px rgba(24, 33, 43, 0.05), 0 6px 18px -10px rgba(24, 33, 43, 0.14);
+  --k-shadow-pop: 0 18px 48px -18px rgba(24, 33, 43, 0.28), 0 2px 8px -2px rgba(24, 33, 43, 0.08);
+  --k-scrim: rgba(24, 33, 43, 0.38);
 }
 
 /* ── Parent app (Helm) semantic theme ─────────────────────────────────────────
@@ -241,14 +306,14 @@ h4,
     radial-gradient(120% 80% at 78% 2%, var(--amb-accent, rgba(60, 188, 217, 0.06)), transparent 60%),
     radial-gradient(120% 90% at 12% 100%, var(--amb-accent2, rgba(246, 178, 61, 0.05)), transparent 64%),
     linear-gradient(180deg, color-mix(in srgb, var(--amb-base, #0c1014) 86%, #000), var(--amb-base, #0c1014) 48%, #06090d 100%);
-  color: var(--color-ktext);
+  color: var(--k-text);
 }
 .kiosk-root ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 .kiosk-root ::-webkit-scrollbar-thumb {
-  background: var(--color-kline);
+  background: var(--k-line);
   border-radius: 9999px;
 }
 .kiosk-root ::-webkit-scrollbar-track {
@@ -451,7 +516,7 @@ h4,
 /* §2.7 Seated well — a sunken tile that holds an emoji/icon so it feels set into the
    surface, not pasted on. Backs the previously-unused --color-ksunken token. */
 .lumen-well {
-  background: var(--color-ksunken, #0a0d11);
+  background: var(--k-sunken, #0a0d11);
   box-shadow: var(--lumen-sunken);
 }
 
@@ -488,6 +553,60 @@ h4,
   }
   to {
     transform: translate3d(2%, 2%, 0) scale(1.12);
+  }
+}
+
+/* ── Day wall — clean paper (Harbor 3) ────────────────────────────────────────────
+   The organizer by day is bright and flat: no deep-water ground, no glow. The Lumen
+   materials keep their names (every component already uses them) and swap to paper:
+   white cards with a hairline + soft ink shadow, frosted chrome that reads as light. */
+.kiosk-root[data-wall="day"] {
+  color-scheme: light;
+  background-color: var(--k-bg);
+  background-image: none;
+  transition: background-color 600ms var(--ease-harbor-calm);
+}
+.kiosk-root[data-wall="day"] .mat-obsidian {
+  background: var(--k-panel);
+  border: 1px solid var(--k-line);
+  box-shadow: var(--k-shadow);
+}
+.kiosk-root[data-wall="day"] .mat-frosted {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--k-line);
+  box-shadow: 0 10px 30px -20px rgba(24, 33, 43, 0.3);
+}
+.kiosk-root[data-wall="day"] .lumen-lip {
+  border-color: var(--k-line);
+}
+.kiosk-root[data-wall="day"] .lumen-well {
+  box-shadow: inset 0 1px 2px rgba(24, 33, 43, 0.06);
+}
+.kiosk-root[data-wall="day"] .lumen-rim {
+  box-shadow: 0 0 0 2px var(--accent, var(--k-water)), 0 8px 22px -14px rgba(24, 33, 43, 0.35);
+}
+/* A theme flip (morning / evening, or into a child's world) dips through the new
+   background instead of snapping: a veil in the new --k-bg fades away over the content. */
+@keyframes wall-veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.wall-theme-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  background: var(--k-bg);
+  animation: wall-veil-out 600ms var(--ease-harbor-calm) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-theme-veil {
+    display: none;
   }
 }
 
@@ -1539,4 +1658,30 @@ html[data-sheet-open] .toast-host {
   .m-bell-glow { filter: brightness(1.3) drop-shadow(0 0 14px rgba(255, 255, 255, 0.9)); }
   .m-key-glow, .m-count { animation: none !important; opacity: 1; }
   .m-beat-glow { animation: none !important; box-shadow: 0 0 0 8px rgba(255, 111, 181, 0.55); }
+}
+
+/* A horizontally scrolling row (member chips) without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The photo frame's slow drift (Ken Burns) on the photo that's showing. */
+@keyframes frame-drift {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.09) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+.frame-drift {
+  animation: frame-drift 14s linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame-drift {
+    animation: none;
+  }
 }

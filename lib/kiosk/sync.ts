@@ -19,6 +19,77 @@ function mergeById<T extends Identified>(existing: T[], incoming: T[]): T[] {
   return Array.from(map.values());
 }
 
+/** The push category a mutation travels in — the names the server lists in `accepts`. */
+export function categoryOf(m: Mutation): string {
+  switch (m.kind) {
+    case "check_in":
+      return "check_ins";
+    case "completion":
+      return "completions";
+    case "person_completion":
+      return "person_completions";
+    case "med_log":
+      return "med_logs";
+    case "skill_progress":
+      return "skill_progress";
+    case "chore_done":
+      return "chore_dones";
+    case "redemption":
+      return "redemptions";
+    case "list_add":
+      return "list_ops:add";
+    case "list_check":
+      return "list_ops:check";
+    case "request":
+      return "requests";
+  }
+}
+
+/** The id the server reports a failed item by (null for items that carry none). */
+function opIdOf(m: Mutation): string | null {
+  if ("op_id" in m && m.op_id) return m.op_id;
+  if (m.kind === "list_add") return m.client_id;
+  if (m.kind === "list_check") return m.id;
+  return null;
+}
+
+const MAX_PUSH_TRIES = 6;
+
+/** What stays queued after a push. A server that names what it `accepts` (0082+) clears only
+ *  those categories and keeps anything that `failed` there for a retry; after a few tries an
+ *  item moves to the dead letters instead of blocking — or vanishing. A legacy reply (no
+ *  `accepts`) took everything, as before. Pure; exported for tests. */
+export function settleOutbox(
+  state: Pick<KioskState, "outbox" | "pushTries" | "deadLetter">,
+  reply: unknown,
+): Pick<KioskState, "outbox" | "pushTries" | "deadLetter"> {
+  const r = (reply ?? null) as { accepts?: unknown; failed?: unknown } | null;
+  if (!r || !Array.isArray(r.accepts)) return { outbox: [], pushTries: {}, deadLetter: state.deadLetter };
+  const accepts = new Set(r.accepts.map(String));
+  const failed = new Set(Array.isArray(r.failed) ? r.failed.map(String) : []);
+  const tries = { ...(state.pushTries ?? {}) };
+  const keep: Mutation[] = [];
+  const dead: Mutation[] = [];
+  for (const m of state.outbox) {
+    const id = opIdOf(m);
+    const landed = accepts.has(categoryOf(m)) && !(id && failed.has(id));
+    const key = id ?? `${categoryOf(m)}:${m.created_at}`;
+    if (landed) {
+      delete tries[key];
+      continue;
+    }
+    const n = (tries[key] ?? 0) + 1;
+    if (n >= MAX_PUSH_TRIES) {
+      dead.push(m);
+      delete tries[key];
+    } else {
+      tries[key] = n;
+      keep.push(m);
+    }
+  }
+  return { outbox: keep, pushTries: tries, deadLetter: [...(state.deadLetter ?? []), ...dead].slice(-50) };
+}
+
 function buildPayload(outbox: Mutation[]): Json {
   const check_ins: Json[] = [];
   const completions: Json[] = [];
@@ -259,12 +330,14 @@ export async function syncNow(state: KioskState, opts?: { full?: boolean; learn?
   let next = state;
 
   if (next.outbox.length > 0) {
-    const { error } = await supabase.rpc("rpc_kiosk_push", {
+    const { data: pushed, error } = await supabase.rpc("rpc_kiosk_push", {
       p_secret: next.deviceSecret,
       p_payload: buildPayload(next.outbox),
     });
     if (error) return next; // keep the outbox; we'll retry on the next tick
-    next = { ...next, outbox: [] };
+    // Clear only what the server took (the accepts/failed handshake) — never drop a change
+    // it didn't understand.
+    next = { ...next, ...settleOutbox(next, pushed) };
   }
 
   // Harbor Learn rides its own RPC (the core push/pull stay untouched). It runs BEFORE the pull

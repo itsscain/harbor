@@ -8,7 +8,6 @@ import {
   Carrot,
   ClipboardList,
   Pill,
-  Heart,
   ScrollText,
   Gift,
   Wind,
@@ -33,7 +32,7 @@ const live = (items: NavItem[]): NavItem[] => (FEATURES.ai ? items : items.filte
 // Single source of truth for the parent-app (Helm) navigation taxonomy. The mobile
 // bottom bar (ParentNav), the desktop rail (ParentRail), and the Plan + More hub pages
 // all read from this so the three surfaces can never disagree again.
-// Backbone: Today · Kids · Plan · More.
+// Backbone (Harbor 3): Today · Plan · (+) · Family · More. Family = the kids AND the grown-ups.
 
 export type NavItem = { href: string; label: string; desc: string; icon: LucideIcon };
 export type NavGroup = { heading: string; items: NavItem[] };
@@ -59,7 +58,6 @@ export const FAMILY_GROUP: NavGroup = {
     { href: "/app/rules", label: "House rules", desc: "Rules, and what happens next", icon: ScrollText },
     { href: "/app/calm", label: "Calm tools", desc: "Breathing, feelings, stories", icon: Wind },
     { href: "/app/messages", label: "Message board", desc: "Notes pinned to the wall", icon: StickyNote },
-    { href: "/app/family", label: "Grown-ups", desc: "Co-parents and wall profiles", icon: Heart },
   ],
 };
 
@@ -103,6 +101,8 @@ export const MORE_GROUPS: NavGroup[] = [FAMILY_GROUP, INSIGHTS_GROUP, ASSISTANT_
 /** All routes that light up the "Plan" / "More" primary tabs. */
 export const PLAN_ROUTES = ["/app/plan", "/app/calendar", "/app/meals", ...PLAN_GROUP.items.map((i) => i.href)];
 export const MORE_ROUTES = ["/app/more", ...MORE_GROUPS.flatMap((g) => g.items.map((i) => i.href))];
+/** The Family tab: every kid's page and the grown-ups. */
+export const FAMILY_ROUTES = ["/app/children", "/app/family"];
 
 export type PrimaryTab = {
   href: string;
@@ -118,7 +118,7 @@ export type PrimaryTab = {
 /** The four primary destinations — identical on mobile and desktop. */
 export const PRIMARY_TABS: PrimaryTab[] = [
   { href: "/app", label: "Today", icon: Home, exact: true },
-  { href: "/app/children", label: "Kids", icon: Users, match: ["/app/children"] },
   { href: "/app/plan", label: "Plan", icon: CalendarClock, match: PLAN_ROUTES },
+  { href: "/app/children", label: "Family", icon: Users, match: FAMILY_ROUTES },
   { href: "/app/more", label: "More", icon: LayoutGrid, match: MORE_ROUTES, badge: true },
 ];

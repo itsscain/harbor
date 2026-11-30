@@ -14,7 +14,7 @@ export default async function FamilyPage() {
   const supabase = await createClient();
 
   const [{ data: people }, { data: kids }, { data: authData }] = await Promise.all([
-    supabase.from("people").select("id, name, avatar, role, color, photo_url").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
+    supabase.from("people").select("id, name, avatar, role, color, photo_url, profile_id").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
     supabase.from("children").select("id, name, avatar, photo_url, color").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
     supabase.auth.getUser(),
   ]);
@@ -68,7 +68,7 @@ export default async function FamilyPage() {
   return (
     <>
       <PageHeader title="Grown-ups" subtitle="Who can use Harbor, and who's on the wall." />
-      <GrownUpsView members={members} isOwner={isOwner} invitesAvailable={invitesAvailable} people={list} kids={kids ?? []} />
+      <GrownUpsView members={members} isOwner={isOwner} invitesAvailable={invitesAvailable} people={list} kids={kids ?? []} meId={authData.user?.id ?? null} />
     </>
   );
 }

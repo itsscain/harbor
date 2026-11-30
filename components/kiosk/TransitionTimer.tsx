@@ -45,13 +45,13 @@ export function TransitionTimer({
 
       <div className="relative h-80 w-80">
         <svg viewBox="0 0 300 300" className="h-full w-full -rotate-90">
-          <circle cx="150" cy="150" r={R} fill="none" stroke="var(--color-kline)" strokeOpacity="0.55" strokeWidth="18" />
+          <circle cx="150" cy="150" r={R} fill="none" stroke="var(--k-line)" strokeOpacity="0.55" strokeWidth="18" />
           <circle
             cx="150"
             cy="150"
             r={R}
             fill="none"
-            stroke={done ? "var(--color-beacon)" : "var(--color-kwater)"}
+            stroke={done ? "var(--color-beacon)" : "var(--k-water)"}
             strokeWidth="18"
             strokeLinecap="round"
             strokeDasharray={C}

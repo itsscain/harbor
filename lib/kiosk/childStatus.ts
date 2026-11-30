@@ -128,3 +128,49 @@ export function childDayStatus(s: KioskState, childId: string): ChildDayStatus {
     opensLabel,
   };
 }
+
+export type PersonDayStatus = {
+  total: number;
+  done: number;
+  pct: number;
+  /** The routine still in progress (or the first one when all are done). */
+  routineName: string | null;
+  nextLabel: string | null;
+  state: "done" | "active" | "idle";
+};
+
+/** A grown-up's (or older sibling's) day — their own routines only, NO points. Read with
+ *  the same family-tz service day `completePersonStep` writes under. */
+export function personDayStatus(s: KioskState, personId: string): PersonDayStatus {
+  const snap = s.snapshot;
+  const today = serviceDay(s);
+  const tz = tzOf(s);
+  const pp = s.personProgress?.[personId];
+  const prog = pp?.date === today ? pp.completed : [];
+  const routines = snap.routines
+    .filter((r) => r.person_id === personId && r.active && runsToday(r.days_of_week, tz))
+    .sort((a, b) => a.sort_order - b.sort_order);
+  let total = 0;
+  let done = 0;
+  let routineName: string | null = null;
+  let nextLabel: string | null = null;
+  for (const r of routines) {
+    const steps = snap.steps.filter((st) => st.routine_id === r.id).sort((a, b) => a.order_index - b.order_index);
+    const undone = steps.filter((st) => !prog.includes(st.id));
+    total += steps.length;
+    done += steps.length - undone.length;
+    if (!routineName && undone.length) {
+      routineName = r.name;
+      nextLabel = undone[0].label;
+    }
+  }
+  if (!routineName && routines[0]) routineName = routines[0].name;
+  return {
+    total,
+    done,
+    pct: total > 0 ? Math.round((done / total) * 100) : 0,
+    routineName,
+    nextLabel,
+    state: total === 0 ? "idle" : done >= total ? "done" : "active",
+  };
+}

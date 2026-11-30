@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { RefreshCw, RotateCcw, LogOut, Star, ArrowLeft, Heart, Clock, Wrench } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Wrench } from "lucide-react";
 import { VoiceDebug } from "./VoiceDebug";
 import { IdentifyFlash } from "./IdentifyFlash";
 import { HouseModeLayer } from "./HouseModeLayer";
 import { WallCommandLayer } from "./WallCommandLayer";
 import type { useKiosk } from "./useKiosk";
-import { FamilyView } from "./FamilyView";
 import { ChildView } from "./ChildView";
 import { ParentView } from "./ParentView";
 import { CalendarView } from "./CalendarView";
@@ -20,17 +19,26 @@ import { VoiceButton } from "./VoiceButton";
 import { HouseRules } from "./HouseRules";
 import { LivingAmbient } from "./LivingAmbient";
 import { BeaconLight } from "./BeaconLight";
-import { Pressable } from "./Pressable";
-import { KButton, KCard } from "./ui";
+import { KButton, KSegmented } from "./ui";
+import { WallRail, type WallTab } from "./wall/WallRail";
+import { WallTopBar } from "./wall/WallTopBar";
+import { TodayView } from "./wall/TodayView";
+import { KidsView } from "./wall/KidsView";
+import { useNow } from "./wall/useNow";
 import { childColor } from "@/lib/kiosk/colors";
 import { intensityOf } from "@/lib/kiosk/motion";
 import { setFxDefaults } from "@/lib/kiosk/feedback";
+import { tzOf } from "@/lib/kiosk/time";
+import { effectiveAppearance, wallThemeAt, type WallTheme } from "@/lib/kiosk/appearance";
+import { toMembers, memberMap, type Member } from "@/lib/members";
+import { minutesIntoDayInTz } from "@/lib/tz";
 import { FEATURES } from "@/lib/features";
 import { cn } from "@/lib/cn";
 
-function inQuietHours(start?: string, end?: string, d = new Date()): boolean {
+/** Whether `nowMs` falls in quiet hours, in the FAMILY time zone (handles overnight). */
+function inQuietHours(start: string | undefined, end: string | undefined, nowMs: number, tz: string): boolean {
   if (!start || !end) return false;
-  const cur = d.getHours() * 60 + d.getMinutes();
+  const cur = minutesIntoDayInTz(nowMs, tz);
   const [sh, sm] = start.split(":").map(Number);
   const [eh, em] = end.split(":").map(Number);
   const s = sh * 60 + sm;
@@ -39,33 +47,68 @@ function inQuietHours(start?: string, end?: string, d = new Date()): boolean {
   return s < e ? cur >= s && cur < e : cur >= s || cur < e; // handles overnight
 }
 
+/** A grown-up at the wall can pin its look (Parent menu) — kept on this device only. */
+const LOOK_KEY = "harbor-wall-look";
+type Look = "auto" | "day" | "night";
+function readLook(): Look {
+  try {
+    const v = localStorage.getItem(LOOK_KEY);
+    return v === "day" || v === "night" ? v : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
 type Kiosk = ReturnType<typeof useKiosk>;
-type View =
-  | { k: "home" }
-  | { k: "calendar" }
-  | { k: "lists" }
-  | { k: "chores" }
+export type WallView =
+  | { k: "wall"; tab: WallTab }
   | { k: "child"; id: string; anchor?: boolean }
   | { k: "parent"; id: string };
 
-export function KioskShell({ kiosk }: { kiosk: Kiosk }) {
+const HOME: WallView = { k: "wall", tab: "today" };
+
+/** The wall (Harbor 3): a family organizer with a left rail — Today, Calendar, Chores,
+ *  Lists, Kids — bright by day and dark at night. Each kid's own world (My Day + Learn)
+ *  and each grown-up's routine open full-screen from Today or Kids. */
+export function KioskShell({
+  kiosk,
+  initialView,
+  forceTheme,
+}: {
+  kiosk: Kiosk;
+  /** Dev mocks only — open on a given screen / pin the look. */
+  initialView?: WallView;
+  forceTheme?: WallTheme;
+}) {
   const { state } = kiosk;
-  const [view, setView] = useState<View>({ k: "home" });
+  const [view, setView] = useState<WallView>(initialView ?? HOME);
+  const [filter, setFilter] = useState<string | null>(null);
   const [calmOpen, setCalmOpen] = useState(false);
   const [houseRulesOpen, setHouseRulesOpen] = useState(false);
   const [gate, setGate] = useState(false);
   const [menu, setMenu] = useState(false);
   const [asleep, setAsleep] = useState(false);
+  const [manualSleep, setManualSleep] = useState(false);
+  const [look, setLook] = useState<Look>("auto");
   // True while a child's Anchor session is open — ducks the ambient depth layers and
   // blocks idle sleep so co-regulation is never interrupted (§9.1).
   const [anchorActive, setAnchorActive] = useState(false);
   // True while a Harbor Learn lesson is open — the wall waits much longer before resting, so a
   // child thinking over a puzzle is never yanked back to Home.
   const [learnActive, setLearnActive] = useState(false);
-  const [, setTick] = useState(0);
-  const lastActivity = useRef(Date.now());
+  const lastActivity = useRef(0); // stamped when the idle watcher starts
+  const lastTab = useRef<WallTab>(initialView?.k === "wall" ? initialView.tab : "today");
+  const now = useNow(30_000);
 
-  const settings = (state?.snapshot.household.settings ?? {}) as Record<string, unknown>;
+  useEffect(() => {
+    // The device-local look lives in localStorage (client-only), so read it after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLook(readLook());
+  }, []);
+
+  const snap = state?.snapshot;
+  const settings = (snap?.household.settings ?? {}) as Record<string, unknown>;
+  const tz = tzOf(state);
   // Device Management D2 — this device's own settings override the household defaults for
   // sleep/quiet hours, so a bedroom Outpost can sleep earlier than the kitchen Wall.
   const eff = { ...settings, ...(kiosk.deviceSettings ?? {}) } as Record<string, unknown>;
@@ -81,34 +124,55 @@ export function KioskShell({ kiosk }: { kiosk: Kiosk }) {
         : [];
   const quietConfigured = Boolean(quietStart && quietEnd);
   const sleepEnabled = screensaverOn || quietConfigured;
+  const quietNow = inQuietHours(quietStart, quietEnd, now, tz);
 
-  // Feedback System defaults (§3.6) for hub-level events (nav, dock, tabs): this device's
+  // Harbor 3 — bright by day, dark at night. A child's world is always night (its own
+  // deep-water design); the organizer follows the family's schedule (or this wall's pin).
+  const appearance = effectiveAppearance(settings, kiosk.deviceSettings);
+  const scheduled: WallTheme = forceTheme ?? (look !== "auto" ? look : wallThemeAt(appearance, now, tz));
+  const kidWorld = view.k !== "wall";
+  const theme: WallTheme = kidWorld ? "night" : scheduled;
+  useEffect(() => {
+    document.querySelector(".kiosk-root")?.setAttribute("data-wall", theme);
+  }, [theme]);
+  useEffect(
+    () => () => {
+      document.querySelector(".kiosk-root")?.removeAttribute("data-wall");
+    },
+    [],
+  );
+
+  const members = useMemo(() => (snap ? toMembers(snap) : []), [snap]);
+  const byId = useMemo(() => memberMap(members), [members]);
+
+  // Feedback System defaults (§3.6) for hub-level events (nav, tabs): this device's
   // sound/haptics toggle + sensory intensity, muted during quiet hours. Child-scoped
   // events (completions) pass the child's own settings to override these.
   const fxSound = eff.sound !== false;
   const fxHaptics = eff.haptics !== false;
   const fxIntensity = intensityOf(eff.sensory);
-  const fxQuiet = inQuietHours(quietStart, quietEnd);
   useEffect(() => {
-    setFxDefaults({ sound: fxSound, haptics: fxHaptics, intensity: fxIntensity, quiet: fxQuiet });
-  }, [fxSound, fxHaptics, fxIntensity, fxQuiet]);
+    setFxDefaults({ sound: fxSound, haptics: fxHaptics, intensity: fxIntensity, quiet: quietNow });
+  }, [fxSound, fxHaptics, fxIntensity, quietNow]);
 
-  // If the current child was removed via sync, fall back Home.
+  // If the open child/person was removed via sync, fall back to Today; drop a stale filter.
   useEffect(() => {
-    if (view.k === "child" && state && !state.snapshot.children.some((c) => c.id === view.id)) {
-      setView({ k: "home" });
-    }
-  }, [view, state]);
-
-  // Re-evaluate quiet hours roughly each minute.
+    if (!snap) return;
+    const gone =
+      (view.k === "child" && !snap.children.some((c) => c.id === view.id)) ||
+      (view.k === "parent" && !(snap.people ?? []).some((p) => p.id === view.id));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (gone) setView(HOME);
+  }, [view, snap]);
   useEffect(() => {
-    const id = window.setInterval(() => setTick((t) => t + 1), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (filter && !byId.has(filter)) setFilter(null);
+  }, [filter, byId]);
 
-  // Idle → return Home and show the screensaver / sleep mode. Any input wakes it.
+  // Idle → return to Today and show the screensaver / sleep mode. Any input wakes it.
   useEffect(() => {
     if (!sleepEnabled) return;
+    if (!lastActivity.current) lastActivity.current = Date.now();
     const onActivity = () => {
       lastActivity.current = Date.now();
       if (asleep) setAsleep(false);
@@ -122,9 +186,11 @@ export function KioskShell({ kiosk }: { kiosk: Kiosk }) {
       if (anchorActive) return;
       // Only "sleep" when something will actually render (screensaver on, or in
       // quiet hours), so we never blank to nothing.
-      if (idle && (screensaverOn || inQuietHours(quietStart, quietEnd))) {
+      if (idle && (screensaverOn || inQuietHours(quietStart, quietEnd, Date.now(), tz))) {
         setAsleep(true);
-        setView({ k: "home" });
+        lastTab.current = "today";
+        setView(HOME);
+        setFilter(null);
         setCalmOpen(false);
         setHouseRulesOpen(false);
         setMenu(false);
@@ -137,162 +203,213 @@ export function KioskShell({ kiosk }: { kiosk: Kiosk }) {
       window.removeEventListener("keydown", onActivity);
       window.removeEventListener("touchstart", onActivity);
     };
-  }, [sleepEnabled, idleMs, asleep, anchorActive, learnActive]);
+  }, [sleepEnabled, idleMs, asleep, anchorActive, learnActive, screensaverOn, quietStart, quietEnd, tz]);
 
-  if (!state) return null;
+  const goTab = useCallback((tab: WallTab) => {
+    lastTab.current = tab;
+    setView({ k: "wall", tab });
+  }, []);
+  const goBack = useCallback(() => setView({ k: "wall", tab: lastTab.current }), []);
+  const openMember = useCallback((m: Member) => {
+    setView(m.kind === "child" ? { k: "child", id: m.id } : { k: "parent", id: m.id });
+  }, []);
+  const chooseLook = useCallback((l: Look) => {
+    setLook(l);
+    try {
+      if (l === "auto") localStorage.removeItem(LOOK_KEY);
+      else localStorage.setItem(LOOK_KEY, l);
+    } catch {
+      /* private mode — the choice lasts until reload */
+    }
+  }, []);
 
-  const children = state.snapshot.children;
+  if (!state || !snap) return null;
+
+  const children = snap.children;
   // Resolve a child for calm-corner check-ins (the active child, else the first).
   const activeChildId = view.k === "child" ? view.id : children[0]?.id ?? "";
   // The Beacon tints to the active child's accent while their screen is open.
   const activeChild = view.k === "child" ? children.find((c) => c.id === view.id) : null;
   const activeAccent = activeChild ? childColor(activeChild) : null;
   // Adaptive Sensory Intensity (§14) — the ambient dials down for a calm child and
-  // freezes for one with reducedMotion. No active child (home/family) → standard.
+  // freezes for one with reducedMotion. No active child → standard.
   const ambIntensity = intensityOf(activeChild?.settings?.sensory);
   const ambReduced = activeChild?.settings?.reducedMotion === true;
-
-  const SECONDARY_TITLE: Record<string, string> = { calendar: "Calendar", lists: "Lists", chores: "Chores" };
-  const isSecondary = view.k === "calendar" || view.k === "lists" || view.k === "chores";
+  const weather = settings.weather as { lat?: number; lon?: number; label?: string } | undefined;
+  const groceriesLeft = (snap.list_items ?? []).filter((i) => i.list_kind === "grocery" && !i.checked).length;
+  const hour = Math.floor(minutesIntoDayInTz(now, tz) / 60);
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const showSleep = manualSleep || (asleep && quietNow);
+  const showSaver = !showSleep && asleep && screensaverOn;
+  const tab = view.k === "wall" ? view.tab : null;
 
   return (
     <div className="min-h-full">
+      <div key={theme} aria-hidden className="wall-theme-veil" />
       <IdentifyFlash at={kiosk.identifyAt} name={kiosk.deviceLabel} />
       {/* Parent Power — House Modes + live command pops from the phone. */}
       <HouseModeLayer settings={settings} />
       <WallCommandLayer kiosk={kiosk} onStartCalm={() => setCalmOpen(true)} />
-      {/* Harbor Depth — fixed material layers behind all content (§3). Duck during
-          Anchor so the world quiets while a child co-regulates (§9.1). */}
-      <div className={cn("transition-opacity duration-700 ease-[var(--ease-harbor-calm)]", anchorActive && "opacity-30")}>
-        <LivingAmbient intensity={ambIntensity} reduced={ambReduced} />
-        <div
-          className="lumen-caustics"
-          aria-hidden
-          style={{ opacity: 0.06 * ambIntensity, ...(ambReduced ? { animationPlayState: "paused" } : null) }}
-        />
-        <BeaconLight accent={activeAccent} active={view.k === "child"} intensity={ambIntensity} reduced={ambReduced} />
-        <div className="grain-overlay" aria-hidden style={{ opacity: 0.025 * ambIntensity }} />
-        <div className="lumen-vignette" aria-hidden />
-      </div>
+      {/* Harbor Depth — the deep-water layers behind everything at NIGHT and in a child's
+          world (§3); the day organizer sits on clean paper. Duck during Anchor (§9.1). */}
+      {theme === "night" && (
+        <div className={cn("transition-opacity duration-700 ease-[var(--ease-harbor-calm)]", anchorActive && "opacity-30")}>
+          <LivingAmbient intensity={ambIntensity} reduced={ambReduced} />
+          <div
+            className="lumen-caustics"
+            aria-hidden
+            style={{ opacity: 0.06 * ambIntensity, ...(ambReduced ? { animationPlayState: "paused" } : null) }}
+          />
+          <BeaconLight accent={activeAccent} active={view.k === "child"} intensity={ambIntensity} reduced={ambReduced} />
+          <div className="grain-overlay" aria-hidden style={{ opacity: 0.025 * ambIntensity }} />
+          <div className="lumen-vignette" aria-hidden />
+        </div>
+      )}
 
       <div className="relative z-10">
-      {/* Clock-suspect flag (§1.2) — calm, parent-facing, never alarming. */}
-      {state.clockSuspect && !asleep && (
-        <div className="fixed inset-x-0 top-0 z-[25] flex items-center justify-center gap-2 bg-amber-400/15 px-4 py-2 text-center text-sm font-medium text-amber-200 backdrop-blur">
-          <Clock className="h-4 w-4 shrink-0" /> The wall&apos;s clock changed — reconnecting to keep the day in sync.
-        </div>
-      )}
-      {/* Adaptive top bar — secondary surfaces get a ← Harbor home (§4.2) */}
-      {isSecondary && (
-        <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-kline/50 bg-kbg2/80 px-4 py-3 backdrop-blur-md">
-          <Pressable
-            haptics
-            onClick={() => setView({ k: "home" })}
-            aria-label="Back to Harbor"
-            className="kiosk-tap flex items-center gap-2 rounded-xl bg-kpanel px-3.5 py-2 font-semibold text-ktext ring-1 ring-kline/55"
-          >
-            <ArrowLeft className="h-5 w-5" /> Harbor
-          </Pressable>
-          <h1 className="font-display text-lg font-bold text-ktext">{SECONDARY_TITLE[view.k]}</h1>
-        </div>
-      )}
-      {view.k === "home" && (
-        <FamilyView
-          kiosk={kiosk}
-          onSelectChild={(id) => setView({ k: "child", id })}
-          onSelectPerson={(id) => setView({ k: "parent", id })}
-          onOpenCalendar={() => setView({ k: "calendar" })}
-          onOpenChores={() => setView({ k: "chores" })}
-          onOpenLists={() => setView({ k: "lists" })}
-          onOpenHouseRules={() => setHouseRulesOpen(true)}
-          onParentMenu={() => setGate(true)}
-        />
-      )}
-      {view.k === "parent" && (
-        <ParentView kiosk={kiosk} personId={view.id} onHome={() => setView({ k: "home" })} />
-      )}
-      {view.k === "child" && (
-        <ChildView
-          key={view.id + (view.anchor ? "-anchor" : "")}
-          kiosk={kiosk}
-          childId={view.id}
-          onHome={() => setView({ k: "home" })}
-          onOpenCalm={() => setCalmOpen(true)}
-          onAnchorActive={setAnchorActive}
-          onLearnActive={setLearnActive}
-          autoAnchor={view.anchor}
-        />
-      )}
-      {view.k === "calendar" && (
-        <CalendarView kiosk={kiosk} onHome={() => setView({ k: "home" })} />
-      )}
-      {view.k === "lists" && (
-        <ListsView kiosk={kiosk} onHome={() => setView({ k: "home" })} />
-      )}
-      {view.k === "chores" && (
-        <ChoresView kiosk={kiosk} onSelectChild={(id) => setView({ k: "child", id })} />
-      )}
+        {/* Clock-suspect flag (§1.2) — calm, parent-facing, never alarming. */}
+        {state.clockSuspect && !asleep && (
+          <div className="fixed inset-x-0 top-0 z-[25] flex items-center justify-center gap-2 bg-amber-400/15 px-4 py-2 text-center text-sm font-medium text-kwarn backdrop-blur">
+            <Clock className="h-4 w-4 shrink-0" /> The wall&apos;s clock changed — reconnecting to keep the day in sync.
+          </div>
+        )}
 
-      {calmOpen && (
-        <CalmCorner
-          tools={state.snapshot.calm_tools}
-          onCheckIn={(f) => activeChildId && kiosk.checkIn(activeChildId, f)}
-          onClose={() => setCalmOpen(false)}
-        />
-      )}
+        {view.k === "wall" && tab && (
+          <div className="flex h-dvh overflow-hidden">
+            <WallRail
+              current={tab}
+              onSelect={goTab}
+              badges={{ lists: groceriesLeft }}
+              onSleep={() => setManualSleep(true)}
+              onParent={() => setGate(true)}
+            />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <WallTopBar
+                now={now}
+                tz={tz}
+                weather={weather}
+                members={members}
+                filter={filter}
+                onFilter={setFilter}
+                showFilter={tab === "today" || tab === "calendar" || tab === "chores"}
+                greeting={greeting}
+                online={kiosk.online}
+                syncStatus={kiosk.syncStatus}
+              />
+              <main className="min-h-0 flex-1">
+                {tab === "today" && (
+                  <TodayView
+                    kiosk={kiosk}
+                    now={now}
+                    members={members}
+                    byId={byId}
+                    filter={filter}
+                    onOpenMember={openMember}
+                    onOpenCalendar={() => goTab("calendar")}
+                    onOpenLists={() => goTab("lists")}
+                  />
+                )}
+                {tab === "calendar" && <CalendarView kiosk={kiosk} members={members} byId={byId} filter={filter} />}
+                {tab === "chores" && (
+                  <ChoresView kiosk={kiosk} filter={filter} onSelectChild={(id) => setView({ k: "child", id })} />
+                )}
+                {tab === "lists" && <ListsView kiosk={kiosk} />}
+                {tab === "kids" && (
+                  <KidsView
+                    kiosk={kiosk}
+                    members={members}
+                    onOpenMember={openMember}
+                    onOpenRules={(snap.house_rules ?? []).length ? () => setHouseRulesOpen(true) : null}
+                  />
+                )}
+              </main>
+            </div>
+          </div>
+        )}
 
-      {houseRulesOpen && (
-        <HouseRules rules={state.snapshot.house_rules ?? []} onClose={() => setHouseRulesOpen(false)} />
-      )}
+        {view.k === "parent" && <ParentView kiosk={kiosk} personId={view.id} onHome={goBack} />}
+        {view.k === "child" && (
+          <ChildView
+            key={view.id + (view.anchor ? "-anchor" : "")}
+            kiosk={kiosk}
+            childId={view.id}
+            onHome={goBack}
+            onOpenCalm={() => setCalmOpen(true)}
+            onAnchorActive={setAnchorActive}
+            onLearnActive={setLearnActive}
+            autoAnchor={view.anchor}
+          />
+        )}
 
-      {gate && (
-        <ParentGate
-          verify={kiosk.verifyPin}
-          onSuccess={() => {
-            setGate(false);
-            setMenu(true);
-          }}
-          onCancel={() => setGate(false)}
-        />
-      )}
+        {calmOpen && (
+          // Calm tools are a child's moment — always the deep-water night look.
+          <div data-wall="night">
+            <CalmCorner
+              tools={snap.calm_tools}
+              onCheckIn={(f) => activeChildId && kiosk.checkIn(activeChildId, f)}
+              onClose={() => setCalmOpen(false)}
+            />
+          </div>
+        )}
 
-      {menu && (
-        <ParentMenu
-          kiosk={kiosk}
-          onClose={() => setMenu(false)}
-          onQuickAnchor={(id) => {
-            setMenu(false);
-            setView({ k: "child", id, anchor: true });
-          }}
-        />
-      )}
+        {houseRulesOpen && <HouseRules rules={snap.house_rules ?? []} onClose={() => setHouseRulesOpen(false)} />}
 
-      {FEATURES.ai && !asleep && !gate && !menu && state.deviceSecret && (
-        <VoiceButton
-          deviceSecret={state.deviceSecret}
-          onActed={() => void kiosk.syncNow()}
-          childId={
-            view.k === "child" && activeChild && (activeChild.settings as Record<string, unknown> | null)?.voiceChat === true
-              ? activeChild.id
-              : null
-          }
-        />
-      )}
+        {gate && (
+          <ParentGate
+            verify={kiosk.verifyPin}
+            onSuccess={() => {
+              setGate(false);
+              setMenu(true);
+            }}
+            onCancel={() => setGate(false)}
+          />
+        )}
 
-      {asleep && inQuietHours(quietStart, quietEnd) ? (
-        <SleepMode onWake={() => setAsleep(false)} />
-      ) : asleep && screensaverOn ? (
-        <Screensaver
-          kiosk={kiosk}
-          photos={photos}
-          onWake={() => setAsleep(false)}
-          onSelectChild={(id) => {
-            setAsleep(false);
-            setView({ k: "child", id });
-          }}
-          deviceSecret={state.deviceSecret}
-        />
-      ) : null}
+        {menu && (
+          <ParentMenu
+            kiosk={kiosk}
+            look={look}
+            onLook={chooseLook}
+            onClose={() => setMenu(false)}
+            onQuickAnchor={(id) => {
+              setMenu(false);
+              setView({ k: "child", id, anchor: true });
+            }}
+          />
+        )}
+
+        {FEATURES.ai && !asleep && !gate && !menu && state.deviceSecret && (
+          <VoiceButton
+            deviceSecret={state.deviceSecret}
+            onActed={() => void kiosk.syncNow()}
+            childId={
+              view.k === "child" && activeChild && (activeChild.settings as Record<string, unknown> | null)?.voiceChat === true
+                ? activeChild.id
+                : null
+            }
+          />
+        )}
+
+        {showSleep ? (
+          <SleepMode
+            tz={tz}
+            onWake={() => {
+              setAsleep(false);
+              setManualSleep(false);
+            }}
+          />
+        ) : showSaver ? (
+          <Screensaver
+            kiosk={kiosk}
+            photos={photos}
+            onWake={() => setAsleep(false)}
+            onSelectChild={(id) => {
+              setAsleep(false);
+              setView({ k: "child", id });
+            }}
+            deviceSecret={state.deviceSecret}
+          />
+        ) : null}
       </div>
     </div>
   );
@@ -320,10 +437,14 @@ function relativeTime(iso: string | null): string {
 
 function ParentMenu({
   kiosk,
+  look,
+  onLook,
   onClose,
   onQuickAnchor,
 }: {
   kiosk: Kiosk;
+  look: Look;
+  onLook: (l: Look) => void;
   onClose: () => void;
   onQuickAnchor: (childId: string) => void;
 }) {
@@ -338,21 +459,42 @@ function ParentMenu({
   const syncText = SYNC_LABEL[kiosk.syncStatus] ?? "";
   const lastSync = relativeTime(kiosk.lastSync);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <KCard className="w-full max-w-md rounded-b-none rounded-t-xl p-5 shadow-k-pop sm:rounded-xl">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      style={{ background: "var(--k-scrim)" }}
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Parent menu"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-kpanel p-5 shadow-k-pop ring-1 ring-kline/60 sm:rounded-2xl"
+      >
         <h2 className="font-display text-2xl font-bold text-ktext">Parent menu</h2>
         <p className="mt-1 text-sm text-kmute">
           {syncText || (kiosk.online ? "Online" : "Offline — the wall keeps working")}
           {lastSync ? ` · last synced ${lastSync}` : ""}
         </p>
 
-        <div className="mt-5 space-y-2.5">
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-kraise/60 p-2 pl-4">
+          <span className="text-sm font-semibold text-ktext">This wall&apos;s look</span>
+          <KSegmented<Look>
+            size="sm"
+            label="This wall's look"
+            value={look}
+            onChange={onLook}
+            items={[
+              { key: "auto", label: "Auto" },
+              { key: "day", label: "Day" },
+              { key: "night", label: "Night" },
+            ]}
+          />
+        </div>
+
+        <div className="mt-3 space-y-2.5">
           {!confirmReset ? (
-            <MenuRow
-              icon={RotateCcw}
-              label="Reset all kids' checkmarks for today"
-              onClick={() => setConfirmReset(true)}
-            />
+            <MenuRow icon={RotateCcw} label="Reset all kids' checkmarks for today" onClick={() => setConfirmReset(true)} />
           ) : (
             <KButton
               variant="beacon"
@@ -392,12 +534,10 @@ function ParentMenu({
               {resettingPoints ? "Resetting…" : "Tap again to zero everyone's points"}
             </KButton>
           )}
-          {pointsErr && (
-            <p className="px-1 text-sm text-red-300">Couldn&apos;t reset — connect to Wi-Fi and try again.</p>
-          )}
+          {pointsErr && <p className="px-1 text-sm text-kdanger">Couldn&apos;t reset — connect to Wi-Fi and try again.</p>}
           {/* Quick Anchor — start a calm session for a child in the moment (§11.2) */}
-          {children.length > 0 && (
-            !anchorPick ? (
+          {children.length > 0 &&
+            (!anchorPick ? (
               <MenuRow icon={Heart} label="Start an Anchor for a child" onClick={() => setAnchorPick(true)} />
             ) : (
               <div className="rounded-xl bg-kraise p-3">
@@ -415,8 +555,7 @@ function ParentMenu({
                   ))}
                 </div>
               </div>
-            )
-          )}
+            ))}
           <MenuRow
             icon={RefreshCw}
             label={kiosk.syncStatus === "syncing" ? "Syncing…" : "Refresh from cloud"}
@@ -435,22 +574,27 @@ function ParentMenu({
         <KButton variant="primary" size="lg" className="mt-5 w-full" onClick={onClose}>
           Done
         </KButton>
-      </KCard>
+      </div>
       {debugOpen && (
-        <VoiceDebug
-          onBack={() => setDebugOpen(false)}
-          sync={{
-            online: kiosk.online,
-            plusActive: kiosk.state?.snapshot.household.plus_active ?? false,
-            syncStatus: kiosk.syncStatus,
-            lastSync: kiosk.lastSync,
-            realtimeStatus: kiosk.realtimeStatus,
-            lastNudgeAt: kiosk.lastNudgeAt,
-            lastPropagationMs: kiosk.lastPropagationMs,
-            outboxDepth: kiosk.outboxDepth,
-            clockSuspect: kiosk.clockSuspect,
-          }}
-        />
+        // The debug panel is its own full-screen layer — taps inside it must not reach the
+        // menu's scrim (which closes the menu).
+        <div onClick={(e) => e.stopPropagation()}>
+          <VoiceDebug
+            onBack={() => setDebugOpen(false)}
+            sync={{
+              online: kiosk.online,
+              plusActive: kiosk.state?.snapshot.household.plus_active ?? false,
+              syncStatus: kiosk.syncStatus,
+              lastSync: kiosk.lastSync,
+              realtimeStatus: kiosk.realtimeStatus,
+              lastNudgeAt: kiosk.lastNudgeAt,
+              lastPropagationMs: kiosk.lastPropagationMs,
+              outboxDepth: kiosk.outboxDepth,
+              deadLetterDepth: kiosk.deadLetterDepth,
+              clockSuspect: kiosk.clockSuspect,
+            }}
+          />
+        </div>
       )}
     </div>
   );
@@ -472,7 +616,7 @@ function MenuRow({
       onClick={onClick}
       className={cn(
         "kiosk-tap flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left font-semibold",
-        danger ? "bg-red-500/10 text-red-300" : "bg-kraise text-ktext",
+        danger ? "bg-red-500/10 text-kdanger" : "bg-kraise text-ktext",
       )}
     >
       <Icon className="h-5 w-5" />

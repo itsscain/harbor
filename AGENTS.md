@@ -33,6 +33,35 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   store (`lib/kiosk/db.ts`), sync engine (`lib/kiosk/sync.ts`), service worker
   (`public/sw.js`) + manifest. Parent PIN hashed locally (and adoptable from the
   account via the snapshot).
+- **The wall is a family organizer (Harbor 3)** — `KioskShell` = a left rail (`wall/WallRail.tsx`:
+  Today · Calendar · Chores · Lists · Kids; Sleep + the grown-up lock at the bottom) + a top bar
+  (`wall/WallTopBar.tsx`: clock/date in the family tz, weather now + hi/lo, and EVERY member as a
+  filter chip). Home is `wall/TodayView.tsx` (today's schedule with titles + now/next + a tomorrow
+  peek · a row per member with routine/chores progress and their next event · dinner/groceries/
+  countdown/notes tiles). `wall/KidsView.tsx` is the door into each kid's world. A kid's world
+  (ChildView/Learn/Anchor) and a grown-up's ParentView open full-screen, outside the rail.
+  **Members**: `lib/members.ts` turns children + people into one `Member` list (grown-ups first;
+  kids earn stars, grown-ups never do); `eventMembers`/`eventInvolves` decide who an event is
+  for (its child, else members its labels name, else everyone) until events get assignees (P2).
+  Faces: `MemberAvatar`/`MemberChip`/`MemberStack` (`components/kiosk/Member.tsx`); colors:
+  `FAMILY_PALETTE`/`pickColor` (first color nobody has), `memberInk`/`memberTint` (readable in
+  both themes) in `lib/kiosk/colors.ts`. **Day/night**: every `k*` color/shadow utility is a
+  runtime `--k-*` var (globals.css "The wall (kiosk) theme"); `.kiosk-root[data-wall="day"]` =
+  paper, default/`night` = the deep-water palette. The schedule is `lib/kiosk/appearance.ts`
+  (`settings.appearance {mode auto|day|night, dayStart, nightStart}`, device settings override,
+  a grown-up can pin one wall's look in the Parent menu → localStorage). A kid's world is ALWAYS
+  night; the deep-water ambient layers only render at night. New wall UI must use the tokens
+  (`text-kwater`/`text-konwater` on the accent, `text-kbeacon` for gold text, `text-kgood/kwarn/
+  kdanger`) — never `text-white`, `bg-white/x`, `amber-200`-style dark-only colors. Kit:
+  `KSegmented`, `KSheet` (the one wall modal), `KSectionHeader`, `KEmpty` in `ui.tsx`.
+  Screensaver: family photos → a full-bleed photo frame (`PhotoFrame`), else the info panels.
+  **Push handshake (0082)**: `rpc_kiosk_push` isolates each item and replies `accepts` (the
+  categories it understands) + `failed` (op ids); `settleOutbox` (sync.ts) clears only what
+  landed, retries the rest and parks repeat failures in `deadLetter` (Debug panel). New push
+  categories must be added to BOTH `categoryOf` and the RPC's `accepts`. Bulk server jobs set
+  `harbor.mute_broadcast = on` (then `kiosk_nudge(household)` once) so they don't flood walls.
+  Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2 calendar model + Google/ICS, P3
+  chores for everyone, P4 lists + meals, P5 photos + sleep).
 - **Harbor Learn** (`FEATURES.learn`): a child's second wall screen (the "My Day | Learn" switch
   in `ChildView`, `components/kiosk/learn/ModeSwitch.tsx`). Six courses, Pre-K–5th, all code
   bundled for offline: `lib/learn/{reading,math,code,science,manners,faith}.ts` (worlds of numbered
@@ -256,6 +285,8 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   the "+"), and its view model in `lib/` (`today.ts`, `kid.ts`, `plan.ts`, `meds.ts`) computed in
   the family time zone with the wall's own helpers (`lib/kiosk/schedule.ts`, `calendar.ts`).
   Deletes are soft so the toast can offer Undo.
+- The wall's mock: `/dev/wall?view=today|calendar|chores|lists|kids|child|parent|saver|sleep&theme=day|night`
+  (`&photos=1` photo frame, `&empty=1` a new family). Check 1280×800 AND 1280×720, day AND night.
 - `/app` is auth-gated, so check UI with the dev-only mock pages (`/dev/today`, `/dev/kid`,
   `/dev/plan`, `/dev/settings`, `/dev/ui`, `/dev/learn` — they 404 in production).
 - Run `get_advisors` after schema changes; keep `npm run build` clean.

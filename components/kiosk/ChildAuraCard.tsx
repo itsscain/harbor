@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import type { KioskChild } from "@/lib/kiosk/types";
 import type { ChildDayStatus } from "@/lib/kiosk/childStatus";
-import { childColor } from "@/lib/kiosk/colors";
+import { childColor, memberInk, memberTint } from "@/lib/kiosk/colors";
 import { accentRamp } from "@/lib/kiosk/accent";
 import { ChildAvatar } from "./ChildAvatar";
 import { StreakBadge } from "./StreakBadge";
@@ -34,11 +34,11 @@ export function ChildAuraCard({
 
   const glance =
     status.state === "anchor"
-      ? "in the calm corner 💜"
+      ? "taking a calm moment"
       : status.state === "reset"
         ? "on a reset day"
         : status.state === "done"
-          ? "all done 🎉"
+          ? "all done today"
           : status.state === "upcoming"
             ? (status.routineName ?? "routine") + " is resting"
             : status.state === "active"
@@ -56,14 +56,14 @@ export function ChildAuraCard({
       )}
       style={
         active
-          ? { boxShadow: `0 0 0 1.5px ${ramp.line}, var(--lumen-raised), 0 0 48px -8px ${ramp.glow}` }
+          ? { boxShadow: `0 0 0 2px ${memberTint(color, 55)}, var(--k-shadow), 0 0 44px -12px ${ramp.glow}` }
           : undefined
       }
     >
       <span className="relative inline-flex items-center justify-center">
         <span
           className="inline-flex items-center justify-center rounded-full p-[4px]"
-          style={{ background: status.hasTasks ? `conic-gradient(${color} ${deg}deg, rgba(255,255,255,0.08) 0deg)` : "rgba(255,255,255,0.08)" }}
+          style={{ background: status.hasTasks ? `conic-gradient(${color} ${deg}deg, var(--k-raise) 0deg)` : "var(--k-raise)" }}
         >
           <span className="rounded-full bg-kpanel p-[3px]">
             <ChildAvatar child={child} size={84} rounded="rounded-full" />
@@ -85,7 +85,7 @@ export function ChildAuraCard({
         <p className="truncate font-display text-xl font-bold text-ktext">{child.name}</p>
         <p
           className="mt-0.5 text-sm font-medium"
-          style={{ color: status.state === "done" ? "#6ee7b7" : active ? ramp.text : "var(--color-kmute)" }}
+          style={{ color: status.state === "done" ? "var(--k-good)" : active ? memberInk(color, 70) : "var(--k-mute)" }}
         >
           {glance}
         </p>
@@ -95,7 +95,7 @@ export function ChildAuraCard({
           </p>
         )}
         {status.state === "upcoming" && status.opensLabel && (
-          <p className="mt-1 truncate text-sm text-amber-300/90">{status.opensLabel}</p>
+          <p className="mt-1 truncate text-sm text-kwarn">{status.opensLabel}</p>
         )}
       </div>
     </Pressable>

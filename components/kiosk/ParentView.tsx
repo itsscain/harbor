@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, Heart } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskStep } from "@/lib/kiosk/types";
-import { todayKey } from "@/lib/kiosk/db";
+import { serviceDay } from "@/lib/kiosk/time";
 import { runsToday } from "@/lib/kiosk/calendar";
 import { chime, haptic, HAPTIC } from "@/lib/kiosk/feedback";
 import { Pressable } from "./Pressable";
@@ -43,7 +43,8 @@ export function ParentView({
   if (!state || !person) return null;
 
   const accent = person.color || "#6b8aa6";
-  const today = todayKey();
+  // The family-tz service day completePersonStep writes under (a device-local day can differ).
+  const today = serviceDay(state);
   const prog = state.personProgress?.[person.id]?.date === today ? state.personProgress![person.id].completed : [];
   const childName = (id?: string | null) => state.snapshot.children.find((c) => c.id === id)?.name ?? null;
 

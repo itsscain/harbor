@@ -45,3 +45,25 @@ export function eventColor(
   if (event.color) return event.color;
   return "#18606F";
 }
+
+/** Harbor 3: every family member (grown-ups too) gets one of the same 12 accents. */
+export const FAMILY_PALETTE = CHILD_PALETTE;
+
+/** The first palette color nobody in the family has yet (case-insensitive), so a new
+ *  member is never confusable with an existing one; cycles once all 12 are taken. */
+export function pickColor(taken: (string | null | undefined)[]): string {
+  const used = new Set(taken.filter(Boolean).map((c) => String(c).toLowerCase()));
+  const free = FAMILY_PALETTE.find((p) => !used.has(p.value.toLowerCase()));
+  return (free ?? FAMILY_PALETTE[used.size % FAMILY_PALETTE.length]).value;
+}
+
+/** Member color as TEXT that reads in both wall themes: the accent pulled toward the
+ *  current ink (light ink at night → a lighter tint; dark ink by day → a deeper one). */
+export function memberInk(color: string, strength = 62): string {
+  return `color-mix(in srgb, ${color} ${strength}%, var(--k-text, #eef2f6))`;
+}
+
+/** A see-through wash of a member color (works on any background, both themes). */
+export function memberTint(color: string, pct: number): string {
+  return `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+}

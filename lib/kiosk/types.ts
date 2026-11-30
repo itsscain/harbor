@@ -476,6 +476,11 @@ export type KioskState = {
   learnEvents?: LearnEvent[];
   learn?: LearnSnapshot | null;
   learnSyncedAt?: number;
-  /** Pending mutations to push when online + Plus active. */
+  /** Pending mutations to push whenever online. */
   outbox: Mutation[];
+  /** Push retries per outbox item (keyed by its op id) — items the server didn't accept or
+   *  that failed there stay queued; after a few tries they move to deadLetter. */
+  pushTries?: Record<string, number>;
+  /** Items the server kept refusing — kept (not silently dropped) for the Debug panel. */
+  deadLetter?: Mutation[];
 };

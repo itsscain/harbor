@@ -1,26 +1,27 @@
 "use client";
 
 import { useMemo, useRef, useState, useEffect, type ReactNode } from "react";
-import { MapPin, ChevronLeft, ChevronRight, X, Repeat, User, Flag, Volume2, Cloud } from "lucide-react";
+import { MapPin, ChevronLeft, ChevronRight, Repeat, User, Flag, Volume2, Cloud, CalendarDays } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
-import { eventsForDay, occursOn, formatEventTime } from "@/lib/kiosk/calendar";
+import { eventsForDay, eventsTouchingDay, occursOn, formatEventTime } from "@/lib/kiosk/calendar";
 import { tzFromSettings, dayKeyInTz, minutesIntoDayInTz } from "@/lib/tz";
-import { childColor, eventColor } from "@/lib/kiosk/colors";
-import type { KioskEvent, KioskChild } from "@/lib/kiosk/types";
-import { speak, haptic, HAPTIC } from "@/lib/kiosk/feedback";
-import { ChildAvatar } from "./ChildAvatar";
-import { KIconButton } from "./ui";
+import { memberTint } from "@/lib/kiosk/colors";
+import type { KioskEvent } from "@/lib/kiosk/types";
+import { eventInvolves, eventMembers, type Member } from "@/lib/members";
+import { speak } from "@/lib/kiosk/feedback";
+import { MemberAvatar, MemberStack } from "./Member";
+import { KButton, KEmpty, KIconButton, KSegmented, KSheet } from "./ui";
 import { cn } from "@/lib/cn";
 
 type Kiosk = ReturnType<typeof useKiosk>;
-type View = "agenda" | "day" | "week" | "month";
+type View = "day" | "week" | "month" | "agenda";
 
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function startOfWeek(d: Date) { return addDays(startOfDay(d), -d.getDay()); }
 function sameDate(a: Date, b: Date) { return a.toDateString() === b.toDateString(); }
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const HOUR_H = 60;
+const HOUR_H = 64;
 
 function fmtHour(h: number) {
   const am = h < 12 || h === 24;
@@ -76,34 +77,55 @@ function layoutDay(events: KioskEvent[], tz: string): Laid[] {
   return out;
 }
 
-export function CalendarView({ kiosk }: { kiosk: Kiosk; onHome?: () => void }) {
+/** How an event reads on the wall: its people and its color (one person → their color). */
+type Look = { who: Member[]; color: string };
+
+/** CALENDAR (Harbor 3, P1) — Day / Week / Month / Schedule inside the wall shell; the
+ *  person filter lives in the top bar. Read-only on the wall: events are added in the app. */
+export function CalendarView({
+  kiosk,
+  members,
+  byId,
+  filter,
+}: {
+  kiosk: Kiosk;
+  members: Member[];
+  byId: Map<string, Member>;
+  filter: string | null;
+}) {
   const snap = kiosk.state?.snapshot;
   const tz = tzFromSettings((snap?.household?.settings ?? null) as Record<string, unknown> | null);
   const events = useMemo(() => snap?.events ?? [], [snap]);
-  const children = useMemo(() => [...(snap?.children ?? [])].sort((a, b) => a.sort_order - b.sort_order), [snap]);
-  const childrenById = useMemo(() => new Map(children.map((c) => [c.id, c])), [children]);
+  const looks = useMemo(() => {
+    const m = new Map<string, Look>();
+    for (const e of events) {
+      const who = eventMembers(e, members, byId);
+      m.set(e.id, { who, color: who.length === 1 ? who[0].color : e.color || "var(--k-water)" });
+    }
+    return m;
+  }, [events, members, byId]);
+  const lookOf = (e: KioskEvent): Look => looks.get(e.id) ?? { who: [], color: "var(--k-water)" };
+  const keep = (e: KioskEvent) => !filter || eventInvolves(e, lookOf(e).who, filter);
 
   const [view, setView] = useState<View>("week");
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
-  const [filter, setFilter] = useState<string | null>(null);
   const [selected, setSelected] = useState<KioskEvent | null>(null);
-  const selChild = selected?.child_id ? children.find((c) => c.id === selected.child_id) ?? null : null;
-  // If a sync removes the open event, close the detail overlay so it never shows stale data.
+  // If a sync removes the open event, close the detail so it never shows stale data.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (selected && !events.some((e) => e.id === selected.id)) setSelected(null);
   }, [events, selected]);
 
-  const dayEvents = (d: Date): KioskEvent[] => {
-    const evs = eventsForDay(events, d, tz);
-    return filter ? evs.filter((e) => e.child_id === filter) : evs;
-  };
+  const dayEvents = (d: Date): KioskEvent[] => eventsForDay(events, d, tz).filter(keep);
+  // Month cells list everything on the day, multi-day events included.
+  const monthEvents = (d: Date): KioskEvent[] => eventsTouchingDay(events, d, tz).filter(keep);
   const allDayFor = (d: Date): KioskEvent[] => {
     const day = dayKeyInTz(d, tz);
     return events.filter((e) => {
-      if (filter && e.child_id !== filter) return false;
-      if (!isAllDayish(e, tz)) return false;
+      if (!keep(e) || !isAllDayish(e, tz)) return false;
       const s = dayKeyInTz(new Date(e.starts_at), tz);
-      const en = e.ends_at ? dayKeyInTz(new Date(e.ends_at), tz) : s;
+      // An end at midnight belongs to the day before (all-day events end at the next 00:00).
+      const en = e.ends_at ? dayKeyInTz(new Date(Date.parse(e.ends_at) - 1), tz) : s;
       return (day >= s && day <= en) || occursOn(e, d, tz);
     });
   };
@@ -119,122 +141,69 @@ export function CalendarView({ kiosk }: { kiosk: Kiosk; onHome?: () => void }) {
       ? anchor.toLocaleDateString("en-US", { month: "long", year: "numeric" })
       : view === "week"
         ? `${startOfWeek(anchor).toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${addDays(startOfWeek(anchor), 6).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-        : anchor.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+        : view === "day"
+          ? anchor.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+          : "Coming up";
 
   const weekDays = useMemo(() => {
     const s = startOfWeek(anchor);
     return Array.from({ length: 7 }, (_, i) => addDays(s, i));
   }, [anchor]);
+  const isNow = sameDate(anchor, new Date());
+  const sel = selected ? lookOf(selected) : null;
 
   return (
-    <div
-      className="animate-enter flex h-dvh flex-col overflow-hidden bg-kbg pb-[84px] text-ktext"
-      style={
-        filter
-          ? { background: `linear-gradient(180deg, ${childColor(children.find((c) => c.id === filter))}1c, var(--color-kbg) 42%)` }
-          : undefined
-      }
-    >
-      <header className="flex items-center justify-between gap-3 border-b border-kline/50 bg-kbg2/80 px-4 py-3 backdrop-blur-md sm:px-6">
-        <span className="font-display text-2xl font-bold text-ktext">Calendar</span>
-        <div className="flex items-center gap-1 rounded-full bg-kpanel p-1 ring-1 ring-kline/55">
-          {(["day", "week", "month", "agenda"] as View[]).map((v) => (
-            <button
-              key={v}
-              onClick={() => setView(v)}
-              aria-current={view === v ? "page" : undefined}
-              className={cn(
-                "rounded-full px-4 py-2 text-sm font-bold capitalize transition active:scale-[0.97]",
-                view === v ? "bg-kwater text-harbor shadow-k" : "text-kmute hover:text-ktext",
-              )}
-            >
-              {v}
-            </button>
-          ))}
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-4">
+        <div className="flex min-w-0 items-center gap-2">
+          {view !== "agenda" && (
+            <>
+              <KIconButton size="sm" onClick={() => shift(-1)} aria-label="Previous">
+                <ChevronLeft className="h-5 w-5" />
+              </KIconButton>
+              <KIconButton size="sm" onClick={() => shift(1)} aria-label="Next">
+                <ChevronRight className="h-5 w-5" />
+              </KIconButton>
+            </>
+          )}
+          <h1 className="ml-1 truncate font-display text-[24px] font-bold tracking-tight text-ktext">{title}</h1>
+          {view !== "agenda" && !isNow && (
+            <KButton size="sm" variant="tonal" className="ml-1" onClick={() => setAnchor(startOfDay(new Date()))}>
+              Today
+            </KButton>
+          )}
         </div>
-      </header>
+        <KSegmented<View>
+          label="Calendar view"
+          value={view}
+          onChange={setView}
+          items={[
+            { key: "day", label: "Day" },
+            { key: "week", label: "Week" },
+            { key: "month", label: "Month" },
+            { key: "agenda", label: "Schedule" },
+          ]}
+        />
+      </div>
 
-      {/* Per-person filter chips */}
-      {children.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-kline/50 bg-kpanel px-4 py-2.5">
-          <button
-            onClick={() => {
-              haptic(HAPTIC.toggle);
-              setFilter(null);
-            }}
-            className={cn(
-              "kiosk-tap rounded-full px-3 py-1.5 text-sm font-semibold transition",
-              filter === null ? "bg-kwater text-harbor" : "bg-kraise text-ktext",
-            )}
-          >
-            Everyone
-          </button>
-          {children.map((c) => {
-            const active = filter === c.id;
-            return (
-              <button
-                key={c.id}
-                onClick={() => {
-                  haptic(HAPTIC.toggle);
-                  setFilter(active ? null : c.id);
-                }}
-                className={cn(
-                  "flex items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sm font-medium transition",
-                  active ? "text-white" : "bg-kraise text-ktext hover:brightness-125",
-                )}
-                style={active ? { backgroundColor: childColor(c) } : undefined}
-              >
-                <ChildAvatar child={c} size={26} rounded="rounded-full" />
-                {c.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Navigation */}
-      {view !== "agenda" && (
-        <div className="flex items-center justify-between px-4 py-2.5">
-          <button onClick={() => shift(-1)} className="kiosk-tap rounded-xl bg-kpanel p-2 text-ktext ring-1 ring-kline/55 transition hover:brightness-125" aria-label="Previous">
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button onClick={() => setAnchor(startOfDay(new Date()))} aria-label="Jump to today" className="font-display text-lg font-bold text-ktext transition hover:text-kwater">
-            {title}
-          </button>
-          <button onClick={() => shift(1)} className="kiosk-tap rounded-xl bg-kpanel p-2 text-ktext ring-1 ring-kline/55 transition hover:brightness-125" aria-label="Next">
-            <ChevronRight className="h-5 w-5" />
-          </button>
-        </div>
-      )}
-
-      <main className="min-h-0 flex-1 overflow-hidden p-3 sm:p-4">
+      <main className="min-h-0 flex-1 overflow-hidden px-4 pb-4 pt-1">
         {view === "agenda" && (
           <div className="mx-auto h-full max-w-3xl overflow-y-auto">
-            <AgendaView events={events} filter={filter} childrenById={childrenById} tz={tz} onOpen={setSelected} />
+            <AgendaView events={events} keep={keep} lookOf={lookOf} tz={tz} onOpen={setSelected} />
           </div>
         )}
         {view === "day" && (
-          <TimeGrid days={[anchor]} dayEvents={dayEvents} allDayFor={allDayFor} childrenById={childrenById} tz={tz} onOpen={setSelected} />
+          <TimeGrid days={[anchor]} dayEvents={dayEvents} allDayFor={allDayFor} lookOf={lookOf} tz={tz} onOpen={setSelected} />
         )}
         {view === "week" && (
-          <TimeGrid days={weekDays} dayEvents={dayEvents} allDayFor={allDayFor} childrenById={childrenById} tz={tz} onOpen={setSelected} onPickDay={(d) => { setAnchor(d); setView("day"); }} />
+          <TimeGrid days={weekDays} dayEvents={dayEvents} allDayFor={allDayFor} lookOf={lookOf} tz={tz} onOpen={setSelected} onPickDay={(d) => { setAnchor(d); setView("day"); }} />
         )}
         {view === "month" && (
-          <div className="mx-auto h-full max-w-5xl overflow-y-auto">
-            <MonthGrid anchor={anchor} dayEvents={dayEvents} childrenById={childrenById} onPickDay={(d) => { setAnchor(d); setView("day"); }} />
-          </div>
+          <MonthGrid anchor={anchor} dayEvents={monthEvents} lookOf={lookOf} onPickDay={(d) => { setAnchor(d); setView("day"); }} />
         )}
       </main>
 
-      {selected && (
-        <EventDetail
-          event={selected}
-          child={selChild}
-          color={eventColor(selected, childrenById)}
-          tz={tz}
-          onClose={() => setSelected(null)}
-        />
-      )}
+      {selected && sel && <EventDetail event={selected} look={sel} tz={tz} onClose={() => setSelected(null)} />}
     </div>
   );
 }
@@ -243,7 +212,7 @@ function TimeGrid({
   days,
   dayEvents,
   allDayFor,
-  childrenById,
+  lookOf,
   tz,
   onOpen,
   onPickDay,
@@ -251,7 +220,7 @@ function TimeGrid({
   days: Date[];
   dayEvents: (d: Date) => KioskEvent[];
   allDayFor: (d: Date) => KioskEvent[];
-  childrenById: Map<string, { id: string; color?: string | null }>;
+  lookOf: (e: KioskEvent) => Look;
   tz: string;
   onOpen?: (e: KioskEvent) => void;
   onPickDay?: (d: Date) => void;
@@ -270,7 +239,7 @@ function TimeGrid({
       }
     }
     return { from: Math.max(0, Math.min(lo, 7)), to: Math.min(24, Math.max(hi, 20)) };
-  }, [days, dayEvents]);
+  }, [days, dayEvents, tz]);
 
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const gridHeight = (to - from) * HOUR_H;
@@ -281,8 +250,7 @@ function TimeGrid({
     if (!el) return;
     const nowMin = now.getHours() * 60 + now.getMinutes();
     // Reveal events even when they're earlier than "now": anchor the scroll to the
-    // earliest event of the shown days (or now, whichever is earlier) so a morning
-    // event is never hidden above the fold.
+    // earliest event of the shown days (or now, whichever is earlier).
     let earliest = Infinity;
     for (const d of days) {
       for (const e of dayEvents(d)) {
@@ -299,23 +267,23 @@ function TimeGrid({
   const hasAllDay = days.some((d) => allDayFor(d).length > 0);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl bg-kpanel shadow-k ring-1 ring-kline/55">
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-kpanel shadow-k ring-1 ring-kline/60">
       {/* Day headers */}
-      <div className="flex border-b border-kline/50" style={{ paddingRight: 6 }}>
-        <div className="w-12 shrink-0 sm:w-14" />
+      <div className="flex border-b border-kline/60" style={{ paddingRight: 6 }}>
+        <div className="w-14 shrink-0" />
         {days.map((d) => {
           const isToday = sameDate(d, today);
           return (
             <button
               key={d.toISOString()}
               onClick={() => onPickDay?.(d)}
-              className={cn("flex flex-1 flex-col items-center gap-0.5 py-2 transition", onPickDay && "hover:bg-kraise")}
+              className={cn("flex flex-1 items-center justify-center gap-2 py-2.5 transition", onPickDay && "hover:bg-kraise/60")}
             >
-              <span className={cn("text-xs font-semibold", isToday ? "text-kwater" : "text-kmute")}>{DOW[d.getDay()]}</span>
+              <span className={cn("text-[13px] font-bold uppercase tracking-wide", isToday ? "text-kwater" : "text-kmute")}>{DOW[d.getDay()]}</span>
               <span
                 className={cn(
-                  "flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-display text-lg font-bold",
-                  isToday ? "bg-kwater text-harbor" : "text-ktext",
+                  "flex h-9 min-w-9 items-center justify-center rounded-full px-2 font-display text-xl font-bold tabular-nums",
+                  isToday ? "bg-kwater text-konwater" : "text-ktext",
                 )}
               >
                 {d.getDate()}
@@ -327,18 +295,18 @@ function TimeGrid({
 
       {/* All-day / multi-day row */}
       {hasAllDay && (
-        <div className="flex border-b border-kline/50 bg-kraise" style={{ paddingRight: 6 }}>
-          <div className="flex w-12 shrink-0 items-center justify-end pr-1.5 text-[10px] font-semibold uppercase text-kmute sm:w-14">All-day</div>
+        <div className="flex border-b border-kline/60 bg-kraise/40" style={{ paddingRight: 6 }}>
+          <div className="flex w-14 shrink-0 items-center justify-end pr-2 text-[11px] font-bold uppercase text-kmute">All day</div>
           {days.map((d) => (
-            <div key={d.toISOString()} className="flex-1 space-y-1 px-1 py-1.5">
+            <div key={d.toISOString()} className="min-w-0 flex-1 space-y-1 px-1 py-1.5">
               {allDayFor(d).map((e) => {
-                const color = eventColor(e, childrenById);
+                const { color } = lookOf(e);
                 return (
                   <button
                     key={e.id}
                     onClick={() => onOpen?.(e)}
-                    className="block w-full truncate rounded-md px-1.5 py-1 text-left text-xs font-semibold text-ktext"
-                    style={{ background: color + "33", borderLeft: `3px solid ${color}` }}
+                    className="block w-full truncate rounded-md px-2 py-1 text-left text-[13px] font-semibold text-ktext"
+                    style={{ background: memberTint(color, 22), borderLeft: `3px solid ${color}` }}
                   >
                     {e.emoji ? `${e.emoji} ` : ""}{e.title}
                   </button>
@@ -352,9 +320,9 @@ function TimeGrid({
       {/* Scrollable time grid */}
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="flex" style={{ height: gridHeight, paddingRight: 6 }}>
-          <div className="relative w-12 shrink-0 sm:w-14">
+          <div className="relative w-14 shrink-0">
             {hours.map((h, i) => (
-              <div key={h} className="absolute right-1.5 -translate-y-1/2 text-[11px] font-medium text-kmute" style={{ top: i * HOUR_H }}>
+              <div key={h} className="absolute right-2 -translate-y-1/2 text-[12px] font-semibold text-kmute" style={{ top: i * HOUR_H }}>
                 {i === 0 ? "" : fmtHour(h)}
               </div>
             ))}
@@ -367,35 +335,40 @@ function TimeGrid({
             const nowTop = ((nowMin - from * 60) / 60) * HOUR_H;
             const showNow = isToday && nowMin >= from * 60 && nowMin <= to * 60;
             return (
-              <div key={d.toISOString()} className="relative flex-1 border-l border-kline-soft">
+              <div key={d.toISOString()} className={cn("relative min-w-0 flex-1 border-l border-kline-soft", isToday && "bg-kwater/[0.04]")}>
                 {hours.map((h, i) => (
                   <div key={h} className="absolute inset-x-0 border-t border-kline-soft" style={{ top: i * HOUR_H }} />
                 ))}
 
                 {laid.map(({ e, start, end, col, cols }) => {
-                  const color = eventColor(e, childrenById);
+                  const { color, who } = lookOf(e);
                   const top = ((start - from * 60) / 60) * HOUR_H;
-                  const height = Math.max(26, ((end - start) / 60) * HOUR_H - 2);
+                  const height = Math.max(28, ((end - start) / 60) * HOUR_H - 2);
                   const widthPct = 100 / cols;
-                  const tall = height >= 44;
+                  const tall = height >= 50;
                   return (
                     <button
                       key={e.id}
                       onClick={() => onOpen?.(e)}
-                      className="absolute overflow-hidden rounded-lg px-1.5 py-1 text-left transition active:scale-[0.98]"
+                      className="absolute overflow-hidden rounded-lg px-2 py-1 text-left transition active:scale-[0.98]"
                       style={{
                         top,
                         height,
                         left: `calc(${col * widthPct}% + 2px)`,
                         width: `calc(${widthPct}% - 4px)`,
-                        background: color + "33",
-                        borderLeft: `3px solid ${color}`,
+                        background: memberTint(color, 20),
+                        borderLeft: `4px solid ${color}`,
                       }}
                     >
-                      <span className="block truncate text-xs font-bold leading-tight text-ktext">
+                      <span className="block truncate text-[14px] font-bold leading-tight text-ktext">
                         {e.emoji ? `${e.emoji} ` : ""}{e.title}
                       </span>
-                      {tall && <span className="block truncate text-[10px] leading-tight text-kmute">{formatEventTime(e, tz)}</span>}
+                      {tall && (
+                        <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] leading-tight text-kmute">
+                          {formatEventTime(e, tz)}
+                          {who.length > 0 && days.length === 1 && <span>· {who.map((m) => m.name).join(", ")}</span>}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -416,63 +389,68 @@ function TimeGrid({
   );
 }
 
-function EventRow({ event, color, tz, onOpen }: { event: KioskEvent; color: string; tz: string; onOpen: (e: KioskEvent) => void }) {
+function EventRow({ event, look, tz, onOpen }: { event: KioskEvent; look: Look; tz: string; onOpen: (e: KioskEvent) => void }) {
   return (
     <button
       onClick={() => onOpen(event)}
-      className="flex w-full items-center gap-3 rounded-xl bg-kpanel p-4 text-left shadow-k ring-1 ring-kline/55 transition active:scale-[0.99]"
-      style={{ borderLeft: `6px solid ${color}` }}
+      className="flex w-full items-center gap-4 rounded-2xl bg-kpanel p-4 text-left shadow-k ring-1 ring-kline/60 transition active:scale-[0.99]"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl" style={{ backgroundColor: color + "33" }}>
-        {event.emoji ?? "📅"}
-      </span>
+      <span className="w-1.5 self-stretch rounded-full" style={{ background: look.color }} />
+      <div className="w-[84px] shrink-0">
+        <p className="text-[16px] font-bold tabular-nums text-ktext">{formatEventTime(event, tz)}</p>
+      </div>
       <div className="min-w-0 flex-1">
-        <p className="font-display text-lg font-bold text-ktext">{event.title}</p>
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-kmute">
-          <span className="font-semibold text-kwater">{formatEventTime(event, tz)}</span>
-          {event.person_label && <span>· {event.person_label}</span>}
+        <p className="truncate font-display text-[19px] font-bold text-ktext">
+          {event.emoji ? `${event.emoji} ` : ""}
+          {event.title}
+        </p>
+        <p className="flex flex-wrap items-center gap-x-2 text-[14px] text-kmute">
+          <span>{look.who.length ? look.who.map((m) => m.name).join(", ") : event.person_label || "Everyone"}</span>
           {event.location && (
-            <span className="inline-flex items-center gap-0.5">· <MapPin className="h-3.5 w-3.5" /> {event.location}</span>
+            <span className="inline-flex items-center gap-1">
+              · <MapPin className="h-3.5 w-3.5" /> {event.location}
+            </span>
           )}
         </p>
       </div>
+      <MemberStack members={look.who} size={32} />
     </button>
   );
 }
 
 function AgendaView({
   events,
-  filter,
-  childrenById,
+  keep,
+  lookOf,
   tz,
   onOpen,
 }: {
   events: KioskEvent[];
-  filter: string | null;
-  childrenById: Map<string, { id: string; color?: string | null }>;
+  keep: (e: KioskEvent) => boolean;
+  lookOf: (e: KioskEvent) => Look;
   tz: string;
   onOpen: (e: KioskEvent) => void;
 }) {
   const base = startOfDay(new Date());
   const days: { date: Date; evs: KioskEvent[] }[] = [];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 21; i++) {
     const d = addDays(base, i);
-    let evs = eventsForDay(events, d, tz);
-    if (filter) evs = evs.filter((e) => e.child_id === filter);
+    const evs = eventsForDay(events, d, tz).filter(keep);
     if (evs.length) days.push({ date: d, evs });
   }
   if (days.length === 0) {
-    return <div className="rounded-xl bg-kpanel p-5 text-center text-kmute shadow-k ring-1 ring-kline/55">Nothing scheduled. Enjoy the calm. 🌊</div>;
+    return <KEmpty icon={CalendarDays} title="Nothing scheduled" hint="The next three weeks are clear." />;
   }
   return (
     <div className="space-y-5 pb-4">
       {days.map(({ date, evs }) => (
         <div key={date.toISOString()}>
-          <p className="mb-1.5 text-sm font-semibold text-kmute">
+          <p className="mb-2 px-1 text-[13px] font-bold uppercase tracking-[0.12em] text-kmute">
+            {sameDate(date, base) ? "Today · " : sameDate(date, addDays(base, 1)) ? "Tomorrow · " : ""}
             {date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
           </p>
           <div className="space-y-2">
-            {evs.map((e) => <EventRow key={e.id} event={e} color={eventColor(e, childrenById)} tz={tz} onOpen={onOpen} />)}
+            {evs.map((e) => <EventRow key={e.id} event={e} look={lookOf(e)} tz={tz} onOpen={onOpen} />)}
           </div>
         </div>
       ))}
@@ -483,25 +461,27 @@ function AgendaView({
 function MonthGrid({
   anchor,
   dayEvents,
-  childrenById,
+  lookOf,
   onPickDay,
 }: {
   anchor: Date;
   dayEvents: (d: Date) => KioskEvent[];
-  childrenById: Map<string, { id: string; color?: string | null }>;
+  lookOf: (e: KioskEvent) => Look;
   onPickDay: (d: Date) => void;
 }) {
   const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
   const gridStart = addDays(startOfDay(first), -first.getDay());
   const today = startOfDay(new Date()).getTime();
   const month = anchor.getMonth();
+  // Only as many weeks as the month needs (5 or 6), so each row gets more room.
+  const weeks = Math.ceil((first.getDay() + new Date(anchor.getFullYear(), month + 1, 0).getDate()) / 7);
   return (
-    <div>
-      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-xs font-semibold text-kmute">
-        {DOW.map((d) => <div key={d}>{d}</div>)}
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-kpanel shadow-k ring-1 ring-kline/60">
+      <div className="grid grid-cols-7 border-b border-kline/60 text-center text-[13px] font-bold uppercase tracking-wide text-kmute">
+        {DOW.map((d) => <div key={d} className="py-2">{d}</div>)}
       </div>
-      <div className="grid grid-cols-7 gap-1">
-        {Array.from({ length: 42 }).map((_, i) => {
+      <div className="grid min-h-0 flex-1 grid-cols-7" style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
+        {Array.from({ length: weeks * 7 }).map((_, i) => {
           const d = addDays(gridStart, i);
           const evs = dayEvents(d);
           const inMonth = d.getMonth() === month;
@@ -511,17 +491,32 @@ function MonthGrid({
               key={i}
               onClick={() => onPickDay(d)}
               className={cn(
-                "flex min-h-16 flex-col rounded-lg border p-1 text-left transition hover:border-kwater/50 sm:min-h-20",
-                isToday ? "border-kwater bg-kpanel" : inMonth ? "border-kline/55 bg-kpanel" : "border-transparent bg-kpanel/30",
+                "flex min-h-0 flex-col overflow-hidden border-b border-r border-kline-soft p-1.5 text-left transition hover:bg-kraise/50",
+                !inMonth && "bg-kraise/25",
               )}
             >
-              <span className={cn("text-xs font-bold", isToday ? "text-kwater" : inMonth ? "text-ktext" : "text-kmute/50")}>
+              <span
+                className={cn(
+                  "mb-1 flex h-7 min-w-7 items-center justify-center self-start rounded-full px-1.5 text-[14px] font-bold tabular-nums",
+                  isToday ? "bg-kwater text-konwater" : inMonth ? "text-ktext" : "text-ksubtle",
+                )}
+              >
                 {d.getDate()}
               </span>
-              <div className="mt-0.5 flex flex-wrap gap-0.5">
-                {evs.slice(0, 5).map((e) => (
-                  <span key={e.id} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: eventColor(e, childrenById) }} />
-                ))}
+              <div className="min-h-0 space-y-0.5 overflow-hidden">
+                {evs.slice(0, 3).map((e) => {
+                  const { color } = lookOf(e);
+                  return (
+                    <span
+                      key={e.id}
+                      className="block truncate rounded px-1.5 py-0.5 text-[12px] font-semibold leading-tight text-ktext"
+                      style={{ background: memberTint(color, 20) }}
+                    >
+                      {e.title}
+                    </span>
+                  );
+                })}
+                {evs.length > 3 && <span className="block px-1.5 text-[11px] font-bold text-kmute">+{evs.length - 3} more</span>}
               </div>
             </button>
           );
@@ -540,107 +535,80 @@ function recurrenceLabel(rule: string): string | null {
   return "Repeats";
 }
 
-/** Skylight-style event detail — tap any event to see the full picture.
- *  Bottom-sheet on the wall, centered on wider screens. Reads itself aloud on
- *  open; closes on Done, the X, the backdrop, or Esc. */
-function EventDetail({
-  event,
-  child,
-  color,
-  tz,
-  onClose,
-}: {
-  event: KioskEvent;
-  child: KioskChild | null;
-  color: string;
-  tz: string;
-  onClose: () => void;
-}) {
+/** Tap any event to see the full picture. Read aloud only on request (the speaker). */
+function EventDetail({ event, look, tz, onClose }: { event: KioskEvent; look: Look; tz: string; onClose: () => void }) {
   const dateStr = new Date(event.starts_at).toLocaleDateString("en-US", { timeZone: tz, weekday: "long", month: "long", day: "numeric" });
   const allDay = isAllDayish(event, tz);
   const timeStr = allDay ? "All day" : formatEventTime(event, tz);
   const recurrence = recurrenceLabel(event.recurrence_rule ?? "");
   const spoken =
     `${event.title}. ${dateStr}. ${timeStr}.` +
-    (event.person_label ? ` ${event.person_label}.` : "") +
+    (look.who.length ? ` ${look.who.map((m) => m.name).join(" and ")}.` : event.person_label ? ` ${event.person_label}.` : "") +
     (event.location ? ` At ${event.location}.` : "") +
     (event.responsible_label ? ` ${event.responsible_label}.` : "");
 
-  useEffect(() => {
-    speak(spoken);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const rows: { key: string; node: ReactNode }[] = [];
-  if (child) rows.push({ key: "child", node: (<><ChildAvatar child={child} size={22} rounded="rounded-full" /><span>{child.name}</span></>) });
-  if (event.person_label && event.person_label !== child?.name)
+  if (look.who.length)
+    rows.push({
+      key: "who",
+      node: (
+        <span className="flex flex-wrap items-center gap-2">
+          {look.who.map((m) => (
+            <span key={m.id} className="inline-flex items-center gap-1.5">
+              <MemberAvatar member={m} size={26} /> {m.name}
+            </span>
+          ))}
+        </span>
+      ),
+    });
+  if (event.person_label && !look.who.some((m) => m.name === event.person_label))
     rows.push({ key: "person", node: (<><User className="h-4 w-4 text-kmute" /><span>{event.person_label}</span></>) });
   if (event.location) rows.push({ key: "loc", node: (<><MapPin className="h-4 w-4 text-kmute" /><span>{event.location}</span></>) });
   if (event.responsible_label) rows.push({ key: "resp", node: (<><Flag className="h-4 w-4 text-kmute" /><span>{event.responsible_label}</span></>) });
   if (recurrence) rows.push({ key: "rec", node: (<><Repeat className="h-4 w-4 text-kmute" /><span>{recurrence}</span></>) });
 
   return (
-    <div
-      onClick={onClose}
-      className="animate-enter fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={event.title}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-2xl bg-kpanel shadow-k-pop ring-1 ring-kline/55 sm:rounded-2xl"
-        style={{ borderTop: `4px solid ${color}` }}
-      >
-        <div className="flex items-start gap-3 p-5">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-3xl" style={{ backgroundColor: color + "33" }}>
-            {event.emoji ?? "📅"}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="break-words font-display text-2xl font-bold leading-tight text-ktext">{event.title}</h2>
-            <p className="mt-1 text-sm font-semibold text-kwater">{dateStr} · {timeStr}</p>
+    <KSheet
+      onClose={onClose}
+      accent={look.color}
+      labelledBy="event-title"
+      title={
+        <div className="flex items-start gap-3">
+          <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ background: look.color }} />
+          <div className="min-w-0">
+            <h2 id="event-title" className="break-words font-display text-2xl font-bold leading-tight text-ktext">
+              {event.emoji ? `${event.emoji} ` : ""}
+              {event.title}
+            </h2>
+            <p className="mt-1 text-[15px] font-semibold text-kwater">{dateStr} · {timeStr}</p>
             {event.google_event_id && (
               <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-kmute">
-                <Cloud className="h-3.5 w-3.5" /> Synced from Google Calendar
+                <Cloud className="h-3.5 w-3.5" /> From Google Calendar
               </p>
             )}
           </div>
-          <KIconButton onClick={onClose} aria-label="Close">
-            <X className="h-5 w-5" />
-          </KIconButton>
         </div>
-
-        {rows.length > 0 && (
-          <div className="space-y-2.5 border-t border-kline/50 px-5 py-4">
-            {rows.map((r) => (
-              <div key={r.key} className="flex items-center gap-2.5 text-sm text-ktext">
-                {r.node}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="flex gap-2 border-t border-kline/50 p-4">
-          <button
-            onClick={() => speak(spoken)}
-            aria-label="Read aloud"
-            className="kiosk-tap flex items-center justify-center gap-2 rounded-xl bg-kraise px-4 text-sm font-medium text-ktext ring-1 ring-kline/55 transition hover:brightness-125 active:scale-[0.98]"
-          >
+      }
+      footer={
+        <>
+          <KButton variant="tonal" onClick={() => speak(spoken)} aria-label="Read aloud">
             <Volume2 className="h-5 w-5 text-kwater" /> Read aloud
-          </button>
-          <button
-            onClick={onClose}
-            className="kiosk-tap flex-1 rounded-xl bg-kwater py-3 text-sm font-semibold text-harbor transition hover:brightness-105 active:scale-[0.98]"
-          >
+          </KButton>
+          <KButton variant="primary" className="flex-1" onClick={onClose}>
             Done
-          </button>
+          </KButton>
+        </>
+      }
+    >
+      {rows.length > 0 && (
+        <div className="space-y-3 px-5 pb-5 pt-2">
+          {rows.map((r) => (
+            <div key={r.key} className="flex items-center gap-2.5 text-[15px] text-ktext">
+              {r.node}
+            </div>
+          ))}
         </div>
-      </div>
-    </div>
+      )}
+    </KSheet>
   );
 }

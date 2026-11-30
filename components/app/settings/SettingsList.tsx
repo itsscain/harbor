@@ -22,7 +22,15 @@ export type SettingsData = {
   familyName: string;
   timezone: string;
   pinSet: boolean;
-  wall: { screensaver: boolean; idleSeconds: number; quietStart: string | null; quietEnd: string | null; weatherCity: string; photos: string[] };
+  wall: {
+    screensaver: boolean;
+    idleSeconds: number;
+    quietStart: string | null;
+    quietEnd: string | null;
+    weatherCity: string;
+    photos: string[];
+    appearance: { mode: "auto" | "day" | "night"; dayStart: string; nightStart: string };
+  };
   screens: number;
   google: { connected: boolean; email: string | null; lastSynced: string | null; status: string | null };
   theme: "dark" | "light";
@@ -87,7 +95,9 @@ export function SettingsList({ data }: { data: SettingsData }) {
     data.google.status ? "google" : SHEETS.includes((data.open ?? null) as SheetKey) ? (data.open as SheetKey) : null,
   );
   const w = data.wall;
+  const look = w.appearance;
   const wallSummary = [
+    look.mode === "day" ? "Always bright" : look.mode === "night" ? "Always dark" : `Bright ${fmtTime(look.dayStart)}–${fmtTime(look.nightStart)}`,
     w.screensaver ? `Sleeps after ${Math.round(w.idleSeconds / 60)} min` : "Never sleeps",
     w.quietStart && w.quietEnd ? `Dims ${fmtTime(w.quietStart)}–${fmtTime(w.quietEnd)}` : null,
     w.weatherCity ? `Weather: ${w.weatherCity}` : null,
@@ -269,8 +279,39 @@ function WallScreenForm({ wall }: { wall: SettingsData["wall"] }) {
   const [dim, setDim] = useState(!!(wall.quietStart && wall.quietEnd));
   const idleChoices = ["60", "120", "300", "600"];
   const idle = String(wall.idleSeconds);
+  const [lookMode, setLookMode] = useState<string>(wall.appearance.mode);
   return (
     <ActionForm action={saveWallScreen} className="space-y-5">
+      {/* Focus lands here (not in a time field) so opening the sheet never pops a picker. */}
+      <div tabIndex={-1} data-autofocus className="outline-none">
+      <Field label="Look" hint="The wall is bright and easy to read by day, and goes dark at night so it never glares.">
+        <ChipGroup
+          name="appearanceMode"
+          value={lookMode}
+          onChange={(v) => setLookMode(v[0] ?? "auto")}
+          options={[
+            { value: "auto", label: "Bright by day, dark at night" },
+            { value: "day", label: "Always bright" },
+            { value: "night", label: "Always dark" },
+          ]}
+        />
+      </Field>
+      </div>
+      {lookMode === "auto" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Bright from" htmlFor="ws-day">
+            <Input id="ws-day" name="dayStart" type="time" defaultValue={wall.appearance.dayStart} />
+          </Field>
+          <Field label="Dark from" htmlFor="ws-night">
+            <Input id="ws-night" name="nightStart" type="time" defaultValue={wall.appearance.nightStart} />
+          </Field>
+        </div>
+      ) : (
+        <>
+          <input type="hidden" name="dayStart" value={wall.appearance.dayStart} />
+          <input type="hidden" name="nightStart" value={wall.appearance.nightStart} />
+        </>
+      )}
       <div className="rounded-xl border border-line px-3.5">
         <Toggle checked={screensaver} onChange={setScreensaver} name="screensaver" label="Rest after a while" hint="Shows photos or a soft clock, then wakes with a tap" />
       </div>

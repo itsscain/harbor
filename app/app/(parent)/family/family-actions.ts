@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { getMyHousehold } from "@/lib/household";
-import { CHILD_PALETTE } from "@/lib/kiosk/colors";
+import { pickColor } from "@/lib/kiosk/colors";
 import { inviteCoParent } from "@/app/app/(parent)/hub-actions";
 
 // Grown-ups: who can use the app (co-parents) and who shows up on the wall (people + their
@@ -27,6 +27,7 @@ async function ctx() {
 }
 const touch = () => {
   revalidatePath("/app/family");
+  revalidatePath("/app/children");
   revalidatePath("/app/settings");
 };
 
@@ -65,16 +66,56 @@ export async function savePerson(id: string | null, formData: FormData): Promise
     touch();
     return { ok: true, message: "Saved" };
   }
-  const { data: last } = await supabase.from("people").select("sort_order").eq("household_id", household.id).order("sort_order", { ascending: false }).limit(1);
+  const [{ data: last }, { data: kidColors }, { data: peopleColors }] = await Promise.all([
+    supabase.from("people").select("sort_order").eq("household_id", household.id).order("sort_order", { ascending: false }).limit(1),
+    supabase.from("children").select("color").eq("household_id", household.id).is("deleted_at", null),
+    supabase.from("people").select("color").eq("household_id", household.id).is("deleted_at", null),
+  ]);
   const order = ((last?.[0]?.sort_order as number) ?? -1) + 1;
+  // A new grown-up gets the first color nobody in the family has (Harbor 3: everyone is a color).
+  const color = fields.color ?? pickColor([...(kidColors ?? []), ...(peopleColors ?? [])].map((r) => r.color));
   const { data, error } = await supabase
     .from("people")
-    .insert({ ...fields, household_id: household.id, sort_order: order, color: fields.color ?? CHILD_PALETTE[order % CHILD_PALETTE.length].value })
+    .insert({ ...fields, household_id: household.id, sort_order: order, color })
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: "Couldn't add them. Try again." };
   touch();
   return { ok: true, id: data.id, message: `${name} is on the wall` };
+}
+
+/** A grown-up's photo (from MemberPhotoField). Only a photo stored in this person's own folder
+ *  of our photo bucket is accepted. */
+export async function savePersonPhoto(id: string, url: string | null): Promise<FamilyResult> {
+  const { household, supabase } = await ctx();
+  if (url) {
+    const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
+    if (!base || !url.startsWith(`${base}/storage/v1/object/public/child-photos/${id}/`)) {
+      return { ok: false, error: "That photo didn't upload properly. Try again." };
+    }
+  }
+  const { error } = await supabase.from("people").update({ photo_url: url }).eq("id", id).eq("household_id", household.id);
+  if (error) return { ok: false, error: "Couldn't save the photo." };
+  touch();
+  return { ok: true, message: url ? "Photo saved" : "Photo removed" };
+}
+
+/** "This is me" — link a wall profile to the signed-in grown-up (one per person per family). */
+export async function setPersonIsMe(id: string, on: boolean): Promise<FamilyResult> {
+  const { profile, household, supabase } = await ctx();
+  if (on) {
+    // Unlink whichever profile was "me" before — a login maps to one person.
+    const { error: clearErr } = await supabase.from("people").update({ profile_id: null }).eq("household_id", household.id).eq("profile_id", profile.id);
+    if (clearErr) return { ok: false, error: "Couldn't update that." };
+  }
+  const { error } = await supabase
+    .from("people")
+    .update({ profile_id: on ? profile.id : null })
+    .eq("id", id)
+    .eq("household_id", household.id);
+  if (error) return { ok: false, error: "Couldn't update that." };
+  touch();
+  return { ok: true, message: on ? "Linked to you" : "Unlinked" };
 }
 
 export async function deletePersonSoft(id: string): Promise<FamilyResult> {

@@ -26,6 +26,8 @@ export type SyncHealth = {
   lastNudgeAt: number | null; // epoch ms
   lastPropagationMs: number | null;
   outboxDepth: number;
+  /** Changes the server kept refusing (kept for a grown-up to see, not silently lost). */
+  deadLetterDepth?: number;
   clockSuspect: boolean;
 };
 
@@ -155,6 +157,7 @@ export function VoiceDebug({ onBack, sync }: { onBack: () => void; sync?: SyncHe
                 good={sync.lastPropagationMs != null && sync.lastPropagationMs < 2000}
               />
               <Stat label="Pending" value={String(sync.outboxDepth)} good={sync.outboxDepth === 0} bad={sync.outboxDepth > 20} />
+              {(sync.deadLetterDepth ?? 0) > 0 && <Stat label="Couldn't send" value={String(sync.deadLetterDepth)} bad />}
               <Stat label="Clock" value={sync.clockSuspect ? "Suspect" : "OK"} good={!sync.clockSuspect} bad={sync.clockSuspect} />
             </div>
           </div>

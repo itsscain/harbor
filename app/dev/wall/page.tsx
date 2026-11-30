@@ -1,0 +1,16 @@
+import { notFound } from "next/navigation";
+import { WallPreview } from "./WallPreview";
+
+// Development-only: the Harbor 3 wall (family organizer) on fixture data (404s in production).
+// /dev/wall?view=today|calendar|chores|lists|kids|child|parent|saver|sleep
+//          &theme=day|night  (default: the household schedule)
+//          &photos=1         (give the screensaver photos → the photo frame)
+//          &empty=1          (a brand-new family with nothing planned)
+export const dynamic = "force-dynamic";
+
+export default async function DevWallPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  if (process.env.NODE_ENV === "production") notFound();
+  const sp = await searchParams;
+  const theme = sp.theme === "day" || sp.theme === "night" ? sp.theme : undefined;
+  return <WallPreview view={sp.view ?? "today"} theme={theme} photos={sp.photos === "1"} empty={sp.empty === "1"} />;
+}

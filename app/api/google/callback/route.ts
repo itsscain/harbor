@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getMyHousehold } from "@/lib/household";
 import { exchangeCodeForTokens, fetchGoogleEmail } from "@/lib/google/oauth";
 import { syncGoogle } from "@/lib/google/sync";
@@ -35,7 +36,14 @@ export async function GET(req: Request) {
     const email = await fetchGoogleEmail(tokens.access_token);
     const expiry = new Date(Date.now() + (tokens.expires_in ?? 3600) * 1000).toISOString();
     // Google only returns refresh_token on first consent — don't clobber a stored one.
-    const { error } = await supabase.from("google_calendar").upsert(
+    // Tokens never touch a user-scoped client (0083 hides the token columns from them).
+    let writer: ReturnType<typeof createAdminClient> | typeof supabase = supabase;
+    try {
+      writer = createAdminClient();
+    } catch {
+      /* local dev without a service key */
+    }
+    const { error } = await writer.from("google_calendar").upsert(
       {
         household_id: household.id,
         access_token: tokens.access_token,

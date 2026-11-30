@@ -7,8 +7,11 @@ import { LighthouseMark } from "@/components/brand/Logo";
 import { WeatherWidget } from "./WeatherWidget";
 import { ChildAvatar } from "./ChildAvatar";
 import { GlanceDots } from "./GlanceDots";
-import { eventsForDay, formatEventTime, runsToday } from "@/lib/kiosk/calendar";
-import { tzFromSettings } from "@/lib/tz";
+import { eventsForDay, eventsTouchingDay, formatEventTime, minutesOnDay, runsToday } from "@/lib/kiosk/calendar";
+import { tzFromSettings, formatInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
+import { serviceDay, tzOf } from "@/lib/kiosk/time";
+import { useWeather } from "./WeatherWidget";
+import { WeatherGlyph } from "@/components/brand/WeatherGlyph";
 import { choreAssignee } from "@/lib/kiosk/chores";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { childColor } from "@/lib/kiosk/colors";
@@ -52,7 +55,20 @@ type Panel = { key: string; tint: string; icon: ReactNode; eyebrow: string; body
 /** Interactive idle screensaver — a calm, animated wall display that cycles
  *  flipping info panels (AI brief, dinner, today's agenda, notes, countdowns)
  *  and only unlocks via the button (so the family can glance without dismissing). */
-export function Screensaver({
+export function Screensaver(props: {
+  kiosk: Kiosk;
+  photos: string[];
+  onWake: () => void;
+  onSelectChild?: (id: string) => void;
+  deviceSecret?: string;
+}) {
+  // Harbor 3 — with family photos the resting wall is a real photo frame; without, the
+  // calm info panels below.
+  if (props.photos.length > 0) return <PhotoFrame kiosk={props.kiosk} photos={props.photos} onWake={props.onWake} />;
+  return <InfoScreensaver {...props} />;
+}
+
+function InfoScreensaver({
   kiosk,
   photos,
   onWake,
@@ -127,8 +143,10 @@ export function Screensaver({
       });
     }
 
+    // Only TODAY's dinner — the snapshot carries a whole week of meals.
+    const todayMeals = kiosk.state ? (snap?.meals ?? []).filter((m) => m.date === serviceDay(kiosk.state!)) : [];
     const dinner = meals.find((m) => m.meal_type === "dinner") ?? meals[0]
-      ?? (snap?.meals ?? []).find((m) => m.meal_type === "dinner");
+      ?? todayMeals.find((m) => m.meal_type === "dinner");
     if (dinner) {
       out.push({
         key: "dinner",
@@ -286,7 +304,7 @@ export function Screensaver({
     });
 
     return out;
-  }, [snap, brief, meals, now, kiosk.state?.progress]);
+  }, [snap, brief, meals, now, tz, kiosk.state]);
 
   useEffect(() => {
     if (panels.length < 2) return;
@@ -391,7 +409,7 @@ export function Screensaver({
         {onSelectChild && kiosk.state && (snap?.children?.length ?? 0) > 0 && (
           <div className="mb-7 w-full">
             <GlanceDots
-              children={[...(snap?.children ?? [])].sort((a, b) => a.sort_order - b.sort_order)}
+              kids={[...(snap?.children ?? [])].sort((a, b) => a.sort_order - b.sort_order)}
               statusFor={(id) => childDayStatus(kiosk.state!, id)}
               onSelect={onSelectChild}
             />
@@ -421,7 +439,7 @@ function daysUntil(iso: string): number {
 
 /** Night sleep mode: near-black, very dim clock so the wall isn't a glowing
  *  screen at night. Any tap wakes it. */
-export function SleepMode({ onWake }: { onWake: () => void }) {
+export function SleepMode({ onWake, tz }: { onWake: () => void; tz?: string }) {
   const [now, setNow] = useState(() => new Date());
   const [soundOn, setSoundOn] = useState(false);
   const stopRef = useRef<null | (() => void)>(null);
@@ -458,7 +476,7 @@ export function SleepMode({ onWake }: { onWake: () => void }) {
         style={{ background: "radial-gradient(60% 50% at 50% 42%, rgba(246, 178, 61, 0.10), transparent 70%)" }}
       />
       <span className="relative font-display text-6xl font-bold tabular-nums text-amber-100/30">
-        {now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+        {now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", ...(tz ? { timeZone: tz } : null) })}
       </span>
       <span className="relative mt-2 text-sm font-medium tracking-wide text-amber-100/20">Good night</span>
       <button
@@ -469,6 +487,114 @@ export function SleepMode({ onWake }: { onWake: () => void }) {
         {soundOn ? <Waves className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         {soundOn ? "Sounds on" : "Sleep sounds"}
       </button>
+    </div>
+  );
+}
+
+/** The resting wall as a photo frame (Harbor 3): the family's photos full-bleed with a slow
+ *  drift and crossfade, and just enough on top — the time, the weather, what's next today
+ *  and dinner. Any tap opens Harbor. */
+function PhotoFrame({ kiosk, photos, onWake }: { kiosk: Kiosk; photos: string[]; onWake: () => void }) {
+  const state = kiosk.state;
+  const snap = state?.snapshot;
+  const tz = tzOf(state);
+  const [now, setNow] = useState(() => Date.now());
+  const [idx, setIdx] = useState(0);
+  const [broken, setBroken] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+  const usable = photos.filter((p) => !broken.has(p));
+  useEffect(() => {
+    if (usable.length < 2) return;
+    const id = setInterval(() => setIdx((i) => i + 1), 12_000);
+    return () => clearInterval(id);
+  }, [usable.length]);
+
+  const hs = (snap?.household.settings ?? {}) as Record<string, unknown>;
+  const weather = hs.weather as { lat?: number; lon?: number } | undefined;
+  const w = useWeather(weather?.lat, weather?.lon);
+
+  const nowMin = minutesIntoDayInTz(now, tz);
+  const date = new Date(now);
+  const upNext = snap
+    ? eventsTouchingDay(snap.events ?? [], date, tz)
+        .map((e) => ({ e, span: minutesOnDay(e, date, tz) }))
+        .find((x) => x.span && x.span.end > nowMin)
+    : undefined;
+  const who = upNext?.e.child_id ? snap?.children.find((c) => c.id === upNext.e.child_id) : null;
+  const dinner = state ? (snap?.meals ?? []).find((m) => m.date === serviceDay(state) && m.meal_type === "dinner") : undefined;
+  const cur = usable.length ? idx % usable.length : 0;
+  const time = formatInTz(now, tz, { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, "");
+
+  return (
+    <div
+      onClick={onWake}
+      role="button"
+      tabIndex={0}
+      aria-label="Tap to open Harbor"
+      className="fixed inset-0 z-[60] cursor-pointer overflow-hidden bg-black text-white"
+    >
+      {usable.map((src, i) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={src}
+          src={src}
+          alt=""
+          draggable={false}
+          onError={() => setBroken((b) => new Set(b).add(src))}
+          className={"absolute inset-0 h-full w-full object-cover transition-opacity duration-[2000ms]" + (i === cur ? " frame-drift" : "")}
+          style={{ opacity: i === cur ? 1 : 0 }}
+        />
+      ))}
+      {usable.length === 0 && <div className="absolute inset-0 bg-gradient-to-br from-[#0c1b24] to-[#05080c]" />}
+      {/* Legibility scrims — the top for the clock, the bottom for the day. */}
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-[34%] bg-gradient-to-b from-black/45 to-transparent" />
+
+      <div className="absolute left-10 top-8">
+        <p className="font-display text-[104px] font-bold leading-none tracking-tight tabular-nums" style={{ textShadow: "0 2px 24px rgba(0,0,0,.35)" }}>
+          {time}
+        </p>
+        <p className="mt-2 text-2xl font-semibold text-white/85">{formatInTz(now, tz, { weekday: "long", month: "long", day: "numeric" })}</p>
+      </div>
+      {w && (
+        <div className="absolute right-10 top-10 flex items-center gap-3">
+          <WeatherGlyph code={w.code} isDay={w.isDay} className="h-14 w-14 text-white/90" />
+          <div className="leading-none">
+            <p className="font-display text-5xl font-bold tabular-nums">{w.tempF}°</p>
+            {w.hiF != null && w.loF != null && (
+              <p className="mt-1.5 text-lg font-semibold tabular-nums text-white/75">
+                {w.hiF}° / {w.loF}°
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="absolute inset-x-10 bottom-9 flex items-end justify-between gap-6">
+        <div className="min-w-0 space-y-3">
+          {upNext && upNext.span && (
+            <div className="min-w-0">
+              <p className="text-sm font-bold uppercase tracking-[0.16em] text-white/65">{upNext.span.start <= nowMin ? "Happening now" : "Up next"}</p>
+              <p className="mt-1 truncate font-display text-4xl font-bold">
+                <span className="tabular-nums text-white/80">{formatTimeInTz(Date.parse(upNext.e.starts_at), tz)}</span> {upNext.e.title}
+              </p>
+              {who && <p className="mt-1 text-xl font-medium text-white/75">{who.name}</p>}
+            </div>
+          )}
+          {dinner && (
+            <p className="truncate text-xl font-medium text-white/80">
+              <span className="font-bold text-white/60">Dinner · </span>
+              {dinner.title}
+            </p>
+          )}
+        </div>
+        <span className="shrink-0 rounded-full bg-white/15 px-5 py-2.5 text-base font-semibold text-white/90 ring-1 ring-white/25 backdrop-blur-md">
+          Tap to open Harbor
+        </span>
+      </div>
     </div>
   );
 }

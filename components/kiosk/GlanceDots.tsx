@@ -11,11 +11,11 @@ import { ChildAvatar } from "./ChildAvatar";
  *  the ring + glyph: partial ring = on a routine · full + check = done · heart = in
  *  Anchor · hollow/dim = nothing or a reset day. Tapping a dot wakes into that CHILD. */
 export function GlanceDots({
-  children,
+  kids: children,
   statusFor,
   onSelect,
 }: {
-  children: KioskChild[];
+  kids: KioskChild[];
   statusFor: (id: string) => ChildDayStatus;
   onSelect: (id: string) => void;
 }) {

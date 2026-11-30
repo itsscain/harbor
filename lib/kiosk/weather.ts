@@ -19,10 +19,11 @@ export function weatherLabel(code: number): string {
   return WMO[code]?.[0] ?? "Weather";
 }
 
-export type WeatherNow = { tempF: number; code: number; isDay: number; at: number };
+/** Current conditions + today's high/low (hi/lo absent on readings cached before Harbor 3). */
+export type WeatherNow = { tempF: number; code: number; isDay: number; at: number; hiF?: number; loF?: number };
 
 export async function fetchWeather(lat: number, lon: number): Promise<WeatherNow> {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&temperature_unit=fahrenheit`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto&temperature_unit=fahrenheit`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("weather fetch failed");
   const j = await res.json();
@@ -31,5 +32,7 @@ export async function fetchWeather(lat: number, lon: number): Promise<WeatherNow
     code: Number(j.current?.weather_code ?? 0),
     isDay: j.current?.is_day ?? 1,
     at: Date.now(),
+    hiF: Number.isFinite(j.daily?.temperature_2m_max?.[0]) ? Math.round(j.daily.temperature_2m_max[0]) : undefined,
+    loF: Number.isFinite(j.daily?.temperature_2m_min?.[0]) ? Math.round(j.daily.temperature_2m_min[0]) : undefined,
   };
 }
