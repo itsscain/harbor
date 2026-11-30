@@ -11,6 +11,7 @@ import { ChildView } from "./ChildView";
 import { ParentView } from "./ParentView";
 import { CalendarView } from "./CalendarView";
 import { ListsView } from "./ListsView";
+import { MealsView } from "./MealsView";
 import { ChoresView } from "./ChoresBoard";
 import { CalmCorner } from "./CalmCorner";
 import { ParentGate } from "./ParentGate";
@@ -314,6 +315,7 @@ export function KioskShell({
                   <ChoresView kiosk={kiosk} filter={filter} onSelectChild={(id) => setView({ k: "child", id })} />
                 )}
                 {tab === "lists" && <ListsView kiosk={kiosk} />}
+                {tab === "meals" && <MealsView kiosk={kiosk} byId={byId} />}
                 {tab === "kids" && (
                   <KidsView
                     kiosk={kiosk}

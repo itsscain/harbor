@@ -169,7 +169,7 @@ export function ChoresView({
 
       {claiming && (
         <KSheet title={`Who did “${claiming.title}”?`} onClose={() => setClaiming(null)} size="md">
-          <div className="grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 px-5 pb-5 sm:grid-cols-3">
             {members
               .filter((m) => canClaim(claiming, m.id, familyIds(state)))
               .map((m) => (

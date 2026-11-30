@@ -3,6 +3,8 @@ import { DevShell } from "../kid/DevShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PlanAgenda } from "@/components/app/plan/PlanAgenda";
 import { ListsNav } from "@/components/app/lists/ListsNav";
+import { MealsApp } from "@/components/app/meals/MealsApp";
+import { dayNumOfKey as dnk, keyOfDay as kod, weekdayOf as wdo } from "@/lib/calendar/rrule";
 import { FamilyList, type ListItem } from "@/components/app/plan/FamilyLists";
 import { MedsView } from "@/components/app/meds/MedsView";
 import { dayKeyInTz, formatInTz, wallTimeToUtcMs } from "@/lib/tz";
@@ -45,6 +47,14 @@ function row(id: string, title: string, startIso: string, endIso: string | null,
     recurrence_rule: null,
     ...extra,
   };
+}
+
+/** Two weeks from this Monday, in the family zone (mock). */
+function mealDays(tz: string): { today: string; days: string[] } {
+  const today = dayKeyInTz(new Date(), tz);
+  const n = dnk(today);
+  const monday = n - ((wdo(n) + 6) % 7);
+  return { today, days: Array.from({ length: 14 }, (_, i) => kod(monday + i)) };
 }
 
 function nowFor(tz: string) {
@@ -172,7 +182,30 @@ export default async function DevPlanPage({ searchParams }: { searchParams: Prom
   const { view } = await searchParams;
   return (
     <DevShell kids={KIDS}>
-      {view === "lists" || view === "todo" ? (
+      {view === "meals" ? (
+        (() => {
+          const { today, days } = mealDays(TZ);
+          return (
+            <>
+              <PageHeader title="Meals" subtitle="Plan the week, keep your recipes, and send ingredients to Groceries." />
+              <MealsApp
+                today={today}
+                days={days}
+                members={MEMBERS}
+                meals={[
+                  { id: "m1", date: today, meal_type: "dinner", title: "Chicken tacos", emoji: "🌮", notes: null, sort_order: 0, recipe_id: "r1", cook_ids: [MEMBERS[0].id] },
+                  { id: "m2", date: today, meal_type: "breakfast", title: "Pancakes", emoji: "🥞", notes: null, sort_order: 0, recipe_id: null, cook_ids: [] },
+                  { id: "m3", date: days[days.indexOf(today) + 1] ?? today, meal_type: "dinner", title: "Spaghetti & meatballs", emoji: "🍝", notes: "Double batch", sort_order: 0, recipe_id: null, cook_ids: [] },
+                ]}
+                recipes={[
+                  { id: "r1", title: "Chicken tacos", emoji: "🌮", ingredients: ["1 lb chicken thighs", "Tortillas", "Cheddar", "2 limes"], steps: "Season and sear\nSlice\nLoad them up", notes: null, source_url: null, servings: 4, minutes: 30 },
+                  { id: "r2", title: "Banana bread", emoji: "🍌", ingredients: ["3 ripe bananas", "2 cups flour", "1 tsp baking soda"], steps: null, notes: null, source_url: null, servings: 8, minutes: 70 },
+                ]}
+              />
+            </>
+          );
+        })()
+      ) : view === "lists" || view === "todo" ? (
         <>
           <PageHeader title="Lists" subtitle="The same lists as the wall — add here or there." />
           <ListsNav

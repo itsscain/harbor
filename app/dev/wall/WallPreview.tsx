@@ -206,9 +206,28 @@ function makeState(empty: boolean, photos: boolean): KioskState {
     meals: empty
       ? []
       : [
-          { id: "m1", date: dayKey(0), meal_type: "dinner", title: "Chicken tacos", emoji: "🌮", notes: null, sort_order: 0 },
-          { id: "m2", date: dayKey(1), meal_type: "dinner", title: "Spaghetti & meatballs", emoji: "🍝", notes: null, sort_order: 0 },
+          { id: "m1", date: dayKey(0), meal_type: "dinner", title: "Chicken tacos", emoji: "🌮", notes: null, sort_order: 0, recipe_id: "rc1", cook_ids: [MARCUS, AVA] },
+          { id: "m2", date: dayKey(1), meal_type: "dinner", title: "Spaghetti & meatballs", emoji: "🍝", notes: null, sort_order: 0, recipe_id: "rc2", cook_ids: [JESS] },
           { id: "m3", date: dayKey(-1), meal_type: "dinner", title: "Leftovers", emoji: null, notes: null, sort_order: 0 },
+          { id: "m4", date: dayKey(0), meal_type: "breakfast", title: "Pancakes", emoji: "🥞", notes: "Make a double batch", sort_order: 0, cook_ids: [JESS] },
+          { id: "m5", date: dayKey(2), meal_type: "dinner", title: "Sheet-pan salmon", emoji: "🐟", notes: null, sort_order: 0 },
+          { id: "m6", date: dayKey(3), meal_type: "lunch", title: "Picnic at the park", emoji: "🧺", notes: null, sort_order: 0 },
+        ],
+    recipes: empty
+      ? []
+      : [
+          {
+            id: "rc1",
+            title: "Chicken tacos",
+            emoji: "🌮",
+            ingredients: ["1 lb chicken thighs", "Taco seasoning", "Tortillas", "Shredded lettuce", "Cheddar", "Salsa", "2 limes"],
+            steps: "Season and sear the chicken, 6 minutes a side.\nRest, then slice thin.\nWarm the tortillas and load them up.",
+            notes: "Ava loves squeezing the limes.",
+            source_url: null,
+            servings: 4,
+            minutes: 30,
+          },
+          { id: "rc2", title: "Spaghetti & meatballs", emoji: "🍝", ingredients: ["1 lb spaghetti", "Frozen meatballs", "Jar of marinara", "Parmesan"], steps: null, notes: null, source_url: null, servings: 5, minutes: 25 },
         ],
     server_time: now,
   };
@@ -234,7 +253,7 @@ function makeState(empty: boolean, photos: boolean): KioskState {
   };
 }
 
-const TABS = new Set(["today", "calendar", "chores", "lists", "kids"]);
+const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "kids"]);
 
 export function WallPreview({ view, theme, photos, empty }: { view: string; theme?: "day" | "night"; photos: boolean; empty: boolean }) {
   const [state, setState] = useState<KioskState>(() => makeState(empty, photos));

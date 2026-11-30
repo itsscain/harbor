@@ -248,6 +248,23 @@ export type KioskMeal = {
   emoji: string | null;
   notes: string | null;
   sort_order: number;
+  /** Harbor 3 (0091): its recipe, and who's cooking. */
+  recipe_id?: string | null;
+  cook_ids?: string[] | null;
+};
+
+/** A family recipe (0091): ingredient lines go onto Groceries from the wall in a tap. */
+export type KioskRecipe = {
+  id: string;
+  title: string;
+  emoji: string | null;
+  ingredients: unknown[];
+  steps: string | null;
+  notes: string | null;
+  source_url: string | null;
+  servings: number | null;
+  minutes: number | null;
+  deleted_at?: string | null;
 };
 
 export type KioskStoreItem = {
@@ -417,6 +434,8 @@ export type KioskSnapshot = {
   requests?: KioskRequest[];
   reminders: KioskReminder[];
   meals: KioskMeal[];
+  /** Harbor 3 (0091): the family's recipes. */
+  recipes?: KioskRecipe[];
   groundings?: KioskGrounding[];
   corners?: KioskCorner[];
   /** Cross-device done-state: recent step/chore completions from ANY device, union-merged

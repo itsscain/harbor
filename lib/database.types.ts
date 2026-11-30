@@ -1816,6 +1816,7 @@ export type Database = {
       }
       meals: {
         Row: {
+          cook_ids: string[]
           created_at: string
           date: string
           deleted_at: string | null
@@ -1824,11 +1825,13 @@ export type Database = {
           id: string
           meal_type: string
           notes: string | null
+          recipe_id: string | null
           sort_order: number
           title: string
           updated_at: string
         }
         Insert: {
+          cook_ids?: string[]
           created_at?: string
           date: string
           deleted_at?: string | null
@@ -1837,11 +1840,13 @@ export type Database = {
           id?: string
           meal_type?: string
           notes?: string | null
+          recipe_id?: string | null
           sort_order?: number
           title: string
           updated_at?: string
         }
         Update: {
+          cook_ids?: string[]
           created_at?: string
           date?: string
           deleted_at?: string | null
@@ -1850,6 +1855,7 @@ export type Database = {
           id?: string
           meal_type?: string
           notes?: string | null
+          recipe_id?: string | null
           sort_order?: number
           title?: string
           updated_at?: string
@@ -1860,6 +1866,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meals_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
             referencedColumns: ["id"]
           },
         ]
@@ -2418,6 +2431,62 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipes: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          emoji: string | null
+          household_id: string
+          id: string
+          ingredients: Json
+          minutes: number | null
+          notes: string | null
+          servings: number | null
+          source_url: string | null
+          steps: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          emoji?: string | null
+          household_id: string
+          id?: string
+          ingredients?: Json
+          minutes?: number | null
+          notes?: string | null
+          servings?: number | null
+          source_url?: string | null
+          steps?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          emoji?: string | null
+          household_id?: string
+          id?: string
+          ingredients?: Json
+          minutes?: number | null
+          notes?: string | null
+          servings?: number | null
+          source_url?: string | null
+          steps?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipes_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
             referencedColumns: ["id"]
           },
         ]

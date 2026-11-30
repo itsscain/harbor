@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  UtensilsCrossed,
   ClipboardCheck,
   Home,
   Users,
@@ -49,7 +50,8 @@ export const PLAN_GROUP: NavGroup = {
     { href: "/app/plan", label: "Agenda", desc: "Events, reminders and dinners — two weeks", icon: CalendarClock },
     { href: "/app/calendars", label: "Calendars", desc: "Google, iCloud, Outlook, school and team calendars", icon: CalendarPlus },
     { href: "/app/chores", label: "Chores", desc: "Everyone's chores — kids and grown-ups", icon: ClipboardCheck },
-    { href: "/app/lists", label: "Lists", desc: "Groceries and to-dos", icon: ClipboardList },
+    { href: "/app/meals", label: "Meals", desc: "The week's menu and your recipes", icon: UtensilsCrossed },
+    { href: "/app/lists", label: "Lists", desc: "Groceries, to-dos and any list you make", icon: ClipboardList },
     { href: "/app/medication", label: "Medicine", desc: "Doses, times and a dose log", icon: Pill },
     { href: "/app/routines", label: "All routines", desc: "Every kid's routines in one place", icon: ListChecks },
     { href: "/app/schedule", label: "Routine times", desc: "When each routine shows", icon: CalendarRange },
@@ -106,7 +108,7 @@ export const PLAN_GROUPS: NavGroup[] = [PLAN_GROUP].map(withoutHidden);
 export const MORE_GROUPS: NavGroup[] = [PLAN_GROUP, FAMILY_GROUP, INSIGHTS_GROUP, ASSISTANT_GROUP, ACCOUNT_GROUP].map(withoutHidden);
 
 /** All routes that light up the "Calendar" / "More" primary tabs. */
-export const PLAN_ROUTES = ["/app/calendar", "/app/meals"];
+export const PLAN_ROUTES = ["/app/calendar"];
 export const MORE_ROUTES = ["/app/more", ...MORE_GROUPS.flatMap((g) => g.items.map((i) => i.href))];
 /** The Family tab: every kid's page and the grown-ups. */
 export const FAMILY_ROUTES = ["/app/children", "/app/family"];
