@@ -5,13 +5,16 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth";
 import { getMyHousehold } from "@/lib/household";
-import { deleteGoogleEvent, pushToGoogle } from "@/lib/google/sync";
+import { deleteRemote, pushHousehold } from "@/lib/google/push";
+import { defaultCalendarId, pickCalendar, writableCalendars } from "@/lib/calendar/writable";
 import { partsInTz, tzFromSettings, wallTimeToUtcMs } from "@/lib/tz";
 import { civil, dayNum, dayNumOfKey, formatRRule, keyOfDay, parseRRule, weekdayOf, type ByDay, type RRule } from "@/lib/calendar/rrule";
 
 // Harbor 3 · P2a — the phone's calendar edits. One event can be for any mix of kids and grown-ups,
 // repeat by a real rule, and be changed or removed for one date, this-and-following, or the whole
 // series. Every action RETURNS an honest result for the toast (ActionForm / useQuickAction).
+// P2b-2: an event can live in a connected Google calendar ("calendar" in the form). Writes here
+// are marked for Google by a DB trigger and sent right after (pushHousehold); the cron retries.
 
 export type EventResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 export type EditScope = "one" | "following" | "all";
@@ -115,6 +118,8 @@ type Parsed = {
     is_private: boolean;
     tzid: string;
   };
+  /** The Google calendar it lives in (null = Harbor only; undefined = the form didn't say — keep it). */
+  calendar: string | null | undefined;
   startKey: string;
   startTime: string;
   rule: RRule | null;
@@ -146,7 +151,9 @@ async function parseForm(fd: FormData, supabase: Db, householdId: string, tz: st
   }
   if (!Number.isFinite(startsMs) || !Number.isFinite(endsMs)) return { error: "That date doesn't look right." };
   const who = await validMembers(supabase, householdId, fd.getAll("who").map(String));
+  const calendar = fd.has("calendar") ? pickCalendar(fd.get("calendar"), await writableCalendars(supabase, householdId)) : undefined;
   return {
+    calendar,
     row: {
       title,
       emoji: clip(fd.get("emoji"), 8),
@@ -174,7 +181,9 @@ type Stored = {
   rrule: string | null;
   exdates: string[] | null;
   tzid: string | null;
-  google_event_id: string | null;
+  source_id: string | null;
+  external_uid: string | null;
+  read_only: boolean;
   recurrence_parent_id: string | null;
   recurrence_date: string | null;
 };
@@ -182,7 +191,7 @@ type Stored = {
 async function load(supabase: Db, householdId: string, id: string): Promise<Stored | null> {
   const { data } = await supabase
     .from("events")
-    .select("id, starts_at, ends_at, all_day, rrule, exdates, tzid, google_event_id, recurrence_parent_id, recurrence_date")
+    .select("id, starts_at, ends_at, all_day, rrule, exdates, tzid, source_id, external_uid, read_only, recurrence_parent_id, recurrence_date")
     .eq("id", id)
     .eq("household_id", householdId)
     .is("deleted_at", null)
@@ -202,18 +211,23 @@ function endingBefore(rule: RRule, beforeKey: string): RRule {
   return { ...rule, count: undefined, until: { date: keyOfDay(dayNumOfKey(beforeKey) - 1) } };
 }
 
-/** Best-effort Google mirror: a changed Google-linked event is replaced there (P2b rewrites this
- *  as a real two-way patch). */
-async function mirrorToGoogle(supabase: Db, householdId: string, googleId: string | null, rowId: string | null) {
-  try {
-    if (googleId) {
-      await deleteGoogleEvent(supabase, householdId, googleId);
-      if (rowId) await supabase.from("events").update({ google_event_id: null }).eq("id", rowId);
+/** An event moving to another calendar leaves the old Google calendar (best-effort — if Google
+ *  can't be reached the copy there stays, and Harbor's event carries on in its new home). Its
+ *  single-date changes move with it. */
+async function leaveOldCalendar(supabase: Db, before: Stored, to: string | null) {
+  if (before.source_id === to) return;
+  if (before.source_id && before.external_uid) {
+    try {
+      await deleteRemote(createAdminClient(), before.source_id, before.external_uid);
+    } catch {
+      /* best-effort */
     }
-    await pushToGoogle(supabase, householdId);
-  } catch {
-    /* calendar sync is best-effort */
   }
+  await supabase
+    .from("events")
+    .update({ source_id: to, external_uid: null, remote_etag: null, origin: "harbor" })
+    .eq("recurrence_parent_id", before.id)
+    .is("deleted_at", null);
 }
 
 // ── Create / edit ───────────────────────────────────────────────────────────
@@ -234,11 +248,16 @@ export async function saveCalendarEvent(
   if (!id) {
     const { data, error } = await supabase
       .from("events")
-      .insert({ ...row, household_id: household.id, rrule: rule ? formatRRule(rule) : null })
+      .insert({
+        ...row,
+        household_id: household.id,
+        rrule: rule ? formatRRule(rule) : null,
+        source_id: parsed.calendar === undefined ? defaultCalendarId(household.settings, await writableCalendars(supabase, household.id)) : parsed.calendar,
+      })
       .select("id")
       .single();
     if (error || !data) return { ok: false, error: "Couldn't add that event. Try again." };
-    await mirrorToGoogle(supabase, household.id, null, null);
+    await pushHousehold(household.id);
     await invalidateBriefs(household.id);
     touch();
     return { ok: true, id: data.id, message: `${row.title} is on the calendar` };
@@ -246,11 +265,13 @@ export async function saveCalendarEvent(
 
   const before = await load(supabase, household.id, id);
   if (!before) return { ok: false, error: "That event isn't there anymore." };
+  if (before.read_only) return { ok: false, error: "That event comes from a calendar Harbor can't change — edit it there." };
 
   // An edited single date of a series is just itself.
   if (before.recurrence_parent_id) {
     const { error } = await supabase.from("events").update({ ...row, rrule: null }).eq("id", id);
     if (error) return { ok: false, error: "Couldn't save that. Try again." };
+    await pushHousehold(household.id);
     await invalidateBriefs(household.id);
     touch();
     return { ok: true, message: "Saved for that day" };
@@ -269,8 +290,10 @@ export async function saveCalendarEvent(
       rrule: null,
       recurrence_parent_id: id,
       recurrence_date: occ,
+      source_id: before.source_id,
     });
     if (error) return { ok: false, error: "Couldn't change just that day. Try again." };
+    await pushHousehold(household.id);
     await invalidateBriefs(household.id);
     touch();
     return { ok: true, message: "Changed for that day only" };
@@ -286,6 +309,7 @@ export async function saveCalendarEvent(
         household_id: household.id,
         rrule: newRule ? formatRRule(newRule) : null,
         exdates: (before.exdates ?? []).filter((d) => d >= occ),
+        source_id: parsed.calendar === undefined ? before.source_id : parsed.calendar,
       })
       .select("id")
       .single();
@@ -302,7 +326,7 @@ export async function saveCalendarEvent(
       .eq("recurrence_parent_id", id)
       .gte("recurrence_date", occ)
       .is("deleted_at", null);
-    await mirrorToGoogle(supabase, household.id, null, null);
+    await pushHousehold(household.id);
     await invalidateBriefs(household.id);
     touch();
     return { ok: true, id: created.id, message: "Changed from that day on" };
@@ -318,13 +342,21 @@ export async function saveCalendarEvent(
     const startMs = row.all_day ? wallTimeToUtcMs(`${seriesStartKey}T00:00`, tz) : wallTimeToUtcMs(`${seriesStartKey}T${parsed.startTime}`, tz);
     next = { ...row, starts_at: new Date(startMs).toISOString(), ends_at: new Date(startMs + durMs).toISOString() };
   }
+  const target = parsed.calendar === undefined ? before.source_id : parsed.calendar;
+  const moving = before.source_id !== target;
+  if (moving) await leaveOldCalendar(supabase, before, target);
   const { error } = await supabase
     .from("events")
-    .update({ ...next, rrule: rule ? formatRRule(rule) : null })
+    .update({
+      ...next,
+      rrule: rule ? formatRRule(rule) : null,
+      // Moved by the family, it's Harbor's own now (removing that calendar later keeps it).
+      ...(moving ? { source_id: target, external_uid: null, remote_etag: null, origin: "harbor" } : {}),
+    })
     .eq("id", id)
     .eq("household_id", household.id);
   if (error) return { ok: false, error: "Couldn't save that event. Try again." };
-  await mirrorToGoogle(supabase, household.id, before.google_event_id, id);
+  await pushHousehold(household.id);
   await invalidateBriefs(household.id);
   touch();
   return { ok: true, message: series ? "Saved for every date" : "Event saved" };
@@ -335,6 +367,7 @@ export async function deleteCalendarEvent(id: string, occurrence: string | null,
   const { household, supabase, tz } = await ctx();
   const ev = await load(supabase, household.id, id);
   if (!ev) return { ok: false, error: "That event isn't there anymore." };
+  if (ev.read_only) return { ok: false, error: "That event comes from a calendar Harbor can't change — remove it there." };
   const now = new Date().toISOString();
 
   // A single moved date: drop it and keep its date skipped in the series.
@@ -345,6 +378,7 @@ export async function deleteCalendarEvent(id: string, occurrence: string | null,
       const ex = [...new Set([...(parent.exdates ?? []), ev.recurrence_date])].sort();
       await supabase.from("events").update({ exdates: ex }).eq("id", parent.id);
     }
+    await pushHousehold(household.id);
     touch();
     return { ok: true, message: "Removed that day" };
   }
@@ -358,6 +392,7 @@ export async function deleteCalendarEvent(id: string, occurrence: string | null,
     const { error } = await supabase.from("events").update({ exdates: ex }).eq("id", id);
     if (error) return { ok: false, error: "Couldn't remove that day." };
     await supabase.from("events").update({ deleted_at: now }).eq("recurrence_parent_id", id).eq("recurrence_date", occ).is("deleted_at", null);
+    await pushHousehold(household.id);
     await invalidateBriefs(household.id);
     touch();
     return { ok: true, message: "Removed that day" };
@@ -367,6 +402,7 @@ export async function deleteCalendarEvent(id: string, occurrence: string | null,
     const { error } = await supabase.from("events").update({ rrule: formatRRule(endingBefore(series, occ)) }).eq("id", id);
     if (error) return { ok: false, error: "Couldn't end the series there." };
     await supabase.from("events").update({ deleted_at: now }).eq("recurrence_parent_id", id).gte("recurrence_date", occ).is("deleted_at", null);
+    await pushHousehold(household.id);
     await invalidateBriefs(household.id);
     touch();
     return { ok: true, message: "Removed from that day on" };
@@ -376,14 +412,7 @@ export async function deleteCalendarEvent(id: string, occurrence: string | null,
   const { error } = await supabase.from("events").update({ deleted_at: now }).eq("id", id).eq("household_id", household.id);
   if (error) return { ok: false, error: "Couldn't delete that event." };
   await supabase.from("events").update({ deleted_at: now }).eq("recurrence_parent_id", id).is("deleted_at", null);
-  if (ev.google_event_id) {
-    try {
-      await deleteGoogleEvent(supabase, household.id, ev.google_event_id);
-      await supabase.from("events").update({ google_event_id: null }).eq("id", id);
-    } catch {
-      /* best-effort */
-    }
-  }
+  await pushHousehold(household.id);
   await invalidateBriefs(household.id);
   touch();
   return { ok: true, message: series ? "Deleted every date" : "Event deleted" };
@@ -400,16 +429,13 @@ export async function undoDeleteCalendarEvent(id: string, occurrence: string | n
         .update({ exdates: ((data.exdates as string[] | null) ?? []).filter((d) => d !== occurrence) })
         .eq("id", id);
     }
+    await pushHousehold(household.id);
     touch();
     return { ok: true, message: "Back on the calendar" };
   }
   const { error } = await supabase.from("events").update({ deleted_at: null }).eq("id", id).eq("household_id", household.id);
   if (error) return { ok: false, error: "Couldn't bring it back." };
-  try {
-    await pushToGoogle(supabase, household.id);
-  } catch {
-    /* best-effort */
-  }
+  await pushHousehold(household.id);
   touch();
   return { ok: true, message: "Restored" };
 }

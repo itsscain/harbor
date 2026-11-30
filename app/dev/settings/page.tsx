@@ -43,14 +43,24 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
     <DevShell kids={KIDS}>
       {view === "calendars" ? (
         <>
-          <PageHeader title="Calendars" subtitle="Bring in iCloud, Outlook, school and team calendars — they show on the wall in their own color." />
+          <PageHeader title="Calendars" subtitle="Google, iCloud, Outlook, school and team calendars — each on the wall in its own color." />
           <CalendarsView
             members={toMembers({ children: KIDS.map((k, i) => ({ ...k, sort_order: i })), people: [] })}
-            google={{ email: null, lastSyncedAt: null }}
+            accounts={[
+              { id: "a1", email: "jess.rivera@gmail.com", health: "ok" },
+              { id: "a2", email: "marcus@work.example", health: "auth_needed" },
+            ]}
+            googleConfigured
+            newEventCalendar="g1"
+            writable={[{ id: "g1", name: "Rivera Family", color: "#4285F4" }]}
+            status={null}
+            openAccount={null}
             sources={[
-              { id: "s1", kind: "ics", name: "Lincoln Elementary", color: "#36C6D6", who: [KIDS[0].id], showOnWall: true, busyOnly: false, health: "ok", lastError: null, lastSyncedAt: minutesAgo(6), eventCount: 41, host: "lincoln.k12.example" },
-              { id: "s2", kind: "ics", name: "Soccer — U9 Sharks", color: "#5FCB8E", who: [], showOnWall: true, busyOnly: false, health: "error", lastError: "That calendar link no longer works.", lastSyncedAt: null, eventCount: 0, host: "teamsnap.com" },
-              { id: "s3", kind: "ics", name: "Work (Outlook)", color: "#7C8CF8", who: [], showOnWall: false, busyOnly: true, health: "ok", lastError: null, lastSyncedAt: minutesAgo(180), eventCount: 128, host: "outlook.office365.com" },
+              { id: "g1", kind: "google", name: "Rivera Family", color: "#4285F4", who: [], showOnWall: true, busyOnly: false, readOnly: false, health: "ok", lastError: null, lastSyncedAt: minutesAgo(3), eventCount: 212, host: "jess.rivera@gmail.com", accountId: "a1" },
+              { id: "g2", kind: "google", name: "US Holidays", color: "#0B8043", who: [], showOnWall: true, busyOnly: false, readOnly: true, health: "ok", lastError: null, lastSyncedAt: minutesAgo(3), eventCount: 41, host: "jess.rivera@gmail.com", accountId: "a1" },
+              { id: "s1", kind: "ics", name: "Lincoln Elementary", color: "#36C6D6", who: [KIDS[0].id], showOnWall: true, busyOnly: false, readOnly: true, health: "ok", lastError: null, lastSyncedAt: minutesAgo(6), eventCount: 41, host: "lincoln.k12.example", accountId: null },
+              { id: "s2", kind: "ics", name: "Soccer — U9 Sharks", color: "#5FCB8E", who: [], showOnWall: true, busyOnly: false, readOnly: true, health: "error", lastError: "That calendar link no longer works.", lastSyncedAt: null, eventCount: 0, host: "teamsnap.com", accountId: null },
+              { id: "s3", kind: "ics", name: "Work (Outlook)", color: "#7C8CF8", who: [], showOnWall: false, busyOnly: true, readOnly: true, health: "ok", lastError: null, lastSyncedAt: minutesAgo(180), eventCount: 128, host: "outlook.office365.com", accountId: null },
             ]}
           />
         </>
@@ -153,7 +163,7 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
               pinSet: true,
               wall: { screensaver: true, idleSeconds: 120, quietStart: "20:30", quietEnd: "06:30", weatherCity: "Austin, Texas", photos: [], appearance: { mode: "auto", dayStart: "06:30", nightStart: "19:30" } },
               screens: 2,
-              google: { connected: false, email: null, lastSynced: null, status: null },
+              calendars: "Google (2) · 1 subscribed",
               theme: "dark",
               notifications: { pushConfigured: true, vapidPublicKey: "", prefs: DEFAULT_PREFS },
             }}

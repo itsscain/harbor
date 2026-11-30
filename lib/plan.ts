@@ -6,6 +6,7 @@ import type { KioskEvent } from "@/lib/kiosk/types";
 import { eventsInRange, ruleOf } from "@/lib/calendar/expand";
 import { describeRRule } from "@/lib/calendar/rrule";
 import { eventMembers, memberMap, toMembers, type Member } from "@/lib/members";
+import { writableCalendars, type WritableCalendar } from "@/lib/calendar/writable";
 import { tzFromSettings, dayKeyInTz, formatInTz, formatTimeInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 
 // The Plan tab's agenda: the next two weeks as one list — events (repeats expanded with the
@@ -57,10 +58,19 @@ export type PlanDay = {
   reminders: PlanReminder[];
 };
 
-export type PlanModel = { tz: string; todayKey: string; overdue: PlanReminder[]; days: PlanDay[]; kids: PlanKid[]; members: Member[] };
+export type PlanModel = {
+  tz: string;
+  todayKey: string;
+  overdue: PlanReminder[];
+  days: PlanDay[];
+  kids: PlanKid[];
+  members: Member[];
+  /** Connected Google calendars the family can put events in. */
+  calendars: WritableCalendar[];
+};
 
 const EVENT_COLS =
-  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, google_event_id, source_id, origin, read_only";
+  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, source_id, origin, read_only";
 const addDays = (key: string, n: number) => {
   const d = new Date(`${key}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -78,7 +88,7 @@ export async function buildPlanModel(supabase: Db, household: Household, days = 
   // Repeats (either rule column) reach forward from long ago; one-offs from a month back can
   // still span into the window.
   const sinceIso = new Date(Date.parse(startIso) - 31 * 86_400_000).toISOString();
-  const [{ data: events }, { data: reminders }, { data: meals }, { data: kids }, { data: people }] = await Promise.all([
+  const [{ data: events }, { data: reminders }, { data: meals }, { data: kids }, { data: people }, calendars] = await Promise.all([
     supabase
       .from("events")
       .select(EVENT_COLS)
@@ -108,6 +118,7 @@ export async function buildPlanModel(supabase: Db, household: Household, days = 
       .order("sort_order"),
     supabase.from("children").select("id, name, avatar, photo_url, color, sort_order").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
     supabase.from("people").select("id, name, avatar, photo_url, color, role, sort_order").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
+    writableCalendars(supabase, household.id),
   ]);
   const members = toMembers({ children: kids ?? [], people: people ?? [] });
   const byId = memberMap(members);
@@ -189,5 +200,6 @@ export async function buildPlanModel(supabase: Db, household: Household, days = 
     days: out,
     kids: kids ?? [],
     members,
+    calendars,
   };
 }

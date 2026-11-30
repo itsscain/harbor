@@ -34,7 +34,8 @@ export type EditorEvent = {
   rawRule: string | null;
   countdown: boolean;
   isPrivate: boolean;
-  fromGoogle: boolean;
+  /** The connected Google calendar it lives in (null = Harbor only). */
+  calendarId: string | null;
 };
 
 type StoredEvent = {
@@ -54,7 +55,7 @@ type StoredEvent = {
   tzid?: string | null;
   is_countdown: boolean;
   is_private?: boolean | null;
-  google_event_id?: string | null;
+  source_id?: string | null;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -142,12 +143,12 @@ export function editorFromEvent(e: StoredEvent, occurrence: string | null, tz: s
     rawRule: choices.repeat === "keep" ? (e.rrule ?? null) : null,
     countdown: e.is_countdown,
     isPrivate: !!e.is_private,
-    fromGoogle: !!e.google_event_id,
+    calendarId: e.source_id ?? null,
   };
 }
 
 /** A blank event on `dateKey` (at the next round hour when it's today). */
-export function blankEvent(dateKey: string, nowMs: number, tz: string, who: string[] = []): EditorEvent {
+export function blankEvent(dateKey: string, nowMs: number, tz: string, who: string[] = [], calendarId: string | null = null): EditorEvent {
   const now = localParts(nowMs, tz);
   const h = now.key === dateKey ? Math.min(22, Number(now.time.slice(0, 2)) + 1) : 9;
   return {
@@ -168,6 +169,6 @@ export function blankEvent(dateKey: string, nowMs: number, tz: string, who: stri
     ...choicesFromRule(null, dateKey),
     countdown: false,
     isPrivate: false,
-    fromGoogle: false,
+    calendarId,
   };
 }

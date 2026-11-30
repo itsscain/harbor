@@ -4,16 +4,18 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMyHousehold } from "@/lib/household";
 import { exchangeCodeForTokens, fetchGoogleEmail } from "@/lib/google/oauth";
-import { syncGoogle } from "@/lib/google/sync";
 
-// Google redirects here with ?code&state. Verify CSRF, exchange for tokens, store
-// them server-side (never to the wall), then kick off an initial two-way sync.
+// Google redirects here with ?code&state. Verify CSRF, exchange for tokens, store them
+// server-side (calendar_account_secrets — never a browser, never the wall), then send the parent
+// to Calendars to pick which of that account's calendars to bring in. Signing in again with an
+// account the family already connected just refreshes it (its calendars carry on).
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const origin = url.origin;
-  const back = (status: string) => NextResponse.redirect(new URL(`/app/settings?google=${status}`, origin));
+  const back = (status: string, account?: string) =>
+    NextResponse.redirect(new URL(`/app/calendars?google=${status}${account ? `&account=${account}` : ""}`, origin));
 
-  // The user declined the consent screen.
+  // The parent declined the consent screen.
   if (url.searchParams.get("error") === "access_denied") return back("denied");
 
   const code = url.searchParams.get("code");
@@ -31,36 +33,55 @@ export async function GET(req: Request) {
   const household = await getMyHousehold();
   if (!household) return back("error");
 
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return back("unconfigured");
+  }
+
   try {
     const tokens = await exchangeCodeForTokens(code);
-    const email = await fetchGoogleEmail(tokens.access_token);
+    const email = (await fetchGoogleEmail(tokens.access_token))?.toLowerCase();
+    if (!email) return back("error");
     const expiry = new Date(Date.now() + (tokens.expires_in ?? 3600) * 1000).toISOString();
-    // Google only returns refresh_token on first consent — don't clobber a stored one.
-    // Tokens never touch a user-scoped client (0083 hides the token columns from them).
-    let writer: ReturnType<typeof createAdminClient> | typeof supabase = supabase;
-    try {
-      writer = createAdminClient();
-    } catch {
-      /* local dev without a service key */
-    }
-    const { error } = await writer.from("google_calendar").upsert(
+
+    const { data: account, error } = await admin
+      .from("calendar_accounts")
+      .upsert(
+        { household_id: household.id, provider: "google", email, health: "ok", last_error: null, connected_by: user.id },
+        { onConflict: "household_id,provider,email" },
+      )
+      .select("id")
+      .single();
+    if (error || !account) return back("error");
+
+    // Google only returns a refresh token on consent — never clobber a stored one with nothing.
+    const { error: secErr } = await admin.from("calendar_account_secrets").upsert(
       {
-        household_id: household.id,
+        account_id: account.id,
         access_token: tokens.access_token,
         token_expiry: expiry,
-        connected_email: email,
-        calendar_id: "primary",
+        scope: tokens.scope ?? null,
         ...(tokens.refresh_token ? { refresh_token: tokens.refresh_token } : {}),
+        updated_at: new Date().toISOString(),
       },
-      { onConflict: "household_id" },
+      { onConflict: "account_id" },
     );
-    if (error) return back("error");
-    try {
-      await syncGoogle(supabase, household.id);
-    } catch {
-      /* initial sync is best-effort; the connection still succeeded */
+    if (secErr) return back("error");
+
+    // A reconnect revives the account's calendars: due now, healthy until proven otherwise.
+    const { data: sources } = await admin
+      .from("calendar_sources")
+      .select("id")
+      .eq("account_id", account.id)
+      .is("deleted_at", null);
+    const ids = (sources ?? []).map((s) => s.id);
+    if (ids.length) {
+      await admin.from("calendar_sources").update({ health: "pending", last_error: null }).in("id", ids).eq("health", "auth_needed");
+      await admin.from("calendar_secrets").update({ next_attempt_at: null, fail_count: 0, lease_until: null }).in("source_id", ids);
     }
-    return back("connected");
+    return back("connected", account.id);
   } catch {
     return back("error");
   }

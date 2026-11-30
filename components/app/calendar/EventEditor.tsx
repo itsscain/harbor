@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, Timer } from "lucide-react";
+import { CalendarDays, Lock } from "lucide-react";
 import { SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -44,10 +44,13 @@ function minutesBetween(d1: string, t1: string, d2: string, t2: string): number 
 export function EventEditor({
   initial,
   members,
+  calendars = [],
   onDeleted,
 }: {
   initial: EditorEvent;
   members: ChipChild[];
+  /** Connected Google calendars the family can write to (the "Calendar" choice). */
+  calendars?: { id: string; name: string; color: string | null }[];
   /** Optimistically hide the tapped row when it's deleted. */
   onDeleted?: () => void;
 }) {
@@ -63,6 +66,7 @@ export function EventEditor({
   const [ends, setEnds] = useState<string>(initial.ends);
   const [countdown, setCountdown] = useState(initial.countdown);
   const [isPrivate, setPrivate] = useState(initial.isPrivate);
+  const [calendar, setCalendar] = useState(initial.calendarId ?? "");
   // A repeat defaults to changing just the tapped date — the safe choice (like Google's).
   const [scope, setScope] = useState<EditScope>(initial.isSeries ? "one" : "all");
   const isNew = !initial.id;
@@ -133,6 +137,24 @@ export function EventEditor({
         <Field label="Who's it for?" hint="Pick everyone it involves — or leave it on the whole family.">
           <ChildChips name="who" kids={members} multiple everyone everyoneLabel="Whole family" defaultValue={initial.who.length ? initial.who : [""]} />
         </Field>
+      )}
+
+      {calendars.length > 0 && !initial.isOverride && (!showScope || scope !== "one") ? (
+        <Field label="Calendar" hint={calendar ? "It's in Google Calendar too — changes go both ways." : "Only in Harbor."}>
+          <ChipGroup
+            name="calendar"
+            value={calendar}
+            onChange={(v) => setCalendar(v[0] ?? "")}
+            options={[
+              { value: "", label: "Harbor only" },
+              ...calendars.map((c) => ({ value: c.id, label: c.name })),
+              // An event already in a calendar that's no longer listed keeps it.
+              ...(initial.calendarId && !calendars.some((c) => c.id === initial.calendarId) ? [{ value: initial.calendarId, label: "Its calendar" }] : []),
+            ]}
+          />
+        </Field>
+      ) : (
+        initial.calendarId && <input type="hidden" name="calendar" value={initial.calendarId} />
       )}
 
       <div className="rounded-xl border border-line px-3.5">
@@ -252,9 +274,9 @@ export function EventEditor({
         </Disclosure>
       </div>
 
-      {initial.fromGoogle && (
+      {calendar && calendars.length === 0 && (
         <p className="flex items-center gap-1.5 text-xs text-fg-muted">
-          <Timer className="h-3.5 w-3.5" /> Also on Google Calendar — changes are sent there too.
+          <CalendarDays className="h-3.5 w-3.5" /> Also on Google Calendar — changes are sent there too.
         </p>
       )}
       {isPrivate && (

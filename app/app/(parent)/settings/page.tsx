@@ -12,22 +12,27 @@ export const metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
 
 // Settings — a short list of plain rows; each opens one small sheet.
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ google?: string; open?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
   const household = await getMyHousehold();
   if (!household) return <PageHeader title="Settings" subtitle="No household yet." />;
-  const { google, open } = await searchParams;
+  const { open } = await searchParams;
   const supabase = await createClient();
   const s = (household.settings ?? {}) as Record<string, unknown>;
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [{ count: screens }, gcalRes, prefsRes] = await Promise.all([
+  const [{ count: screens }, { data: sources }, prefsRes] = await Promise.all([
     supabase.from("device_pairings").select("id", { count: "exact", head: true }).eq("household_id", household.id),
-    supabase.from("google_calendar").select("connected_email, last_synced_at").eq("household_id", household.id).maybeSingle(),
+    supabase.from("calendar_sources").select("kind").eq("household_id", household.id).is("deleted_at", null),
     supabase.from("notification_preferences").select("prefs").eq("parent_id", user?.id ?? "").maybeSingle(),
   ]);
-  const gcal = gcalRes.data;
+  const google = (sources ?? []).filter((x) => x.kind === "google").length;
+  const others = (sources ?? []).length - google;
+  const calendars =
+    !google && !others
+      ? "Add Google, iCloud, Outlook or school calendars"
+      : [google ? `Google (${google})` : null, others ? `${others} subscribed` : null].filter(Boolean).join(" · ");
 
   const data: SettingsData = {
     familyName: household.name,
@@ -43,12 +48,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       appearance: readAppearance(s),
     },
     screens: screens ?? 0,
-    google: {
-      connected: !!gcal?.connected_email,
-      email: gcal?.connected_email ?? null,
-      lastSynced: gcal?.last_synced_at ?? null,
-      status: google ?? null,
-    },
+    calendars,
     theme: (await cookies()).get("harbor-theme")?.value === "light" ? "light" : "dark",
     notifications: { pushConfigured: isPushConfigured(), vapidPublicKey: env.vapidPublicKey, prefs: mergePrefs(prefsRes.data?.prefs ?? null) },
     open: open ?? null,

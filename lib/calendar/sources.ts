@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { tzFromSettings } from "@/lib/tz";
 import { FeedError, contentHash, fetchFeed, parseFeed } from "./ics";
 import type { Json } from "@/lib/database.types";
+import { syncGoogleSource } from "@/lib/google/sync";
+import { pushPending } from "@/lib/google/push";
 
 // Harbor 3 · P2b — keeping subscribed calendars fresh. One source at a time: conditional fetch →
 // parse → calendar_ingest (a muted bulk upsert that nudges the walls once, only when something
@@ -85,20 +87,27 @@ export async function syncIcsSource(sourceId: string, opts: { admin?: Admin; for
   }
 }
 
-/** The background pass: every subscribed calendar that's due, a few at a time, within a time
- *  budget. Each source is leased first so two passes never fetch the same one. */
+/** The background pass: changes still on their way to Google, then every calendar that's due
+ *  (subscriptions and Google), a few at a time, within a time budget. Each source is leased first
+ *  so two passes never fetch the same one; a Google calendar waiting for a sign-in is skipped. */
 export async function syncDueSources(budgetMs = 45_000): Promise<{ synced: number; failed: number; changed: number }> {
   const admin = createAdminClient();
   const started = Date.now();
   const nowIso = new Date().toISOString();
+  try {
+    await pushPending(admin, { budgetMs: Math.min(12_000, budgetMs / 3), limit: 100 });
+  } catch {
+    /* the next pass tries again */
+  }
   const { data: due } = await admin
     .from("calendar_secrets")
-    .select("source_id, next_attempt_at, lease_until, calendar_sources!inner(kind, deleted_at)")
-    .eq("calendar_sources.kind", "ics")
+    .select("source_id, next_attempt_at, lease_until, calendar_sources!inner(kind, deleted_at, health)")
     .is("calendar_sources.deleted_at", null)
+    .neq("calendar_sources.health", "auth_needed")
     .or(`next_attempt_at.is.null,next_attempt_at.lte.${nowIso}`)
     .or(`lease_until.is.null,lease_until.lt.${nowIso}`)
     .limit(40);
+  const kindOf = new Map((due ?? []).map((d) => [d.source_id, (d.calendar_sources as unknown as { kind: string }).kind]));
   const ids = (due ?? []).map((d) => d.source_id);
   let synced = 0;
   let failed = 0;
@@ -115,7 +124,7 @@ export async function syncDueSources(budgetMs = 45_000): Promise<{ synced: numbe
         .or(`lease_until.is.null,lease_until.lt.${new Date().toISOString()}`)
         .select("source_id");
       if (!leased?.length) continue;
-      const r = await syncIcsSource(id, { admin });
+      const r = kindOf.get(id) === "google" ? await syncGoogleSource(id, { admin }) : await syncIcsSource(id, { admin });
       if (r.ok) {
         synced++;
         changed += r.changed + r.removed;

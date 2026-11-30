@@ -37,14 +37,19 @@ export function CalendarApp({
   todayKey,
   nowMs,
   sources = [],
+  calendars = [],
+  defaultCalendar = null,
 }: {
   events: KioskEvent[];
   members: Member[];
   tz: string;
   todayKey: string;
   nowMs: number;
-  /** Subscribed calendars (for "From …" on their read-only events). */
+  /** Outside calendars (for "From …" on their read-only events). */
   sources?: { id: string; name: string }[];
+  /** Connected Google calendars the family can write to, and where new events go. */
+  calendars?: { id: string; name: string; color: string | null }[];
+  defaultCalendar?: string | null;
 }) {
   const [view, setView] = useState<View>("month");
   const [selected, setSelected] = useState(todayKey);
@@ -75,12 +80,11 @@ export function CalendarApp({
   );
   const onDay = (k: string) => items.filter((it) => it.o.startKey <= k && it.o.endKey >= k);
 
-  // Events from a subscribed calendar are read-only here (they change where they come from).
+  // Events from a read-only calendar (a subscription link, a view-only Google calendar) open as
+  // details; Harbor's own and writable Google events open the editor.
   const open = (it: Item) =>
-    it.o.event.read_only || (it.o.event.origin && it.o.event.origin !== "harbor")
-      ? setViewing(it)
-      : setEditing(editorFromEvent(it.o.event, it.o.recurrenceKey ?? it.o.startKey, tz));
-  const add = () => setEditing(blankEvent(selected, nowMs, tz, filter ? [filter] : []));
+    it.o.event.read_only ? setViewing(it) : setEditing(editorFromEvent(it.o.event, it.o.recurrenceKey ?? it.o.startKey, tz));
+  const add = () => setEditing(blankEvent(selected, nowMs, tz, filter ? [filter] : [], defaultCalendar));
 
   const shiftMonth = (dir: number) => {
     const m = c.m - 1 + dir;
@@ -291,6 +295,7 @@ export function CalendarApp({
             key={(editing.id ?? "new") + (editing.occurrence ?? "")}
             initial={editing}
             members={chips}
+            calendars={calendars}
             onDeleted={() => {
               const key = editing.id && editing.isSeries && editing.occurrence ? `${editing.id}:${editing.occurrence}` : (editing.id ?? "");
               if (key) hide(key);

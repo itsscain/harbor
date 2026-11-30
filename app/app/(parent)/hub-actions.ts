@@ -43,22 +43,6 @@ async function myHouseholdId(): Promise<string> {
   return h.id;
 }
 
-// ── Google Calendar ──────────────────────────────────────────────────────────
-/** Disconnect Google Calendar — removes the stored tokens for this household. */
-export async function disconnectGoogle() {
-  await requireUser();
-  const household_id = await myHouseholdId();
-  const supabase = await createClient();
-  // Clear the Google links so a future reconnect re-syncs cleanly (no orphan ids).
-  try {
-    await supabase.from("events").update({ google_event_id: null }).eq("household_id", household_id).not("google_event_id", "is", null);
-  } catch {
-    /* column may not exist pre-migration */
-  }
-  await supabase.from("google_calendar").delete().eq("household_id", household_id);
-  revalidatePath("/app/settings");
-}
-
 // ── Grounding / Reset days ───────────────────────────────────────────────────
 /** Parse a JSON string[] from a form field into a clean, capped list (or null). */
 function strList(v: FormDataEntryValue | null): string[] | null {

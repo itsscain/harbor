@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { getMyHousehold } from "@/lib/household";
-import { pushToGoogle } from "@/lib/google/sync";
+import { pushHousehold } from "@/lib/google/push";
+import { defaultCalendarId, writableCalendars } from "@/lib/calendar/writable";
 import { tzFromSettings, dayKeyInTz, wallTimeToUtcMs } from "@/lib/tz";
 
 // The quick actions behind Today and the "+" menu. Every one RETURNS an honest result —
@@ -222,13 +223,11 @@ export async function quickAddEvent(formData: FormData): Promise<QuickResult> {
     child_id: fdStr(formData, "child_id", 64),
     recurrence_rule: repeat && ["daily", "weekdays", "weekly"].includes(repeat) ? repeat : null,
     location: fdStr(formData, "location", 120),
+    // The family's "new events go to" calendar (Harbor itself unless they picked a Google one).
+    source_id: defaultCalendarId(household.settings, await writableCalendars(supabase, household.id)),
   });
   if (error) return { ok: false, error: "Couldn't add that event. Try again." };
-  try {
-    await pushToGoogle(supabase, household.id); // best-effort two-way sync
-  } catch {
-    /* calendar sync is additive — never block adding an event */
-  }
+  await pushHousehold(household.id); // best-effort; never blocks adding an event
   touchToday("/app/plan");
   return { ok: true, message: "Added to the calendar" };
 }

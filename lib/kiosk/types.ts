@@ -196,8 +196,6 @@ export type KioskEvent = {
   color: string | null;
   responsible_label: string | null;
   recurrence_rule: string | null;
-  /** Set when the event came from a connected Google Calendar (sync affordance). */
-  google_event_id?: string | null;
   /** Harbor 3 (0084): who it's for — kids and/or grown-ups; empty = the whole family. */
   assignee_ids?: string[] | null;
   notes?: string | null;

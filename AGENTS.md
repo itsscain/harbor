@@ -76,21 +76,40 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   (spanning bars for all-day/multi-day), Month (titles + spanning bars), Schedule. Phone: Calendar tab
   (`/app/calendar`, `components/app/calendar/CalendarApp.tsx`) + the one `EventEditor` (also used by the
   Agenda at /app/plan) → `calendar/event-actions.ts` (`saveCalendarEvent` / `deleteCalendarEvent` with
-  scope one | following | all; editor model in `lib/calendar/editor.ts`). Google push sends RRULE +
-  EXDATE; single-date edits reach Google in P2b.
-  **Subscribed calendars (0085/0086, P2b)**: `calendar_sources` (name, kind ics|google, color, default
-  `assignee_ids`, `show_on_wall`, `busy_only`, health; synced to walls as `snapshot.calendar_sources`) +
-  `calendar_secrets` (the feed URL, ETag, backoff — RLS on, NO policies: service role only; the phone never
-  reads a link back, it can only replace it). Their events carry `source_id` + `external_uid` +
-  `origin` + `read_only` and are written ONLY by `calendar_ingest(source, rows, full)` (muted bulk upsert,
-  skips unchanged rows by `ext_hash`, sweeps rows a full feed no longer has, one nudge). The
-  `calendar_sources_apply` trigger pushes a source's color/people/busy/visibility onto its events; hidden
-  sources never reach the wall. Fetching is server-only `lib/calendar/ics.ts` (webcal→https, SSRF guard at
-  DNS-connect time incl. redirects, 5MB/10s/≤5000 rows, window −30…+400 days, VTIMEZONEs, floating times
-  in the family zone, EXDATE/CANCELLED → exdates, RECURRENCE-ID → override rows, CLASS private) →
-  `lib/calendar/sources.ts` (`syncIcsSource`, `syncDueSources` with leases + backoff) ← pg_cron
-  `harbor-calendars` → `/api/cron/calendars` (Vault bearer, 15 min). Phone: `/app/calendars` (More →
-  Calendars; `calendar-source-actions.ts`); read-only events open `ReadOnlyEvent`, never the editor.
+  scope one | following | all; editor model in `lib/calendar/editor.ts`).
+  **Outside calendars (0085–0088, P2b)**: `calendar_sources` (name, kind ics|google, color, default
+  `assignee_ids`, `show_on_wall`, `busy_only`, `read_only`, health; synced to walls as
+  `snapshot.calendar_sources`) + `calendar_secrets` (feed URL / Google sync token, ETag, lease, backoff —
+  RLS on, NO policies: service role only; the phone never reads a link back, it can only replace it).
+  Their events carry `source_id` + `external_uid` + `origin` (harbor|ics|google) + `read_only` and are
+  written by `calendar_ingest(source, rows, full, cancel)` (muted bulk upsert, skips unchanged rows by
+  `ext_hash`, never overwrites a row with `push_state` set, merges skipped dates on incremental reads,
+  relinks a Harbor event by the `harborId` Google carries, one nudge). `calendar_sources_apply` pushes a
+  source's color/people onto ITS events (never Harbor-made ones); removing a source deletes its events but
+  only unlinks Harbor-made ones. "Busy only" is applied in the snapshot (an event's own `is_private` is
+  never rewritten). ICS: server-only `lib/calendar/ics.ts` (webcal→https, SSRF guard at DNS-connect time
+  incl. redirects, 5MB/10s/≤5000 rows, window −30…+400 days, VTIMEZONEs, floating times in the family
+  zone, EXDATE/CANCELLED → exdates, RECURRENCE-ID → override rows, CLASS private).
+  **Google (two-way)**: `calendar_accounts` (one per connected Google account — each parent can connect
+  their own; `health` ok|auth_needed) + `calendar_account_secrets` (tokens, service role only); each picked
+  calendar is a `calendar_sources` row (`account_id`, `external_id` = Google calendar id, `read_only` =
+  view-only there). Pull: `lib/google/sync.ts` (`singleEvents=false` = series + their changed/cancelled
+  dates, sync token for incremental reads, a full read daily/on 410, chunks into `calendar_ingest`).
+  Mapping is pure + fixture-tested: `lib/google/map.ts` (all-day = family-zone midnight, never UTC) —
+  **after touching lib/google run `node scripts/check-google.mjs`** (incl. the round trip: read from
+  Google and sent straight back must change nothing).
+  Push: any family write to an event in a writable Google calendar is marked `push_state='pending'` by the
+  `events_push_mark` trigger (Harbor-only fields like who/emoji don't count); `lib/google/push.ts`
+  (`pushPending` / `pushHousehold`) reads Google's copy and PATCHes only what differs (If-Match), inserts
+  new ones with `extendedProperties.private.harborId`, deletes removed ones, finds a series' instance for
+  a this-date-only change; results land via `calendar_push_results` (muted). A refused token marks
+  `auth_needed` (nothing is wiped; Calendars shows Reconnect). Where new events go:
+  `settings.calendar_default` (`lib/calendar/writable.ts`), the editor's "Calendar" chips, the "+" quick add.
+  Background: pg_cron `harbor-calendars` → `/api/cron/calendars` (Vault bearer, :07/:22/:37/:52) →
+  `syncDueSources` (pending pushes, then due ICS + Google sources; leases + backoff). OAuth:
+  `/api/google/connect` → `/api/google/callback` → `/app/calendars?account=` opens the calendar picker.
+  Phone: `/app/calendars` (More → Calendars; `calendar-source-actions.ts`). `read_only` events open
+  `ReadOnlyEvent`; everything else (Harbor + writable Google) opens the `EventEditor`.
   Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2b-2 Google rewrite, P3 chores for
   everyone, P4 lists + meals, P5 photos + sleep).
 - **Harbor Learn** (`FEATURES.learn`): a child's second wall screen (the "My Day | Learn" switch

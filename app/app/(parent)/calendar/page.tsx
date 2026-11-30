@@ -7,12 +7,13 @@ import { CalendarApp } from "@/components/app/calendar/CalendarApp";
 import { toMembers } from "@/lib/members";
 import { dayKeyInTz, tzFromSettings } from "@/lib/tz";
 import type { KioskEvent } from "@/lib/kiosk/types";
+import { defaultCalendarId } from "@/lib/calendar/writable";
 
 export const metadata = { title: "Calendar" };
 export const dynamic = "force-dynamic";
 
 const COLS =
-  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, google_event_id, source_id, origin, read_only";
+  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, source_id, origin, read_only";
 
 /** The request's "now" and the window of rows worth loading around it. */
 function windowNow() {
@@ -42,10 +43,14 @@ export default async function CalendarPage() {
       .limit(2000),
     supabase.from("children").select("id, name, avatar, photo_url, color, sort_order").eq("household_id", household.id).is("deleted_at", null),
     supabase.from("people").select("id, name, avatar, photo_url, color, role, sort_order").eq("household_id", household.id).is("deleted_at", null),
-    supabase.from("calendar_sources").select("id, name").eq("household_id", household.id),
+    supabase.from("calendar_sources").select("id, name, kind, color, read_only, deleted_at").eq("household_id", household.id),
   ]);
 
   const members = toMembers({ children: kids ?? [], people: people ?? [] });
+  // Google calendars the family can put events in (the editor's "Calendar" choice).
+  const writable = (sources ?? [])
+    .filter((x) => x.kind === "google" && !x.read_only && !x.deleted_at)
+    .map((x) => ({ id: x.id, name: x.name, color: x.color }));
 
   return (
     <>
@@ -58,7 +63,16 @@ export default async function CalendarPage() {
           </Link>
         }
       />
-      <CalendarApp events={(events ?? []) as unknown as KioskEvent[]} members={members} tz={tz} todayKey={dayKeyInTz(now, tz)} nowMs={now} sources={sources ?? []} />
+      <CalendarApp
+        events={(events ?? []) as unknown as KioskEvent[]}
+        members={members}
+        tz={tz}
+        todayKey={dayKeyInTz(now, tz)}
+        nowMs={now}
+        sources={sources ?? []}
+        calendars={writable}
+        defaultCalendar={defaultCalendarId(household.settings, writable)}
+      />
     </>
   );
 }

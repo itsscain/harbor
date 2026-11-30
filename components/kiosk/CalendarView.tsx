@@ -791,9 +791,9 @@ function EventDetail({ item, tz, sourceName, onClose }: { item: Item; tz: string
             <p className="mt-1 text-[15px] font-semibold text-kwater">
               {dateStr} · {timeStr}
             </p>
-            {(sourceName || e.google_event_id) && (
+            {sourceName && (
               <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-kmute">
-                <Cloud className="h-3.5 w-3.5" /> From {sourceName ?? "Google Calendar"}
+                <Cloud className="h-3.5 w-3.5" /> From {sourceName}
               </p>
             )}
           </div>

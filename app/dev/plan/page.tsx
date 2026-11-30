@@ -108,6 +108,7 @@ function mockPlan(): PlanModel {
     todayKey: today,
     kids: KIDS,
     members: MEMBERS,
+    calendars: [{ id: "g1", name: "Rivera Family", color: "#4285F4" }],
     overdue: [
       { kind: "reminder", key: "rem:o1", who: null, overdueLabel: "Was due Oct 1", edit: { id: "o1", title: "Return library books", dueDate: add(-2), childId: null, done: false } },
     ],
@@ -183,7 +184,7 @@ export default async function DevPlanPage({ searchParams }: { searchParams: Prom
       ) : view === "calendar" ? (
         <>
           <PageHeader title="Calendar" subtitle="Everyone's plans in one place — tap anything to change it." />
-          <CalendarApp events={mockEvents()} members={MEMBERS} tz={TZ} {...nowFor(TZ)} />
+          <CalendarApp events={mockEvents()} members={MEMBERS} tz={TZ} {...nowFor(TZ)} calendars={[{ id: "g1", name: "Rivera Family", color: "#4285F4" }]} defaultCalendar="g1" />
         </>
       ) : (
         <>

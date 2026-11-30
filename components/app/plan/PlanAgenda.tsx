@@ -174,7 +174,7 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
         onClose={() => setEditing(null)}
         title={editing?.kind === "event" ? "Edit event" : editing?.kind === "reminder" ? "Edit reminder" : editing?.data.id ? "Edit meal" : "Plan a meal"}
       >
-        {editing?.kind === "event" && (editing.data.raw.read_only || (editing.data.raw.origin && editing.data.raw.origin !== "harbor")) && (() => {
+        {editing?.kind === "event" && editing.data.raw.read_only && (() => {
           const o = eventsInRange([editing.data.raw], editing.data.occurrence, editing.data.occurrence, model.tz)[0];
           return (
             <ReadOnlyEvent
@@ -188,11 +188,12 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
             />
           );
         })()}
-        {editing?.kind === "event" && !(editing.data.raw.read_only || (editing.data.raw.origin && editing.data.raw.origin !== "harbor")) && (
+        {editing?.kind === "event" && !editing.data.raw.read_only && (
           <EventEditor
             key={editing.data.key}
             initial={editorFromEvent(editing.data.raw, editing.data.occurrence, model.tz)}
             members={model.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, photo_url: m.photoUrl, color: m.color }))}
+            calendars={model.calendars}
             onDeleted={() => hide(editing.data.key)}
           />
         )}

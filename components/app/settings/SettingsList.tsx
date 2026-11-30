@@ -12,10 +12,8 @@ import { Button, Field, Input, Textarea } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { Disclosure } from "@/components/app/Disclosure";
 import { ThemeToggle } from "@/components/app/ThemeToggle";
-import { GoogleSyncButton } from "@/components/app/GoogleSyncButton";
 import { NotificationsCard } from "@/components/app/NotificationsCard";
 import { renameHousehold, setFamilyTimezone, setWallPin, removeWallPin, saveWallScreen } from "@/app/app/(parent)/settings/settings-actions";
-import { disconnectGoogle } from "@/app/app/(parent)/hub-actions";
 import type { NotifPrefs } from "@/lib/notifications/prefs";
 
 export type SettingsData = {
@@ -32,15 +30,16 @@ export type SettingsData = {
     appearance: { mode: "auto" | "day" | "night"; dayStart: string; nightStart: string };
   };
   screens: number;
-  google: { connected: boolean; email: string | null; lastSynced: string | null; status: string | null };
+  /** "Google + 2 more" — the calendars that feed the family calendar (managed in Calendars). */
+  calendars: string;
   theme: "dark" | "light";
   notifications: { pushConfigured: boolean; vapidPublicKey: string; prefs: NotifPrefs };
   /** Open one sheet straight away (e.g. the setup checklist's "Set a wall PIN"). */
   open?: string | null;
 };
 
-type SheetKey = null | "name" | "tz" | "pin" | "wall" | "google" | "notifications";
-const SHEETS: SheetKey[] = ["name", "tz", "pin", "wall", "google", "notifications"];
+type SheetKey = null | "name" | "tz" | "pin" | "wall" | "notifications";
+const SHEETS: SheetKey[] = ["name", "tz", "pin", "wall", "notifications"];
 
 const COMMON_TZ: { tz: string; label: string }[] = [
   { tz: "America/New_York", label: "Eastern" },
@@ -92,7 +91,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 export function SettingsList({ data }: { data: SettingsData }) {
   const [sheet, setSheet] = useState<SheetKey>(
-    data.google.status ? "google" : SHEETS.includes((data.open ?? null) as SheetKey) ? (data.open as SheetKey) : null,
+    SHEETS.includes((data.open ?? null) as SheetKey) ? (data.open as SheetKey) : null,
   );
   const w = data.wall;
   const look = w.appearance;
@@ -130,7 +129,7 @@ export function SettingsList({ data }: { data: SettingsData }) {
           <Row emoji="📱" label="Screens" value={data.screens ? `${data.screens} ${data.screens === 1 ? "screen" : "screens"}` : "Set up your wall"} href="/app/devices" />
         </li>
         <li>
-          <Row emoji="📅" label="Google Calendar" value={data.google.connected ? `Connected · ${data.google.email}` : "Not connected"} onClick={() => setSheet("google")} />
+          <Row emoji="📅" label="Calendars" value={data.calendars} href="/app/calendars" />
         </li>
       </Group>
 
@@ -176,9 +175,6 @@ export function SettingsList({ data }: { data: SettingsData }) {
         <WallScreenForm wall={data.wall} />
       </Sheet>
 
-      <Sheet open={sheet === "google"} onClose={() => setSheet(null)} title="Google Calendar" description="Events you add in Harbor show in Google, and Google events show on the wall.">
-        <GooglePanel google={data.google} />
-      </Sheet>
 
       <Sheet open={sheet === "notifications"} onClose={() => setSheet(null)} title="Notifications" size="lg">
         <NotificationsCard pushConfigured={data.notifications.pushConfigured} vapidPublicKey={data.notifications.vapidPublicKey} initialPrefs={data.notifications.prefs} />
@@ -365,41 +361,5 @@ function WallScreenForm({ wall }: { wall: SettingsData["wall"] }) {
         </SubmitButton>
       </SheetActions>
     </ActionForm>
-  );
-}
-
-function GooglePanel({ google }: { google: SettingsData["google"] }) {
-  const notes: Record<string, { cls: string; text: string }> = {
-    connected: { cls: "bg-good/10 text-good", text: "Google Calendar is connected and synced." },
-    error: { cls: "bg-error/10 text-error", text: "Couldn't connect — please try again." },
-    unconfigured: { cls: "bg-beacon/10 text-beacon", text: "Google sync isn't set up on the server yet." },
-    denied: { cls: "bg-beacon/10 text-beacon", text: "You didn't allow access — you can connect anytime." },
-  };
-  const note = google.status ? notes[google.status] : null;
-  return (
-    <div className="space-y-4 pb-1">
-      {note && <p className={`rounded-xl px-3.5 py-2.5 text-sm ${note.cls}`}>{note.text}</p>}
-      {google.connected ? (
-        <>
-          <p className="text-[15px] text-fg">
-            Connected as <strong>{google.email}</strong>
-            {google.lastSynced && <span className="block text-sm text-fg-muted">Last synced {new Date(google.lastSynced).toLocaleString()}</span>}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <GoogleSyncButton />
-            <form action={disconnectGoogle}>
-              <Button type="submit" variant="ghost" size="sm" className="text-error">
-                Disconnect
-              </Button>
-            </form>
-          </div>
-        </>
-      ) : (
-        <a href="/api/google/connect" className="flex min-h-12 items-center justify-center rounded-xl bg-accent px-5 text-base font-semibold text-accent-fg transition hover:brightness-110">
-          Connect Google Calendar
-        </a>
-      )}
-      <p className="text-sm text-fg-subtle">Your Google sign-in stays on our server — it never reaches the wall.</p>
-    </div>
   );
 }

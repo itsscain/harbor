@@ -218,11 +218,98 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_account_secrets: {
+        Row: {
+          access_token: string | null
+          account_id: string
+          refresh_token: string | null
+          scope: string | null
+          token_expiry: string | null
+          updated_at: string
+        }
+        Insert: {
+          access_token?: string | null
+          account_id: string
+          refresh_token?: string | null
+          scope?: string | null
+          token_expiry?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string | null
+          account_id?: string
+          refresh_token?: string | null
+          scope?: string | null
+          token_expiry?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_account_secrets_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "calendar_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_accounts: {
+        Row: {
+          connected_by: string | null
+          created_at: string
+          email: string
+          health: string
+          household_id: string
+          id: string
+          last_error: string | null
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          connected_by?: string | null
+          created_at?: string
+          email: string
+          health?: string
+          household_id: string
+          id?: string
+          last_error?: string | null
+          provider?: string
+          updated_at?: string
+        }
+        Update: {
+          connected_by?: string | null
+          created_at?: string
+          email?: string
+          health?: string
+          household_id?: string
+          id?: string
+          last_error?: string | null
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_accounts_connected_by_fkey"
+            columns: ["connected_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_accounts_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_secrets: {
         Row: {
           content_hash: string | null
           etag: string | null
           fail_count: number
+          full_synced_at: string | null
           last_modified: string | null
           lease_until: string | null
           next_attempt_at: string | null
@@ -235,6 +322,7 @@ export type Database = {
           content_hash?: string | null
           etag?: string | null
           fail_count?: number
+          full_synced_at?: string | null
           last_modified?: string | null
           lease_until?: string | null
           next_attempt_at?: string | null
@@ -247,6 +335,7 @@ export type Database = {
           content_hash?: string | null
           etag?: string | null
           fail_count?: number
+          full_synced_at?: string | null
           last_modified?: string | null
           lease_until?: string | null
           next_attempt_at?: string | null
@@ -267,6 +356,7 @@ export type Database = {
       }
       calendar_sources: {
         Row: {
+          account_id: string | null
           busy_only: boolean
           color: string | null
           created_at: string
@@ -288,6 +378,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          account_id?: string | null
           busy_only?: boolean
           color?: string | null
           created_at?: string
@@ -309,6 +400,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          account_id?: string | null
           busy_only?: boolean
           color?: string | null
           created_at?: string
@@ -330,6 +422,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "calendar_sources_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "calendar_sources_created_by_fkey"
             columns: ["created_by"]
@@ -804,10 +903,12 @@ export type Database = {
           notes: string | null
           origin: string
           person_label: string | null
+          push_state: string | null
           read_only: boolean
           recurrence_date: string | null
           recurrence_parent_id: string | null
           recurrence_rule: string | null
+          remote_etag: string | null
           responsible_label: string | null
           rrule: string | null
           series_until: string | null
@@ -838,10 +939,12 @@ export type Database = {
           notes?: string | null
           origin?: string
           person_label?: string | null
+          push_state?: string | null
           read_only?: boolean
           recurrence_date?: string | null
           recurrence_parent_id?: string | null
           recurrence_rule?: string | null
+          remote_etag?: string | null
           responsible_label?: string | null
           rrule?: string | null
           series_until?: string | null
@@ -872,10 +975,12 @@ export type Database = {
           notes?: string | null
           origin?: string
           person_label?: string | null
+          push_state?: string | null
           read_only?: boolean
           recurrence_date?: string | null
           recurrence_parent_id?: string | null
           recurrence_rule?: string | null
+          remote_etag?: string | null
           responsible_label?: string | null
           rrule?: string | null
           series_until?: string | null
@@ -3265,8 +3370,17 @@ export type Database = {
     }
     Functions: {
       calendar_ingest: {
-        Args: { p_full?: boolean; p_rows: Json; p_source: string }
+        Args: {
+          p_cancel?: Json
+          p_full?: boolean
+          p_rows: Json
+          p_source: string
+        }
         Returns: Json
+      }
+      calendar_push_results: {
+        Args: { p_household: string; p_results: Json }
+        Returns: number
       }
       child_is_mine: { Args: { c: string }; Returns: boolean }
       founder_active_count: { Args: never; Returns: number }

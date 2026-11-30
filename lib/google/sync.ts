@@ -1,296 +1,169 @@
 import "server-only";
-import type { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { refreshAccessToken } from "./oauth";
-import { partsInTz, tzFromSettings } from "@/lib/tz";
+import { tzFromSettings } from "@/lib/tz";
+import type { Json } from "@/lib/database.types";
+import { GoogleAuthError, GoogleHttpError, accountToken, calPath, gcal, httpError, type Admin } from "./api";
+import { googleToRows, type Cancel, type GEvent, type IngestRow } from "./map";
+import { pushPending } from "./push";
 
-type Sb = Awaited<ReturnType<typeof createClient>>;
+// Harbor 3 · P2b-2 — keeping one Google calendar in step with Harbor. Each pass: send the
+// family's pending changes first, then read what changed in Google (a sync token makes that an
+// incremental read; a full read happens on first connect, when Google expires the token, and
+// once a day to heal any drift) and hand it to calendar_ingest in chunks. Repeating events come
+// as series + single-date changes (singleEvents=false), exactly how Harbor stores them.
 
-/** The google_calendar row holds OAuth tokens, so it's read and written with the server-only
- *  service client — signed-in family members can't select the token columns (0083). Callers
- *  have already resolved `householdId` from the signed-in parent's own household. Falls back to
- *  the caller's client where no service key exists (local dev). */
-function tokenTable(supabase: Sb) {
-  try {
-    return createAdminClient().from("google_calendar");
-  } catch {
-    return supabase.from("google_calendar");
-  }
-}
+const BASE_MS = 15 * 60_000;
+const MAX_BACKOFF_MS = 6 * 3_600_000;
+const FULL_EVERY_MS = 24 * 3_600_000;
+const CHUNK = 400;
 
-// Two-way Google Calendar sync. Pull brings Google → Harbor (upsert by
-// google_event_id, soft-delete cancelled); push sends locally-created Harbor
-// events → Google and stamps their id. Idempotent both ways; no infinite loop
-// because pulled events carry google_event_id (never re-pushed).
+export type SyncOutcome = { ok: true; changed: number; removed: number } | { ok: false; error: string };
 
-const CAL_BASE = "https://www.googleapis.com/calendar/v3/calendars";
-const PAGE_GUARD = 50; // ≈12.5k events/sync — far beyond any real family calendar
-const INITIAL_WINDOW_DAYS = 180; // how far back to pull on first connect
+type Listing = { items: GEvent[]; nextSyncToken: string | null; timeZone: string | null };
 
-type Conn = {
-  access_token: string | null;
-  refresh_token: string | null;
-  token_expiry: string | null;
-  calendar_id: string;
-  sync_token: string | null;
-};
-
-export async function getConnection(supabase: Sb, householdId: string): Promise<Conn | null> {
-  const { data } = await tokenTable(supabase)
-    .select("access_token, refresh_token, token_expiry, calendar_id, sync_token")
-    .eq("household_id", householdId)
-    .maybeSingle();
-  return (data as Conn) ?? null;
-}
-
-/** Clear stored tokens so Settings shows "not connected" and the user can reconnect. */
-async function clearConnection(supabase: Sb, householdId: string) {
-  await tokenTable(supabase)
-    .update({ access_token: null, refresh_token: null, token_expiry: null, connected_email: null, sync_token: null })
-    .eq("household_id", householdId);
-}
-
-/** A valid access token, refreshing (and persisting) if it's expired. Returns null
- *  (and clears the connection) if the refresh token is revoked/expired. */
-async function validToken(supabase: Sb, householdId: string, conn: Conn): Promise<string | null> {
-  const soon = Date.now() + 60_000;
-  if (conn.access_token && conn.token_expiry && new Date(conn.token_expiry).getTime() > soon) {
-    return conn.access_token;
-  }
-  if (!conn.refresh_token) return conn.access_token; // best effort
-  try {
-    const t = await refreshAccessToken(conn.refresh_token);
-    const expiry = new Date(Date.now() + (t.expires_in ?? 3600) * 1000).toISOString();
-    await tokenTable(supabase).update({ access_token: t.access_token, token_expiry: expiry }).eq("household_id", householdId);
-    return t.access_token;
-  } catch {
-    await clearConnection(supabase, householdId);
-    return null;
-  }
-}
-
-async function gcal(token: string, path: string, init?: RequestInit) {
-  return fetch(`${CAL_BASE}/${path}`, {
-    ...init,
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...(init?.headers ?? {}) },
-  });
-}
-
-// ── Mapping ──────────────────────────────────────────────────────────────────
-type GEvent = {
-  id: string;
-  status?: string;
-  summary?: string;
-  location?: string;
-  start?: { dateTime?: string; date?: string };
-  end?: { dateTime?: string; date?: string };
-};
-
-function dayOf(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : d.toISOString().slice(0, 10);
-}
-
-type HarborEvent = {
-  title: string;
-  starts_at: string;
-  ends_at: string | null;
-  all_day: boolean | null;
-  location: string | null;
-  notes?: string | null;
-  rrule?: string | null;
-  exdates?: string[] | null;
-  tzid?: string | null;
-  is_private?: boolean | null;
-};
-
-/** The RRULE + skipped dates as Google's `recurrence` lines (Harbor 3: repeats reach Google). */
-function recurrenceLines(e: HarborEvent, zone: string): string[] | undefined {
-  if (!e.rrule) return undefined;
-  const lines = [`RRULE:${e.rrule.replace(/^RRULE:/i, "")}`];
-  const ex = (e.exdates ?? []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
-  if (ex.length) {
-    if (e.all_day) lines.push(`EXDATE;VALUE=DATE:${ex.map((d) => d.replace(/-/g, "")).join(",")}`);
-    else {
-      const p = partsInTz(Date.parse(e.starts_at), zone);
-      const hhmmss = `${String(p.hour).padStart(2, "0")}${String(p.minute).padStart(2, "0")}00`;
-      lines.push(`EXDATE;TZID=${zone}:${ex.map((d) => `${d.replace(/-/g, "")}T${hhmmss}`).join(",")}`);
-    }
-  }
-  return lines;
-}
-
-function harborToGoogle(e: HarborEvent, zone: string) {
-  const extra = {
-    description: e.notes ?? undefined,
-    visibility: e.is_private ? "private" : undefined,
-    recurrence: recurrenceLines(e, zone),
-  };
-  if (e.all_day) {
-    const date = dayOf(e.starts_at);
-    let endDate: string;
-    if (e.ends_at) {
-      endDate = dayOf(e.ends_at);
-    } else {
-      const next = new Date(`${date}T00:00:00Z`);
-      next.setUTCDate(next.getUTCDate() + 1);
-      endDate = next.toISOString().slice(0, 10);
-    }
-    return { summary: e.title, location: e.location ?? undefined, start: { date }, end: { date: endDate }, ...extra };
-  }
-  const start = new Date(e.starts_at);
-  const end = e.ends_at ? new Date(e.ends_at) : new Date(start.getTime() + 60 * 60 * 1000);
-  // A repeating timed event needs its zone so Google repeats it at the same wall-clock time.
-  return {
-    summary: e.title,
-    location: e.location ?? undefined,
-    start: { dateTime: start.toISOString(), timeZone: zone },
-    end: { dateTime: end.toISOString(), timeZone: zone },
-    ...extra,
-  };
-}
-
-// ── Pull: Google → Harbor ────────────────────────────────────────────────────
-export async function pullFromGoogle(supabase: Sb, householdId: string): Promise<{ pulled: number }> {
-  const conn = await getConnection(supabase, householdId);
-  if (!conn) return { pulled: 0 };
-  const token = await validToken(supabase, householdId, conn);
-  if (!token) return { pulled: 0 };
-
-  const { data: existing } = await supabase
-    .from("events")
-    .select("id, google_event_id")
-    .eq("household_id", householdId)
-    .not("google_event_id", "is", null);
-  const byGoogleId = new Map<string, string>();
-  (existing ?? []).forEach((r: { id: string; google_event_id: string | null }) => {
-    if (r.google_event_id) byGoogleId.set(r.google_event_id, r.id);
-  });
-
+/** All events of a calendar (full) or what changed since `syncToken`. "expired" = start over. */
+async function listEvents(token: string, calendarId: string, syncToken: string | null): Promise<Listing | "expired"> {
+  const items: GEvent[] = [];
   let pageToken: string | undefined;
-  let syncToken = conn.sync_token ?? undefined;
-  let nextSyncToken: string | undefined;
-  let pulled = 0;
-  const timeMin = new Date(Date.now() - INITIAL_WINDOW_DAYS * 86_400_000).toISOString();
-
-  for (let guard = 0; guard < PAGE_GUARD; guard++) {
-    const p = new URLSearchParams({ singleEvents: "true", maxResults: "250" });
+  let nextSyncToken: string | null = null;
+  let timeZone: string | null = null;
+  for (let page = 0; page < 20; page++) {
+    const p = new URLSearchParams({ maxResults: "2500", singleEvents: "false" });
     if (syncToken) p.set("syncToken", syncToken);
-    else p.set("timeMin", timeMin);
+    else p.set("timeMin", new Date(Date.now() - 30 * 86_400_000).toISOString());
     if (pageToken) p.set("pageToken", pageToken);
-
-    const res = await gcal(token, `${encodeURIComponent(conn.calendar_id)}/events?${p.toString()}`);
-    if (res.status === 410) {
-      await tokenTable(supabase).update({ sync_token: null }).eq("household_id", householdId);
-      syncToken = undefined;
-      pageToken = undefined;
-      continue;
-    }
-    if (res.status === 401 || res.status === 403) {
-      // Access revoked/expired — clear so the user can reconnect.
-      await clearConnection(supabase, householdId);
-      throw new Error("Google access expired — please reconnect in Settings.");
-    }
-    if (!res.ok) throw new Error(`Google list failed (${res.status})`);
-    const data = (await res.json()) as { items?: GEvent[]; nextPageToken?: string; nextSyncToken?: string };
-
-    for (const it of data.items ?? []) {
-      const localId = byGoogleId.get(it.id);
-      if (it.status === "cancelled") {
-        if (localId)
-          await supabase
-            .from("events")
-            .update({ deleted_at: new Date().toISOString(), google_event_id: null })
-            .eq("id", localId);
-        continue;
-      }
-      if (!it.start) continue;
-      const all_day = !!it.start.date;
-      const starts_at = all_day ? new Date(`${it.start.date}T00:00:00Z`).toISOString() : new Date(it.start.dateTime!).toISOString();
-      const ends_at = all_day
-        ? it.end?.date
-          ? new Date(`${it.end.date}T00:00:00Z`).toISOString()
-          : null
-        : it.end?.dateTime
-          ? new Date(it.end.dateTime).toISOString()
-          : null;
-      const row = {
-        household_id: householdId,
-        title: (it.summary ?? "Event").slice(0, 200),
-        location: it.location ? it.location.slice(0, 200) : null,
-        starts_at,
-        ends_at,
-        all_day,
-        google_event_id: it.id,
-        deleted_at: null,
-      };
-      if (localId) await supabase.from("events").update(row).eq("id", localId);
-      else await supabase.from("events").insert(row);
-      pulled++;
-    }
-
-    nextSyncToken = data.nextSyncToken ?? nextSyncToken;
-    pageToken = data.nextPageToken;
+    const res = await gcal(token, `${calPath(calendarId)}?${p}`);
+    if (res.status === 410) return "expired";
+    if (!res.ok) throw await httpError(res);
+    const d = (await res.json()) as { items?: GEvent[]; nextPageToken?: string; nextSyncToken?: string; timeZone?: string };
+    items.push(...(d.items ?? []));
+    timeZone = timeZone ?? d.timeZone ?? null;
+    nextSyncToken = d.nextSyncToken ?? nextSyncToken;
+    pageToken = d.nextPageToken;
     if (!pageToken) break;
   }
-
-  await tokenTable(supabase)
-    .update({ sync_token: nextSyncToken ?? conn.sync_token, last_synced_at: new Date().toISOString() })
-    .eq("household_id", householdId);
-  return { pulled };
+  return { items, nextSyncToken, timeZone };
 }
 
-// ── Push: Harbor → Google ────────────────────────────────────────────────────
-export async function pushToGoogle(supabase: Sb, householdId: string): Promise<{ pushed: number }> {
-  const conn = await getConnection(supabase, householdId);
-  if (!conn) return { pushed: 0 };
-  const token = await validToken(supabase, householdId, conn);
-  if (!token) return { pushed: 0 };
+function chunks<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
 
-  const [{ data: locals }, { data: hh }] = await Promise.all([
-    supabase
-      .from("events")
-      .select("id, title, starts_at, ends_at, all_day, location, notes, rrule, exdates, tzid, is_private")
-      .eq("household_id", householdId)
-      .is("google_event_id", null)
-      .is("deleted_at", null)
-      // A single moved date of a series is mapped as a Google instance in P2b — not a new event.
-      .is("recurrence_parent_id", null)
-      .limit(100),
-    supabase.from("households").select("settings").eq("id", householdId).maybeSingle(),
-  ]);
-  const familyTz = tzFromSettings((hh?.settings ?? null) as Record<string, unknown> | null);
-
-  let pushed = 0;
-  for (const e of locals ?? []) {
-    const res = await gcal(token, `${encodeURIComponent(conn.calendar_id)}/events`, {
-      method: "POST",
-      body: JSON.stringify(harborToGoogle(e as HarborEvent, (e as HarborEvent).tzid || familyTz)),
+async function ingest(admin: Admin, sourceId: string, rows: IngestRow[], cancels: Cancel[]): Promise<{ changed: number; removed: number }> {
+  let changed = 0;
+  let removed = 0;
+  const calls: { rows: IngestRow[]; cancels: Cancel[] }[] = [
+    ...chunks(rows, CHUNK).map((r) => ({ rows: r, cancels: [] as Cancel[] })),
+    ...chunks(cancels, CHUNK).map((c) => ({ rows: [] as IngestRow[], cancels: c })),
+  ];
+  if (!calls.length) calls.push({ rows: [], cancels: [] }); // still stamps "synced just now"
+  for (const c of calls) {
+    const { data, error } = await admin.rpc("calendar_ingest", {
+      p_source: sourceId,
+      p_rows: c.rows as unknown as Json,
+      p_full: false,
+      p_cancel: c.cancels as unknown as Json,
     });
-    if (!res.ok) continue;
-    const created = (await res.json()) as { id?: string };
-    if (created.id) {
-      await supabase.from("events").update({ google_event_id: created.id }).eq("id", (e as { id: string }).id);
-      pushed++;
-    }
+    if (error) throw new Error(`ingest: ${error.message}`);
+    const r = (data ?? {}) as { changed?: number; removed?: number };
+    changed += r.changed ?? 0;
+    removed += r.removed ?? 0;
   }
-  return { pushed };
+  return { changed, removed };
 }
 
-/** Delete a Harbor-linked event from Google (best-effort, called on delete). */
-export async function deleteGoogleEvent(supabase: Sb, householdId: string, googleEventId: string): Promise<void> {
-  const conn = await getConnection(supabase, householdId);
-  if (!conn) return;
-  const token = await validToken(supabase, householdId, conn);
-  if (!token) return;
-  await gcal(token, `${encodeURIComponent(conn.calendar_id)}/events/${encodeURIComponent(googleEventId)}`, {
-    method: "DELETE",
-  }).catch(() => {});
+/** What Harbor holds for this calendar that Google's full listing no longer has. */
+async function missingSince(admin: Admin, sourceId: string, seen: Set<string>): Promise<Cancel[]> {
+  const out: Cancel[] = [];
+  for (let from = 0; from < 50_000; from += 1000) {
+    const { data } = await admin
+      .from("events")
+      .select("external_uid")
+      .eq("source_id", sourceId)
+      .is("deleted_at", null)
+      .is("push_state", null)
+      .not("external_uid", "is", null)
+      .order("id")
+      .range(from, from + 999);
+    for (const r of data ?? []) if (r.external_uid && !seen.has(r.external_uid)) out.push({ uid: r.external_uid });
+    if (!data || data.length < 1000) break;
+  }
+  return out;
 }
 
-/** Full two-way sync: push local-only events up, then pull Google changes down. */
-export async function syncGoogle(supabase: Sb, householdId: string): Promise<{ pushed: number; pulled: number }> {
-  const push = await pushToGoogle(supabase, householdId);
-  const pull = await pullFromGoogle(supabase, householdId);
-  return { pushed: push.pushed, pulled: pull.pulled };
+async function setHealth(admin: Admin, sourceId: string, health: "error" | "auth_needed", lastError: string) {
+  // Only write when it changes — every write to a source nudges the walls.
+  const { data } = await admin.from("calendar_sources").select("health, last_error").eq("id", sourceId).maybeSingle();
+  if (data && data.health === health && data.last_error === lastError) return;
+  await admin.from("calendar_sources").update({ health, last_error: lastError }).eq("id", sourceId);
+}
+
+/** Sync one Google calendar now (push pending changes, then pull). */
+export async function syncGoogleSource(sourceId: string, opts: { admin?: Admin; full?: boolean } = {}): Promise<SyncOutcome> {
+  const admin = opts.admin ?? createAdminClient();
+  const { data: src } = await admin
+    .from("calendar_sources")
+    .select("id, household_id, kind, deleted_at, account_id, external_id")
+    .eq("id", sourceId)
+    .maybeSingle();
+  if (!src || src.deleted_at || src.kind !== "google" || !src.account_id || !src.external_id) {
+    return { ok: false, error: "That calendar isn't connected anymore." };
+  }
+  const [{ data: sec }, { data: hh }] = await Promise.all([
+    admin.from("calendar_secrets").select("sync_token, full_synced_at, fail_count").eq("source_id", sourceId).maybeSingle(),
+    admin.from("households").select("settings").eq("id", src.household_id).maybeSingle(),
+  ]);
+  const tz = tzFromSettings((hh?.settings ?? null) as Record<string, unknown> | null);
+  const next = (ms: number) => new Date(Date.now() + ms).toISOString();
+
+  try {
+    const token = await accountToken(admin, src.account_id);
+    // The family's own changes go first, so Google's answer already includes them.
+    await pushPending(admin, { sourceIds: [sourceId], budgetMs: 15_000 }).catch(() => undefined);
+
+    let full = !!opts.full || !sec?.sync_token || !sec.full_synced_at || Date.now() - Date.parse(sec.full_synced_at) > FULL_EVERY_MS;
+    let listing = await listEvents(token, src.external_id, full ? null : (sec?.sync_token ?? null));
+    if (listing === "expired") {
+      full = true;
+      listing = await listEvents(token, src.external_id, null);
+      if (listing === "expired") throw new GoogleHttpError(503, "sync_restart");
+    }
+    const { rows, cancels, seen } = googleToRows(listing.items, { familyTz: tz, calendarTz: listing.timeZone, full });
+    const gone = full ? await missingSince(admin, sourceId, new Set(seen)) : [];
+    const r = await ingest(admin, sourceId, rows, [...cancels, ...gone]);
+
+    const nowIso = new Date().toISOString();
+    await admin
+      .from("calendar_secrets")
+      .upsert({
+        source_id: sourceId,
+        sync_token: listing.nextSyncToken ?? sec?.sync_token ?? null,
+        full_synced_at: full ? nowIso : (sec?.full_synced_at ?? null),
+        fail_count: 0,
+        next_attempt_at: next(BASE_MS),
+        lease_until: null,
+        updated_at: nowIso,
+      });
+    return { ok: true, changed: r.changed, removed: r.removed };
+  } catch (e) {
+    const fails = (sec?.fail_count ?? 0) + 1;
+    let hint = "Couldn't reach Google — we'll keep trying.";
+    let wait = Math.min(MAX_BACKOFF_MS, BASE_MS * 2 ** Math.min(fails - 1, 5));
+    if (e instanceof GoogleAuthError) {
+      hint = "Sign in to Google again to keep this calendar up to date.";
+      wait = MAX_BACKOFF_MS; // nothing changes until someone signs in (that resets this)
+      await setHealth(admin, sourceId, "auth_needed", hint);
+    } else {
+      if (e instanceof GoogleHttpError && (e.status === 404 || (e.status === 403 && !e.transient))) {
+        hint = "This calendar isn't shared with that Google account anymore.";
+      }
+      await setHealth(admin, sourceId, "error", hint);
+    }
+    await admin
+      .from("calendar_secrets")
+      .upsert({ source_id: sourceId, fail_count: fails, next_attempt_at: next(wait), lease_until: null, updated_at: new Date().toISOString() });
+    return { ok: false, error: hint };
+  }
 }
