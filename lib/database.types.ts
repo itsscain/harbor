@@ -894,7 +894,6 @@ export type Database = {
           exdates: string[]
           ext_hash: string | null
           external_uid: string | null
-          google_event_id: string | null
           household_id: string
           id: string
           is_countdown: boolean
@@ -930,7 +929,6 @@ export type Database = {
           exdates?: string[]
           ext_hash?: string | null
           external_uid?: string | null
-          google_event_id?: string | null
           household_id: string
           id?: string
           is_countdown?: boolean
@@ -966,7 +964,6 @@ export type Database = {
           exdates?: string[]
           ext_hash?: string | null
           external_uid?: string | null
-          google_event_id?: string | null
           household_id?: string
           id?: string
           is_countdown?: boolean
@@ -1138,53 +1135,6 @@ export type Database = {
             columns: ["intended_build_id"]
             isOneToOne: false
             referencedRelation: "builds"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      google_calendar: {
-        Row: {
-          access_token: string | null
-          calendar_id: string
-          connected_email: string | null
-          created_at: string
-          household_id: string
-          last_synced_at: string | null
-          refresh_token: string | null
-          sync_token: string | null
-          token_expiry: string | null
-          updated_at: string
-        }
-        Insert: {
-          access_token?: string | null
-          calendar_id?: string
-          connected_email?: string | null
-          created_at?: string
-          household_id: string
-          last_synced_at?: string | null
-          refresh_token?: string | null
-          sync_token?: string | null
-          token_expiry?: string | null
-          updated_at?: string
-        }
-        Update: {
-          access_token?: string | null
-          calendar_id?: string
-          connected_email?: string | null
-          created_at?: string
-          household_id?: string
-          last_synced_at?: string | null
-          refresh_token?: string | null
-          sync_token?: string | null
-          token_expiry?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "google_calendar_household_id_fkey"
-            columns: ["household_id"]
-            isOneToOne: true
-            referencedRelation: "households"
             referencedColumns: ["id"]
           },
         ]
