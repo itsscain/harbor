@@ -33,7 +33,7 @@ export const ARCADE_CATS: { id: ArcadeCat; label: string; emoji: string }[] = [
   { id: "science", label: "Science", emoji: "🔬" },
   { id: "music", label: "Music", emoji: "🎵" },
 ];
-export const GYM: { id: GymGame; cat: ArcadeCat; name: string; emoji: string; skill: string; how: string; color: string; intro: string; bands?: Band[] }[] = [
+export const GYM: { id: GymGame; cat: ArcadeCat; name: string; emoji: string; skill: string; how: string; /** How it plays for the youngest, when that's different (said and shown). */ howLittle?: string; introLittle?: string; color: string; intro: string; bands?: Band[] }[] = [
   { id: "lights", cat: "brain", name: "Lighthouse Lights", emoji: "💡", skill: "Memory", how: "Watch the lights flash, then tap them in the same order.", color: "#ffc83d", intro: SAY.gymLights },
   { id: "fish", cat: "brain", name: "Fish or Shark?", emoji: "🐟", skill: "Focus", how: "Tap every fish — but DON'T tap the sharks!", color: "#1cb0f6", intro: SAY.gymFish },
   { id: "switch", cat: "brain", name: "Switch!", emoji: "🔀", skill: "Flexible thinking", how: "Sort each card by color or by shape. Watch the rule — it switches!", color: "#8b6cff", intro: SAY.gymSwitch },
@@ -55,7 +55,7 @@ export const GYM: { id: GymGame; cat: ArcadeCat; name: string; emoji: string; sk
   { id: "animals", cat: "science", name: "Animal Groups", emoji: "🐾", skill: "Life science", how: "Put each animal in its group.", color: "#3ccf6e", intro: SAY.gameAnimals },
   { id: "rush", cat: "music", name: "Rhythm Rush", emoji: "🥁", skill: "Rhythm", how: "Notes fall to the beat of the song. Tap the drum just as each one reaches the line!", color: "#ff6fb5", intro: SAY.gameRush },
   { id: "simon", cat: "music", name: "Simon Sea", emoji: "🐚", skill: "Musical memory", how: "Listen to the shells sing, then play their tune back. It grows every round!", color: "#22c59b", intro: SAY.gameSimon },
-  { id: "ninja", cat: "music", name: "Note Ninja", emoji: "🎼", skill: "Reading notes", how: "Name each note as fast as you can. Little ones tap the bell that sang!", color: "#8b6cff", intro: SAY.gameNinja },
+  { id: "ninja", cat: "music", name: "Note Ninja", emoji: "🎼", skill: "Reading notes", how: "Name each note on the staff as fast as you can!", howLittle: "A bell rings — tap the bell that sang!", color: "#8b6cff", intro: SAY.gameNinja, introLittle: SAY.gameNinjaLittle },
   { id: "pirates", cat: "music", name: "Pitch Pirates", emoji: "🏴‍☠️", skill: "Pitch", how: "Two chests sing two notes. Was the second one higher or lower?", color: "#ff9149", intro: SAY.gamePitch },
 ];
 export const GYM_PAID_PER_DAY = 3;
@@ -133,7 +133,7 @@ export function BrainGym({ band, bests, paidToday, reduced, onBack, onResult }: 
                 sfx("pick");
                 setGame(x.id);
                 setPhase("intro");
-                void say(x.intro);
+                void say(band === "little" && x.introLittle ? x.introLittle : x.intro);
               }}
               className="l-rise flex flex-col items-start gap-2 p-5 text-left"
               style={{ animationDelay: `${i * 60}ms` }}
@@ -147,7 +147,7 @@ export function BrainGym({ band, bests, paidToday, reduced, onBack, onResult }: 
                 </span>
               </span>
               <span className="font-display text-2xl font-extrabold text-[var(--l-ink)]">{x.name}</span>
-              <span className="font-display text-base font-bold leading-snug text-[var(--l-ink-2)]">{x.how}</span>
+              <span className="font-display text-base font-bold leading-snug text-[var(--l-ink-2)]">{band === "little" && x.howLittle ? x.howLittle : x.how}</span>
               <span className="font-display text-lg font-extrabold text-[var(--l-violet)]"><Glyph e="🏅" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Best: {bests[x.id] ?? "—"}</span>
             </Chunk>
           ))}
@@ -171,7 +171,7 @@ export function BrainGym({ band, bests, paidToday, reduced, onBack, onResult }: 
         {phase === "intro" && (
           <div className="l-pop-in flex max-w-lg flex-col items-center gap-4 rounded-[34px] bg-white p-8 text-center shadow-[0_10px_0_var(--l-line)]">
             <GlyphRow s={g.emoji ?? ""} size={115} />
-            <p className="font-display text-2xl font-bold text-[var(--l-ink)]">{g.how}</p>
+            <p className="text-balance font-display text-2xl font-bold text-[var(--l-ink)]">{band === "little" && g.howLittle ? g.howLittle : g.how}</p>
             <Chunk tone="green" onClick={() => (sfx("pick"), void say(SAY.ready), setPhase("play"))} className={cn("flex h-20 w-64 items-center justify-center font-display text-3xl font-extrabold", !reduced && "l-pulse")}>
               Go!
             </Chunk>
@@ -202,9 +202,9 @@ export function BrainGym({ band, bests, paidToday, reduced, onBack, onResult }: 
         {phase === "play" && g.id === "pirates" && <PitchPirates band={band} onEnd={finish} />}
         {phase === "done" && (
           <div className="l-pop-in flex max-w-lg flex-col items-center gap-4 rounded-[34px] bg-white p-8 text-center shadow-[0_10px_0_var(--l-line)]">
-            <p className="font-display text-xl font-extrabold uppercase tracking-wide text-[var(--l-ink-2)]">{SAY.timesUp.replace("!", "")}</p>
+            <p className="font-display text-xl font-extrabold uppercase tracking-wide text-[var(--l-ink-2)]">Your score</p>
             <p className="font-display text-[80px] font-extrabold leading-none text-[var(--l-ink)]">{score}</p>
-            {score > (bests[g.id] ?? 0) ? <p className="l-pop-in rounded-full bg-[var(--l-gold)] px-5 py-2 font-display text-2xl font-extrabold text-[#5a3b00]"><Glyph e="🏆" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> New record!</p> : <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">Your best is {bests[g.id]}. Try again to beat it!</p>}
+            {score > (bests[g.id] ?? 0) ? <p className="l-pop-in rounded-full bg-[var(--l-gold)] px-5 py-2 font-display text-2xl font-extrabold text-[#5a3b00]"><Glyph e="🏆" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> New record!</p> : <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">{bests[g.id] ? `Your best is ${bests[g.id]}. Try again to beat it!` : "Play again to get your first points!"}</p>}
             {paid > 0 && (
               <p className="flex items-center gap-2 font-display text-2xl font-extrabold text-[var(--l-ink)]">
                 <ShellIcon size={32} /> +{paid} shells

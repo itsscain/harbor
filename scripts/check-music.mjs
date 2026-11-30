@@ -26,6 +26,7 @@ for (const f of readdirSync(join(ROOT, "lib", "learn"), { recursive: true }).map
 const load = createRequire(join(build, "x.js"));
 const { buildWorlds, makeItemsFor } = load("./gen.js");
 const { musicProblems, songProblems } = load("./mus/check.js");
+const { unlockProblem } = load("./mus/powers.js");
 
 const bands = process.argv.slice(2).length ? process.argv.slice(2) : ["k1", "g23", "g45", "g6", "g78"];
 let problems = 0;
@@ -69,6 +70,10 @@ for (const band of bands) {
         }
         if (a.kind === "sort") for (const it of a.items) if (!a.bins.some((b) => b.id === it.bin)) bad(where, `sort item ${it.id} → missing bin`);
       });
+      for (const k of l.unlocks ?? []) {
+        const p = unlockProblem(k);
+        if (p) bad(l.id, `Studio prize: ${p}`);
+      }
     }
     totalItems += items;
     totalLevels += u.lessons.length;

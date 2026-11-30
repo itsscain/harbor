@@ -141,6 +141,12 @@ export function progression(
   const bassNotes: MNote[] = [];
   const lowNotes: MNote[] = [];
   for (const r of romans) {
+    if (r === "-") {
+      chordNotes.push({ p: null, d: per });
+      if (o.lowInst) lowNotes.push({ p: null, d: per });
+      if (o.bass) bassNotes.push({ p: null, d: per });
+      continue;
+    }
     const c = romanChord(r, tonic, mode);
     const ps = voiced(c.root, c.q);
     const low = ps[0] - 12 >= 40 ? ps[0] - 12 : ps[0];

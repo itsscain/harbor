@@ -11,6 +11,8 @@ import { Chunk } from "../../kit";
 import { PromptRow, spoken, type ActProps } from "../../acts/common";
 import { Glyph } from "../../art/Glyph";
 import { SoundOffNote } from "../kit/kit";
+import { useShortScreen, useTapGuard } from "../kit/layout";
+import { useWhenQuiet } from "./MelodyAct";
 
 // See a sound, hear it, change it. A live oscilloscope shows the child's own tone as a wave that
 // travels across the screen — how fast it wiggles is its pitch, how tall it is its loudness — and
@@ -67,6 +69,9 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
   const needAmp = mode === "louder" || mode === "softer" || (mode === "match" && !!target && Math.abs(target.amp - act.amp) >= 0.08);
   const { parts, auto } = spoken(fx, act.say, act.prompt);
   const intro: Part[] = fx.firstTime && voiced ? [...parts, "~", SAY.waveHow] : parts;
+  const whenQuiet = useWhenQuiet();
+  const tapOk = useTapGuard();
+  const short = useShortScreen();
 
   const [hz, setHz] = useState(act.hz);
   const [amp, setAmp] = useState(act.amp);
@@ -77,6 +82,8 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
   const [misses, setMisses] = useState(0);
   const [phase, setPhase] = useState<"try" | "won" | "show">("try");
   const [msg, setMsg] = useState<{ text: string; good: boolean; k: number } | null>(null);
+  // The sound at the last wrong check (Check wakes up again once it's changed).
+  const [lastWrong, setLastWrong] = useState<string | null>(null);
   // Live values for the tone (state lags a render), the tones themselves, and timers.
   const box = useRef({ hz: act.hz, amp: act.amp, hear: false, drag: 0, tone: null as Tone | null, shot: null as Tone | null, timers: [] as number[] });
 
@@ -148,6 +155,8 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
     if (!b.tone) shot(b.hz, b.amp, 500);
   };
   const toggleHear = () => {
+    // A double tap would turn the sound on and straight off again.
+    if (!tapOk()) return;
     const b = box.current;
     sfx("tap");
     b.hear = !b.hear;
@@ -187,7 +196,7 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
       );
     };
     const t = window.setTimeout(() => {
-      if (auto && intro.length) void fx.say(intro).then(() => window.setTimeout(first, 200));
+      if (auto && intro.length) void fx.say(intro).then(() => whenQuiet(first, 200));
       else first();
     }, 380);
     const cap = window.setTimeout(() => alive && setReady(true), 16000);
@@ -244,8 +253,10 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
     after(() => void fx.explain(why, voiced ? [why] : undefined).then(() => onDone(m)), 2900);
   };
 
+  const soundKey = `${hz}:${amp}`;
   const check = (el: HTMLElement) => {
-    if (phase !== "try" || !ready) return;
+    // The same sound that was just wrong isn't another try (Check sleeps until it's changed).
+    if (phase !== "try" || !ready || soundKey === lastWrong) return;
     const b = box.current;
     b.hear = false;
     setHear(false);
@@ -258,8 +269,15 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
       finishWith(misses);
       return;
     }
+    // Not moved yet isn't wrong, just not done: say how (no try used up).
+    if (hz === act.hz && amp === act.amp) {
+      sfx("soft-fail");
+      say(SAY.waveHow, false);
+      return;
+    }
     const m = misses + 1;
     setMisses(m);
+    setLastWrong(soundKey);
     fx.miss();
     if (m < TRIES) {
       say(p, false);
@@ -284,15 +302,16 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
   const ghostKind: "target" | "start" | "answer" = mode === "match" ? "target" : misses >= 2 && mode === "octave" ? "answer" : "start";
   const zone = misses >= 2 && phase === "try";
   const busy = phase !== "try" || !ready;
+  const unchanged = soundKey === lastWrong;
   const ratio = hz / act.hz;
   const rel = mode === "louder" || mode === "softer" ? (amp > act.amp + 0.02 ? "up" : amp < act.amp - 0.02 ? "down" : "same") : ratio > 1.01 ? "up" : ratio < 0.99 ? "down" : "same";
   const relWord = mode === "louder" || mode === "softer" ? { up: "louder", down: "softer", same: "same as the start" }[rel] : { up: "higher", down: "lower", same: "same as the start" }[rel];
 
   return (
-    <div className="relative flex w-full max-w-[1080px] flex-col items-center gap-3">
+    <div className={cn("relative flex w-full max-w-[1080px] flex-col items-center", short ? "gap-2" : "gap-3")}>
       <PromptRow parts={intro}>{act.prompt}</PromptRow>
       <SoundOffNote />
-      <div className="flex w-full items-stretch justify-center gap-4 rounded-[30px] bg-white/95 p-3.5 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+      <div className={cn("flex w-full items-stretch justify-center gap-4 rounded-[30px] bg-white/95 shadow-[0_8px_0_rgba(0,40,80,0.14)]", short ? "p-3" : "p-3.5")}>
         <div className="relative min-w-0 max-w-[760px] flex-1 self-center">
           <Scope hz={hz} amp={amp} ghost={ghost} ghostKind={ghostKind} on={sounding || targetOn} targetOn={targetOn} reduced={fx.reduced} />
           {/* Readouts on the screen */}
@@ -317,11 +336,11 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
             </span>
           )}
         </div>
-        {needAmp && <AmpSlider amp={amp} onChange={setLoud} onGrab={grab} onRelease={release} onNudge={(k) => nudge(k, "amp")} disabled={busy} little={little} zone={zone ? zoneFor(act, "amp") : null} />}
+        {needAmp && <AmpSlider amp={amp} onChange={setLoud} onGrab={grab} onRelease={release} onNudge={(k) => nudge(k, "amp")} disabled={busy} little={little} short={short} zone={zone ? zoneFor(act, "amp") : null} />}
       </div>
       {needPitch && <PitchSlider hz={hz} range={range} onChange={setPitch} onGrab={grab} onRelease={release} onNudge={(k) => nudge(k, "hz")} disabled={busy} little={little} zone={zone ? zoneFor(act, "hz") : null} />}
       {/* Fixed widths and a counter beside the row: the buttons never shift under a finger. */}
-      <div className="relative flex min-h-[76px] items-center justify-center gap-4">
+      <div className={cn("relative flex items-center justify-center gap-4", short ? "min-h-[68px]" : "min-h-[76px]")}>
         <Chunk tone={hear ? "violet" : "blue"} onClick={toggleHear} disabled={busy} aria-pressed={hear} className="flex h-16 min-w-[176px] items-center justify-center gap-2 px-6 font-display text-xl font-extrabold">
           <Volume2 className={cn("h-7 w-7", hear && "l-hear-wiggle")} strokeWidth={2.6} />
           {hear ? "Sound on" : "Hear it"}
@@ -331,7 +350,7 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
             <Glyph e="🎯" size={34} /> Hear the target
           </Chunk>
         )}
-        <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={busy} className={cn("flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold", busy && "opacity-70")}>
+        <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={busy || unchanged} className={cn("flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold", busy ? "opacity-70" : unchanged && "opacity-50")}>
           <Check className="h-8 w-8" strokeWidth={3.5} /> Check
         </Chunk>
         {misses > 0 && phase === "try" && <span className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap font-display text-base font-bold text-white/85">Try {misses + 1} of {TRIES}</span>}
@@ -478,7 +497,7 @@ function PitchSlider({ hz, range, onChange, onGrab, onRelease, onNudge, disabled
   );
 }
 
-function AmpSlider({ amp, onChange, onGrab, onRelease, onNudge, disabled, little, zone }: { amp: number; onChange: (a: number) => void; onGrab: () => void; onRelease: () => void; onNudge: (k: number) => void; disabled: boolean; little: boolean; zone: [number, number] | null }) {
+function AmpSlider({ amp, onChange, onGrab, onRelease, onNudge, disabled, little, short = false, zone }: { amp: number; onChange: (a: number) => void; onGrab: () => void; onRelease: () => void; onNudge: (k: number) => void; disabled: boolean; little: boolean; short?: boolean; zone: [number, number] | null }) {
   const area = useRef<HTMLDivElement>(null);
   const at = (y: number) => {
     const el = area.current;
@@ -493,9 +512,11 @@ function AmpSlider({ amp, onChange, onGrab, onRelease, onNudge, disabled, little
   };
   const pos = (a: number) => ((a - AMP_LO) / (1 - AMP_LO)) * 100;
   const knob = little ? 70 : 62;
+  // A short wall: smaller animals and a shorter track, so the card (and Check) still fit.
+  const pic = short ? (little ? 40 : 34) : little ? 44 : 38;
   return (
-    <div className={cn("flex w-[104px] shrink-0 flex-col items-center gap-1", disabled && "opacity-60")}>
-      <Glyph e="🐘" size={little ? 44 : 38} />
+    <div className={cn("flex w-[128px] shrink-0 flex-col items-center gap-1", disabled && "opacity-60")}>
+      <Glyph e="🐘" size={pic} />
       <div
         role="slider"
         tabIndex={0}
@@ -517,7 +538,7 @@ function AmpSlider({ amp, onChange, onGrab, onRelease, onNudge, disabled, little
         onPointerUp={onRelease}
         onPointerCancel={onRelease}
         className="relative w-[78px] flex-1 touch-none select-none rounded-[40px] shadow-[inset_0_4px_0_rgba(0,40,80,0.12),0_5px_0_rgba(0,40,80,0.18)]"
-        style={{ minHeight: 150, background: "linear-gradient(0deg, #e6f6ff 0%, #8fd8ff 50%, #1cb0f6 100%)" }}
+        style={{ minHeight: short ? 132 : 150, background: "linear-gradient(0deg, #e6f6ff 0%, #8fd8ff 50%, #1cb0f6 100%)" }}
       >
         <div ref={area} className="absolute inset-x-0" style={{ top: knob / 2, bottom: knob / 2 }}>
           {zone && <span className="absolute -inset-x-2 rounded-[16px] border-[3px] border-dashed border-white bg-[var(--l-green)]/60" style={{ bottom: `${pos(zone[0])}%`, height: `${pos(zone[1]) - pos(zone[0])}%` }} aria-hidden />}
@@ -526,13 +547,13 @@ function AmpSlider({ amp, onChange, onGrab, onRelease, onNudge, disabled, little
           </span>
         </div>
       </div>
-      <Glyph e="🐭" size={little ? 44 : 38} />
-      <span className="flex gap-1.5">
-        <Chunk tone="white" aria-label="A little softer" disabled={disabled} onClick={() => onNudge(-0.04)} className="flex h-12 w-12 items-center justify-center text-[var(--l-ink)]">
-          <Minus className="h-6 w-6" strokeWidth={3} />
+      <Glyph e="🐭" size={pic} />
+      <span className="flex gap-3">
+        <Chunk tone="white" aria-label="A little softer" disabled={disabled} onClick={() => onNudge(-0.04)} className="flex h-14 w-14 items-center justify-center text-[var(--l-ink)]">
+          <Minus className="h-7 w-7" strokeWidth={3} />
         </Chunk>
-        <Chunk tone="white" aria-label="A little louder" disabled={disabled} onClick={() => onNudge(0.04)} className="flex h-12 w-12 items-center justify-center text-[var(--l-ink)]">
-          <Plus className="h-6 w-6" strokeWidth={3} />
+        <Chunk tone="white" aria-label="A little louder" disabled={disabled} onClick={() => onNudge(0.04)} className="flex h-14 w-14 items-center justify-center text-[var(--l-ink)]">
+          <Plus className="h-7 w-7" strokeWidth={3} />
         </Chunk>
       </span>
     </div>

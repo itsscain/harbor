@@ -15,6 +15,8 @@ import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
 import { PlayButton, SoundOffNote } from "../kit/kit";
 import { ChordStrip } from "../kit/ChordStrip";
+import { useShortScreen, useTapGuard } from "../kit/layout";
+import { useWhenQuiet } from "./MelodyAct";
 
 // Chords, the harmony under a song. Chord cards go into bars (tap a card, then a bar — or drag it),
 // and Play strums the progression with a bass line (and a drum groove when the level has a beat),
@@ -77,6 +79,12 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
   const big = fx.voice === "all";
   const player = usePlayer();
   const later = useLater();
+  const whenQuiet = useWhenQuiet();
+  const tapOk = useTapGuard();
+  // A short wall, or a long progression (two or three lines of bars): compact sizes, so the Check
+  // button never falls off the bottom of the screen.
+  const short = useShortScreen();
+  const tight = short || a.bars > 6;
   const { parts, auto } = spoken(fx, a.say, a.prompt);
   const empty = useMemo(() => Array.from({ length: a.bars }, () => null as string | null), [a.bars]);
   const [prog, setProg] = useState<(string | null)[]>(empty);
@@ -88,6 +96,8 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
   const [marks, setMarks] = useState<{ bars: number[]; k: number } | undefined>(undefined);
   const [badRule, setBadRule] = useState<{ i: number; k: number } | null>(null);
   const [wipe, setWipe] = useState(false);
+  // The chords at the last wrong check (Check wakes up again once something changes).
+  const [lastWrong, setLastWrong] = useState<string | null>(null);
   const doneRef = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const tick = useRef(0);
@@ -137,6 +147,8 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
     setWhat("none");
   };
   const toggleAnswer = () => {
+    // A double tap would start the progression and stop it again at once.
+    if (!tapOk()) return;
     sfx("tap");
     if (what === "answer") return stop();
     play(a.answer ?? [], "answer", !!a.beat);
@@ -163,7 +175,7 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
       const go = () => {
         if (match && voiced) play(a.answer ?? [], "answer", !!a.beat);
       };
-      if ((auto || how.length) && words.length) void fx.say(words).then((ok) => ok && go());
+      if ((auto || how.length) && words.length) void fx.say(words).then((ok) => ok && whenQuiet(go));
       else go();
     }, 380);
     const cap = window.setTimeout(() => setHeard(true), 22000);
@@ -232,13 +244,14 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
     later(() => finish(m), scoreSeconds(progScore(ans, true)) * 1000 + 3500);
   };
   const check = () => {
-    if (!building) return;
+    // The same chords that were just wrong aren't another try (Check sleeps until something changes).
+    if (!building || prog.join() === lastWrong) return;
     stop();
     // Not finished yet isn't wrong: point at the empty bars.
     const holes = prog.flatMap((r, i) => (r ? [] : [i]));
     if (holes.length) {
       sfx("soft-fail");
-      const line = "Put a chord in every bar first!";
+      const line = SAY.chordsFillFirst;
       const k = 1000 + ++tick.current;
       setMarks({ bars: holes, k });
       setMsg({ text: line, k });
@@ -266,6 +279,7 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
     }
     const m = misses + 1;
     setMisses(m);
+    setLastWrong(p.join());
     fx.miss();
     setMarks(point.length ? { bars: point, k: m } : undefined);
     setMsg({ text: line, k: m });
@@ -289,13 +303,15 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
   const beat = what !== "none" ? player.beat : null;
   const playBar = beat !== null && beat >= 0 && beat < a.bars * per ? Math.floor(beat / per + 1e-6) : -1;
   const any = prog.some(Boolean);
+  const unchanged = prog.join() === lastWrong;
+  const ear = tight ? (big ? 84 : 72) : big ? 96 : 84;
 
   return (
-    <div className="flex w-full max-w-[1120px] flex-col items-center gap-3">
+    <div className={cn("flex w-full max-w-[1120px] flex-col items-center", tight ? "gap-2" : "gap-3")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
-      <div ref={cardRef} className="relative w-full rounded-[30px] bg-white/95 p-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
-        <ChordStrip palette={a.palette} value={prog} onChange={onStrip} tonic={a.tonic} scale={a.scale} playBar={playBar} inst={inst} disabled={!awake} marks={marks} size={big ? "lg" : "md"} />
+      <div ref={cardRef} className={cn("relative w-full rounded-[30px] bg-white/95 shadow-[0_8px_0_rgba(0,40,80,0.14)]", tight ? "p-3" : "p-4")}>
+        <ChordStrip palette={a.palette} value={prog} onChange={onStrip} tonic={a.tonic} scale={a.scale} playBar={playBar} inst={inst} disabled={!awake} marks={marks} size={big ? "lg" : "md"} compact={short} />
         {!heard && building && (
           <button type="button" onClick={toggleAnswer} className="absolute inset-0 flex items-center justify-center rounded-[30px] bg-white/55" aria-label="Hear it first">
             <span className="l-pop-in flex items-center gap-3 rounded-full bg-[var(--l-violet)] px-6 py-3 font-display text-2xl font-extrabold text-white shadow-[0_5px_0_var(--l-violet-edge)]">
@@ -317,9 +333,9 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
                 key={`${i}:${shaking ? badRule?.k : 0}`}
                 type="button"
                 onClick={() => (sfx("tap"), void fx.say(ruleText(r, a, true)))}
-                className={cn("flex items-center gap-2 rounded-full py-1.5 pl-2 pr-4 font-display text-lg font-extrabold shadow-[0_3px_0_rgba(0,40,80,0.15)] transition-colors", ok ? "bg-[#e3fbea] text-[var(--l-green-edge)]" : shaking ? "l-shake bg-[#ffe7e3] text-[var(--l-coral-edge)]" : "bg-white/95 text-[var(--l-ink)]")}
+                className={cn("flex items-center gap-2 rounded-full pl-2 pr-4 font-display font-extrabold shadow-[0_3px_0_rgba(0,40,80,0.15)] transition-colors", tight ? "py-1 text-base" : "py-1.5 text-lg", ok ? "bg-[#e3fbea] text-[var(--l-green-edge)]" : shaking ? "l-shake bg-[#ffe7e3] text-[var(--l-coral-edge)]" : "bg-white/95 text-[var(--l-ink)]")}
               >
-                {ok ? <CheckCircle2 key="y" className="l-pop-in h-7 w-7" strokeWidth={2.6} /> : <Circle className="h-7 w-7 opacity-50" strokeWidth={2.6} />}
+                {ok ? <CheckCircle2 key="y" className={cn("l-pop-in", tight ? "h-6 w-6" : "h-7 w-7")} strokeWidth={2.6} /> : <Circle className={cn("opacity-50", tight ? "h-6 w-6" : "h-7 w-7")} strokeWidth={2.6} />}
                 {ruleText(r, a)}
               </button>
             );
@@ -327,7 +343,7 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
         </div>
       )}
 
-      <div className="flex min-h-11 items-center justify-center">
+      <div className={cn("flex items-center justify-center", tight ? "min-h-10" : "min-h-11")}>
         {msg && (
           <span key={msg.k} className={cn("l-pop-in rounded-full px-5 py-1.5 text-center font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.good ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>
             {msg.text}
@@ -344,7 +360,7 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
               onClick={toggleAnswer}
               disabled={!building}
               className={cn("relative flex items-center justify-center rounded-full bg-[var(--l-violet)] text-white shadow-[0_6px_0_var(--l-violet-edge)] transition-transform active:translate-y-1 disabled:opacity-50", !heard && what !== "answer" && "l-pulse")}
-              style={{ width: big ? 96 : 84, height: big ? 96 : 84 }}
+              style={{ width: ear, height: ear }}
             >
               {what === "answer" && <span className="l-hear-ring pointer-events-none absolute inset-0 rounded-full" aria-hidden />}
               <Ear className={cn(big ? "h-12 w-12" : "h-10 w-10", what === "answer" && "l-hear-wiggle")} strokeWidth={2.4} />
@@ -353,20 +369,20 @@ export function ChordsAct({ act: a, fx, onDone }: ActProps<"chords">) {
           </div>
         )}
         <div className="flex flex-col items-center gap-1">
-          <PlayButton playing={what === "mine" || what === "show"} onClick={toggleMine} size={big ? 104 : 92} pulse={awake && full && what === "none" && misses === 0} className={cn(!building && "pointer-events-none", building && !any && "pointer-events-none opacity-50")} />
+          <PlayButton playing={what === "mine" || what === "show"} onClick={toggleMine} size={tight ? (big ? 88 : 80) : big ? 104 : 92} pulse={awake && full && what === "none" && misses === 0} className={cn(!building && "pointer-events-none", building && !any && "pointer-events-none opacity-50")} />
           <span className="font-display text-base font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">{match ? "Mine" : "Play"}</span>
         </div>
         {building ? (
           <>
-            <Chunk tone="green" disabled={!awake} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50", big ? "h-[80px]" : "h-[72px]")}>
+            <Chunk tone="green" disabled={!awake || unchanged} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50", tight ? (big ? "h-[68px]" : "h-16") : big ? "h-[80px]" : "h-[72px]")}>
               <Check className="h-8 w-8" strokeWidth={3.5} /> Check
             </Chunk>
-            <Chunk tone={wipe ? "coral" : "ghost"} disabled={!awake || !any} onClick={clear} aria-label="Clear the chords" className="flex h-[60px] items-center gap-2 px-4 font-display text-lg font-extrabold disabled:opacity-40">
+            <Chunk tone={wipe ? "coral" : "ghost"} disabled={!awake || !any} onClick={clear} aria-label="Clear the chords" className={cn("flex items-center gap-2 px-4 font-display text-lg font-extrabold disabled:opacity-40", tight ? "h-14" : "h-[60px]")}>
               <Eraser className="h-6 w-6" strokeWidth={2.6} /> {wipe ? "Tap again" : null}
             </Chunk>
           </>
         ) : (
-          <Chunk tone="blue" onClick={() => (sfx("tap"), finish(misses))} className="l-pop-in flex h-[72px] items-center gap-2 px-8 font-display text-2xl font-extrabold">
+          <Chunk tone="blue" onClick={() => (sfx("tap"), finish(misses))} className={cn("l-pop-in flex items-center gap-2 px-8 font-display text-2xl font-extrabold", tight ? "h-16" : "h-[72px]")}>
             Next <ArrowRight className="h-7 w-7" strokeWidth={3} />
           </Chunk>
         )}

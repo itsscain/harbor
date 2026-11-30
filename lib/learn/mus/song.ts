@@ -1,6 +1,6 @@
 import type { DrumId, InstId, MNote, MTrack, Score } from "./types";
 import { isDrum, isInst } from "./catalog";
-import { SCALES, parseRoman, romanChord, type ScaleKind } from "./theory";
+import { NOTE_COLORS, SCALES, parseRoman, romanChord, type ScaleKind } from "./theory";
 import { chain, progression, voiced, type ChordStyle } from "./score";
 
 // A song a child makes in the Studio: a beat, a melody, chords, a bass line, lyrics, and the order
@@ -34,6 +34,7 @@ export type StudioSong = {
   beat: { rows: DrumId[]; grid: string[] };
   /** Melody: one slot per eighth note — semitones above do, null = rest, "-" = keep holding. */
   melody: { inst: InstId; notes: (number | "-" | null)[] };
+  /** One roman numeral per bar; "-" = that bar has no chord. */
   chords: { on: boolean; inst: InstId; style: ChordStyle; romans: string[] };
   bass: { on: boolean; inst: InstId };
   lyrics: string[];
@@ -93,7 +94,8 @@ export function songFrom(raw: unknown): StudioSong | null {
     return v === "-" ? "-" : typeof v === "number" && Number.isInteger(v) && v >= -12 && v <= 24 ? v : null;
   });
   const chRaw = (r.chords ?? {}) as { on?: unknown; inst?: unknown; style?: unknown; romans?: unknown };
-  const romans = (Array.isArray(chRaw.romans) ? chRaw.romans : []).filter((x): x is string => typeof x === "string" && validRoman(x)).slice(0, bars);
+  const romanRaw = (Array.isArray(chRaw.romans) ? chRaw.romans : []).slice(0, bars);
+  const romans = romanRaw.some((x) => typeof x === "string" && x !== "-" && validRoman(x)) ? romanRaw.map((x) => (typeof x === "string" && x !== "-" && validRoman(x) ? x : "-")) : [];
   const bassRaw = (r.bass ?? {}) as { on?: unknown; inst?: unknown };
   const scale = typeof r.scale === "string" && r.scale in SCALES ? (r.scale as ScaleKind) : "penta";
   return {
@@ -128,8 +130,21 @@ function validRoman(x: string) {
   }
 }
 
+/** A song's cover colour, from its id — so two songs rarely match. (It used to come from the key,
+ *  and keys only unlock in 6th grade, so every younger child's covers were the same colour.) */
+export function songColor(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return NOTE_COLORS[h % NOTE_COLORS.length];
+}
+/** Does it have chords you'd hear? (A bar can be left without one.) */
+export const hasChords = (s: StudioSong) => s.chords.on && s.chords.romans.some((r) => r !== "-");
+
 /** Is there anything in it yet? */
-export const songIsEmpty = (s: StudioSong) => !s.beat.grid.some((g) => g.includes("x")) && !s.melody.notes.some((p) => typeof p === "number") && !s.chords.on;
+export const songIsEmpty = (s: StudioSong) => !s.beat.grid.some((g) => g.includes("x")) && !s.melody.notes.some((p) => typeof p === "number") && !(s.chords.on && s.chords.romans.some((r) => r !== "-"));
+/** Major or minor harmony for a song's scale — the chord cards, their sound and the "fits" glow all agree.
+ *  (The blues borrows the major I–IV–V of the 12-bar blues.) */
+export const songMode = (scale: ScaleKind): "major" | "minor" => (scale === "minor" || scale === "minorPenta" || scale === "harmonic" || scale === "dorian" || scale === "phrygian" ? "minor" : "major");
 
 /** One pass of the loop as a Score, playing only the parts a section uses. */
 export function loopScore(s: StudioSong, parts = { beat: true, bass: true, chords: true, melody: true }, times = 1): Score {
@@ -155,8 +170,7 @@ export function loopScore(s: StudioSong, parts = { beat: true, bass: true, chord
   }
   if ((parts.chords && s.chords.on) || (parts.bass && s.bass.on)) {
     const romans = Array.from({ length: times }, () => s.chords.romans).flat();
-    const mode = s.scale === "minor" || s.scale === "minorPenta" || s.scale === "harmonic" || s.scale === "dorian" || s.scale === "phrygian" ? "minor" : "major";
-    const p = progression(romans, s.key, mode, { bpm: s.bpm, per: barLen, inst: s.chords.inst, style: s.chords.style, bass: parts.bass && s.bass.on });
+    const p = progression(romans, s.key, songMode(s.scale), { bpm: s.bpm, per: barLen, inst: s.chords.inst, style: s.chords.style, bass: parts.bass && s.bass.on });
     if (parts.chords && s.chords.on) tracks.push({ ...p.tracks[0], vol: 0.7 } as MTrack);
     if (parts.bass && s.bass.on && p.tracks[1]) tracks.push({ ...(p.tracks[1] as Extract<MTrack, { kind: "notes" }>), inst: s.bass.inst });
   }
@@ -173,7 +187,7 @@ export function chordTonesAt(s: StudioSong, slot: number): number[] {
   if (!s.chords.on) return [];
   const bar = Math.floor(slot / SLOTS_PER_BAR) % Math.max(1, s.chords.romans.length);
   const r = s.chords.romans[bar];
-  if (!r) return [];
-  const c = romanChord(r, s.key, s.scale === "minor" ? "minor" : "major");
+  if (!r || r === "-") return [];
+  const c = romanChord(r, s.key, songMode(s.scale));
   return voiced(c.root, c.q).map((p) => ((p - s.key) % 12 + 12) % 12);
 }

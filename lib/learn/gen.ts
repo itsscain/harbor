@@ -187,38 +187,79 @@ export function items(r: Rng, topics: Topic[], n: number, d0: number, d1: number
   return out;
 }
 
+const skillsOf = (acts: Activity[]) => [...new Set(acts.map((a) => a.skill ?? ""))].filter(Boolean);
+
 /** Build a course's units from world definitions: lessons per stage (ramping difficulty), a
- *  review level after every two stages, and a boss level to finish each world. */
-export function buildWorlds(subject: SubjectId, prefix: string, defs: WorldDef[], worldOffset = 0): Unit[] {
+ *  review level after every two stages, and a boss level to finish each world.
+ *  `lazy`: a level's items are made the first time something reads them (its `activities` or
+ *  `skills`), not all at once when Learn loads. Every level has its own seed and the generators
+ *  keep no shared state, so the items come out exactly the same either way (Music uses it — it's
+ *  the biggest course; courses that read every activity on load must stay eager). */
+export function buildWorlds(subject: SubjectId, prefix: string, defs: WorldDef[], worldOffset = 0, o: { lazy?: boolean } = {}): Unit[] {
   return defs.map((w, wi) => {
     const lessons: Lesson[] = [];
-    const add = (l: Omit<Lesson, "id" | "subject" | "unit" | "n">) => {
+    type Head = Omit<Lesson, "id" | "subject" | "unit" | "n" | "activities" | "skills">;
+    const add = ({ kind, title, emoji, ...rest }: Head, make: () => Activity[]) => {
       const n = lessons.length + 1;
-      lessons.push({ ...l, id: `${prefix}.${w.id}.${n}`, subject, unit: `${prefix}.${w.id}`, n });
+      const meta = { id: `${prefix}.${w.id}.${n}`, subject, unit: `${prefix}.${w.id}`, n };
+      if (!o.lazy) {
+        const acts = make();
+        lessons.push({ kind, title, emoji, activities: acts, skills: skillsOf(acts), ...rest, ...meta });
+        return;
+      }
+      let acts: Activity[] | null = null;
+      let skills: string[] | null = null;
+      const lesson = { kind, title, emoji, ...rest, ...meta } as Lesson;
+      Object.defineProperties(lesson, {
+        activities: {
+          enumerable: true,
+          configurable: true,
+          get: () => (acts ??= make()),
+          set: (v: Activity[]) => {
+            acts = v;
+            skills = null;
+          },
+        },
+        skills: {
+          enumerable: true,
+          configurable: true,
+          get: () => (skills ??= skillsOf(lesson.activities)),
+          set: (v: string[]) => {
+            skills = v;
+          },
+        },
+      });
+      lessons.push(lesson);
     };
     const done: Topic[] = [];
     w.stages.forEach((st, si) => {
       for (let li = 0; li < st.levels; li++) {
-        const r = rng(`${w.id}:${si}:${li}`);
         const d0 = st.levels === 1 ? 0.25 : (li / st.levels) * 0.7;
         const d1 = Math.min(1, d0 + 0.35);
-        const acts = st.fixed ? st.fixed(r, li) : items(r, st.topics, st.items ?? w.items ?? 7, d0, d1);
+        const make = () => {
+          const r = rng(`${w.id}:${si}:${li}`);
+          return st.fixed ? st.fixed(r, li) : items(r, st.topics, st.items ?? w.items ?? 7, d0, d1);
+        };
         const title = st.titles?.[li] ?? (st.levels > 1 ? `${st.title} ${li + 1}` : st.title);
         const card = st.cards?.[li];
         const intro = st.intros?.[li];
         const unlocks = li === st.levels - 1 && st.unlocks?.length ? st.unlocks : undefined;
-        add({ kind: "lesson", title, emoji: st.emojis?.[li] ?? st.emoji, activities: acts, skills: [...new Set(acts.map((a) => a.skill ?? ""))].filter(Boolean), ...(card ? { card } : {}), ...(intro ? { intro } : {}), ...(unlocks ? { unlocks } : {}) });
+        add({ kind: "lesson", title, emoji: st.emojis?.[li] ?? st.emoji, ...(card ? { card } : {}), ...(intro ? { intro } : {}), ...(unlocks ? { unlocks } : {}) }, make);
       }
       done.push(...st.topics);
       if (si % 2 === 1 && si < w.stages.length - 1) {
-        const r = rng(`${w.id}:review:${si}`);
-        const acts = items(r, shuffle(r, done), 8, 0.4, 0.8);
-        add({ kind: "review", title: "Treasure review", emoji: "🗺️", activities: acts, skills: [...new Set(acts.map((a) => a.skill ?? ""))].filter(Boolean) });
+        const pool = [...done];
+        add({ kind: "review", title: "Treasure review", emoji: "🗺️" }, () => {
+          const r = rng(`${w.id}:review:${si}`);
+          return items(r, shuffle(r, pool), 8, 0.4, 0.8);
+        });
       }
     });
-    const rb = rng(`${w.id}:boss`);
-    const boss = items(rb, shuffle(rb, done), 10, 0.6, 1);
-    add({ kind: "boss", title: `${w.title} boss`, emoji: "🐙", activities: boss, skills: [...new Set(boss.map((a) => a.skill ?? ""))].filter(Boolean) });
+    const pool = [...done];
+    add({ kind: "boss", title: `${w.title} boss`, emoji: "🐙" }, () => {
+      const rb = rng(`${w.id}:boss`);
+      return items(rb, shuffle(rb, pool), 10, 0.6, 1);
+    });
     return {
       id: `${prefix}.${w.id}`,
       subject,

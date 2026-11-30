@@ -331,8 +331,9 @@ function PlaceNotes({ act: a, fx, onDone }: ActProps<"staff">) {
       fx.wrong(el, voiced ? [up ? "Up" : "Down"] : []);
     } else {
       const bad = per.filter((ok) => !ok).length;
-      setMsg({ text: `${bad === 1 ? "One note isn't" : `${bad} notes aren't`} right yet — fix the red ${bad === 1 ? "one" : "ones"}.${more}`, tone: "oops" });
-      fx.wrong(el);
+      const fix = `${bad === 1 ? "One note isn't" : `${bad} notes aren't`} right yet — fix the red ${bad === 1 ? "one" : "ones"}.${more}`;
+      setMsg({ text: fix, tone: "oops" });
+      fx.wrong(el, little ? [fix] : []);
     }
   };
 

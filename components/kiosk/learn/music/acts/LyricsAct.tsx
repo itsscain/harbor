@@ -13,10 +13,11 @@ import { SAY } from "@/lib/learn/script";
 import { buzz, sfx } from "@/lib/learn/sfx";
 import { Chunk, useDrag, useShuffledApart } from "../../kit";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
-import { Glyph } from "../../art/Glyph";
+import { Glyph, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
 import { PlayButton, SoundOffNote } from "../kit/kit";
 import { SymbolView } from "../kit/notation";
+import { useWhenQuiet } from "./MelodyAct";
 
 // Words in songs — the words have to fit the music.
 //   fit     the tune is a row of note bubbles (high notes up, long notes with long tails), with an
@@ -67,8 +68,10 @@ function lineScore(a: Lyr, strong: number[] | null, count: boolean): Score {
 }
 /** Smaller text for short (narrow) syllables. */
 const sylSize = (share: number, little: boolean) => (share < 0.075 ? 20 : share < 0.11 ? 24 : little ? 30 : 28);
-/** A word part's font: its usual size, shrunk to fit a narrow note (the tile is an `@container`). */
-const sylFont = (text: string, share: number, little: boolean) => `clamp(13px, ${(100 / (Math.max(1, text.length) * 0.64)).toFixed(1)}cqw, ${sylSize(share, little)}px)`;
+/** A word part's font: its usual size, shrunk to fit a narrow note (the tile is an `@container`),
+ *  but never below 16px — a whole syllable that pokes a little past a tiny box beats a cut-off one
+ *  (the gap between boxes keeps it off its neighbour). */
+const sylFont = (text: string, share: number, little: boolean) => `clamp(16px, ${(100 / (Math.max(1, text.length) * 0.64)).toFixed(1)}cqw, ${sylSize(share, little)}px)`;
 
 export function LyricsAct(props: ActProps<"lyrics">) {
   return props.act.mode === "stress" ? <Stress {...props} /> : <Fit {...props} />;
@@ -80,6 +83,7 @@ type Tile = { id: number; s: string };
 function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
   const player = usePlayer();
   const later = useLater();
+  const whenQuiet = useWhenQuiet();
   const voiced = fx.voice !== "keys";
   const little = fx.voice === "all";
   const n = act.syllables.length;
@@ -118,7 +122,7 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
     fx.setPrompt(intro);
     const t = window.setTimeout(() => {
       // Little readers hear the tune first, so they know how it goes.
-      if (auto && intro.length) void fx.say(intro).then(() => alive && window.setTimeout(() => alive && player.play(sing), 250));
+      if (auto && intro.length) void fx.say(intro).then(() => whenQuiet(() => alive && player.play(sing), 250));
     }, 380);
     return () => {
       alive = false;
@@ -171,7 +175,9 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
     if (phase !== "fit") return;
     if (slots.some((x) => x === null)) {
       sfx("soft-fail");
-      setNote("Put a word part in every box first!");
+      const line = SAY.lyricsFillFirst;
+      setNote(line);
+      if (voiced) void fx.say(line);
       return;
     }
     player.stop();
@@ -190,7 +196,7 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
     setBad((b) => ({ idx: wrong, k: (b?.k ?? 0) + 1 }));
     setPhase("checking");
     fx.miss();
-    const line = "Some word parts are on the wrong notes. Play the tune and listen!";
+    const line = SAY.lyricsWrongNotes;
     setNote(line);
     if (voiced) void fx.say(line);
     later(() => {
@@ -251,14 +257,14 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
                     onClick={() => tapSlot(i)}
                     aria-label={txt ? `Box ${i + 1}: ${txt}` : `Box ${i + 1}: empty — hear its note`}
                     className={cn(
-                      "@container relative mt-2 flex h-[70px] min-w-0 items-center justify-center rounded-[18px] px-1 transition-all duration-150",
+                      "@container relative mt-2 flex h-[70px] min-w-0 items-center justify-center rounded-[18px] px-0 transition-all duration-150",
                       txt ? (on ? "-translate-y-1 scale-105 bg-[#ff4d8d] text-white shadow-[0_5px_0_#c2306c]" : locked[i] ? "bg-white text-[var(--l-ink)] shadow-[0_5px_0_var(--l-green-edge)]" : "bg-white text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]") : on ? "border-[4px] border-dashed border-[#ff4d8d] bg-[#ffe3f0]" : "border-[4px] border-dashed border-[#c9d6e2] bg-[#f2f8fc]",
                       shown.includes(i) && "l-hint",
                     )}
                   >
                     {txt && (
-                      <span key={bad?.idx.includes(i) ? `b${bad.k}` : "ok"} className={cn("l-pop-in truncate font-reading font-bold leading-none", bad?.idx.includes(i) && "l-shake text-[var(--l-coral-edge)]")} style={{ fontSize: sylFont(txt, share, little) }}>
-                        {txt}
+                      <span key={bad?.idx.includes(i) ? `b${bad.k}` : "ok"} className={cn("l-pop-in whitespace-nowrap font-reading font-bold leading-none", bad?.idx.includes(i) && "l-shake text-[var(--l-coral-edge)]")} style={{ fontSize: sylFont(txt, share, little) }}>
+                        <WithGlyphs text={txt} />
                       </span>
                     )}
                     {bad?.idx.includes(i) && <Glyph e="❌" size={22} className="absolute -right-1.5 -top-2.5" />}
@@ -277,7 +283,7 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
             // The gap keeps the word's width, so the other words don't slide out from under a finger.
             <span key={t.id} className="flex h-[74px] min-w-[86px] items-center justify-center rounded-[20px] bg-black/10 px-4" aria-hidden>
               <span className="invisible font-reading font-bold leading-none" style={{ fontSize: little ? 34 : 30 }}>
-                {t.s}
+                <WithGlyphs text={t.s} />
               </span>
             </span>
           ) : (
@@ -339,7 +345,7 @@ function WordTile({ tile, little, disabled, onTap, onLift, onDrop }: { tile: Til
       style={{ "--f": "var(--l-card)", "--e": "#d9408f" } as CSSProperties}
     >
       <span className="font-reading font-bold leading-none text-[var(--l-ink)]" style={{ fontSize: little ? 34 : 30 }}>
-        {tile.s}
+        <WithGlyphs text={tile.s} />
       </span>
     </div>
   );
@@ -349,6 +355,7 @@ function WordTile({ tile, little, disabled, onTap, onLift, onDrop }: { tile: Til
 function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
   const player = usePlayer();
   const later = useLater();
+  const whenQuiet = useWhenQuiet();
   const voiced = fx.voice !== "keys";
   const little = fx.voice === "all";
   const { parts, auto } = spoken(fx, act.say, act.prompt);
@@ -360,7 +367,11 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
   const [misses, setMisses] = useState(0);
   const [phase, setPhase] = useState<"listen" | "pick" | "checking" | "done" | "reveal">("listen");
   const [note, setNote] = useState<string | null>(null);
+  // The picks left after a wrong check when they're still missing a strong one (Check wakes up
+  // again once something changes).
+  const [lastWrong, setLastWrong] = useState<string | null>(null);
   const finished = useRef(false);
+  const pickKey = (p: number[]) => [...p].sort((x, y) => x - y).join();
 
   // The timeline: whole bars, each beat a marker (strong ones big), each syllable under its beat.
   const bar = barBeats(act.meter);
@@ -384,7 +395,7 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
     fx.setPrompt(intro);
     const go = () => alive && player.play(sing, { onEnd: () => alive && wake() });
     const t = window.setTimeout(() => {
-      if (auto && intro.length) void fx.say(intro).then(() => window.setTimeout(go, 250));
+      if (auto && intro.length) void fx.say(intro).then(() => whenQuiet(go, 250));
       else go();
     }, 380);
     const cap = window.setTimeout(() => alive && wake(), 20000);
@@ -424,10 +435,13 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
     later(() => doneOnce(m), 1300 + ((span * 60) / act.bpm) * 1000 + 4000);
   };
   const check = (el: HTMLElement) => {
-    if (phase !== "pick") return;
+    // The same picks that were just wrong aren't another try (Check sleeps until something changes).
+    if (phase !== "pick" || pickKey(picked) === lastWrong) return;
     if (!picked.length) {
       sfx("soft-fail");
-      setNote("Tap the word parts that land on the big beats first!");
+      const line = SAY.lyricsStrongFirst;
+      setNote(line);
+      if (voiced) void fx.say(line);
       return;
     }
     player.stop();
@@ -445,7 +459,11 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
     setBad((b) => ({ idx: extra, k: (b?.k ?? 0) + 1 }));
     setPhase("checking");
     fx.miss();
-    const line = extra.length && missing.length ? "Some of those aren't on a big beat — and one big beat is missing. Listen for the loud ones!" : extra.length ? (extra.length === 1 ? "One of those isn't on a big beat. Look at the circles!" : "Some of those aren't on a big beat. Look at the circles!") : "There's another strong one. Listen for the loud words!";
+    // The wrong picks are taken out below; if a strong one is still missing, what's left is still
+    // wrong — Check waits for a change. (Only extra picks wrong: what's left is right, so it stays awake.)
+    const kept = picked.filter((i) => truth.includes(i));
+    setLastWrong(missing.length && kept.length ? pickKey(kept) : null);
+    const line = extra.length && missing.length ? SAY.stressBoth : extra.length ? (extra.length === 1 ? SAY.stressExtraOne : SAY.stressExtraMany) : SAY.stressMissing;
     setNote(line);
     if (voiced) void fx.say(line);
     later(() => {
@@ -467,6 +485,7 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
   const beatOn = b === null || b < 0 ? -1 : marks.findIndex((mk) => b >= mk.t - 1e-6 && b < mk.t + mk.len - 1e-6);
   const guides = misses >= 2 || phase === "reveal";
   const awake = phase === "pick";
+  const unchanged = pickKey(picked) === lastWrong;
   return (
     <div className="relative flex w-full max-w-[1120px] flex-col items-center gap-3">
       <PromptRow parts={intro}>{act.prompt}</PromptRow>
@@ -518,7 +537,7 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
                   disabled={!awake}
                   aria-pressed={isPicked}
                   aria-label={`${syl}${isPicked ? ", strong" : ""}`}
-                  className={cn("@container absolute top-3 flex h-[70px] items-center justify-center rounded-[18px] border-[3px] px-1 transition-all duration-150", on && "-translate-y-1 scale-105", !awake && !right && "cursor-default")}
+                  className={cn("@container absolute top-3 flex h-[70px] items-center justify-center rounded-[18px] border-[3px] px-0 transition-all duration-150", on && "-translate-y-1 scale-105", !awake && !right && "cursor-default")}
                   style={{
                     left: `calc(${x(onsets[i])}% + 3px)`,
                     width: `calc(${w}% - 6px)`,
@@ -532,8 +551,8 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
                       <SymbolView sym="accent" size={26} />
                     </span>
                   )}
-                  <span key={wrong ? `b${bad?.k}` : "ok"} className={cn("truncate font-reading font-bold leading-none", wrong && "l-shake", on ? "text-white" : "text-[var(--l-ink)]")} style={{ fontSize: sylFont(syl, act.durs[i] / span, little) }}>
-                    {syl}
+                  <span key={wrong ? `b${bad?.k}` : "ok"} className={cn("whitespace-nowrap font-reading font-bold leading-none", wrong && "l-shake", on ? "text-white" : "text-[var(--l-ink)]")} style={{ fontSize: sylFont(syl, act.durs[i] / span, little) }}>
+                    <WithGlyphs text={syl} />
                   </span>
                   {wrong && <Glyph e="❌" size={22} className="absolute -right-2 -top-2.5" />}
                 </button>
@@ -549,7 +568,7 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
       <div className="relative flex min-h-[70px] items-center justify-center">
         {phase === "pick" || phase === "checking" || phase === "listen" ? (
           <>
-            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "pick"} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity", picked.length && awake ? "l-pulse" : "opacity-70")}>
+            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "pick" || unchanged} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity", unchanged ? "opacity-50" : picked.length && awake ? "l-pulse" : "opacity-70")}>
               <Check className="h-8 w-8" strokeWidth={3.5} /> Check
             </Chunk>
             {note && (

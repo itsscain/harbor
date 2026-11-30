@@ -4,8 +4,7 @@ import { useState } from "react";
 import { Play, Plus, Square, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { sfx } from "@/lib/learn/sfx";
-import { NOTE_COLORS } from "@/lib/learn/mus/theory";
-import { songScoreOf, type StudioSong } from "@/lib/learn/mus/song";
+import { songColor, songScoreOf, type StudioSong } from "@/lib/learn/mus/song";
 import { Chunk } from "../../kit";
 import { Glyph } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
@@ -30,11 +29,17 @@ export function MySongs({ songs, current, onOpen, onNew, onDelete }: { songs: St
   };
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-      <button type="button" onClick={() => (sfx("pick"), onNew())} className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[26px] border-[4px] border-dashed border-white/70 bg-white/20 font-display text-2xl font-extrabold text-white">
+      <button type="button" onClick={() => (sfx("pick"), onNew())} className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[26px] border-[4px] border-dashed border-[#e3b8f2] bg-[#fcf3ff] font-display text-2xl font-extrabold text-[#a43fc4] transition-transform active:translate-y-0.5">
         <Plus className="h-12 w-12" strokeWidth={3} /> New song
       </button>
+      {!songs.length && (
+        <div className="col-span-1 flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-[26px] bg-[var(--l-card-2)] p-6 text-center sm:col-span-2 lg:col-span-3">
+          <Glyph e="🎶" size={72} />
+          <p className="max-w-[420px] text-balance font-display text-xl font-extrabold leading-snug text-[var(--l-ink)]">Your songs live here. Make a beat or a tune, then tap Keep it!</p>
+        </div>
+      )}
       {songs.map((s) => {
-        const c = NOTE_COLORS[((s.key % 12) + 12) % 12];
+        const c = songColor(s.id);
         const on = playing === s.id;
         return (
           <div key={s.id} className={cn("l-rise flex flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_8px_0_rgba(90,20,80,0.2)]", current === s.id && "ring-4 ring-[#ff6fb5]")}>
@@ -47,7 +52,7 @@ export function MySongs({ songs, current, onOpen, onNew, onDelete }: { songs: St
             <div className="flex flex-1 flex-col gap-2 p-3">
               <p className="font-display text-lg font-extrabold leading-tight text-[var(--l-ink)]">{s.title}</p>
               <div className="mt-auto flex gap-2">
-                <Chunk tone="violet" onClick={() => (sfx("pick"), player.stop(), onOpen(s))} className="h-11 flex-1 font-display text-base font-extrabold">
+                <Chunk tone="violet" onClick={() => (sfx("pick"), player.stop(), onOpen(s))} className="h-12 flex-1 font-display text-lg font-extrabold">
                   Open
                 </Chunk>
                 <Chunk
@@ -64,7 +69,7 @@ export function MySongs({ songs, current, onOpen, onNew, onDelete }: { songs: St
                       setConfirm(s.id);
                     }
                   }}
-                  className="flex h-11 items-center justify-center gap-1 px-3 font-display text-sm font-extrabold"
+                  className="flex h-12 min-w-12 items-center justify-center gap-1 px-3 font-display text-base font-extrabold"
                 >
                   <Trash2 className={cn("h-5 w-5", confirm !== s.id && "text-[var(--l-ink-2)]")} />
                   {confirm === s.id && "Sure?"}

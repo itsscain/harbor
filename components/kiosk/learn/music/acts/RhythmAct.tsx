@@ -9,13 +9,15 @@ import { barBeats, cellsDurs, onsetsOf, pulses } from "@/lib/learn/mus/theory";
 import { clicks, rhythm as rhythmScore, activeDur } from "@/lib/learn/mus/score";
 import { judgeAlong, judgeBeat, judgeEcho, type TapMark } from "@/lib/learn/mus/judge";
 import type { Meter } from "@/lib/learn/mus/types";
-import { tapTime } from "@/lib/learn/mus/synth";
+import { playDrum, tapTime } from "@/lib/learn/mus/synth";
 import { Chunk } from "../../kit";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
-import { GlyphRow } from "../../art/Glyph";
+import { GlyphRow, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
 import { DrumPad, MiniPlay, SoundOffNote } from "../kit/kit";
 import { RhythmStrip } from "../kit/notation";
+import { useShortScreen, useTapGuard } from "../kit/layout";
+import { useWhenQuiet } from "./MelodyAct";
 
 // Rhythm on a big drum — four ways to play:
 //   echo      hear a rhythm, tap it back (judged on its shape, at any steady speed);
@@ -27,6 +29,8 @@ import { RhythmStrip } from "../kit/notation";
 // forgiven. Three tries; after that we play it together and move on.
 
 const TRIES = 3;
+/** On a short wall (1280×720) the drum is a fifth smaller, so nothing falls off the bottom. */
+const drumSize = (px: number, short: boolean) => Math.round(short ? px * 0.8 : px);
 
 export function RhythmAct({ act: a, fx, onDone }: ActProps<"rhythm">) {
   if (a.mode === "syllables") return <Syllables act={a} fx={fx} onDone={onDone} />;
@@ -55,6 +59,9 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
   const style = a.show === "none" ? null : (a.show ?? "sticks");
   const player = usePlayer();
   const later = useLater();
+  const whenQuiet = useWhenQuiet();
+  const short = useShortScreen();
+  const okHear = useTapGuard();
   const { parts, auto } = spoken(fx, a.say, a.prompt);
   const [phase, setPhase] = useState<"intro" | "listen" | "tap" | "count" | "play" | "result" | "done">("intro");
   const [misses, setMisses] = useState(0);
@@ -149,10 +156,13 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
   };
   useEffect(() => {
     const run = runRef;
+    const id = runRef.current;
     fx.setPrompt(parts);
     const t = window.setTimeout(() => {
-      const go = () => (echo ? startEcho() : setPhase("intro"));
-      if (auto && parts.length) void fx.say(parts).then(() => window.setTimeout(go, 250));
+      // Once the question has been said and the voice is quiet (a "hear it again" or the exit
+      // question isn't cut off) — and only if nothing has started since (a tap on Go, leaving).
+      const go = () => runRef.current === id && (echo ? startEcho() : setPhase("intro"));
+      if (auto && parts.length) void fx.say(parts).then(() => whenQuiet(go, 250));
       else go();
     }, 380);
     return () => {
@@ -163,6 +173,11 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
     // Asked once on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const hearIt = () => {
+    if (!okHear()) return;
+    if (player.playing) player.stop();
+    else player.play(pattern);
+  };
 
   const active = phase === "listen" || phase === "play" ? activeDur(durs, player.beat) : -1;
   // Marks are per sounding note; the strip wants one per note AND rest.
@@ -173,24 +188,28 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
   const showStrip = style && (!echo || phase === "result" || phase === "done" || misses > 0);
   const busy = phase === "listen" || phase === "count";
   return (
-    <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
+    <div className={cn("flex w-full max-w-[1000px] flex-col items-center", short ? "gap-3" : "gap-4")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
       <div className="relative flex min-h-[150px] w-full items-center justify-center gap-4 rounded-[30px] bg-white/95 px-5 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
-        {showStrip ? (
-          <RhythmStrip cells={cells} style={style!} syllables meter={meter} active={active} marks={stripMarks} height={fx.voice === "all" ? 140 : 124} />
-        ) : (
-          <EchoDots n={onsets.length} taps={phase === "tap" ? taps : 0} marks={marks} listening={phase === "listen"} beat={player.beat} durs={durs} />
-        )}
-        {!echo && (phase === "intro" || phase === "result") && (
-          <div className="absolute right-3 top-3">
-            <MiniPlay playing={player.playing} onClick={() => (player.playing ? player.stop() : player.play(pattern))} size={56} />
+        <div className="flex min-w-0 flex-1 items-center justify-center">
+          {showStrip ? (
+            <RhythmStrip cells={cells} style={style!} syllables meter={meter} active={active} marks={stripMarks} height={fx.voice === "all" ? 168 : 140} sylSize={fx.voice === "keys" ? 15 : 18} />
+          ) : (
+            <EchoDots n={onsets.length} taps={phase === "tap" ? taps : 0} marks={marks} listening={phase === "listen"} beat={player.beat} durs={durs} />
+          )}
+        </div>
+        {/* Reading: the play button and the count-in share a spot BESIDE the notes, never on them. */}
+        {!echo && (
+          <div className="flex w-[76px] shrink-0 items-center justify-center self-stretch">
+            {count !== null ? (
+              <span key={count} className="m-count font-display text-[84px] font-black leading-none text-[#ff4d8d] drop-shadow-[0_3px_0_#ffc6df]" style={{ "--beat": `${(60 / a.bpm) * (bar / pulses(meter).length)}s` } as CSSProperties}>
+                {count}
+              </span>
+            ) : (
+              (phase === "intro" || phase === "result") && <MiniPlay playing={player.playing} onClick={hearIt} size={56} />
+            )}
           </div>
-        )}
-        {count !== null && (
-          <span key={count} className="m-count absolute inset-0 flex items-center justify-center font-display text-[110px] font-black text-[#ff4d8d] drop-shadow-[0_4px_0_#fff]" style={{ "--beat": `${(60 / a.bpm) * (bar / pulses(meter).length)}s` } as CSSProperties}>
-            {count}
-          </span>
         )}
       </div>
       <div className="flex h-10 items-center justify-center">
@@ -205,7 +224,7 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
         ) : null}
       </div>
       <div className="flex items-center gap-6">
-        <DrumPad drum={a.drum ?? "bongo"} onHit={onTap} size={fx.voice === "all" ? 250 : 220} disabled={busy || phase === "done"} />
+        <DrumPad drum={a.drum ?? "bongo"} onHit={onTap} size={drumSize(fx.voice === "all" ? 250 : 220, short)} disabled={busy || phase === "done"} />
         <div className="flex flex-col items-center gap-3">
           {!echo && (phase === "intro" || phase === "result") && misses < TRIES && (
             <Chunk tone="green" onClick={() => (sfx("pick"), setMsg(null), startRead())} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold">
@@ -246,17 +265,32 @@ function EchoDots({ n, taps, marks, listening, beat, durs }: { n: number; taps: 
 function BeatTap({ act: a, fx, onDone }: ActProps<"rhythm">) {
   const player = usePlayer();
   const later = useLater();
+  const whenQuiet = useWhenQuiet();
+  const short = useShortScreen();
   const { parts, auto } = spoken(fx, a.say, a.prompt);
   const need = Math.max(4, a.beats ?? 8);
   const warm = 2;
   const spb = 60 / a.bpm;
-  const [phase, setPhase] = useState<"intro" | "play" | "done" | "result">("intro");
+  const [phase, setPhase] = useState<"intro" | "play" | "done" | "result" | "together">("intro");
   const [misses, setMisses] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
   const [hits, setHits] = useState(0);
   const tapsRef = useRef<number[]>([]);
   const runRef = useRef(0);
 
+  /** After three tries: the beat once more with the drum glowing on every beat (tap along if you
+   *  like) — then on we go. */
+  const together = (m: number) => {
+    const run = ++runRef.current;
+    setMsg("Let's do it together!");
+    setPhase("together");
+    player.play(a.music ?? clicks(need + warm + 2, a.bpm), { loop: true });
+    later(() => {
+      if (runRef.current !== run) return;
+      player.stop();
+      onDone(m);
+    }, (warm + need + 0.6) * spb * 1000);
+  };
   const start = () => {
     const run = ++runRef.current;
     tapsRef.current = [];
@@ -272,7 +306,7 @@ function BeatTap({ act: a, fx, onDone }: ActProps<"rhythm">) {
       const j = judgeBeat(beats, tapsRef.current, a.bpm, Math.min(need, 6), fx.voice === "all" ? 0.3 : 0.24);
       if (j.ok) {
         setPhase("done");
-        setMsg(SAY.beatKeep.replace("going", "going — perfect"));
+        setMsg(SAY.rhythmPerfect);
         fx.right(null, fx.voice !== "keys" ? [SAY.rhythmPerfect] : []);
         later(() => onDone(misses), 1500);
       } else {
@@ -283,16 +317,20 @@ function BeatTap({ act: a, fx, onDone }: ActProps<"rhythm">) {
         setMsg(line);
         fx.miss();
         void fx.say(line);
-        if (m >= TRIES) later(() => onDone(m), 1800);
+        // Three tries: once that's been said, we keep the beat together — then on we go.
+        if (m >= TRIES) whenQuiet(() => runRef.current === run && together(m), 600);
       }
     }, (warm + need + 0.6) * spb * 1000);
   };
   useEffect(() => {
     const run = runRef;
+    const id = runRef.current;
     fx.setPrompt(parts);
     const t = window.setTimeout(() => {
-      if (auto && parts.length) void fx.say(parts).then(() => window.setTimeout(start, 300));
-      else start();
+      // Once the question has been said and the voice is quiet — and only if it's still the same run.
+      const go = () => runRef.current === id && start();
+      if (auto && parts.length) void fx.say(parts).then(() => whenQuiet(go, 300));
+      else go();
     }, 380);
     return () => {
       window.clearTimeout(t);
@@ -307,10 +345,11 @@ function BeatTap({ act: a, fx, onDone }: ActProps<"rhythm">) {
     setHits(tapsRef.current.length);
   };
   const beatNow = player.beat;
-  const pulse = phase === "play" && beatNow !== null && beatNow >= 0 ? Math.floor(beatNow) : -1;
+  const beating = phase === "play" || phase === "together";
+  const pulse = beating && beatNow !== null && beatNow >= 0 ? Math.floor(beatNow) : -1;
   const counted = Math.max(0, Math.min(need, pulse - warm + 1));
   return (
-    <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
+    <div className={cn("flex w-full max-w-[1000px] flex-col items-center", short ? "gap-3" : "gap-4")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
       <div className="flex items-center gap-2" aria-label={`${counted} of ${need} beats`}>
@@ -320,11 +359,14 @@ function BeatTap({ act: a, fx, onDone }: ActProps<"rhythm">) {
       </div>
       <div className="flex h-10 items-center">{msg && <span key={msg + misses} className={cn("l-pop-in rounded-full px-5 py-1.5 font-display text-xl font-extrabold text-white", phase === "done" ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>{msg}</span>}</div>
       <div className="relative">
-        {/* The scaffold: a ring flashes on every beat (it fades out as kids grow). */}
-        {a.scaffold !== false && pulse >= 0 && <span key={pulse} className="m-beat-glow pointer-events-none absolute inset-[-4%] rounded-full" style={{ "--beat": `${spb}s` } as CSSProperties} aria-hidden />}
-        <DrumPad drum={a.drum ?? "kick"} onHit={onTap} size={fx.voice === "all" ? 270 : 240} disabled={phase !== "play"} color="#8b6cff" />
+        {/* The scaffold: a ring flashes on every beat (it fades out as kids grow — but it's always
+            there when we keep the beat together). */}
+        {(a.scaffold !== false || phase === "together") && pulse >= 0 && <span key={pulse} className="m-beat-glow pointer-events-none absolute inset-[-4%] rounded-full" style={{ "--beat": `${spb}s` } as CSSProperties} aria-hidden />}
+        <DrumPad drum={a.drum ?? "kick"} onHit={onTap} size={drumSize(fx.voice === "all" ? 270 : 240, short)} disabled={!beating} color="#8b6cff" />
       </div>
-      <span className="font-display text-lg font-bold text-white/90">{hits} taps</span>
+      <span className="font-display text-lg font-bold text-white/90">
+        {hits} {hits === 1 ? "tap" : "taps"}
+      </span>
       {phase === "result" && misses < TRIES && (
         <Chunk tone="green" onClick={() => (sfx("pick"), start())} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold">
           <RotateCcw className="h-7 w-7" strokeWidth={3} /> Again
@@ -338,11 +380,17 @@ function BeatTap({ act: a, fx, onDone }: ActProps<"rhythm">) {
 function Syllables({ act: a, fx, onDone }: ActProps<"rhythm">) {
   const words = a.words ?? [];
   const later = useLater();
+  const whenQuiet = useWhenQuiet();
+  const short = useShortScreen();
   const { parts, auto } = spoken(fx, a.say, a.prompt);
   const [i, setI] = useState(0);
   const [taps, setTaps] = useState(0);
   const [misses, setMisses] = useState(0);
-  const [show, setShow] = useState<null | "right" | "wrong">(null);
+  // Tries on this word (three, like every rhythm game — then we tap it together).
+  const [tries, setTries] = useState(0);
+  const [show, setShow] = useState<null | "right" | "wrong" | "together">(null);
+  // Tapping it together: the part being tapped now.
+  const [lit, setLit] = useState(-1);
   const waitRef = useRef<number | undefined>(undefined);
   const w = words[i];
   const sayWord = (k: number) => {
@@ -350,18 +398,45 @@ function Syllables({ act: a, fx, onDone }: ActProps<"rhythm">) {
     if (ww) void fx.say([ww.text]);
   };
   useEffect(() => {
+    let live = true;
     fx.setPrompt(parts);
     const t = window.setTimeout(() => {
-      if (auto && parts.length) void fx.say(parts).then(() => window.setTimeout(() => sayWord(0), 200));
+      // The first word once the question has been said and the voice is quiet.
+      if (auto && parts.length) void fx.say(parts).then(() => live && whenQuiet(() => live && sayWord(0), 200));
       else sayWord(0);
     }, 380);
     return () => {
+      live = false;
       window.clearTimeout(t);
       window.clearTimeout(waitRef.current);
     };
     // Asked once on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /** On to the next word (or done). */
+  const next = (total: number) => {
+    setShow(null);
+    setTaps(0);
+    setTries(0);
+    setLit(-1);
+    if (i + 1 < words.length) {
+      setI(i + 1);
+      later(() => sayWord(i + 1), 300);
+    } else onDone(total);
+  };
+  /** Three tries on a word: we tap it together — a drum hit and a dot for each part — then on. */
+  const together = (total: number) => {
+    if (!w) return;
+    setShow("together");
+    setTaps(0);
+    setLit(-1);
+    for (let k = 0; k < w.syllables; k++)
+      later(() => {
+        setLit(k);
+        playDrum("conga", 0.9);
+      }, 500 + k * 520);
+    later(() => next(total), 500 + w.syllables * 520 + 900);
+  };
   const onTap = () => {
     if (!w || show) return;
     const n = taps + 1;
@@ -371,41 +446,53 @@ function Syllables({ act: a, fx, onDone }: ActProps<"rhythm">) {
       if (n === w.syllables) {
         setShow("right");
         fx.right(null, [w.text]);
-        later(() => {
-          setShow(null);
-          setTaps(0);
-          if (i + 1 < words.length) {
-            setI(i + 1);
-            later(() => sayWord(i + 1), 300);
-          } else onDone(misses);
-        }, 1500);
+        later(() => next(misses), 1500);
       } else {
+        const t = tries + 1;
+        const total = misses + 1;
+        setTries(t);
         setShow("wrong");
-        setMisses((m) => m + 1);
+        setMisses(total);
         fx.miss();
         void fx.say([w.text]);
         later(() => {
-          setShow(null);
-          setTaps(0);
+          if (t >= TRIES) together(total);
+          else {
+            setShow(null);
+            setTaps(0);
+          }
         }, 1700);
       }
     }, 1100);
   };
   if (!w) return null;
+  const dots = show === "together" ? w.syllables : Math.max(taps, show === "wrong" ? w.syllables : 0);
   return (
-    <div className="flex w-full max-w-[900px] flex-col items-center gap-4">
+    <div className={cn("flex w-full max-w-[900px] flex-col items-center", short ? "gap-3" : "gap-4")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
       <button type="button" onClick={() => sayWord(i)} className="l-pop-in flex flex-col items-center gap-2 rounded-[30px] bg-white/95 px-8 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]" aria-label={`Hear ${w.text}`}>
         {w.emoji && <GlyphRow s={w.emoji} size={120} />}
-        {fx.voice !== "all" && <span className="font-reading text-4xl font-bold text-[var(--l-ink)]">{w.text}</span>}
+        {fx.voice !== "all" && (
+          <span className="font-reading text-4xl font-bold text-[var(--l-ink)]">
+            <WithGlyphs text={w.text} />
+          </span>
+        )}
       </button>
       <div className="flex h-14 items-center gap-3">
-        {Array.from({ length: Math.max(taps, show === "wrong" ? w.syllables : 0) }, (_, k) => (
-          <span key={k} className={cn("l-pop-in block h-11 w-11 rounded-full border-[4px] border-[#2a2f45]", show === "wrong" ? (k < w.syllables ? "bg-[#ffc83d]" : "bg-[#ff7363]") : show === "right" ? "bg-[#3ccf6e]" : "bg-[#ff6fb5]")} />
+        {Array.from({ length: dots }, (_, k) => (
+          <span
+            key={k}
+            className={cn(
+              "l-pop-in block h-11 w-11 rounded-full border-[4px] border-[#2a2f45] transition-colors",
+              show === "together" ? (k <= lit ? "bg-[#3ccf6e]" : "bg-white/70") : show === "wrong" ? (k < w.syllables ? "bg-[#ffc83d]" : "bg-[#ff7363]") : show === "right" ? "bg-[#3ccf6e]" : "bg-[#ff6fb5]",
+            )}
+          />
         ))}
+        {show === "together" && <span className="l-pop-in ml-2 rounded-full bg-[var(--l-orange)] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]">Let&rsquo;s tap it together!</span>}
       </div>
-      <DrumPad drum="conga" onHit={onTap} size={fx.voice === "all" ? 250 : 220} disabled={!!show} color="#22c59b" />
+      {/* Tapping along while we tap it together is welcome (it isn't counted). */}
+      <DrumPad drum="conga" onHit={onTap} size={drumSize(fx.voice === "all" ? 250 : 220, short)} disabled={!!show && show !== "together"} color="#22c59b" />
       <span className="font-display text-lg font-bold text-white/90">Word {i + 1} of {words.length}</span>
     </div>
   );

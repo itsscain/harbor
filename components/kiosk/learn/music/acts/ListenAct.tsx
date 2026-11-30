@@ -10,6 +10,7 @@ import { GlyphRow, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
 import { InstrumentPic, MiniPlay, PlayButton, SoundOffNote } from "../kit/kit";
 import { MusicVisual } from "../kit/visual";
+import { useWhenQuiet } from "./MelodyAct";
 
 // Listen, then choose. The question is asked, then the music plays by itself (and any answers that
 // are sounds play one after another, each tile glowing while it's heard) — so the answers wake up
@@ -40,6 +41,7 @@ export function ListenAct({ act: a, fx, onDone }: ActProps<"listen">) {
   const [ready, setReady] = useState(!a.sound && !anySound);
   const [playingOpt, setPlayingOpt] = useState<string | null>(null);
   const live = useRef(true);
+  const whenQuiet = useWhenQuiet();
 
   // Ask, then play the music, then each sound answer in turn.
   const queue = useMemo(() => [...(a.sound ? [{ id: "__main", s: a.sound }] : []), ...a.options.filter((o) => o.sound).map((o) => ({ id: o.id, s: o.sound! }))], [a]);
@@ -58,7 +60,7 @@ export function ListenAct({ act: a, fx, onDone }: ActProps<"listen">) {
     live.current = true;
     fx.setPrompt(parts);
     const t = window.setTimeout(() => {
-      if (auto && parts.length) void fx.say(parts).then(() => window.setTimeout(() => runQueue(0), 200));
+      if (auto && parts.length) void fx.say(parts).then(() => whenQuiet(() => runQueue(0), 200));
       else runQueue(0);
     }, 380);
     // Never keep the answers asleep for long.
@@ -105,7 +107,7 @@ export function ListenAct({ act: a, fx, onDone }: ActProps<"listen">) {
           <MusicVisual m={a.show} />
         </div>
       )}
-      <div className={cn("grid w-full gap-4 transition-opacity duration-300", !ready && "pointer-events-none opacity-70", layout === "list" ? "max-w-[860px] grid-cols-1" : layout === "row" ? "max-w-[1000px]" : "max-w-[920px] grid-cols-2 lg:grid-cols-3")} style={layout === "row" ? { gridTemplateColumns: `repeat(${Math.min(4, opts.length)}, minmax(0, 1fr))` } : undefined}>
+      <div className={cn("grid w-full gap-4 transition-opacity duration-300", !ready && "pointer-events-none opacity-70", layout === "list" ? "max-w-[860px] grid-cols-1" : layout === "row" ? "max-w-[1000px]" : opts.length === 4 ? "max-w-[1000px] grid-cols-2 lg:grid-cols-4" : "max-w-[920px] grid-cols-2 lg:grid-cols-3")} style={layout === "row" ? { gridTemplateColumns: `repeat(${Math.min(4, opts.length)}, minmax(0, 1fr))` } : undefined}>
         {opts.map((o, i) => {
           const tile = (
             <ChoiceTile

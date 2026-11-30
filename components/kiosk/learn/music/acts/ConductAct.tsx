@@ -9,6 +9,7 @@ import { tapTempo } from "@/lib/learn/mus/judge";
 import { audioNow, playDrum } from "@/lib/learn/mus/synth";
 import { SAY } from "@/lib/learn/script";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
+import { useWhenQuiet } from "./MelodyAct";
 import { Glyph } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
 import { BeatDots, InstrumentPic, SoundOffNote } from "../kit/kit";
@@ -152,6 +153,7 @@ export function ConductAct({ act, fx, onDone }: ActProps<"conduct">) {
   const band = useMemo(() => bandOf(music), [music]);
   const player = usePlayer();
   const later = useLater();
+  const whenQuiet = useWhenQuiet();
   const voiced = fx.voice !== "keys";
   const little = fx.voice === "all";
   const { parts, auto } = spoken(fx, act.say, act.prompt);
@@ -361,7 +363,7 @@ export function ConductAct({ act, fx, onDone }: ActProps<"conduct">) {
       startBand(0);
     };
     const t = window.setTimeout(() => {
-      if (auto && intro.length) void fx.say(intro).then(() => window.setTimeout(begin, 250));
+      if (auto && intro.length) void fx.say(intro).then(() => whenQuiet(begin, 250));
       else begin();
     }, 380);
     const cap = window.setTimeout(begin, 16000);

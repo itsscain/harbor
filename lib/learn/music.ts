@@ -24,6 +24,7 @@ export const MUSIC: Course = {
   title: "Music",
   emoji: "🎵",
   tagline: "Make your own songs",
-  units: buildWorlds("music", "mus", WORLDS, 0),
+  // Levels are made when first opened (the course is big; Learn loads faster on a slow tablet).
+  units: buildWorlds("music", "mus", WORLDS, 0, { lazy: true }),
   itemsFor: makeItemsFor(WORLDS),
 };

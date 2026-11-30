@@ -6,9 +6,10 @@ import { serviceDay, tzOf } from "@/lib/kiosk/time";
 import { dayKeyInTz } from "@/lib/tz";
 import { mergeKid } from "@/lib/learn/progress";
 
-// Harbor Learn is big (681 levels, generated on load), so the wall's My Day screen never pays for
+// Harbor Learn is big (seven courses, 2,000+ levels), so the wall's My Day screen never pays for
 // it up front: the Learn code is fetched quietly once the wall has been idle a moment (the service
-// worker keeps the chunk for offline), or right away when a child flips to Learn.
+// worker keeps the chunk for offline), or right away when a child flips to Learn. Music's levels are
+// made only when opened (buildWorlds' lazy mode).
 
 type LearnModule = typeof import("./LearnApp");
 let mod: LearnModule | null = null;
@@ -26,10 +27,18 @@ export function useLearnModule(now: boolean): LearnModule | null {
     if (m) return;
     let live = true;
     const go = () => void loadLearn().then((x) => live && setM(x)).catch(() => (job = null));
-    const t = window.setTimeout(go, now ? 0 : 3500);
+    // Quietly: after a moment, in an idle gap (not in the middle of a tap or an animation).
+    let idle = 0;
+    const idleGo = () => {
+      if (!live) return;
+      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(go, { timeout: 4000 });
+      else go();
+    };
+    const t = window.setTimeout(now ? go : idleGo, now ? 0 : 3500);
     return () => {
       live = false;
       window.clearTimeout(t);
+      if (idle && "cancelIdleCallback" in window) window.cancelIdleCallback(idle);
     };
   }, [m, now]);
   return m;

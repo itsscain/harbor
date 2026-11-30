@@ -426,7 +426,7 @@ const FAST_SLOW: WorldDef = {
       emoji: "🪄",
       levels: 1,
       topics: [conductTempoT, fsTapT],
-      unlocks: ["tool:tempo", "groove:lullaby"],
+      unlocks: ["tool:tempo", "groove:ballad"],
       intros: ["You hold the baton. The band will play as fast or as slow as YOU say!"],
       fixed: (r) => [
         BATON_IDEA,

@@ -16,6 +16,7 @@ import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
 import { PlayButton, SoundOffNote } from "../kit/kit";
 import { RhythmStrip, TimeSigBig } from "../kit/notation";
+import { useShortScreen, useTapGuard } from "../kit/layout";
 
 // Rhythm cards into measures — every bar holds exactly the beats the time signature says.
 //   fill       fill every bar (some may start with cards in them);
@@ -118,6 +119,9 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
   const voiced = fx.voice !== "keys";
   const player = usePlayer();
   const later = useLater();
+  // A double tap on a play button would start the music and stop it again at once.
+  const okTarget = useTapGuard();
+  const okMine = useTapGuard();
   const { parts, auto } = spoken(fx, a.say, a.prompt);
   const fresh = (): Placed[][] => Array.from({ length: a.bars }, (_, i) => (a.given?.[i] ?? []).filter((c) => c in RHYTHM).map((c, j) => ({ id: i * 100 + j + 1, c })));
   const [bars, setBars] = useState<Placed[][]>(fresh);
@@ -130,6 +134,9 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
   const [bad, setBad] = useState<{ bar: number; k: number } | null>(null);
   const [glowCards, setGlowCards] = useState<string[]>([]);
   const [wipe, setWipe] = useState(false);
+  // The bars at the last Check that didn't win: Check waits until something changes.
+  const [lastWrong, setLastWrong] = useState<string | null>(null);
+  const tick = useRef(0);
   const idRef = useRef(10000);
   const doneRef = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -163,11 +170,13 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
     setWhat("none");
   };
   const toggleTarget = () => {
+    if (!okTarget()) return;
     sfx("tap");
     if (what === "target") return stop();
     play(a.target ?? [], "target");
   };
   const toggleMine = () => {
+    if (!okMine()) return;
     sfx("tap");
     if (what === "mine") return stop();
     if (what === "target") setHeard(true);
@@ -176,18 +185,20 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
 
   // Ask (the first time, say how), then play the rhythm to write down for the youngest.
   useEffect(() => {
+    let live = true;
     const how: Part[] = voiced && fx.firstTime ? [{ gap: 300 }, SAY.measureHow] : [];
     const words: Part[] = [...parts, ...how];
     fx.setPrompt(words);
     const t = window.setTimeout(() => {
       const go = () => {
-        if (dict && voiced) play(a.target ?? [], "target");
+        if (live && dict && voiced) play(a.target ?? [], "target");
       };
       if ((auto || how.length) && words.length) void fx.say(words).then((ok) => ok && go());
       else go();
     }, 380);
     const cap = window.setTimeout(() => setHeard(true), 20000);
     return () => {
+      live = false;
       window.clearTimeout(t);
       window.clearTimeout(cap);
     };
@@ -274,9 +285,24 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
     later(() => finish(m), scoreSeconds(barsScore(ans, meter, bpm)) * 1000 + 3500);
   };
   const check = () => {
-    if (!building) return;
-    stop();
     const bs = bars.map(cellsOf);
+    const sig = JSON.stringify(bs);
+    if (!building || misses >= TRIES || sig === lastWrong) return;
+    stop();
+    // Not finished yet isn't wrong: a bar with no cards gets a nudge (picked and wiggled) — no try used.
+    const empty = bs.findIndex((b) => !b.length);
+    if (empty >= 0) {
+      sfx("soft-fail");
+      const line = bs.every((b) => !b.length) ? SAY.measureHow : SAY.measureTooFew;
+      const k = 1000 + ++tick.current;
+      setLastWrong(sig);
+      setBad({ bar: empty, k });
+      setSel(empty);
+      setGlowCards([]);
+      setMsg({ text: line, k });
+      void fx.say(line);
+      return;
+    }
     let at = -1;
     let line = "";
     const tooFew = (b: string[]) => cellsBeats(b) < per - 1e-6;
@@ -294,6 +320,7 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
       if (missing.length) line = missing.length === 1 ? "Use the card with the star too!" : "Use the cards with stars too!";
     }
     if (at < 0 && !missing.length && measureDone(bs, meter)) return win();
+    setLastWrong(sig);
     const m = misses + 1;
     setMisses(m);
     fx.miss();
@@ -312,13 +339,16 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
   const notesLit = what === "mine" || what === "show";
   // Four bars sit in one row for readers (two rows of two for the youngest) with smaller notation.
   const cols = a.bars <= 3 ? a.bars : big ? 2 : 4;
-  const stripH = a.bars >= 4 ? 72 : big ? 100 : fx.voice === "core" ? 88 : 76;
+  const short = useShortScreen();
+  // A short wall (1280×720) gets shorter cards and tighter gaps, so Check stays on the screen.
+  const stripH = a.bars >= 4 ? (short ? 62 : 72) : big ? (short ? 84 : 100) : fx.voice === "core" ? (short ? 76 : 88) : short ? 68 : 76;
+  const ready = awake && misses < TRIES && JSON.stringify(bars.map(cellsOf)) !== lastWrong;
 
   return (
-    <div className="flex w-full max-w-[1120px] flex-col items-center gap-3">
+    <div className={cn("flex w-full max-w-[1120px] flex-col items-center", short ? "gap-2" : "gap-3")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
-      <div ref={cardRef} className="relative flex w-full items-stretch gap-4 rounded-[30px] bg-white/95 p-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+      <div ref={cardRef} className={cn("relative flex w-full items-stretch gap-4 rounded-[30px] bg-white/95 shadow-[0_8px_0_rgba(0,40,80,0.14)]", short ? "p-3" : "p-4")}>
         <div className="flex shrink-0 flex-col items-center justify-center gap-3">
           <TimeSigBig meter={meter} size={big ? 132 : 108} />
           {dict && (
@@ -365,7 +395,7 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
         </div>
       </div>
 
-      <div className="flex min-h-11 items-center justify-center">
+      <div className={cn("flex items-center justify-center", short ? "min-h-9" : "min-h-11")}>
         {msg && (
           <span key={msg.k} className={cn("l-pop-in rounded-full px-5 py-1.5 text-center font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.good ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>
             {msg.text}
@@ -374,7 +404,7 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
       </div>
 
       <div className="flex w-full flex-wrap items-center justify-center gap-4">
-        <div className={cn("flex flex-wrap items-center justify-center gap-3 rounded-[28px] bg-white/30 px-4 py-3", !awake && "opacity-60")}>
+        <div className={cn("flex flex-wrap items-center justify-center gap-3 rounded-[28px] bg-white/30 px-4", short ? "py-2" : "py-3", !awake && "opacity-60")}>
           {cards.map((c) => (
             <RhythmCard
               key={c}
@@ -402,7 +432,7 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
           </div>
           {building ? (
             <>
-              <Chunk tone="green" disabled={!awake} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50", big ? "h-[80px]" : "h-[72px]")}>
+              <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50", short ? "h-[64px]" : big ? "h-[80px]" : "h-[72px]")}>
                 <Check className="h-8 w-8" strokeWidth={3.5} /> Check
               </Chunk>
               <Chunk tone={wipe ? "coral" : "ghost"} disabled={!awake} onClick={startOver} aria-label="Start over" className="flex h-[60px] items-center gap-2 px-4 font-display text-lg font-extrabold disabled:opacity-40">
@@ -469,6 +499,7 @@ function BarBox({
       data-drop={`m:${i}`}
       role="button"
       tabIndex={disabled ? -1 : 0}
+      aria-pressed={selected}
       aria-label={`Bar ${i + 1}: ${beatsText(used / u)} of ${meter[0]} beats`}
       onClick={onSelect}
       onKeyDown={(e) => {
@@ -555,7 +586,7 @@ function RhythmCard({ c, style, stripH, must, glow, disabled, onTap, onDrop }: {
       className={cn("l-drag l-chunk relative flex min-w-[84px] flex-col items-center gap-1 px-4 pb-3 pt-1", glow && "l-hint")}
       style={{ "--f": "#ffffff", "--e": "#f5b8d6" } as CSSProperties}
     >
-      <RhythmStrip cells={[c]} style={style} syllables height={stripH} />
+      <RhythmStrip cells={[c]} style={style} syllables height={stripH} sylSize={20} />
       <BeatPips beats={cellBeats(c)} />
       {must && (
         <span className="absolute -right-2.5 -top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--l-gold)] shadow-[0_3px_0_var(--l-gold-edge)]" aria-label="Use this card">
@@ -577,7 +608,7 @@ function PlacedChip({ c, style, stripH, active, disabled, onTap, onDrop }: { c: 
       aria-label={`${RHYTHM[c]?.name ?? c} — tap to take it out`}
       className={cn("l-drag l-boing relative rounded-[16px] px-1 transition-[background-color,box-shadow] duration-100", active >= 0 ? "bg-[#ffe0ef] shadow-[0_0_0_3px_#ff6fb5]" : "bg-[#fff0f7] shadow-[0_3px_0_#f5b8d6]")}
     >
-      <RhythmStrip cells={[c]} style={style} syllables active={active} height={stripH} />
+      <RhythmStrip cells={[c]} style={style} syllables active={active} height={stripH} sylSize={20} />
     </div>
   );
 }

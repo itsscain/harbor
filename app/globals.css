@@ -1528,3 +1528,15 @@ html[data-sheet-open] .toast-host {
 @keyframes m-count { 0% { transform: scale(1.8); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.9); opacity: 0.2; } }
 .m-count { animation: m-count var(--beat, 0.6s) ease-out both; }
 .learn-root[data-reduced="true"] .m-eq, .learn-root[data-reduced="true"] .m-groove, .learn-root[data-reduced="true"] .m-wave, .learn-root[data-reduced="true"] .m-tick { animation: none !important; }
+/* Reduced motion (the app setting or the device's own): hints and glows still SHOW, they just hold
+   still. (.l-hint and the bell glow live in their animations, which reduced motion switches off.) */
+.learn-root[data-reduced="true"] .l-hint { outline-color: rgba(255, 200, 61, 0.95); outline-offset: 5px; }
+.learn-root[data-reduced="true"] .m-bell-glow { filter: brightness(1.3) drop-shadow(0 0 14px rgba(255, 255, 255, 0.9)); }
+.learn-root[data-reduced="true"] .m-key-glow, .learn-root[data-reduced="true"] .m-count { animation: none !important; opacity: 1; }
+.learn-root[data-reduced="true"] .m-beat-glow { animation: none !important; box-shadow: 0 0 0 8px rgba(255, 111, 181, 0.55); }
+@media (prefers-reduced-motion: reduce) {
+  .l-hint { outline-color: rgba(255, 200, 61, 0.95); outline-offset: 5px; }
+  .m-bell-glow { filter: brightness(1.3) drop-shadow(0 0 14px rgba(255, 255, 255, 0.9)); }
+  .m-key-glow, .m-count { animation: none !important; opacity: 1; }
+  .m-beat-glow { animation: none !important; box-shadow: 0 0 0 8px rgba(255, 111, 181, 0.55); }
+}

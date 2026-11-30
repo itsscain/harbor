@@ -119,7 +119,7 @@ function MsgPill({ msg, k, hearable }: { msg: Msg | null; k: number; hearable: b
   return (
     <span key={msg.text + k} className="l-pop-in flex items-center gap-2">
       <span className={cn("max-w-[820px] text-balance rounded-[22px] px-5 py-1.5 text-center font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.tone === "good" ? "bg-[var(--l-green)]" : msg.tone === "oops" ? "bg-[var(--l-orange)]" : "bg-[var(--l-violet)]")}>{msg.text}</span>
-      {hearable && <HearButton parts={[msg.text]} size={46} label="Hear it" />}
+      {hearable && <HearButton parts={[msg.text]} size={56} label="Hear it" />}
     </span>
   );
 }
@@ -396,8 +396,9 @@ function BuildKeys({ act: a, fx, onDone }: ActProps<"keys">) {
       reveal();
       return;
     }
-    setMsg({ text: explain(v, k, [...new Set(held)].sort(byPitch)), tone: "oops" });
-    fx.wrong(el);
+    const why = explain(v, k, [...new Set(held)].sort(byPitch));
+    setMsg({ text: why, tone: "oops" });
+    fx.wrong(el, little ? [why] : []);
   };
 
   const s = soundingAt(player.playing ? player.score : null, player.beat);

@@ -278,7 +278,6 @@ const DUNES: WorldDef = {
       levels: 2,
       topics: [hearDotted, echoDotted, readDotted, dotMath, meterFeel],
       fixed: teach((r) => [METER_IDEA, meterFeel.gen(r, 0.1)], [hearDotted, echoDotted, readDotted, dotMath, meterFeel]),
-      unlocks: ["groove:waltz"],
     },
     {
       title: "Measure makers",
@@ -1762,7 +1761,6 @@ const SIX8_SHORES: WorldDef = {
       emoji: "🏝️",
       levels: 1,
       topics: [six8Create, six8Compose],
-      unlocks: ["groove:six8"],
       fixed: (r) => [SHORE_IDEA, SIX8_CREATE[0](r), SIX8_COMPOSE[0](r), six8Dict.gen(r, 0.6), rowLyrics.gen(r, 0.6), SIX8_COMPOSE[1](r), jigWaltz.gen(r, 0.7)],
     },
   ],

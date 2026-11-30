@@ -16,6 +16,7 @@ import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
 import { PlayButton, SoundOffNote } from "../kit/kit";
 import { MelodyGrid, type MelodyNote } from "../kit/MelodyGrid";
+import { useShortScreen, useTapGuard } from "../kit/layout";
 
 // Write a tune. The notes sit on a grid (one note or a rest per slot — tap to place, tap again for
 // a rest, or drag across to draw a tune), and Play sings it with the band underneath. The rules are
@@ -113,6 +114,9 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
   );
   const player = usePlayer();
   const later = useLater();
+  const short = useShortScreen();
+  // A double tap on Play would start the tune and stop it again at once.
+  const okPlay = useTapGuard();
   const { parts, auto } = spoken(fx, a.say, a.prompt);
   const [notes, setNotes] = useState<(number | null)[]>(start);
   const [what, setWhat] = useState<Playing>("none");
@@ -123,6 +127,9 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
   const [marks, setMarks] = useState<number[] | undefined>(undefined);
   const [saved, setSaved] = useState(false);
   const [wipe, setWipe] = useState(false);
+  // The tune at the last Check that didn't win: Check waits until something changes.
+  const [lastWrong, setLastWrong] = useState<string | null>(null);
+  const tick = useRef(0);
   const doneRef = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const building = phase === "build";
@@ -146,6 +153,7 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
     });
   };
   const toggle = () => {
+    if (!okPlay()) return;
     sfx("tap");
     if (what !== "none") {
       player.stop();
@@ -163,17 +171,21 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
 
   // Ask (the first time, say how); a tune that's already begun is played for the youngest.
   useEffect(() => {
+    let live = true;
     const how: Part[] = voiced && fx.firstTime ? [{ gap: 300 }, SAY.composeHow] : [];
     const words: Part[] = [...parts, ...how];
     fx.setPrompt(words);
     const t = window.setTimeout(() => {
       const go = () => {
-        if (voiced && start.some((p) => p !== null)) play(start, "mine");
+        if (live && voiced && start.some((p) => p !== null)) play(start, "mine");
       };
       if ((auto || how.length) && words.length) void fx.say(words).then((ok) => ok && go());
       else go();
     }, 380);
-    return () => window.clearTimeout(t);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
     // Asked once on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -237,11 +249,21 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
     later(() => finish(m), scoreSeconds(tuneScore(ans)) * 1000 + 3500);
   };
   const check = () => {
-    if (!building) return;
+    const sig = notes.join(",");
+    if (!building || misses >= TRIES || sig === lastWrong) return;
     player.stop();
     setWhat("none");
     const f = composeFails(notes, a.rules, a.pitches);
     if (!f.length) return win();
+    setLastWrong(sig);
+    // An empty grid isn't wrong, just not started yet: say how it goes — no try is used.
+    if (!notes.some((p) => p !== null)) {
+      sfx("soft-fail");
+      setMarks(undefined);
+      setMsg({ text: SAY.composeHow, k: 1000 + ++tick.current });
+      void fx.say(SAY.composeHow);
+      return;
+    }
     const first = f[0];
     const line = `${ruleText(first, a)}!`;
     const m = misses + 1;
@@ -272,6 +294,14 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
   const perBar = Math.round(4 / a.dur);
   const bar = perBar >= 2 && perBar < a.slots && Math.abs(4 / a.dur - perBar) < 1e-6 ? perBar : 4;
   const hasNotes = notes.some((p) => p !== null);
+  const ready = building && misses < TRIES && notes.join(",") !== lastWrong;
+  // Eight or more notes: rows as tall as there's room for (52px is an easy target; never shorter than
+  // they used to be). The lesson leaves about 672px (592 on a short wall); less a prompt of up to three
+  // lines, the gap, the card's padding and the words under the notes. The grid can't be scrolled by
+  // dragging on it, so it has to fit.
+  const rows = a.pitches.length;
+  const room = (short ? 592 : 672) - 169 - (a.lyric?.some((x) => x?.trim()) ? 31 : 0);
+  const rowH = rows >= 8 ? Math.max(rows <= 9 ? (big ? 54 : 47) : 42, Math.min(52, Math.floor(room / rows))) : undefined;
 
   return (
     <div className="flex w-full max-w-[1140px] flex-col items-center gap-3">
@@ -279,11 +309,11 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
       <SoundOffNote />
       <div className="flex w-full items-stretch gap-4">
         <div ref={cardRef} className="relative min-w-0 flex-1 rounded-[30px] bg-white/95 p-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
-          <MelodyGrid pitches={a.pitches} notes={notes} onChange={onGrid} tonic={a.tonic} labels={labels} inst={inst} playSlot={playSlot} lyric={a.lyric} bar={bar} marks={marks} disabled={!building} size={big ? "lg" : "md"} />
+          <MelodyGrid pitches={a.pitches} notes={notes} onChange={onGrid} tonic={a.tonic} labels={labels} inst={inst} playSlot={playSlot} lyric={a.lyric} bar={bar} marks={marks} disabled={!building} size={big ? "lg" : "md"} rowH={rowH} />
         </div>
-        <div className="flex w-[min(32%,320px)] shrink-0 flex-col gap-2.5">
+        <div className={cn("flex w-[min(32%,320px)] shrink-0 flex-col", short ? "gap-2" : "gap-2.5")}>
           {/* The rules, ticking themselves as the tune changes (tap one to hear it). */}
-          <div className="flex flex-col gap-2 rounded-[26px] bg-white/30 p-2.5">
+          <div className={cn("flex flex-col rounded-[26px] bg-white/30", short ? "gap-1.5 p-2" : "gap-2 p-2.5")}>
             {a.rules.map((r, i) => {
               const ok = !fails.includes(r);
               const shaking = badRule?.i === i;
@@ -320,7 +350,7 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
             <PlayButton playing={what !== "none"} onClick={toggle} size={big ? 100 : 88} pulse={building && hasNotes && what === "none" && misses === 0} className={cn(!building && "pointer-events-none")} />
             {building ? (
               <div className="flex flex-col gap-2">
-                <Chunk tone="green" onClick={check} className={cn("flex items-center gap-2 px-6 font-display text-2xl font-extrabold", big ? "h-[76px]" : "h-[68px]")}>
+                <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-6 font-display text-2xl font-extrabold disabled:opacity-50", big ? "h-[76px]" : "h-[68px]")}>
                   <Check className="h-8 w-8" strokeWidth={3.5} /> Check
                 </Chunk>
                 <Chunk tone={wipe ? "coral" : "ghost"} disabled={!hasNotes} onClick={clear} aria-label="Clear the tune" className="flex h-12 items-center justify-center gap-2 px-4 font-display text-lg font-extrabold disabled:opacity-40">

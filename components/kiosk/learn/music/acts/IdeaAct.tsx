@@ -7,11 +7,12 @@ import { say } from "@/lib/learn/audio";
 import { sfx } from "@/lib/learn/sfx";
 import { Chunk } from "../../kit";
 import type { ActProps } from "../../acts/common";
-import { MiniSpeaker } from "../../acts/common";
+import { HearButton } from "../../acts/common";
 import { Glyph, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
 import { Bells, DrumPad, Keyboard, PlayButton, SoundOffNote } from "../kit/kit";
 import { MusicVisual } from "../kit/visual";
+import { useWhenQuiet } from "./MelodyAct";
 
 // A music idea, taught with sound: each frame is one sentence (spoken for kids who can't read yet)
 // and a picture of the idea that PLAYS — the notes glow on the staff as they sound, the beat hearts
@@ -34,6 +35,7 @@ export function IdeaAct({ act, fx, onDone }: ActProps<"idea">) {
   const last = act.frames.length - 1;
   const player = usePlayer();
   const voiced = fx.voice !== "keys";
+  const whenQuiet = useWhenQuiet();
 
   useEffect(() => {
     let live = true;
@@ -44,7 +46,7 @@ export function IdeaAct({ act, fx, onDone }: ActProps<"idea">) {
       else setHeard(true);
     };
     const t = window.setTimeout(() => {
-      if (voiced) void say(f.text).then(() => window.setTimeout(go, 150));
+      if (voiced) void say(f.text).then(() => whenQuiet(go, 150));
       else go();
     }, frame === 0 ? 450 : 250);
     return () => {
@@ -71,7 +73,7 @@ export function IdeaAct({ act, fx, onDone }: ActProps<"idea">) {
   return (
     <div className="flex w-full max-w-[1040px] flex-col items-center gap-4">
       <span className="l-pop-in rounded-full bg-[#d9408f] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_#a8306e]">
-        <Glyph e="🎵" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {act.title}
+        <Glyph e="🎵" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> <WithGlyphs text={act.title} />
       </span>
       <SoundOffNote />
       <div key={frame} className="l-scene-in relative flex min-h-[280px] w-full flex-col items-center justify-center gap-4 rounded-[32px] bg-white/95 px-5 py-6 shadow-[0_8px_0_rgba(0,40,80,0.16)]">
@@ -97,7 +99,7 @@ export function IdeaAct({ act, fx, onDone }: ActProps<"idea">) {
         <p className="flex-1 text-balance text-center font-display text-2xl font-bold leading-snug text-[#5b0f6e]">
           <WithGlyphs text={f.text} />
         </p>
-        <MiniSpeaker parts={[f.text]} className="relative" />
+        <HearButton parts={[f.text]} size={56} label="Hear it again" />
       </div>
       <div className="flex items-center gap-3">
         <span className="flex gap-1.5" aria-label={`part ${frame + 1} of ${last + 1}`}>

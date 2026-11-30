@@ -204,14 +204,27 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   **15 activity kinds** (types.ts `// ── Music`): idea, listen, rhythm (echo/read/beat/syllables),
   melody, staff, keys, measure, beatlab, compose, conduct, soundsort, wave, form, lyrics, chords —
   UI in `components/kiosk/learn/music/acts/*` on the kit `music/kit/*` (usePlayer = play + the beat
-  being heard; Staff/RhythmStrip notation drawn in SVG; Keyboard (multi-touch + glide), Bells, DrumPad,
-  Ladder; MusicVisual lights notes/keys/beats in time; BeatGrid/MelodyGrid/ChordStrip shared with the
-  Studio). A `choice` can show music with `visual: { type: "music", m }`. Builders always have a
-  Check button. **The Studio** (`music/studio/*`, home tile when Music is on): Beat · Tune · Chords ·
+  being heard — it re-renders only when `step(beat)` changes, twelve steps a beat by default (every
+  note starts on one); pass `step: false` only for something that glides; Staff/RhythmStrip notation
+  drawn in SVG; Keyboard (multi-touch + glide), Bells, DrumPad, Ladder; MusicVisual lights
+  notes/keys/beats in time; BeatGrid/MelodyGrid/ChordStrip shared with the Studio). Screen rules:
+  music waits for the voice (`useWhenQuiet` from `acts/MelodyAct.tsx`, never `say().then(setTimeout)`
+  — an interrupted line resolves early); play/hear toggles ignore double taps (`useTapGuard`,
+  `kit/layout.ts`; PlayButton/MiniPlay have it built in); every screen fits 1280×720 (`useShortScreen`
+  switches to compact sizes); a wrong or empty Check never costs a try twice (Check stays off until the
+  answer changes; empty = "not finished", no miss). A `choice` can show music with
+  `visual: { type: "music", m }`. Builders always have a Check button. Music levels are generated lazily
+  (`buildWorlds(…, { lazy: true })`: a level's items are made when first read, same seed, same items).
+  **The Studio** (`music/studio/*`, home tile when Music is on): Beat · Tune · Chords ·
   Words · Song sections · My Songs, tempo/swing/loop length/key — and a Concert (the boat is the stage,
   the pet dances, hatched aquarium friends are the audience). Songs are ledger `collect` events
   `song:<id>` with the JSON in `data.song` (newest save wins, empty = deleted; RPC caps 8000 chars;
   the snapshot returns `songs`), and the parent's Learn tab plays them (`components/app/kids/KidSongs.tsx`).
+  A chord bar can be empty (`"-"` in `chords.romans`); `songMode` is the one major/minor rule for chord
+  names, sound and the "fits" glow. The Studio keeps a song on ANY exit (unmount save), and taps that
+  replace work (grooves, scales, a shorter loop, removing a drum) offer Undo. Level `unlocks` must be
+  things the Studio can show (`unlockProblem` in `powers.ts`, run by both checkers — no 3/4 or 6/8
+  grooves: the beat grid is 4/4).
   The pet in a lesson grooves to any music playing (`useMusicPlaying`). Arcade Music tab: Rhythm Rush,
   Simon Sea, Note Ninja, Pitch Pirates (`music/games`). Instrument drawings: `music/art/instruments.ts`
   (`node scripts/learn-art.mjs instruments` renders a sheet). Check content with

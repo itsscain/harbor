@@ -58,19 +58,25 @@ export type ChordStripProps = {
   /** Bars to flag (a red ring and a wiggle); bump `k` to wiggle again. */
   marks?: { bars: number[]; k: number };
   size?: "md" | "lg";
+  /** A short wall (1280×720): smaller cards, shorter bars and tighter gaps, so whatever sits under
+   *  the strip (a Check button) still fits on the screen. */
+  compact?: boolean;
 };
 
-export const ChordStrip = memo(function ChordStrip({ palette, value, onChange, tonic, scale, playBar = -1, inst = "piano", disabled = false, marks, size = "md" }: ChordStripProps) {
+export const ChordStrip = memo(function ChordStrip({ palette, value, onChange, tonic, scale, playBar = -1, inst = "piano", disabled = false, marks, size = "md", compact = false }: ChordStripProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [sel, setSel] = useState<string | null>(null);
   const [lifted, setLifted] = useState(false);
   const [nudge, setNudge] = useState(0);
   const lg = size === "lg";
-  const cardW = lg ? 116 : 96;
-  const cardH = lg ? 124 : 104;
   const bars = value.length;
   const cols = bars <= 6 ? bars : 4;
-  const slotH = bars > 8 ? (lg ? 100 : 88) : lg ? 132 : 112;
+  // A long progression wraps onto two or three lines (8 or 12 bars): its bars get shorter and its
+  // cards a little smaller, so the whole chart fits on the wall with room to spare underneath.
+  const rows = Math.ceil(bars / Math.max(1, cols));
+  const cardW = compact ? (lg ? 96 : 84) : rows > 1 ? (lg ? 100 : 88) : lg ? 116 : 96;
+  const cardH = compact ? 76 : rows > 1 ? (lg ? 96 : 84) : lg ? 124 : 104;
+  const slotH = rows >= 3 ? (compact ? 52 : 64) : rows === 2 ? (compact ? 64 : lg ? 88 : 84) : compact ? 96 : lg ? 132 : 112;
 
   const slotOf = (t: HTMLElement | null): number | null => {
     const d = t?.dataset.drop ?? "";
@@ -109,7 +115,7 @@ export const ChordStrip = memo(function ChordStrip({ palette, value, onChange, t
   };
 
   return (
-    <div className={cn("flex w-full flex-col items-center gap-4", disabled && "pointer-events-none")}>
+    <div className={cn("flex w-full flex-col items-center", compact ? "gap-2" : rows > 1 ? "gap-3" : "gap-4", disabled && "pointer-events-none")}>
       {/* The cards */}
       <div key={nudge} className={cn("flex flex-wrap items-center justify-center gap-3", nudge > 0 && "l-shake")}>
         {palette.map((r) => (
@@ -137,7 +143,7 @@ export const ChordStrip = memo(function ChordStrip({ palette, value, onChange, t
         ))}
       </div>
       {/* The bars */}
-      <div className="grid w-full gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      <div className={cn("grid w-full", compact ? "gap-2" : "gap-3")} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {value.map((r, i) => {
           const on = i === playBar;
           const flagged = !!marks?.bars.includes(i);
@@ -192,7 +198,7 @@ export const ChordStrip = memo(function ChordStrip({ palette, value, onChange, t
                   )}
                   style={on ? { boxShadow: "0 0 0 4px #fff, 0 0 26px rgba(255,111,181,0.75)" } : undefined}
                 >
-                  <Plus className={cn("h-9 w-9", waiting ? "text-[#ff6fb5]" : "text-[#9fb2c6]")} strokeWidth={3} />
+                  <Plus className={cn(slotH < 70 ? "h-7 w-7" : "h-9 w-9", waiting ? "text-[#ff6fb5]" : "text-[#9fb2c6]")} strokeWidth={3} />
                 </button>
               )}
               <span className={cn("pointer-events-none absolute left-3 top-2 font-display text-base font-extrabold", r ? "text-white/85" : "text-[var(--l-ink-2)]/70")}>{i + 1}</span>
@@ -209,10 +215,24 @@ export const ChordStrip = memo(function ChordStrip({ palette, value, onChange, t
   );
 });
 
-function ChordFace({ roman, name, h }: { roman: string; name: string; h: number }) {
+function ChordFace({ roman, name, h, row = false }: { roman: string; name: string; h: number; row?: boolean }) {
+  // A long numeral (IVmaj7, viiø7) shrinks to stay inside its card.
+  const fit = Math.min(1, 4 / Math.max(4, roman.length));
+  // A short, wide bar (a long progression's chart) puts the chord's name beside its numeral.
+  if (row)
+    return (
+      <span className="flex items-baseline gap-2">
+        <span className="font-[Georgia,serif] font-black leading-none text-white" style={{ fontSize: Math.round(h * 0.44 * fit), textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
+          {roman}
+        </span>
+        <span className="font-display font-extrabold leading-none text-white/95" style={{ fontSize: Math.round(h * 0.27), textShadow: "0 1px 0 rgba(0,0,0,0.2)" }}>
+          {name}
+        </span>
+      </span>
+    );
   return (
     <>
-      <span className="font-[Georgia,serif] font-black leading-none text-white" style={{ fontSize: Math.round(h * 0.36), textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
+      <span className="whitespace-nowrap font-[Georgia,serif] font-black leading-none text-white" style={{ fontSize: Math.round(h * 0.36 * fit), textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
         {roman}
       </span>
       <span className="mt-1 font-display font-extrabold leading-none text-white/95" style={{ fontSize: Math.round(h * 0.17), textShadow: "0 1px 0 rgba(0,0,0,0.2)" }}>
@@ -266,7 +286,7 @@ function SlotChord({ roman, info, h, on, flagged, disabled, onTap, onLift, onDro
         filter: on ? "brightness(1.12)" : undefined,
       }}
     >
-      <ChordFace roman={roman} name={info.name} h={Math.min(h, 120)} />
+      <ChordFace roman={roman} name={info.name} h={Math.min(h, 120)} row={h < 90} />
     </div>
   );
 }

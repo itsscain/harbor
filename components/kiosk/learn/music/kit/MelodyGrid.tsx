@@ -7,6 +7,7 @@ import type { InstId } from "@/lib/learn/mus/types";
 import { NATURAL_PC, noteColor, noteName, pcOf, solfege } from "@/lib/learn/mus/theory";
 import { playNote } from "@/lib/learn/mus/synth";
 import { sfx } from "@/lib/learn/sfx";
+import { WithGlyphs } from "../../art/Glyph";
 
 // The Melody Maker: a piano roll for small fingers. One row per note (high at the top, each in its
 // own color, labeled do-re-mi or with letters — tap a label to hear it) and one column per slot of
@@ -104,17 +105,19 @@ export type MelodyGridProps = {
   marks?: number[];
   disabled?: boolean;
   size?: "md" | "lg";
+  /** Row height (px) from a screen that knows how much room it has (default: by how many notes). */
+  rowH?: number;
 };
 
 type Stroke = { id: number; mode: "draw" | "pending" | "stretch" | "hold"; s: number; p: number; h: number; before: MelodyNote[]; moved: boolean; long: boolean; timer?: number };
 
 const isBlackKey = (p: number) => !NATURAL_PC.includes(pcOf(p));
 
-export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, tonic, labels = "solfege", inst = "bells", playSlot = -1, holds = false, lyric, fits, bar = 4, marks, disabled = false, size = "md" }: MelodyGridProps) {
+export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, tonic, labels = "solfege", inst = "bells", playSlot = -1, holds = false, lyric, fits, bar = 4, marks, disabled = false, size = "md", rowH: rowHAsked }: MelodyGridProps) {
   const rows = pitches.length;
   const slots = notes.length;
   const lg = size === "lg";
-  const rowH = rows <= 3 ? (lg ? 100 : 86) : rows <= 5 ? (lg ? 80 : 68) : rows <= 7 ? (lg ? 62 : 54) : rows <= 9 ? (lg ? 54 : 47) : 42;
+  const rowH = rowHAsked ?? (rows <= 3 ? (lg ? 100 : 86) : rows <= 5 ? (lg ? 80 : 68) : rows <= 7 ? (lg ? 62 : 54) : rows <= 9 ? (lg ? 54 : 50) : 44);
   const labelW = labels === "none" ? 26 : labels === "colors" ? 52 : lg ? 84 : 74;
   const textCls = slots <= 6 ? "text-2xl" : slots <= 10 ? "text-xl" : slots <= 13 ? "text-base" : "text-sm";
   const runs = noteRuns(notes);
@@ -386,7 +389,7 @@ export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, t
             <div className="mt-1.5 flex w-full">
               {Array.from({ length: slots }, (_, s) => (
                 <span key={s} className={cn("min-w-0 flex-1 truncate text-center font-reading font-bold leading-tight transition-[color,transform] duration-100", slots > 12 ? "text-base" : "text-xl", s === playSlot ? "scale-110 text-[#d9408f]" : "text-[var(--l-ink)]")}>
-                  {lyric[s] ?? ""}
+                  <WithGlyphs text={lyric[s] ?? ""} />
                 </span>
               ))}
             </div>

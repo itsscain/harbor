@@ -135,11 +135,16 @@ export type BeatGridProps = {
   flag?: { rows: number[]; k: number };
   /** Show each drum's name under its picture (for readers). */
   names?: boolean;
+  /** The tallest a row may be. A lesson screen with a lot to fit (many drums, a long list of rules,
+   *  a short wall) asks for shorter rows: the grid can't be scrolled by dragging on it. */
+  maxRow?: number;
+  /** A short wall: tighter padding, gaps and count row (and drum pictures in smaller pads). */
+  compact?: boolean;
 };
 
 type Stroke = { on: boolean; r: number; c: number };
 
-export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, playStep = -1, disabled = false, size = "md", locked, flash = true, marks, flag, names = false }: BeatGridProps) {
+export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, playStep = -1, disabled = false, size = "md", locked, flash = true, marks, flag, names = false, maxRow, compact = false }: BeatGridProps) {
   const per = Math.max(1, Math.round(steps / 4));
   const beats = Math.ceil(steps / per);
   const g = normGrid(rows, grid, steps);
@@ -148,15 +153,16 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
   let rowH = n <= 1 ? (lg ? 156 : 128) : n <= 2 ? (lg ? 132 : 112) : n <= 3 ? (lg ? 104 : 90) : n <= 4 ? (lg ? 86 : 76) : n <= 5 ? 66 : 56;
   if (steps >= 16) rowH = Math.min(rowH, lg ? 78 : 64);
   else if (steps >= 8) rowH = Math.min(rowH, lg ? 118 : 100);
+  if (maxRow) rowH = Math.min(rowH, maxRow);
   const pic = Math.round(Math.max(34, Math.min(rowH - 20, lg ? 86 : 66)));
   const labelW = Math.max(pic + 20, names ? 96 : 0);
   const radius = steps >= 16 ? 12 : steps >= 8 ? 16 : 24;
   const cellGap = steps >= 16 ? 4 : 6;
   const beatGap = steps >= 16 ? 12 : 14;
-  const rowGap = n >= 5 ? 6 : 8;
-  const headH = lg ? 34 : 28;
+  const rowGap = n >= 5 ? (compact ? 4 : 6) : compact ? 6 : 8;
+  const headH = lg ? (compact ? 30 : 34) : compact ? 24 : 28;
   // Big pads show the drum's picture on every hit (the youngest see WHAT is there, not just a color).
-  const picInCell = steps <= 8 && rowH >= 88;
+  const picInCell = steps <= 8 && rowH >= (compact ? 60 : 88);
   const playing = playStep >= 0;
 
   const surface = useRef<HTMLDivElement>(null);
@@ -243,7 +249,7 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
   };
 
   return (
-    <div className="relative w-full rounded-[28px] bg-[#1d2440] p-3 shadow-[0_8px_0_rgba(0,40,80,0.28),inset_0_2px_0_rgba(255,255,255,0.08)] sm:p-4">
+    <div className={cn("relative w-full rounded-[28px] bg-[#1d2440] p-3 shadow-[0_8px_0_rgba(0,40,80,0.28),inset_0_2px_0_rgba(255,255,255,0.08)]", !compact && "sm:p-4")}>
       <div className="flex gap-3">
         {/* The drums: tap one to hear it. */}
         <div className="flex shrink-0 flex-col" style={{ gap: rowGap, paddingTop: headH, width: labelW }}>
@@ -266,7 +272,7 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
                 <span key={flagged ? `f${flag?.k}` : "-"} className={cn("flex flex-col items-center", flagged && "l-shake")}>
                   <span key={tap?.r === r ? tap.n : 0} className={cn("block", tap?.r === r && "m-drum-hit")}>
                     <span className="block transition-transform duration-75" style={{ transform: bounce ? "scale(1.16) rotate(-4deg)" : undefined }}>
-                      <InstrumentPic id={d} size={names ? Math.min(pic, rowH - 34) : pic} />
+                      <InstrumentPic id={d} size={names ? Math.max(22, Math.min(pic, rowH - 34)) : pic} />
                     </span>
                   </span>
                   {names && <span className="mt-0.5 max-w-[90px] truncate font-display text-[15px] font-extrabold leading-none text-white/85">{drumShort(d)}</span>}

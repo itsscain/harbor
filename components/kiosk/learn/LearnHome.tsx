@@ -90,6 +90,7 @@ export function LearnHome({
   const compact = profile.subjects.length >= 5;
   const studio = profile.subjects.includes("music");
   const six = profile.subjects.length >= 6;
+  const seven = profile.subjects.length >= 7;
 
   useEffect(() => {
     if (!greet) return;
@@ -258,7 +259,8 @@ export function LearnHome({
       )}
 
       {/* Subject islands */}
-      <div className={cn("grid gap-4", profile.subjects.length >= 7 ? "sm:grid-cols-2 lg:grid-cols-4" : profile.subjects.length === 6 ? "sm:grid-cols-2 lg:grid-cols-3" : profile.subjects.length === 5 ? "sm:grid-cols-2 lg:grid-cols-5" : profile.subjects.length === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
+      {/* Seven or more wrap four to a row, the last row centred (no hole at the end). */}
+      <div className={cn(seven ? "flex flex-wrap justify-center gap-4" : cn("grid gap-4", profile.subjects.length === 6 ? "sm:grid-cols-2 lg:grid-cols-3" : profile.subjects.length === 5 ? "sm:grid-cols-2 lg:grid-cols-5" : profile.subjects.length === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"))}>
         {profile.subjects.map((s, i) => {
           const sl = SUBJECT_LOOK[s];
           const map = courseMap(s, profile.grade, best, new Set(assignedIds));
@@ -266,7 +268,8 @@ export function LearnHome({
           const nextL = here?.lessons.find((l) => l.state === "next");
           const unitDone = here ? here.lessons.filter((l) => l.state === "done").length : 0;
           const unitTotal = here ? here.lessons.length : 0;
-          const art = compact ? 76 : 96;
+          // Its little island must clear the "Island n" line below it, so the busier layouts get a smaller one.
+          const art = six ? 72 : compact ? 76 : 96;
           return (
             <Chunk
               key={s}
@@ -275,7 +278,7 @@ export function LearnHome({
                 void say(SAY[s]);
                 onOpenSubject(s);
               }}
-              className={cn("l-rise relative flex flex-col overflow-hidden text-left text-white", six ? "min-h-[178px] p-4" : "min-h-[240px] p-5")}
+              className={cn("l-rise relative flex flex-col overflow-hidden text-left text-white", six ? "min-h-[198px] p-4" : "min-h-[240px] p-5", seven && "w-full sm:w-[calc(50%-8px)] lg:w-[calc(25%-12px)]")}
               style={{ "--f": sl.to, "--e": sl.ink, background: `radial-gradient(160px 120px at 88% 18%, rgba(255,255,255,0.35), transparent 70%), linear-gradient(160deg, ${sl.from}, ${sl.to})`, animationDelay: `${140 + i * 70}ms` } as React.CSSProperties}
             >
               {/* The subject's emblem on its own little island. */}

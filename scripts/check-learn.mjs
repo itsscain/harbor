@@ -37,6 +37,7 @@ const { genStats } = load("./codeGen.js");
 const lab = load("./codelab.js");
 const { expand } = load("./codeLabContent.js");
 const { musicProblems, songProblems } = load("./mus/check.js");
+const { unlockProblem } = load("./mus/powers.js");
 
 let problems = 0;
 const bad = (where, msg) => {
@@ -78,6 +79,10 @@ for (const c of Object.values(COURSES)) {
   for (const u of c.units)
     for (const l of u.lessons) {
       if (!l.activities.length) bad(l.id, "empty lesson");
+      for (const k of l.unlocks ?? []) {
+        const p = unlockProblem(k);
+        if (p) bad(l.id, `Studio prize: ${p}`);
+      }
       l.activities.forEach((a, i) => {
         items++;
         const where = `${l.id}#${i + 1} ${a.kind}`;

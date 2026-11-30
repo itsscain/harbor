@@ -14,6 +14,8 @@ import { Glyph, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
 import { MiniPlay, PlayButton, SoundOffNote } from "../kit/kit";
 import { FormBlocks, sectionColor } from "../kit/visual";
+import { useTapGuard } from "../kit/layout";
+import { useWhenQuiet } from "./MelodyAct";
 
 // Song form: a piece is built from parts (A, B, C… or verse and chorus), and some parts come back.
 // The song plays and a row of blocks lights up part by part, so you can SEE the shape you hear.
@@ -95,12 +97,14 @@ function useFormPlayer(act: Form) {
 
 /** Ask, then play the whole song once (the parts wake when it's been heard). */
 function useIntro(fx: ActProps<"form">["fx"], intro: Part[], auto: boolean, playAll: (then: () => void) => void, wake: () => void) {
+  // The song waits for the voice to be quiet (playing it would cut off a question asked again).
+  const whenQuiet = useWhenQuiet();
   useEffect(() => {
     let alive = true;
     fx.setPrompt(intro);
     const go = () => alive && playAll(() => alive && wake());
     const t = window.setTimeout(() => {
-      if (auto && intro.length) void fx.say(intro).then(() => window.setTimeout(go, 250));
+      if (auto && intro.length) void fx.say(intro).then(() => whenQuiet(go, 250));
       else go();
     }, 380);
     // Never keep the answers asleep for long.
@@ -119,6 +123,7 @@ function useIntro(fx: ActProps<"form">["fx"], intro: Part[], auto: boolean, play
 function BuildForm({ act, fx, onDone }: ActProps<"form">) {
   const fp = useFormPlayer(act);
   const later = useLater();
+  const tapOk = useTapGuard();
   const voiced = fx.voice !== "keys";
   const little = fx.voice === "all";
   const keys = Object.keys(act.sections);
@@ -171,6 +176,8 @@ function BuildForm({ act, fx, onDone }: ActProps<"form">) {
     place(k, i);
   };
   const tapSlot = (i: number) => {
+    // A double tap would start the part and stop it again at once.
+    if (!tapOk()) return;
     if (phase === "listen") wake();
     if ((phase === "build" || phase === "listen") && !locked[i]) setCursor(i);
     fp.play({ kind: "slot", i });
@@ -185,7 +192,7 @@ function BuildForm({ act, fx, onDone }: ActProps<"form">) {
     if (phase !== "build") return;
     if (slots.some((x) => !x)) {
       sfx("soft-fail");
-      setNote("Fill every block first!");
+      say(SAY.formFillFirst);
       return;
     }
     fp.stop();
@@ -376,6 +383,7 @@ function PalBlock({ k, size, wordy, lit, disabled, onTap, onLift, onDrop }: { k:
 // ── Label: which form is it? ───────────────────────────────────────────────────────────────────
 function LabelForm({ act, fx, onDone }: ActProps<"form">) {
   const fp = useFormPlayer(act);
+  const tapOk = useTapGuard();
   const voiced = fx.voice !== "keys";
   const little = fx.voice === "all";
   const n = act.order.length;
@@ -398,7 +406,7 @@ function LabelForm({ act, fx, onDone }: ActProps<"form">) {
         <div className="flex min-w-0 flex-1 flex-wrap items-start justify-center gap-3">
           {act.order.map((k, i) => (
             <div key={i} className="flex flex-col items-center gap-1.5">
-              <button type="button" onClick={() => (setAwake(true), fp.play({ kind: "slot", i }))} aria-label={`Hear part ${i + 1}`} className={cn("rounded-[22px] transition-transform duration-150", fp.lit === i && "scale-110")}>
+              <button type="button" onClick={() => tapOk() && (setAwake(true), fp.play({ kind: "slot", i }))} aria-label={`Hear part ${i + 1}`} className={cn("rounded-[22px] transition-transform duration-150", fp.lit === i && "scale-110")}>
                 <Block k={solved ? k : null} size={size} wordy={wordy} lit={fp.lit === i} frac={fp.lit === i ? fp.frac : 0} empty={!solved} locked={solved} bad={0} playing={fp.lit === i} />
               </button>
               <span className={cn("font-display text-base font-extrabold", fp.lit === i ? "text-[#d9408f]" : "text-[var(--l-ink-2)]")}>{i + 1}</span>

@@ -10,6 +10,7 @@ import { musicAudible, playDrum, playNote } from "@/lib/learn/mus/synth";
 import { artUrl } from "../../art/pen";
 import { instArt } from "../art/instruments";
 import { Glyph } from "../../art/Glyph";
+import { useTapGuard } from "./layout";
 
 // The music kit: the big play button, a drum to tap, a piano you can glide across with several
 // fingers, colored bells, the solfège ladder, pulsing beats and instrument pictures. Pads play
@@ -18,11 +19,13 @@ import { Glyph } from "../../art/Glyph";
 // ── Play button ──────────────────────────────────────────────────────────────────────────────
 export function PlayButton({ playing, onClick, size = 96, label, tone = "pink", className, pulse }: { playing: boolean; onClick: () => void; size?: number; label?: string; tone?: "pink" | "blue" | "green" | "violet"; className?: string; pulse?: boolean }) {
   const bg = { pink: ["#ff6fb5", "#d9408f"], blue: ["#1cb0f6", "#1491cf"], green: ["#3ccf6e", "#25a552"], violet: ["#8b6cff", "#6b4fe0"] }[tone];
+  // A double tap would start the music and stop it again at once.
+  const ok = useTapGuard();
   return (
     <button
       type="button"
       aria-label={playing ? "Stop" : (label ?? "Play")}
-      onClick={onClick}
+      onClick={() => ok() && onClick()}
       className={cn("relative flex shrink-0 items-center justify-center rounded-full text-white transition-transform active:translate-y-1", pulse && !playing && "l-pulse", className)}
       style={{ width: size, height: size, background: `radial-gradient(circle at 35% 30%, ${bg[0]}, ${bg[1]})`, boxShadow: `0 ${size * 0.07}px 0 ${bg[1]}, 0 ${size * 0.12}px ${size * 0.25}px rgba(120,20,80,0.25)` }}
     >
@@ -42,13 +45,14 @@ export function PlayButton({ playing, onClick, size = 96, label, tone = "pink", 
 }
 /** A small round play/stop for an answer (it sits BESIDE the answer, never on it). */
 export function MiniPlay({ playing, onClick, size = 60 }: { playing: boolean; onClick: () => void; size?: number }) {
+  const ok = useTapGuard();
   return (
     <button
       type="button"
       aria-label={playing ? "Stop" : "Play this one"}
       onClick={(e) => {
         e.stopPropagation();
-        onClick();
+        if (ok()) onClick();
       }}
       className={cn("relative flex shrink-0 items-center justify-center rounded-full text-white transition-transform active:translate-y-1", playing ? "bg-[#d9408f] shadow-[0_5px_0_#a8306e]" : "bg-[#ff6fb5] shadow-[0_5px_0_#d9408f]")}
       style={{ width: size, height: size }}

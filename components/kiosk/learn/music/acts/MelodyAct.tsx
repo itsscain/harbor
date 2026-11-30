@@ -466,7 +466,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
       <SoundOffNote />
       <div ref={stageRef} className="relative flex w-fit min-w-[min(100%,560px)] max-w-full flex-col items-center gap-2 rounded-[30px] bg-white/95 px-8 py-3 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
         {mode !== "find" && (
-          <span className="absolute right-5 top-2.5 font-display text-sm font-extrabold text-[var(--l-ink-2)]">
+          <span className="pointer-events-none absolute -bottom-8 right-5 font-display text-base font-bold text-white/90 drop-shadow-[0_1px_0_rgba(0,40,80,0.3)]">
             Try {Math.min(TRIES, fails + 1)} of {TRIES}
           </span>
         )}

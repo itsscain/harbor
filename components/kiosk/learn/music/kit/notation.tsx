@@ -356,6 +356,7 @@ export function RhythmStrip({
   height = 120,
   color = INK,
   marks,
+  sylSize = 15,
   className,
 }: {
   cells: string[];
@@ -368,6 +369,8 @@ export function RhythmStrip({
   color?: string;
   /** Per note: good / miss marks after a try. */
   marks?: ("good" | "early" | "late" | "miss" | "extra" | null)[];
+  /** The syllables' size in drawing units (bigger on little cards, where the strip is short). */
+  sylSize?: number;
   className?: string;
 }) {
   const items: RItem[] = [];
@@ -449,7 +452,7 @@ export function RhythmStrip({
           <g key={k}>
             {glyph}
             {syllables && (
-              <text x={cx} y={base + 26} textAnchor="middle" fontFamily="var(--font-display, system-ui)" fontWeight={800} fontSize={15} fill={c} opacity={it.d < 0 ? 0.7 : 1}>
+              <text x={cx} y={base + 26} textAnchor="middle" fontFamily="var(--font-display, system-ui)" fontWeight={800} fontSize={sylSize} fill={c} opacity={it.d < 0 ? 0.7 : 1}>
                 {it.syl}
               </text>
             )}

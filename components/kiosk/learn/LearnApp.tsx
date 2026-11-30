@@ -26,7 +26,7 @@ import { Treasures, type TreasureTab } from "./Treasures";
 import { Aquarium } from "./Aquarium";
 import { BrainGym, type GymGame } from "./BrainGym";
 import { kidLearnView, starsForLesson } from "./learnData";
-import { Studio } from "./music/studio/Studio";
+import { Studio, studioTabFor, type StudioTab } from "./music/studio/Studio";
 import { studioPowers } from "@/lib/learn/mus/powers";
 import type { StudioSong } from "@/lib/learn/mus/song";
 
@@ -47,7 +47,7 @@ type Screen =
   | { s: "shop" }
   | { s: "sail" }
   | { s: "gym" }
-  | { s: "studio" }
+  | { s: "studio"; tab?: StudioTab; back?: Screen }
   | { s: "lesson"; lesson: Lesson; playId: string; back: Screen }
   | { s: "done"; lesson: Lesson; info: DoneInfo; next: Lesson | null; missed: string[]; back: Screen };
 
@@ -349,7 +349,8 @@ export function LearnApp({
         look={look}
         reduced={reduced}
         audience={kid.hatched.slice(0, 8).map((h) => ({ id: h.creature, scale: growth(kid.xp, h, foodGrowth(kid.fed[h.egg])).stage.scale }))}
-        onBack={() => setScreen({ s: "home" })}
+        tab={screen.tab}
+        onBack={() => setScreen(screen.back ?? { s: "home" })}
         onSave={saveSong}
         onDelete={deleteSong}
       />
@@ -394,7 +395,7 @@ export function LearnApp({
         onPractice={() => practice(here.lesson.subject, here.back, here.missed)}
         onHome={() => setScreen(here.back)}
         onHatch={() => setScreen({ s: "aquarium", hatch: here.info.eggs?.[0]?.id })}
-        onStudio={() => setScreen({ s: "studio" })}
+        onStudio={() => setScreen({ s: "studio", tab: studioTabFor(here.info.unlocked), back: here.back })}
       />
     );
   }

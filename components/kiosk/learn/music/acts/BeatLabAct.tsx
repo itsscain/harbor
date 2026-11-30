@@ -17,6 +17,7 @@ import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
 import { InstrumentPic, PlayButton, SoundOffNote } from "../kit/kit";
 import { BeatGrid, gridLoop, gridStep, loopFactor, normGrid } from "../kit/BeatGrid";
+import { useShortScreen, useTapGuard } from "../kit/layout";
 
 // The Beat Lab: a drum machine to build a beat on, square by square.
 //   make  your own beat that follows the rules ("kick on 1 and 3") — kept in your Studio;
@@ -90,10 +91,20 @@ function beatSong(rows: DrumId[], grid: string[], steps: number, bpm: number, sw
   };
 }
 
+/** How tall a grid row may be on a lesson screen. The grid can't be scrolled by dragging on it, so
+ *  everything has to fit between the prompt and the buttons: four or more drums, a long list of
+ *  rules (`crowded`) and a short wall (1280×720) each mean shorter rows. */
+function rowCap(n: number, big: boolean, short: boolean, crowded: boolean): number | undefined {
+  if (short) return n >= 5 ? (crowded ? 42 : 46) : n === 4 ? (crowded ? 44 : 54) : n === 3 ? (big ? 80 : crowded ? 64 : 72) : big ? 100 : 90;
+  return n >= 5 ? 50 : n === 4 ? (big ? 76 : crowded ? 56 : 68) : undefined;
+}
+
 export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
   const steps = a.steps;
   const swing = Math.max(0, Math.min(0.4, a.swing ?? 0));
   const k = loopFactor(steps, swing);
+  // The screen re-renders when the lit step changes (exactly, swing included) — not every frame.
+  const stepOf = (b: number) => gridStep(b / k, steps, swing);
   const rules = useMemo(() => a.rules ?? [], [a.rules]);
   const target = useMemo(() => (a.target ? normGrid(a.rows, a.target, steps) : null), [a.rows, a.target, steps]);
   const start = useMemo(() => normGrid(a.rows, a.start ?? [], steps), [a.rows, a.start, steps]);
@@ -101,6 +112,10 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
   const voiced = fx.voice !== "keys";
   const player = usePlayer();
   const later = useLater();
+  const short = useShortScreen();
+  // A double tap on a play / hear-it button would start the sound and stop it again at once.
+  const okMine = useTapGuard();
+  const okTarget = useTapGuard();
   const { parts, auto } = spoken(fx, a.say, a.prompt);
 
   const [grid, setGrid] = useState<string[]>(start);
@@ -115,6 +130,9 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
   const [badRule, setBadRule] = useState<{ i: number; k: number } | null>(null);
   const [saved, setSaved] = useState(false);
   const [wipe, setWipe] = useState(false);
+  // The grid at the last Check that didn't win: Check waits until something changes.
+  const [lastWrong, setLastWrong] = useState<string | null>(null);
+  const tick = useRef(0);
   const gridRef = useRef(start);
   const looping = useRef(false);
   const restart = useRef<number | undefined>(undefined);
@@ -142,13 +160,14 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
   const startLoop = (g: string[]) => {
     looping.current = true;
     setWhat("mine");
-    player.play(gridLoop(a.rows, g, steps, a.bpm, { swing }).score, { loop: true });
+    player.play(gridLoop(a.rows, g, steps, a.bpm, { swing }).score, { loop: true, step: stepOf });
   };
   const playTarget = () => {
     if (!target) return;
     stopLoop();
     setWhat("target");
     player.play(gridLoop(a.rows, target, steps, a.bpm, { swing, times: 2 }).score, {
+      step: stepOf,
       onEnd: () => {
         setWhat("none");
         setHeard(true);
@@ -167,6 +186,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
     };
     const s = gridLoop(a.rows, g, steps, a.bpm, { swing, times: 2, crash: true }).score;
     player.play(s, {
+      step: stepOf,
       onEnd: () => {
         setWhat("none");
         once();
@@ -175,6 +195,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
     later(once, scoreSeconds(s) * 1000 + 2500); // never stuck
   };
   const toggleMine = () => {
+    if (!okMine()) return;
     sfx("tap");
     if (what === "mine") {
       stopLoop();
@@ -186,6 +207,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
     startLoop(gridRef.current);
   };
   const toggleTarget = () => {
+    if (!okTarget()) return;
     sfx("tap");
     if (what === "target") {
       player.stop();
@@ -223,18 +245,20 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
 
   // Ask (and the first time, say how), then play the beat to copy for the youngest.
   useEffect(() => {
+    let live = true;
     const how: Part[] = voiced && fx.firstTime ? [{ gap: 300 }, make ? SAY.beatlabHow : SAY.beatlabCopy] : [];
     const words: Part[] = [...parts, ...how];
     fx.setPrompt(words);
     const t = window.setTimeout(() => {
       const go = () => {
-        if (!make && voiced) playTarget();
+        if (live && !make && voiced) playTarget();
       };
       if ((auto || how.length) && words.length) void fx.say(words).then((ok) => ok && go());
       else go();
     }, 380);
     const cap = window.setTimeout(() => setHeard(true), 20000);
     return () => {
+      live = false;
       window.clearTimeout(t);
       window.clearTimeout(cap);
       window.clearTimeout(restart.current);
@@ -291,18 +315,21 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
     playShow(ans, () => finish(m));
   };
   const check = () => {
-    if (phase !== "build") return;
-    stopAll();
+    if (phase !== "build" || misses >= TRIES) return;
     const g = normGrid(a.rows, gridRef.current, steps);
+    const sig = g.join("|");
+    if (sig === lastWrong) return; // nothing has changed since the last check
+    stopAll();
     let line = "";
     let rowsBad: number[] = [];
     let cells: boolean[][] | undefined;
+    let ruleIx = -1;
     if (make) {
       const f = beatFails(g, a.rows, rules);
       if (!f.length) return win();
       const first = f[0];
       line = ruleText(first, steps) + "!";
-      setBadRule({ i: rules.indexOf(first), k: misses + 1 });
+      ruleIx = rules.indexOf(first);
       if ("row" in first) {
         const ri = a.rows.indexOf(first.row);
         rowsBad = ri >= 0 ? [ri] : [];
@@ -315,9 +342,20 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
       line = rowsBad.length === 1 ? `Listen to the ${drumWord(a.rows[rowsBad[0]])} again!` : "Listen again! Some drums are different.";
       cells = a.rows.map((_, r) => Array.from({ length: steps }, (_, c) => g[r][c] !== target[r][c]));
     }
+    setLastWrong(sig);
+    // An empty grid isn't wrong, just not started yet: say how it goes — no try is used.
+    if (!g.some((r) => r.includes("x"))) {
+      sfx("soft-fail");
+      const how = make ? SAY.beatlabHow : SAY.beatlabCopy;
+      setFlag(undefined);
+      setMsg({ text: how, k: 1000 + ++tick.current });
+      void fx.say(how);
+      return;
+    }
     const m = misses + 1;
     setMisses(m);
     fx.miss();
+    if (ruleIx >= 0) setBadRule({ i: ruleIx, k: m });
     setFlag({ rows: rowsBad, k: m });
     setMsg({ text: line, k: m });
     void fx.say(line);
@@ -344,13 +382,17 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
   const awake = heard && building;
   const big = fx.voice === "all";
   const hasHits = grid.some((r) => r.includes("x"));
+  const ready = awake && misses < TRIES && normGrid(a.rows, grid, steps).join("|") !== lastWrong;
+  // The rule chips (readers): grades 1–2 get big ones that wrap to two lines (two to a row).
+  const showRules = a.mode === "make" && rules.length > 0 && fx.voice !== "all";
+  const bigChips = fx.voice === "core";
 
   return (
-    <div className="flex w-full max-w-[1120px] flex-col items-center gap-3">
+    <div className={cn("flex w-full max-w-[1120px] flex-col items-center", short ? "gap-2" : "gap-3")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
       <div ref={cardRef} className="relative w-full">
-        <BeatGrid rows={a.rows} grid={grid} steps={steps} onChange={onGrid} playStep={playStep} disabled={!awake} size={big ? "lg" : "md"} flash={what !== "target"} marks={marks} flag={flag} names={fx.voice === "keys"} />
+        <BeatGrid rows={a.rows} grid={grid} steps={steps} onChange={onGrid} playStep={playStep} disabled={!awake} size={big ? "lg" : "md"} flash={what !== "target"} marks={marks} flag={flag} names={fx.voice === "keys"} maxRow={rowCap(a.rows.length, big, short, showRules && rules.length >= 5)} compact={short} />
         {!heard && building && (
           <button type="button" onClick={toggleTarget} className="absolute inset-0 flex items-center justify-center rounded-[28px]" aria-label="Hear the beat first">
             <span className="l-pop-in flex items-center gap-3 rounded-full bg-white px-6 py-3 font-display text-2xl font-extrabold text-[var(--l-ink)] shadow-[0_6px_0_rgba(0,40,80,0.25),0_0_0_6px_rgba(139,108,255,0.35)]">
@@ -376,7 +418,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
 
       <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-3">
         {/* The rules, ticking as the beat grows (for readers; the youngest hear them). */}
-        {a.mode === "make" && rules.length > 0 && fx.voice !== "all" && (
+        {showRules && (
           <div className="flex min-w-[320px] max-w-[700px] flex-1 flex-wrap items-center justify-center gap-2">
             {rules.map((r, i) => {
               const ok = !fails.includes(r);
@@ -386,11 +428,15 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
                   key={`${i}:${shake ? badRule?.k : 0}`}
                   type="button"
                   onClick={() => (sfx("tap"), void fx.say(ruleText(r, steps)))}
-                  className={cn("flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3.5 text-left font-display text-base font-extrabold leading-tight shadow-[0_3px_0_rgba(0,40,80,0.15)] transition-colors", ok ? "bg-[#e3fbea] text-[var(--l-green-edge)]" : shake ? "l-shake bg-[#ffe7e3] text-[var(--l-coral-edge)]" : "bg-white/95 text-[var(--l-ink)]")}
+                  className={cn(
+                    "flex items-center gap-1.5 text-left font-display font-extrabold leading-tight shadow-[0_3px_0_rgba(0,40,80,0.15)] transition-colors",
+                    bigChips ? "min-h-[52px] max-w-[calc(50%-4px)] rounded-[20px] py-1.5 pl-2 pr-4 text-lg" : "rounded-full py-1 pl-1.5 pr-3.5 text-base",
+                    ok ? "bg-[#e3fbea] text-[var(--l-green-edge)]" : shake ? "l-shake bg-[#ffe7e3] text-[var(--l-coral-edge)]" : "bg-white/95 text-[var(--l-ink)]",
+                  )}
                 >
                   {ok ? <CheckCircle2 key="y" className="l-pop-in h-6 w-6 shrink-0" strokeWidth={2.6} /> : <Circle className="h-6 w-6 shrink-0 opacity-50" strokeWidth={2.6} />}
-                  {"row" in r && <InstrumentPic id={r.row} size={28} />}
-                  {ruleText(r, steps)}
+                  {"row" in r && <InstrumentPic id={r.row} size={28} className="shrink-0" />}
+                  <span className="min-w-0">{ruleText(r, steps)}</span>
                 </button>
               );
             })}
@@ -419,7 +465,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
         </div>
         {building ? (
           <>
-            <Chunk tone="green" disabled={!awake} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50", big ? "h-[80px]" : "h-[72px]")}>
+            <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50", big ? "h-[80px]" : "h-[72px]")}>
               <Check className="h-8 w-8" strokeWidth={3.5} /> Check
             </Chunk>
             <Chunk tone={wipe ? "coral" : "ghost"} disabled={!awake || !hasHits} onClick={clear} aria-label="Clear the beat" className="flex h-[60px] items-center gap-2 px-4 font-display text-lg font-extrabold disabled:opacity-40">

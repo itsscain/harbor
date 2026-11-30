@@ -415,15 +415,20 @@ function voice(ctx: Ctx, out: AudioNode, inst: InstId, midi: number, t: number, 
       const mix = ctx.createGain();
       mix.gain.value = 1;
       mix.connect(g);
+      // Both voices go through ONE formant bank: the filters are linear, so it sounds the same with
+      // half the filters (a choir chord was the heaviest thing the synth plays).
+      const sum = ctx.createGain();
+      sum.gain.value = 1;
+      for (const [ff, a] of forms) {
+        const bp = filt(ctx, "bandpass", ff, 9);
+        const fg = ctx.createGain();
+        fg.gain.value = a * 0.6;
+        sum.connect(bp).connect(fg).connect(mix);
+      }
       for (const dt of [-6, 6]) {
         const src = osc(ctx, "sawtooth", f, t, stop, dt);
         vibrato(ctx, src.detune, t, stop, 5.2, 8, 0.3);
-        for (const [ff, a] of forms) {
-          const bp = filt(ctx, "bandpass", ff, 9);
-          const fg = ctx.createGain();
-          fg.gain.value = a * 0.6;
-          src.connect(bp).connect(fg).connect(mix);
-        }
+        src.connect(sum);
       }
       return;
     }
@@ -716,7 +721,7 @@ export function playScore(score: Score, o: { loop?: boolean; onEnd?: () => void;
   const timeOf = (beat: number) => start + swingMap(beat, swing) * spb;
   const tick = () => {
     if (stopped) return;
-    const horizon = ctx.currentTime + 0.14;
+    const horizon = ctx.currentTime + 0.3;
     for (;;) {
       if (i >= evs.length) {
         if (o.loop && len > 0) {

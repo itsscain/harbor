@@ -45,8 +45,9 @@ function render(m: MusicShow, beat: number | null, score: Score | null, k: numbe
     case "keyboard": {
       const sounding = soundingPitches(score, beat);
       return (
-        <div style={{ width: Math.min(760, (m.hi - m.lo + 1) * 30) * k }} className="max-w-full">
-          <Keyboard lo={m.lo} hi={m.hi} lit={[...(m.lit ?? []), ...sounding]} held={sounding} labels={m.labels} tonic={m.tonic} marks={m.marks} height={170 * k} disabled />
+        <div style={{ width: Math.min(760, (m.hi - m.lo + 1) * 30) * k }} className="pointer-events-none max-w-full">
+          {/* A picture of a keyboard: full colour (not "disabled"), just not tappable — like the bells below. */}
+          <Keyboard lo={m.lo} hi={m.hi} lit={[...(m.lit ?? []), ...sounding]} held={sounding} labels={m.labels} tonic={m.tonic} marks={m.marks} height={170 * k} />
         </div>
       );
     }

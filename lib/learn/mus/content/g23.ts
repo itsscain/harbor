@@ -1415,7 +1415,7 @@ const SIXTEENTH_SURF: WorldDef = {
       emoji: "🏄",
       levels: 1,
       topics: [sxCreate, sxBeat],
-      unlocks: ["tool:sixteen", "drum:crash"],
+      unlocks: ["drum:crash"],
       fixed: (r) => lvl(r, [SX_WRITE_IDEA, SX_BEATS[0](), SX_CREATE[0](), [sxDictation, 0.8], SX_CREATE[1](), [gallopEcho, 0.9], SX_BEATS[1]()]),
     },
   ],

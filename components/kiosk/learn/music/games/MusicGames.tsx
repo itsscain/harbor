@@ -421,6 +421,8 @@ function Rush({ band, onEnd }: GameProps) {
   useEffect(() => {
     later(() => {
       pbRef.current = player.play(chart.score, {
+        // The gems glide down the lanes: every frame.
+        step: false,
         onEnd: () => {
           if (doneRef.current) return;
           doneRef.current = true;
@@ -521,7 +523,7 @@ function Rush({ band, onEnd }: GameProps) {
             .map((l) => (
               <span key={l.b} className="absolute inset-x-6 -translate-y-1/2 rounded-full" style={{ top: `${yOf(l.b)}%`, height: l.bar ? 4 : 2, background: l.bar ? "rgba(255,255,255,0.32)" : "rgba(255,255,255,0.12)" }} />
             ))}
-          <span className="absolute inset-x-3 h-[9px] -translate-y-1/2 rounded-full" style={{ top: `${LINE}%`, background: fire ? "#ffe066" : "#ffffff", opacity: 0.55 + 0.45 * pulse, boxShadow: `0 0 ${12 + 22 * pulse}px ${fire ? "#ffc83d" : "#ff6fb5"}` }} />
+          <span className="absolute inset-x-3 h-[9px] -translate-y-1/2 rounded-full" style={{ top: `${LINE}%`, background: fire ? "#ffe066" : "#ffffff", opacity: 0.55 + 0.45 * pulse, boxShadow: `0 0 26px ${fire ? "#ffc83d" : "#ff6fb5"}` }} />
           <div className="absolute inset-y-0 left-6 right-6 flex">
             {Array.from({ length: N }, (_, i) => (
               <div key={i} className="relative h-full flex-1 border-x border-white/10">
@@ -540,19 +542,19 @@ function Rush({ band, onEnd }: GameProps) {
                   .map((n) => {
                     const gone = !!judged[n.id] || b > n.beat + missBeats;
                     return (
-                      <span
-                        key={n.id}
-                        className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[4px] border-white"
-                        style={{
-                          top: `${yOf(n.beat)}%`,
-                          width: gem,
-                          height: gem,
-                          opacity: gone ? 0.4 : 1,
-                          background: gone ? "radial-gradient(circle at 35% 30%, #d5dae6, #7d8597)" : `radial-gradient(circle at 35% 30%, #ffffff 0%, ${LANE_COLOR[i]} 42%, ${LANE_EDGE[i]} 100%)`,
-                          boxShadow: gone ? "none" : `0 0 20px ${LANE_COLOR[i]}, inset 0 -6px 0 rgba(0,0,0,0.18)`,
-                        }}
-                      >
-                        <NoteMark size={gem * 0.52} />
+                      <span key={n.id} className="pointer-events-none absolute inset-0 will-change-transform" style={{ transform: `translateY(${yOf(n.beat)}%)` }}>
+                        <span
+                          className="absolute left-1/2 top-0 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[4px] border-white"
+                          style={{
+                            width: gem,
+                            height: gem,
+                            opacity: gone ? 0.4 : 1,
+                            background: gone ? "radial-gradient(circle at 35% 30%, #d5dae6, #7d8597)" : `radial-gradient(circle at 35% 30%, #ffffff 0%, ${LANE_COLOR[i]} 42%, ${LANE_EDGE[i]} 100%)`,
+                            boxShadow: gone ? "none" : `0 0 20px ${LANE_COLOR[i]}, inset 0 -6px 0 rgba(0,0,0,0.18)`,
+                          }}
+                        >
+                          <NoteMark size={gem * 0.52} />
+                        </span>
                       </span>
                     );
                   })}

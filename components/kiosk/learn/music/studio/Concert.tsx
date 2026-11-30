@@ -33,17 +33,23 @@ export function Concert({ song, look, audience, reduced, onClose }: { song: Stud
   const [run, setRun] = useState(0);
   const spb = 60 / song.bpm;
   useEffect(() => {
+    // Left during the hello line? Then the song never starts (the voice still finishes its promise).
+    let live = true;
     const t = window.setTimeout(() => {
-      void say(SAY.studioCrowd).then(() =>
+      void say(SAY.studioCrowd).then(() => {
+        if (!live) return;
         player.play(score, {
           onEnd: () => {
             setDone(true);
             sfx("legendary");
           },
-        }),
-      );
+        });
+      });
     }, 400);
-    return () => window.clearTimeout(t);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
     // Starts once per encore.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
