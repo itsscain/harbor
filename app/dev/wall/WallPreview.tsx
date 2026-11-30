@@ -130,11 +130,25 @@ function makeState(empty: boolean, photos: boolean): KioskState {
     chores: empty
       ? []
       : [
-          { id: "ch1", child_id: AVA, title: "Feed the cat", icon: "🐈", points: 2, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 0 },
-          { id: "ch2", child_id: AVA, title: "Empty dishwasher", icon: "🍽️", points: 3, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 1 },
-          { id: "ch3", child_id: CADE, title: "Make bed", icon: "🛏️", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 0 },
-          { id: "ch4", child_id: CADE, title: "Water plants", icon: "🪴", points: 2, days_of_week: null, rotation_member_ids: null, requires_approval: true, active: true, sort_order: 1 },
-          { id: "ch5", child_id: LEO, title: "Put toys away", icon: "🧸", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 0 },
+          { id: "ch1", child_id: AVA, assignee_ids: [AVA], assign_mode: "each", title: "Feed the cat", icon: "🐈", points: 2, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 0 },
+          { id: "ch2", child_id: AVA, assignee_ids: [AVA, CADE], assign_mode: "rotate", title: "Empty dishwasher", icon: "🍽️", points: 3, days_of_week: null, rotation_member_ids: [AVA, CADE], active: true, sort_order: 1 },
+          { id: "ch3", child_id: AVA, assignee_ids: [AVA, CADE, LEO], assign_mode: "each", title: "Make bed", icon: "🛏️", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 2 },
+          { id: "ch4", child_id: CADE, assignee_ids: [CADE], assign_mode: "each", title: "Water plants", icon: "🪴", points: 2, days_of_week: [1, 3, 5], rotation_member_ids: null, requires_approval: true, active: true, sort_order: 3 },
+          { id: "ch5", child_id: LEO, assignee_ids: [LEO], assign_mode: "each", title: "Put toys away", icon: "🧸", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 4 },
+          { id: "ch6", child_id: null, assignee_ids: [JESS], assign_mode: "each", title: "Laundry", icon: "🧺", points: 0, days_of_week: [1, 4], rotation_member_ids: null, active: true, sort_order: 5 },
+          { id: "ch7", child_id: null, assignee_ids: [MARCUS, JESS], assign_mode: "rotate", title: "Dinner dishes", icon: "🍳", points: 0, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 6 },
+          { id: "ch8", child_id: null, assignee_ids: [], assign_mode: "anyone", title: "Walk the dog", icon: "🐕", points: 2, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 7 },
+          { id: "ch9", child_id: null, assignee_ids: [], assign_mode: "anyone", title: "Take out the trash", icon: "🗑️", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 8 },
+        ],
+    chore_completions: empty
+      ? []
+      : [
+          { id: "cc1", chore_id: "ch1", member_id: AVA, day: dayKey(-1), points: 2, created_at: at(-1, "08:00") },
+          { id: "cc2", chore_id: "ch3", member_id: CADE, day: dayKey(-1), points: 1, created_at: at(-1, "07:40") },
+          { id: "cc3", chore_id: "ch8", member_id: MARCUS, day: dayKey(-1), points: 0, created_at: at(-1, "18:30") },
+          { id: "cc4", chore_id: "ch7", member_id: MARCUS, day: dayKey(-2), points: 0, created_at: at(-2, "19:30") },
+          { id: "cc5", chore_id: "ch3", member_id: AVA, day: dayKey(-2), points: 1, created_at: at(-2, "07:30") },
+          { id: "cc6", chore_id: "ch8", member_id: AVA, day: dayKey(0), points: 2, created_at: at(0, "07:10") },
         ],
     rewards: [],
     calm_tools: [],
@@ -232,6 +246,20 @@ export function WallPreview({ view, theme, photos, empty }: { view: string; them
       deviceSettings: null,
       verifyPin: async () => true,
       syncNow: async () => {},
+      markChore: (memberId: string, chore: { id: string; points: number }) =>
+        setState((s) => {
+          const kid = s.snapshot.children.some((c) => c.id === memberId);
+          if (!kid) {
+            const day = s.personProgress?.[memberId]?.completed ?? [];
+            return { ...s, personProgress: { ...(s.personProgress ?? {}), [memberId]: { date: dayKey(0), completed: [...day, chore.id] } } };
+          }
+          const day = s.progress[memberId]?.completed ?? [];
+          return {
+            ...s,
+            progress: { ...s.progress, [memberId]: { date: dayKey(0), completed: [...day, chore.id] } },
+            points: { ...s.points, [memberId]: (s.points[memberId] ?? 0) + chore.points },
+          };
+        }),
       completeChore: (childId: string, chore: { id: string; points: number }) =>
         setState((s) => {
           const day = s.progress[childId]?.completed ?? [];

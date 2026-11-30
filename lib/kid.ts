@@ -5,7 +5,7 @@ import type { Household } from "@/lib/types";
 import { tzFromSettings, dayKeyInTz, minutesIntoDayInTz, wallTimeToUtcMs } from "@/lib/tz";
 import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { runsToday, withinWindow, formatClock } from "@/lib/kiosk/calendar";
-import { choreAssignee } from "@/lib/kiosk/chores";
+import { choreIsFor, choreRunsToday, choreAssignees, choreMode } from "@/lib/kiosk/chores";
 import { routineEmoji } from "@/lib/routine-emoji";
 import { formatSpan } from "@/lib/routine-presets";
 import type { KioskChore, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
@@ -121,17 +121,17 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
   const curMin = minutesIntoDayInTz(now, tz);
   const todayKey = dayKeyInTz(now, tz);
   const startOfDayIso = new Date(wallTimeToUtcMs(`${todayKey}T00:00`, tz)).toISOString();
-  const familyDay = new Date(`${todayKey}T12:00:00Z`);
 
   const [{ routines, snap }, { data: log }, { data: chores }, { data: kids }, { data: corners }, { data: grounding }] = await Promise.all([
     loadRoutineContext(supabase, household.id),
     supabase.from("reward_log").select("step_id, chore_id").eq("child_id", childId).gte("created_at", startOfDayIso).is("deleted_at", null),
     supabase
       .from("chores")
-      .select("id, child_id, title, icon, points, days_of_week, rotation_member_ids, active, sort_order")
+      .select("id, child_id, title, icon, points, days_of_week, rotation_member_ids, assignee_ids, assign_mode, due_date, active, sort_order")
       .eq("household_id", household.id)
       .is("deleted_at", null)
       .order("sort_order"),
+    // Everyone in the family (kids + grown-ups) — whose turn a shared chore is depends on all of them.
     supabase.from("children").select("id").eq("household_id", household.id).is("deleted_at", null),
     supabase.from("corners").select("id, started_at, duration_minutes").eq("child_id", childId).eq("status", "active").is("deleted_at", null),
     supabase
@@ -180,9 +180,10 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
       };
     });
 
-  const validIds = new Set((kids ?? []).map((k) => k.id));
+  const { data: grownUps } = await supabase.from("people").select("id").eq("household_id", household.id).is("deleted_at", null);
+  const validIds = new Set([...(kids ?? []), ...(grownUps ?? [])].map((k) => k.id));
   const myChores = ((chores ?? []) as unknown as KioskChore[])
-    .filter((c) => c.active && runsToday(c.days_of_week, tz, now) && choreAssignee(c, validIds, familyDay) === childId)
+    .filter((c) => choreRunsToday(c, tz, now) && choreIsFor(c, childId, validIds, todayKey))
     .map((c) => ({ id: c.id, title: c.title, icon: c.icon, points: c.points, done: done.has(c.id) }));
 
   const activeCorner = (corners ?? []).find((c) => new Date(c.started_at).getTime() + (c.duration_minutes ?? 5) * 60_000 > nowMs);
@@ -317,27 +318,29 @@ export type KidChoreRow = {
 export async function loadKidChores(supabase: Db, household: Household, childId: string) {
   const tz = tzFromSettings((household.settings ?? {}) as Record<string, unknown>);
   const now = new Date();
-  const familyDay = new Date(`${dayKeyInTz(now, tz)}T12:00:00Z`);
   const [{ data: chores }, { data: kids }, { count: storeCount }] = await Promise.all([
     supabase
       .from("chores")
-      .select("id, child_id, title, icon, points, days_of_week, rotation_member_ids, requires_approval, active, sort_order")
+      .select("id, child_id, title, icon, points, days_of_week, rotation_member_ids, assignee_ids, assign_mode, due_date, requires_approval, active, sort_order")
       .eq("household_id", household.id)
       .is("deleted_at", null)
       .order("sort_order"),
     supabase.from("children").select("id, name, avatar, photo_url, color").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
     supabase.from("store_items").select("id", { count: "exact", head: true }).eq("household_id", household.id).is("deleted_at", null),
   ]);
-  const nameOf = new Map((kids ?? []).map((k) => [k.id, k.name]));
-  const validIds = new Set((kids ?? []).map((k) => k.id));
+  const { data: grownUps } = await supabase.from("people").select("id, name").eq("household_id", household.id).is("deleted_at", null);
+  const nameOf = new Map([...(kids ?? []), ...(grownUps ?? [])].map((k) => [k.id, k.name]));
+  const validIds = new Set([...(kids ?? []), ...(grownUps ?? [])].map((k) => k.id));
+  const kidSet = new Set((kids ?? []).map((k) => k.id));
   const rows: KidChoreRow[] = ((chores ?? []) as unknown as (KioskChore & { requires_approval: boolean | null })[])
     .map((c) => {
-      const rot = Array.isArray(c.rotation_member_ids) ? (c.rotation_member_ids as string[]).filter((id) => validIds.has(id)) : [];
-      const kidIds = rot.length >= 2 ? rot : c.child_id ? [c.child_id] : [];
-      return { c, kidIds };
+      const everyone = choreAssignees(c, validIds);
+      // The kid tab edits kids; grown-ups on the chore are kept as they are (saveChore).
+      const kidIds = everyone.filter((id) => kidSet.has(id));
+      return { c, kidIds, everyone };
     })
-    .filter(({ kidIds }) => kidIds.includes(childId))
-    .map(({ c, kidIds }) => ({
+    .filter(({ everyone }) => everyone.includes(childId))
+    .map(({ c, kidIds, everyone }) => ({
       id: c.id,
       title: c.title,
       icon: c.icon,
@@ -345,9 +348,9 @@ export async function loadKidChores(supabase: Db, household: Household, childId:
       days: (c.days_of_week as number[] | null) ?? null,
       daysLabel: whenLabel(null, null, (c.days_of_week as number[] | null) ?? null).replace("Any time", "Every day"),
       kidIds,
-      turnsWith: kidIds.length >= 2 ? kidIds.filter((id) => id !== childId).map((id) => nameOf.get(id) ?? "").filter(Boolean) : [],
+      turnsWith: choreMode(c) === "rotate" ? everyone.filter((id) => id !== childId).map((id) => nameOf.get(id) ?? "").filter(Boolean) : [],
       requiresApproval: c.requires_approval === true,
-      mineToday: c.active && runsToday(c.days_of_week, tz, now) && choreAssignee(c, validIds, familyDay) === childId,
+      mineToday: choreRunsToday(c, tz, now) && choreIsFor(c, childId, validIds, dayKeyInTz(now, tz)),
     }));
   return { chores: rows, kids: kids ?? [], storeCount: storeCount ?? 0 };
 }

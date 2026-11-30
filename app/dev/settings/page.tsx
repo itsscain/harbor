@@ -14,10 +14,11 @@ import { RulesView } from "@/components/app/rules/RulesView";
 import { FamilyTimes } from "@/components/app/schedule/FamilyTimes";
 import { FamilyScheduleGrid } from "@/components/app/FamilyScheduleGrid";
 import { CalendarsView } from "@/components/app/calendars/CalendarsView";
+import { ChoresApp } from "@/components/app/chores/ChoresApp";
 import { toMembers } from "@/lib/members";
 
 // Development-only: Settings, Screens and More with mock data (404s in production).
-// /dev/settings?view=settings|screens|more|rewards|notes|grownups|calm|rules|times|calendars
+// /dev/settings?view=settings|screens|more|rewards|notes|grownups|calm|rules|times|calendars|chores
 export const dynamic = "force-dynamic";
 
 const KIDS = [
@@ -41,7 +42,39 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
   const { view } = await searchParams;
   return (
     <DevShell kids={KIDS}>
-      {view === "calendars" ? (
+      {view === "chores" ? (
+        <>
+          <PageHeader title="Chores" subtitle="Everyone's chores — kids and grown-ups. Tick them off here or on the wall." />
+          <ChoresApp
+            members={toMembers({
+              children: KIDS.map((k, i) => ({ ...k, sort_order: i })),
+              people: [
+                { id: "00000000-0000-0000-0000-0000000000p1", name: "Jess", avatar: null, photo_url: null, color: "#F472A8", role: "parent", sort_order: 0 },
+                { id: "00000000-0000-0000-0000-0000000000p2", name: "Marcus", avatar: null, photo_url: null, color: "#4AA8F0", role: "parent", sort_order: 1 },
+              ],
+            })}
+            chores={[
+              { id: "c1", title: "Feed the cat", icon: "🐈", points: 2, who: [KIDS[0].id], mode: "each", days: null, dueDate: null, requiresApproval: false, when: "Every day", active: true },
+              { id: "c2", title: "Empty dishwasher", icon: "🍽️", points: 3, who: [KIDS[0].id, KIDS[1].id], mode: "rotate", days: null, dueDate: null, requiresApproval: false, when: "Every day", active: true },
+              { id: "c3", title: "Laundry", icon: "🧺", points: 0, who: ["00000000-0000-0000-0000-0000000000p1"], mode: "each", days: [1, 4], dueDate: null, requiresApproval: false, when: "Mon, Thu", active: true },
+              { id: "c4", title: "Walk the dog", icon: "🐕", points: 2, who: [], mode: "anyone", days: null, dueDate: null, requiresApproval: false, when: "Every day", active: true },
+              { id: "c5", title: "Take out the trash", icon: "🗑️", points: 1, who: [], mode: "anyone", days: null, dueDate: null, requiresApproval: true, when: "Every day", active: true },
+            ]}
+            today={{
+              members: [
+                { memberId: "00000000-0000-0000-0000-0000000000p1", chores: ["c3"] },
+                { memberId: KIDS[0].id, chores: ["c1", "c2"] },
+              ],
+              anyone: ["c4", "c5"],
+              claimers: {
+                c4: ["00000000-0000-0000-0000-0000000000p1", "00000000-0000-0000-0000-0000000000p2", KIDS[0].id, KIDS[1].id],
+                c5: ["00000000-0000-0000-0000-0000000000p1", "00000000-0000-0000-0000-0000000000p2", KIDS[0].id, KIDS[1].id],
+              },
+              done: { c1: [KIDS[0].id], c4: [KIDS[1].id] },
+            }}
+          />
+        </>
+      ) : view === "calendars" ? (
         <>
           <PageHeader title="Calendars" subtitle="Google, iCloud, Outlook, school and team calendars — each on the wall in its own color." />
           <CalendarsView

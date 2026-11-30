@@ -593,13 +593,73 @@ export type Database = {
           },
         ]
       }
+      chore_completions: {
+        Row: {
+          chore_id: string
+          claim_key: string
+          client_op_id: string | null
+          created_at: string
+          day: string
+          deleted_at: string | null
+          household_id: string
+          id: string
+          member_id: string
+          points: number
+          updated_at: string
+        }
+        Insert: {
+          chore_id: string
+          claim_key: string
+          client_op_id?: string | null
+          created_at?: string
+          day: string
+          deleted_at?: string | null
+          household_id: string
+          id?: string
+          member_id: string
+          points?: number
+          updated_at?: string
+        }
+        Update: {
+          chore_id?: string
+          claim_key?: string
+          client_op_id?: string | null
+          created_at?: string
+          day?: string
+          deleted_at?: string | null
+          household_id?: string
+          id?: string
+          member_id?: string
+          points?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_completions_chore_id_fkey"
+            columns: ["chore_id"]
+            isOneToOne: false
+            referencedRelation: "chores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_completions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chores: {
         Row: {
           active: boolean
-          child_id: string
+          assign_mode: string
+          assignee_ids: string[]
+          child_id: string | null
           created_at: string
           days_of_week: number[] | null
           deleted_at: string | null
+          due_date: string | null
           household_id: string
           icon: string | null
           id: string
@@ -612,10 +672,13 @@ export type Database = {
         }
         Insert: {
           active?: boolean
-          child_id: string
+          assign_mode?: string
+          assignee_ids?: string[]
+          child_id?: string | null
           created_at?: string
           days_of_week?: number[] | null
           deleted_at?: string | null
+          due_date?: string | null
           household_id: string
           icon?: string | null
           id?: string
@@ -628,10 +691,13 @@ export type Database = {
         }
         Update: {
           active?: boolean
-          child_id?: string
+          assign_mode?: string
+          assignee_ids?: string[]
+          child_id?: string | null
           created_at?: string
           days_of_week?: number[] | null
           deleted_at?: string | null
+          due_date?: string | null
           household_id?: string
           icon?: string | null
           id?: string
@@ -3333,6 +3399,17 @@ export type Database = {
         Returns: number
       }
       child_is_mine: { Args: { c: string }; Returns: boolean }
+      chore_mark_apply: {
+        Args: {
+          p_at: string
+          p_chore: string
+          p_day: string
+          p_household: string
+          p_member: string
+          p_op: string
+        }
+        Returns: string
+      }
       founder_active_count: { Args: never; Returns: number }
       gen_lantern_code: { Args: never; Returns: string }
       hard_delete_child: { Args: { p_child: string }; Returns: undefined }
@@ -3375,6 +3452,15 @@ export type Database = {
       rpc_learn_sync: {
         Args: { p_events?: Json; p_results?: Json; p_secret: string }
         Returns: Json
+      }
+      rpc_mark_chore: {
+        Args: {
+          p_chore: string
+          p_day: string
+          p_done?: boolean
+          p_member: string
+        }
+        Returns: string
       }
       rpc_parent_adjust_points: {
         Args: { p_child: string; p_delta: number; p_reason?: string }

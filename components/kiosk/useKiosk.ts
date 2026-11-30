@@ -419,36 +419,34 @@ export function useKiosk() {
     [update],
   );
 
-  // Mark a chore done for the day — same one-way, idempotent, points-awarding
-  // mechanism as routine steps (done-state lives in the daily progress list).
-  const completeChore = useCallback(
-    (childId: string, chore: KioskChore) => {
+  // Check a chore off for anyone in the family (Harbor 3 · P3). Kids earn its stars right away
+  // (the server's ledger confirms); grown-ups never do. Done-state lives in the daily progress
+  // (kids) / personProgress (grown-ups) lists, so every screen agrees. An "anyone" chore is the
+  // first person's — the server records one per day, and a later pull shows who got it.
+  const markChore = useCallback(
+    (memberId: string, chore: KioskChore) => {
       update((s) => {
         const today = serviceDay(s); // family-tz day → matches the ledger op_id
-        const prog =
-          s.progress[childId]?.date === today
-            ? s.progress[childId]
-            : { date: today, completed: [] };
+        const isKid = s.snapshot.children.some((c) => c.id === memberId);
+        const book = isKid ? s.progress : (s.personProgress ?? {});
+        const prog = book[memberId]?.date === today ? book[memberId] : { date: today, completed: [] };
         if (prog.completed.includes(chore.id)) return s;
-        const completed = [...prog.completed, chore.id];
-        const points = {
-          ...s.points,
-          [childId]: (s.points[childId] ?? 0) + chore.points,
-        };
+        const nextBook = { ...book, [memberId]: { date: today, completed: [...prog.completed, chore.id] } };
         return {
           ...s,
-          progress: { ...s.progress, [childId]: { date: today, completed } },
-          points,
+          ...(isKid
+            ? { progress: nextBook, points: { ...s.points, [memberId]: (s.points[memberId] ?? 0) + Math.max(0, chore.points) } }
+            : { personProgress: nextBook }),
           outbox: [
             ...s.outbox,
             {
-              kind: "chore_done",
+              kind: "chore_mark",
               // Deterministic key (§1.1) on the TRUSTED day (§1.2) — one award per
-              // child+chore+day, clock-tamper-resistant.
-              op_id: `${childId}:chore:${chore.id}:${serviceDay(s)}`,
-              child_id: childId,
+              // member+chore+day, clock-tamper-resistant (same key the old chore_done used).
+              op_id: `${memberId}:chore:${chore.id}:${today}`,
+              member_id: memberId,
               chore_id: chore.id,
-              points: chore.points,
+              day: today,
               created_at: new Date().toISOString(),
             },
           ],
@@ -457,6 +455,8 @@ export function useKiosk() {
     },
     [update],
   );
+  // A kid's own screens (My Day, Lantern) — the same mark.
+  const completeChore = useCallback((childId: string, chore: KioskChore) => markChore(childId, chore), [markChore]);
 
   // Parent/caregiver completes one of THEIR own routine steps (§4.1). NO points, no
   // rewards — a calm sense of completion + modeling. Done-state lives in personProgress
@@ -819,6 +819,7 @@ export function useKiosk() {
     unpair,
     completeStep,
     completeChore,
+    markChore,
     completePersonStep,
     takeMedication,
     checkIn,

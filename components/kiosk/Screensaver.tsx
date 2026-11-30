@@ -7,16 +7,15 @@ import { LighthouseMark } from "@/components/brand/Logo";
 import { WeatherWidget } from "./WeatherWidget";
 import { ChildAvatar } from "./ChildAvatar";
 import { GlanceDots } from "./GlanceDots";
-import { eventsForDay, eventsTouchingDay, formatEventTime, minutesOnDay, runsToday } from "@/lib/kiosk/calendar";
+import { eventsForDay, eventsTouchingDay, formatEventTime, minutesOnDay } from "@/lib/kiosk/calendar";
 import { tzFromSettings, formatInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
 import { serviceDay, tzOf } from "@/lib/kiosk/time";
 import { useWeather } from "./WeatherWidget";
 import { WeatherGlyph } from "@/components/brand/WeatherGlyph";
-import { choreAssignee } from "@/lib/kiosk/chores";
+import { familyChoreTotals } from "@/lib/kiosk/choreDay";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { childColor } from "@/lib/kiosk/colors";
 import { childDayStatus } from "@/lib/kiosk/childStatus";
-import { todayKey } from "@/lib/kiosk/db";
 import type { useKiosk } from "./useKiosk";
 
 type Kiosk = ReturnType<typeof useKiosk>;
@@ -246,20 +245,10 @@ function InfoScreensaver({
 
     // Cooperative, NOT competitive: the family's shared progress today (no
     // ranking) so the wall reads as "us together," not "who's ahead of who."
-    const validIds = new Set(children.map((c) => c.id));
-    const td = todayKey();
-    const doneToday = (cid: string) =>
-      kiosk.state?.progress[cid]?.date === td ? kiosk.state.progress[cid].completed : [];
-    let totalChores = 0;
-    let totalDone = 0;
-    for (const c of children) {
-      const list = (snap?.chores ?? []).filter(
-        (ch) => ch.active && runsToday(ch.days_of_week) && choreAssignee(ch, validIds) === c.id,
-      );
-      totalChores += list.length;
-      const done = doneToday(c.id);
-      totalDone += list.filter((ch) => done.includes(ch.id)).length;
-    }
+    // Everyone's chores (kids, grown-ups, the Anyone list) — the same count as the Chores tab.
+    const team = kiosk.state ? familyChoreTotals(kiosk.state) : { done: 0, total: 0 };
+    const totalChores = team.total;
+    const totalDone = team.done;
     if (totalChores > 0) {
       const pct = Math.round((totalDone / totalChores) * 100);
       const allDone = totalDone === totalChores;

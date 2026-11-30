@@ -6,7 +6,7 @@ import type { KioskState, KioskRoutine, KioskStep, KioskChore, KioskChild } from
 import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { runsToday, withinWindow, windowCountdown, opensAtLabel, windowLabel } from "@/lib/kiosk/calendar";
 import { serviceDay, trustedNow } from "@/lib/kiosk/time";
-import { choreAssignee } from "@/lib/kiosk/chores";
+import { choresFor } from "@/lib/kiosk/choreDay";
 import { sensoryOf, intensityOf } from "@/lib/kiosk/motion";
 
 /** The child's accessibility/feedback settings (mirrors ChildView.readChildSettings) — kept
@@ -83,10 +83,8 @@ export function doneToday(state: KioskState, childId: string): string[] {
 
 /** The chores assigned to this child today (honoring rotation), ordered. */
 export function childChoresToday(state: KioskState, childId: string, tz: string): KioskChore[] {
-  const ids = new Set(state.snapshot.children.map((c) => c.id));
-  return (state.snapshot.chores ?? [])
-    .filter((c) => c.active && runsToday(c.days_of_week, tz) && choreAssignee(c, ids) === childId)
-    .sort((a, b) => a.sort_order - b.sort_order);
+  void tz; // the family zone is read from the state (service day)
+  return choresFor(state, childId);
 }
 
 export type RoutineProgress = {

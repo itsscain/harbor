@@ -286,17 +286,17 @@ export async function quickAddChore(formData: FormData): Promise<QuickResult> {
   const { data: last } = await supabase
     .from("chores")
     .select("sort_order")
-    .eq("child_id", valid[0])
+    .eq("household_id", household.id)
     .order("sort_order", { ascending: false })
     .limit(1);
   const { error } = await supabase.from("chores").insert({
     household_id: household.id,
-    child_id: valid[0],
     title,
     icon: fdStr(formData, "icon", 8) ?? "✅",
     points: clampInt(formData.get("points"), 0, 100),
     days_of_week,
-    rotation_member_ids: valid.length >= 2 ? valid : null,
+    assignee_ids: valid,
+    assign_mode: valid.length >= 2 ? "rotate" : "each",
     requires_approval: false,
     sort_order: ((last?.[0]?.sort_order as number) ?? -1) + 1,
   });

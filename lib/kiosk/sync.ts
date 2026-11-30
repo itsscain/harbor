@@ -19,6 +19,13 @@ function mergeById<T extends Identified>(existing: T[], incoming: T[]): T[] {
   return Array.from(map.values());
 }
 
+/** Chore marks from the last 10 days only (the week chart + Today need no more). */
+function recentMarks<T extends { day: string }>(marks: T[], serverTime: string | undefined): T[] {
+  const ref = serverTime ? Date.parse(serverTime) : Date.now();
+  const cutoff = new Date(ref - 10 * 86_400_000).toISOString().slice(0, 10);
+  return marks.filter((m) => m.day >= cutoff);
+}
+
 /** The push category a mutation travels in — the names the server lists in `accepts`. */
 export function categoryOf(m: Mutation): string {
   switch (m.kind) {
@@ -34,6 +41,8 @@ export function categoryOf(m: Mutation): string {
       return "skill_progress";
     case "chore_done":
       return "chore_dones";
+    case "chore_mark":
+      return "chore_marks";
     case "redemption":
       return "redemptions";
     case "list_add":
@@ -94,6 +103,7 @@ function buildPayload(outbox: Mutation[]): Json {
   const check_ins: Json[] = [];
   const completions: Json[] = [];
   const chore_dones: Json[] = [];
+  const chore_marks: Json[] = [];
   const person_completions: Json[] = [];
   const med_logs: Json[] = [];
   const skill_progress: Json[] = [];
@@ -144,6 +154,14 @@ function buildPayload(outbox: Mutation[]): Json {
         points: m.points,
         created_at: m.created_at,
       });
+    else if (m.kind === "chore_mark")
+      chore_marks.push({
+        op_id: m.op_id,
+        member_id: m.member_id,
+        chore_id: m.chore_id,
+        day: m.day,
+        created_at: m.created_at,
+      });
     else if (m.kind === "redemption")
       redemptions.push({
         op_id: m.op_id,
@@ -176,7 +194,7 @@ function buildPayload(outbox: Mutation[]): Json {
         created_at: m.created_at,
       });
   }
-  return { check_ins, completions, chore_dones, person_completions, med_logs, skill_progress, redemptions, list_ops, requests };
+  return { check_ins, completions, chore_dones, chore_marks, person_completions, med_logs, skill_progress, redemptions, list_ops, requests };
 }
 
 function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): KioskState {
@@ -199,6 +217,7 @@ function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): Kio
       schedule_templates: pull(state.snapshot.schedule_templates ?? [], snap.schedule_templates),
       routine_child_overrides: pull(state.snapshot.routine_child_overrides ?? [], snap.routine_child_overrides),
       chores: pull(state.snapshot.chores ?? [], snap.chores),
+      chore_completions: recentMarks(pull(state.snapshot.chore_completions ?? [], snap.chore_completions), snap.server_time),
       medications: pull(state.snapshot.medications ?? [], snap.medications),
       medication_logs: pull(state.snapshot.medication_logs ?? [], snap.medication_logs),
       skill_progress: pull(state.snapshot.skill_progress ?? [], snap.skill_progress),
@@ -240,7 +259,11 @@ function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): Kio
     s.children = s.children.filter((c) => !childDeletions.has(c.id));
     s.routines = s.routines.filter((r) => r.child_id == null || !childDeletions.has(r.child_id));
     s.steps = s.steps.filter((st) => !goneRoutineIds.has(st.routine_id));
-    s.chores = (s.chores ?? []).filter((x) => !childDeletions.has(x.child_id));
+    // A gone kid's own chores go; shared ones just lose them (the server's copy follows).
+    s.chores = (s.chores ?? [])
+      .map((x) => (x.assignee_ids?.some((id) => childDeletions.has(id)) ? { ...x, assignee_ids: x.assignee_ids.filter((id) => !childDeletions.has(id)) } : x))
+      .filter((x) => !(x.child_id && childDeletions.has(x.child_id) && !(x.assignee_ids ?? []).length));
+    s.chore_completions = (s.chore_completions ?? []).filter((m) => !childDeletions.has(m.member_id));
     // Shared routines survive a child deletion (child_id == null above) — but their
     // per-child overrides for the gone child don't.
     s.routine_child_overrides = (s.routine_child_overrides ?? []).filter(
@@ -283,6 +306,34 @@ function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): Kio
         }
       }
       next.progress = progress;
+    }
+  }
+
+  if (Array.isArray(snap.chore_completions) && snap.chore_completions.length) {
+    const tz = tzFromSettings(next.snapshot.household.settings as Record<string, unknown> | null);
+    const today = snap.server_time ? dayKeyInTz(new Date(snap.server_time), tz) : null;
+    if (today) {
+      const kids = new Set(next.snapshot.children.map((c) => c.id));
+      const pending = new Set(
+        next.outbox.filter((m) => m.kind === "chore_mark" && m.day === today).map((m) => (m.kind === "chore_mark" ? `${m.member_id}:${m.chore_id}` : "")),
+      );
+      const progress = { ...next.progress };
+      const personProgress = { ...(next.personProgress ?? {}) };
+      for (const mark of snap.chore_completions) {
+        if (!mark?.member_id || !mark?.chore_id || mark.day !== today) continue;
+        const book = kids.has(mark.member_id) ? progress : personProgress;
+        const cur = book[mark.member_id]?.date === today ? book[mark.member_id] : { date: today, completed: [] as string[] };
+        const has = cur.completed.includes(mark.chore_id);
+        if (mark.deleted_at) {
+          if (has && !pending.has(`${mark.member_id}:${mark.chore_id}`)) {
+            book[mark.member_id] = { date: today, completed: cur.completed.filter((id) => id !== mark.chore_id) };
+          }
+        } else if (!has) {
+          book[mark.member_id] = { date: today, completed: [...cur.completed, mark.chore_id] };
+        }
+      }
+      next.progress = progress;
+      next.personProgress = personProgress;
     }
   }
 

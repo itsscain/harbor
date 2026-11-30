@@ -6,7 +6,7 @@ import type { KioskState } from "./types";
 import { runsToday, withinWindow, windowCountdown, formatCountdown, opensAtLabel } from "./calendar";
 import { routineForChild, effectiveSchedule } from "./schedule";
 import { trustedNow, tzOf, serviceDay } from "./time";
-import { choreAssignee } from "./chores";
+import { choresFor, familyChoreTotals } from "./choreDay";
 import { activeGroundingFor } from "./grounding";
 
 export type ChildDayStatus = {
@@ -28,23 +28,8 @@ export type ChildDayStatus = {
 /** Household-wide chore progress for today — the cooperative teamwork meter
  *  (Kiosk Overhaul §8.2), never a leaderboard. */
 export function familyChoreProgress(s: KioskState): { done: number; total: number; pct: number } {
-  const snap = s.snapshot;
-  // Progress is WRITTEN under the trusted family-tz service day (useKiosk) — read the
-  // same key, and evaluate chore days in the family tz, so hub and spoke agree.
-  const today = serviceDay(s);
-  const tz = tzOf(s);
-  const ids = new Set(snap.children.map((c) => c.id));
-  let total = 0;
-  let done = 0;
-  for (const c of snap.children) {
-    const prog = s.progress[c.id]?.date === today ? s.progress[c.id].completed : [];
-    const chores = (snap.chores ?? []).filter(
-      (ch) => ch.active && runsToday(ch.days_of_week, tz) && choreAssignee(ch, ids) === c.id,
-    );
-    total += chores.length;
-    done += chores.filter((ch) => prog.includes(ch.id)).length;
-  }
-  return { done, total, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
+  // Everyone's chores today — kids', grown-ups' and the Anyone list (Harbor 3 · P3).
+  return familyChoreTotals(s);
 }
 
 export function childDayStatus(s: KioskState, childId: string): ChildDayStatus {
@@ -74,10 +59,7 @@ export function childDayStatus(s: KioskState, childId: string): ChildDayStatus {
       ? routineSteps.filter((st) => st.step_type === "first" || st.step_type === "then")
       : routineSteps.filter((st) => st.step_type === "task");
 
-  const ids = new Set(snap.children.map((c) => c.id));
-  const chores = (snap.chores ?? [])
-    .filter((c) => c.active && runsToday(c.days_of_week, tz) && choreAssignee(c, ids) === childId)
-    .sort((a, b) => a.sort_order - b.sort_order);
+  const chores = choresFor(s, childId, today);
 
   // Routine time-lock (§6.4): steps behind a closed window aren't doable yet. Chores have
   // no window, so they stay available and keep the card "active".
@@ -163,6 +145,15 @@ export function personDayStatus(s: KioskState, personId: string): PersonDayStatu
       routineName = r.name;
       nextLabel = undone[0].label;
     }
+  }
+  // A grown-up's chores count too (Harbor 3 · P3) — checked off into the same personProgress.
+  const chores = choresFor(s, personId, today);
+  const undoneChores = chores.filter((c) => !prog.includes(c.id));
+  total += chores.length;
+  done += chores.length - undoneChores.length;
+  if (!routineName && undoneChores.length) {
+    routineName = "Chores";
+    nextLabel = undoneChores[0].title;
   }
   if (!routineName && routines[0]) routineName = routines[0].name;
   return {

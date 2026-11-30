@@ -617,6 +617,11 @@ export async function saveChore(choreId: string, formData: FormData): Promise<Ki
   const kids = (valid ?? []).map((k) => k.id);
   if (!kids.length) return { ok: false, error: "Pick who does it." };
   const days = formData.getAll("days").map(Number);
+  const { data: before } = await supabase.from("chores").select("assignee_ids, assign_mode").eq("id", choreId).eq("household_id", household.id).maybeSingle();
+  const { data: grownUps } = await supabase.from("people").select("id").eq("household_id", household.id);
+  const adultIds = new Set((grownUps ?? []).map((p) => p.id));
+  const adultsOnIt = (before?.assignee_ids ?? []).filter((id) => adultIds.has(id));
+  const mode = before?.assign_mode === "anyone" ? "anyone" : adultsOnIt.length === 0 && kids.length >= 2 ? "rotate" : before?.assign_mode === "rotate" ? "rotate" : "each";
   const { error } = await supabase
     .from("chores")
     .update({
@@ -624,8 +629,8 @@ export async function saveChore(choreId: string, formData: FormData): Promise<Ki
       icon: clip(formData.get("icon"), 8) ?? "✅",
       points: clampInt(formData.get("points"), 0, 100),
       days_of_week: daysOrNull(days),
-      child_id: kids[0],
-      rotation_member_ids: kids.length >= 2 ? kids : null,
+      assignee_ids: [...kids, ...adultsOnIt],
+      assign_mode: mode,
       requires_approval: formData.get("requires_approval") === "on",
     })
     .eq("id", choreId)
@@ -642,10 +647,10 @@ export async function deleteChoreSoft(choreId: string): Promise<KidResult> {
     .update({ deleted_at: new Date().toISOString() })
     .eq("id", choreId)
     .eq("household_id", household.id)
-    .select("child_id, rotation_member_ids")
+    .select("assignee_ids")
     .maybeSingle();
   if (error || !data) return { ok: false, error: "Couldn't remove that chore." };
-  touch(Array.isArray(data.rotation_member_ids) ? (data.rotation_member_ids as string[]) : [data.child_id]);
+  touch(data.assignee_ids ?? []);
   return { ok: true, message: "Chore removed" };
 }
 
@@ -656,9 +661,9 @@ export async function restoreChore(choreId: string): Promise<KidResult> {
     .update({ deleted_at: null })
     .eq("id", choreId)
     .eq("household_id", household.id)
-    .select("child_id, rotation_member_ids")
+    .select("assignee_ids")
     .maybeSingle();
   if (error || !data) return { ok: false, error: "Couldn't bring it back." };
-  touch(Array.isArray(data.rotation_member_ids) ? (data.rotation_member_ids as string[]) : [data.child_id]);
+  touch(data.assignee_ids ?? []);
   return { ok: true, message: "Restored" };
 }

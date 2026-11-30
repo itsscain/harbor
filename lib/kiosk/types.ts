@@ -131,15 +131,33 @@ export type KioskSkillProgress = {
   last_date: string | null;
 };
 
+/** One chore checked off by one member on one family day (server record). */
+export type KioskChoreMark = {
+  id: string;
+  chore_id: string;
+  member_id: string;
+  day: string;
+  points: number;
+  created_at: string;
+  deleted_at?: string | null;
+};
+
 export type KioskChore = {
   id: string;
-  child_id: string;
+  /** The first kid it's for (what older walls read); null for a grown-up's or anyone chore. */
+  child_id: string | null;
   title: string;
   icon: string | null;
   points: number;
   days_of_week: number[] | null;
-  /** When set (≥2 ids), the chore rotates weekly through these kids. */
+  /** Older walls: the kids taking turns (kept in step by the chores_compat trigger). */
   rotation_member_ids: string[] | null;
+  /** Harbor 3 (0089): the kids and/or grown-ups it's for. */
+  assignee_ids?: string[] | null;
+  /** each = everyone listed · rotate = taking turns weekly · anyone = first to do it. */
+  assign_mode?: "each" | "rotate" | "anyone";
+  /** A one-time chore on this date (YYYY-MM-DD); null = repeats on days_of_week. */
+  due_date?: string | null;
   /** When true, completing it on the wall needs the parent PIN. */
   requires_approval?: boolean;
   active: boolean;
@@ -389,6 +407,8 @@ export type KioskSnapshot = {
    *  into local progress by the family-tz service day — so a completion on the Lantern checks
    *  off on the wall (and vice versa). `ref` is the step_id or chore_id. */
   completions?: { child_id: string; ref: string; kind: string; at: string }[];
+  /** Harbor 3 (0089): who checked off which chore on which family day (≈ the last 10 days). */
+  chore_completions?: KioskChoreMark[];
   /** Hard-deletion tombstones since the cursor — the wall removes these ids. */
   deletions?: { entity: string; entity_id: string }[];
   server_time: string;
@@ -417,6 +437,8 @@ export type Mutation =
       created_at: string;
     }
   | { kind: "chore_done"; op_id: string; child_id: string; chore_id: string; points: number; created_at: string }
+  /** Harbor 3 (0089): a chore checked off by anyone (kid or grown-up) for a family day. */
+  | { kind: "chore_mark"; op_id: string; member_id: string; chore_id: string; day: string; created_at: string }
   | { kind: "check_in"; child_id: string; feeling: string; note: string | null; created_at: string }
   | {
       kind: "redemption";

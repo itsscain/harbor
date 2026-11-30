@@ -25,7 +25,7 @@ import { todayKey } from "@/lib/kiosk/db";
 import { runsToday, withinWindow, windowLabel, windowCountdown, opensAtLabel, formatCountdown } from "@/lib/kiosk/calendar";
 import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { trustedNow, tzOf, serviceDay } from "@/lib/kiosk/time";
-import { choreAssignee } from "@/lib/kiosk/chores";
+import { anyoneFor, choresFor } from "@/lib/kiosk/choreDay";
 import { BedtimeCountdown } from "./BedtimeCountdown";
 import { Confetti } from "./Confetti";
 import { ParentGate } from "./ParentGate";
@@ -442,8 +442,8 @@ export function ChildView({
       setTimeout(() => setCelebrate(null), 1300);
     }
     // Chore-only kids (no routine) earn the day's streak by clearing all chores.
-    if (!activeRoutine && childChores.length > 0) {
-      const remaining = childChores.filter((c) => c.id !== chore.id && !prog.includes(c.id)).length;
+    if (!activeRoutine && ownChores.length > 0) {
+      const remaining = ownChores.filter((c) => c.id !== chore.id && !prog.includes(c.id)).length;
       if (remaining === 0) kiosk.bumpStreak(child!.id);
     }
   }
@@ -458,10 +458,10 @@ export function ChildView({
     doCompleteChore(chore);
   }
 
-  const childChores = (state.snapshot.chores ?? [])
-    .filter((c) => c.active && runsToday(c.days_of_week, tz) && choreAssignee(c, new Set(state.snapshot.children.map((k) => k.id))) === child.id)
-    .sort((a, b) => a.sort_order - b.sort_order);
-  const choresDone = childChores.filter((c) => prog.includes(c.id)).length;
+  // Their own chores (everyone-listed + their turn), then "anyone" chores nobody else has taken.
+  const ownChores = choresFor(state, child.id);
+  const childChores = [...ownChores, ...anyoneFor(state, child.id)];
+  const choresDone = ownChores.filter((c) => prog.includes(c.id)).length;
 
   const scheduleSteps = steps.filter((s) => s.step_type === "task");
   const firstStep = steps.find((s) => s.step_type === "first");
@@ -472,7 +472,7 @@ export function ChildView({
     ? !!thenStep && prog.includes(thenStep.id)
     : scheduleSteps.length > 0 && doneCount === scheduleSteps.length;
   // Everything for the day finished (routine + chores) → unlocks the reward game.
-  const choresAllDone = childChores.length === 0 || choresDone === childChores.length;
+  const choresAllDone = ownChores.length === 0 || choresDone === ownChores.length;
   const hasTasks = !!activeRoutine || childChores.length > 0;
   const dayComplete = hasTasks && choresAllDone && (activeRoutine ? allDone : true);
   const color = childColor(child);
@@ -960,7 +960,7 @@ export function ChildView({
           <div className="mt-6">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-2xl font-bold text-ktext">Chores</h2>
-              <span className="text-sm font-semibold text-kmute">{choresDone} / {childChores.length} done</span>
+              <span className="text-sm font-semibold text-kmute">{choresDone} / {ownChores.length} done</span>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {childChores.map((chore) => {

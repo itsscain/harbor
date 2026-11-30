@@ -110,6 +110,23 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   `/api/google/connect` → `/api/google/callback` → `/app/calendars?account=` opens the calendar picker.
   Phone: `/app/calendars` (More → Calendars; `calendar-source-actions.ts`). `read_only` events open
   `ReadOnlyEvent`; everything else (Harbor + writable Google) opens the `EventEditor`.
+- **Chores for everyone (0089, P3)**: a chore is for any mix of kids and grown-ups (`chores.assignee_ids`)
+  in `assign_mode` each (everyone listed) | rotate (one per Monday-start week, in turn) | anyone (first to
+  do it; nobody listed = the whole family), on `days_of_week` or one `due_date`. `chores_compat` keeps
+  `child_id` (first kid) / `rotation_member_ids` (kids taking turns) right for old walls + old writers;
+  `chores.child_id` is nullable with FK SET NULL. Who-is-it-for lives in ONE place: `lib/kiosk/chores.ts`
+  (`choreIsFor`, `choreOwners`, `canClaim`, `choreRunsOn`/`choreRunsToday`, `weekIndexOf(dayKey)`) +
+  `lib/kiosk/choreDay.ts` for wall state (`choresFor`, `anyoneFor`, `whoDid`, `doneOn`,
+  `familyChoreTotals`) — never compare `choreAssignee(...) === id` (each-chores have several owners).
+  Checking off = `chore_completions` (one per member/chore/day; `claim_key` makes anyone/rotate chores
+  once a day) written ONLY by `chore_mark_apply()` — the wall's push category **`chore_marks`** (in
+  `categoryOf` AND the RPC's `accepts`) and the phone's `rpc_mark_chore` (untick retires the ledger row and
+  takes the stars back). Kids' stars still go through `reward_log`; grown-ups earn none. The wall keeps
+  today's checkmarks in `progress` (kids) / `personProgress` (grown-ups) and merges
+  `snapshot.chore_completions` (≈10 days; a mark undone on the phone comes off unless the wall's own mark
+  is still in the outbox). Wall: `ChoresView` (`ChoresBoard.tsx`) = a column per person + Anyone ("Who
+  did it?" sheet), Today / This week grid. Phone: `/app/chores` (More → Chores; `chores/chore-actions.ts`,
+  `components/app/chores/ChoresApp.tsx`).
   Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2b-2 Google rewrite, P3 chores for
   everyone, P4 lists + meals, P5 photos + sleep).
 - **Harbor Learn** (`FEATURES.learn`): a child's second wall screen (the "My Day | Learn" switch

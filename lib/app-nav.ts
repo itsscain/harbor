@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  ClipboardCheck,
   Home,
   Users,
   ListChecks,
@@ -47,6 +48,7 @@ export const PLAN_GROUP: NavGroup = {
   items: [
     { href: "/app/plan", label: "Agenda", desc: "Events, reminders and dinners — two weeks", icon: CalendarClock },
     { href: "/app/calendars", label: "Calendars", desc: "Google, iCloud, Outlook, school and team calendars", icon: CalendarPlus },
+    { href: "/app/chores", label: "Chores", desc: "Everyone's chores — kids and grown-ups", icon: ClipboardCheck },
     { href: "/app/lists", label: "Lists", desc: "Groceries and to-dos", icon: ClipboardList },
     { href: "/app/medication", label: "Medicine", desc: "Doses, times and a dose log", icon: Pill },
     { href: "/app/routines", label: "All routines", desc: "Every kid's routines in one place", icon: ListChecks },

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { choreIsFor } from "@/lib/kiosk/chores";
 import Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { HAIKU, aiErrorMessage } from "@/lib/ai/anthropic";
@@ -48,7 +49,6 @@ export async function POST(req: Request) {
   const date = body.date && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : new Date().toISOString().slice(0, 10);
   const [yy, mm, dd] = date.split("-").map(Number);
   const dow = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
-  const wk = Math.floor((Date.UTC(yy, mm - 1, dd) - Date.UTC(1970, 0, 5)) / (7 * 86_400_000));
 
   const { data: kids } = await admin
     .from("children")
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     admin.from("meals").select("title, meal_type").eq("household_id", household_id).eq("date", date).is("deleted_at", null),
     admin
       .from("chores")
-      .select("id, child_id, title, days_of_week, rotation_member_ids, active")
+      .select("id, child_id, title, days_of_week, rotation_member_ids, assignee_ids, assign_mode, due_date, active")
       .eq("household_id", household_id)
       .is("deleted_at", null),
     // reward_log has no household_id — scope it to THIS household's kids so the service-role
@@ -82,22 +82,24 @@ export async function POST(req: Request) {
   // Per-kid chores for today (respecting day-of-week + weekly rotation) + done status,
   // so Harbor can answer "what chores does Mia still have?".
   const done = new Set((log ?? []).map((r) => `${r.child_id}:${r.chore_id}`));
-  const runsToday = (dw: number[] | null) => !dw || dw.length === 0 || dw.includes(dow);
+  const runsToday = (c: { days_of_week: number[] | null; due_date: string | null }) =>
+    c.due_date ? c.due_date === date : !c.days_of_week || c.days_of_week.length === 0 || c.days_of_week.includes(dow);
   const liveIds = new Set(kidList.map((k) => k.id));
-  const assigneeOf = (ch: { child_id: string; rotation_member_ids: unknown }): string => {
-    const m = Array.isArray(ch.rotation_member_ids) ? (ch.rotation_member_ids as string[]) : null;
-    if (m && m.length >= 2) {
-      const live = m.filter((id) => liveIds.has(id));
-      if (live.length >= 2) return live[((wk % live.length) + live.length) % live.length];
-      if (live.length === 1) return live[0];
-    }
-    return ch.child_id;
-  };
   const choreStr =
     kidList
       .map((k) => {
         const list = (chores ?? [])
-          .filter((c) => c.active && runsToday(c.days_of_week as number[] | null) && assigneeOf(c) === k.id)
+          .filter(
+            (c) =>
+              c.active &&
+              runsToday(c) &&
+              choreIsFor(
+                { ...c, rotation_member_ids: Array.isArray(c.rotation_member_ids) ? (c.rotation_member_ids as string[]) : null, assign_mode: c.assign_mode as "each" | "rotate" | "anyone" },
+                k.id,
+                liveIds,
+                date,
+              ),
+          )
           .map((c) => `${c.title}${done.has(`${k.id}:${c.id}`) ? " (done)" : ""}`);
         return `${k.name}: ${list.length ? list.join(", ") : "no chores today"}`;
       })

@@ -13,7 +13,7 @@ import {
 } from "@/lib/tz";
 import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { runsToday, withinWindow, formatClock, eventsForDay } from "@/lib/kiosk/calendar";
-import { choreAssignee } from "@/lib/kiosk/chores";
+import { choreIsFor, choreRunsToday } from "@/lib/kiosk/chores";
 import { readHouseMode, requestSummary, requestKindMeta, type HouseModeState } from "@/lib/command";
 import { routineEmoji } from "@/lib/routine-emoji";
 import type { KioskChore, KioskEvent, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
@@ -109,9 +109,6 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
   const tomorrowKey = dayKeyInTz(tomorrow, tz);
   const dow = weekdayInTz(now, tz);
   const startOfDayIso = new Date(wallTimeToUtcMs(`${todayKey}T00:00`, tz)).toISOString();
-  // A Date whose LOCAL parts are the family day — choreAssignee's weekly rotation reads local
-  // parts, and the server runs in UTC.
-  const familyDay = new Date(`${todayKey}T12:00:00Z`);
 
   const { data: kidRows } = await supabase
     .from("children")
@@ -157,7 +154,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       : none,
     supabase
       .from("chores")
-      .select("id, child_id, title, icon, points, days_of_week, rotation_member_ids, active, sort_order, requires_approval")
+      .select("id, child_id, title, icon, points, days_of_week, rotation_member_ids, assignee_ids, assign_mode, due_date, active, sort_order, requires_approval")
       .eq("household_id", household.id)
       .is("deleted_at", null),
     supabase
@@ -222,7 +219,9 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       .map((c) => c.child_id),
   );
   const groundedKids = new Set((groundings ?? []).filter((g) => !g.ends_on || g.ends_on >= todayKey).map((g) => g.child_id));
-  const validIds = new Set(kidIds);
+  // Whose turn a shared chore is depends on everyone it rotates through — grown-ups too.
+  const { data: grownUpIds } = await supabase.from("people").select("id").eq("household_id", household.id).is("deleted_at", null);
+  const validIds = new Set([...kidIds, ...(grownUpIds ?? []).map((p) => p.id)]);
 
   // ── Kids now ──────────────────────────────────────────────────────────────
   const todayKids: TodayKid[] = kids.map((k) => {
@@ -261,7 +260,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     }
 
     const myChores = ((chores ?? []) as unknown as KioskChore[]).filter(
-      (c) => c.active && runsToday(c.days_of_week, tz, now) && choreAssignee(c, validIds, familyDay) === k.id,
+      (c) => choreRunsToday(c, tz, now) && choreIsFor(c, k.id, validIds, todayKey),
     );
     const choresDone = myChores.filter((c) => done.has(c.id)).length;
 
