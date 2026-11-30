@@ -2310,6 +2310,72 @@ export type Database = {
           },
         ]
       }
+      photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          deleted_at: string | null
+          favorite: boolean
+          height: number | null
+          household_id: string
+          id: string
+          path_display: string
+          path_thumb: string
+          show_on_wall: boolean
+          taken_at: string | null
+          updated_at: string
+          uploaded_by: string | null
+          width: number | null
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          favorite?: boolean
+          height?: number | null
+          household_id: string
+          id?: string
+          path_display: string
+          path_thumb: string
+          show_on_wall?: boolean
+          taken_at?: string | null
+          updated_at?: string
+          uploaded_by?: string | null
+          width?: number | null
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          favorite?: boolean
+          height?: number | null
+          household_id?: string
+          id?: string
+          path_display?: string
+          path_thumb?: string
+          show_on_wall?: boolean
+          taken_at?: string | null
+          updated_at?: string
+          uploaded_by?: string | null
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photos_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plus_subscriptions: {
         Row: {
           created_at: string
@@ -3563,6 +3629,15 @@ export type Database = {
         Returns: Json
       }
       rpc_kiosk_pair: { Args: { p_code: string }; Returns: Json }
+      rpc_kiosk_photo_paths: {
+        Args: { p_ids: string[]; p_secret: string }
+        Returns: {
+          id: string
+          path_display: string
+          path_thumb: string
+          updated_at: string
+        }[]
+      }
       rpc_kiosk_pull: {
         Args: { p_secret: string; p_since?: string }
         Returns: Json
@@ -3610,6 +3685,7 @@ export type Database = {
       rpc_reserve_founder_spot: { Args: { p: Json }; Returns: Json }
       rrule_to_legacy: { Args: { p: string }; Returns: string }
       rrule_until: { Args: { p: string }; Returns: string }
+      storage_household_is_mine: { Args: { p_name: string }; Returns: boolean }
       storage_member_is_mine: { Args: { p_name: string }; Returns: boolean }
     }
     Enums: {

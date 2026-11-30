@@ -60,8 +60,9 @@ export async function nukeAndReload(): Promise<void> {
       await Promise.all(regs.map((r) => r.unregister()));
     }
     if ("caches" in window) {
+      // Family photos stay (they're the family's, not the build's — and slow to fetch again).
       const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k !== "harbor-media-v1").map((k) => caches.delete(k)));
     }
   } catch {
     /* reload anyway */

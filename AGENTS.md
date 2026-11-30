@@ -34,7 +34,7 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   (`public/sw.js`) + manifest. Parent PIN hashed locally (and adoptable from the
   account via the snapshot).
 - **The wall is a family organizer (Harbor 3)** — `KioskShell` = a left rail (`wall/WallRail.tsx`:
-  Today · Calendar · Chores · Lists · Meals · Kids; Sleep + the grown-up lock at the bottom) + a top bar
+  Today · Calendar · Chores · Lists · Meals · Photos · Kids; Sleep + the grown-up lock at the bottom) + a top bar
   (`wall/WallTopBar.tsx`: clock/date in the family tz, weather now + hi/lo, and EVERY member as a
   filter chip). Home is `wall/TodayView.tsx` (today's schedule with titles + now/next + a tomorrow
   peek · a row per member with routine/chores progress and their next event · dinner/groceries/
@@ -144,6 +144,15 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   no new push category). Phone: `/app/meals` (More → Meals) = this week / next week by day + the recipe
   box (`meals/meal-actions.ts`: `saveMealPlan`, `saveRecipe`, `addRecipeToGroceries` skips what's
   already on the list); the Agenda's dinner slots still use plan-actions `saveMeal`.
+- **Family photos (0092, P5)**: PRIVATE bucket `family-photos` (`<household>/<photo>/display.webp` ≤2048px +
+  `thumb.webp` ≤480px, re-encoded on the phone = no EXIF/GPS; storage RLS `storage_household_is_mine(name)`)
+  + `photos` (caption, taken_at, `show_on_wall`, favorite; paths must sit in the household folder). The
+  snapshot carries photo details WITHOUT paths; a wall gets 10-minute signed links from
+  `/api/kiosk/media` (device secret → `rpc_kiosk_photo_paths`, service role) and keeps the bytes in Cache
+  Storage `harbor-media-v1` (`lib/kiosk/media.ts`, ≤400 entries; `nukeAndReload` keeps it, the lost-device
+  wipe clears it). Wall: Photos tab (`PhotosView`: grid + full-screen viewer/slideshow) and the resting
+  photo frame (favorites first, then newest; pasted `homePhotos` links still work after them). Phone:
+  `/app/photos` (More → Photos; upload many, caption, favorite, keep off the wall, remove with Undo).
   Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2b-2 Google rewrite, P3 chores for
   everyone, P4 lists + meals, P5 photos + sleep).
 - **Harbor Learn** (`FEATURES.learn`): a child's second wall screen (the "My Day | Learn" switch
@@ -370,7 +379,7 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   the family time zone with the wall's own helpers (`lib/kiosk/schedule.ts`, `calendar.ts`).
   Deletes are soft so the toast can offer Undo.
 - The wall's mock: `/dev/wall?view=today|calendar|chores|lists|meals|kids|child|parent|saver|sleep&theme=day|night`
-  (`&photos=1` photo frame, `&empty=1` a new family). Check 1280×800 AND 1280×720, day AND night.
+  (`&photos=1` photo frame from links, `&empty=1` a new family; `/dev/settings?view=photos|chores|calendars` phone mocks). Check 1280×800 AND 1280×720, day AND night.
 - `/app` is auth-gated, so check UI with the dev-only mock pages (`/dev/today`, `/dev/kid`,
   `/dev/plan`, `/dev/settings`, `/dev/ui`, `/dev/learn` — they 404 in production).
 - Run `get_advisors` after schema changes; keep `npm run build` clean.

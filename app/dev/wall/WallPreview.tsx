@@ -253,7 +253,7 @@ function makeState(empty: boolean, photos: boolean): KioskState {
   };
 }
 
-const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "kids"]);
+const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
 export function WallPreview({ view, theme, photos, empty }: { view: string; theme?: "day" | "night"; photos: boolean; empty: boolean }) {
   const [state, setState] = useState<KioskState>(() => makeState(empty, photos));

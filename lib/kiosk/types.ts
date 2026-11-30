@@ -253,6 +253,20 @@ export type KioskMeal = {
   cook_ids?: string[] | null;
 };
 
+/** A family photo (0092) — no storage paths on the wall; the bytes come via /api/kiosk/media. */
+export type KioskPhoto = {
+  id: string;
+  caption: string | null;
+  taken_at: string | null;
+  width: number | null;
+  height: number | null;
+  show_on_wall: boolean;
+  favorite: boolean;
+  created_at: string;
+  updated_at: string;
+  deleted_at?: string | null;
+};
+
 /** A family recipe (0091): ingredient lines go onto Groceries from the wall in a tap. */
 export type KioskRecipe = {
   id: string;
@@ -436,6 +450,8 @@ export type KioskSnapshot = {
   meals: KioskMeal[];
   /** Harbor 3 (0091): the family's recipes. */
   recipes?: KioskRecipe[];
+  /** Harbor 3 (0092): the family's photos (details only). */
+  photos?: KioskPhoto[];
   groundings?: KioskGrounding[];
   corners?: KioskCorner[];
   /** Cross-device done-state: recent step/chore completions from ANY device, union-merged

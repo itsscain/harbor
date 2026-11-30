@@ -15,16 +15,23 @@ import { FamilyTimes } from "@/components/app/schedule/FamilyTimes";
 import { FamilyScheduleGrid } from "@/components/app/FamilyScheduleGrid";
 import { CalendarsView } from "@/components/app/calendars/CalendarsView";
 import { ChoresApp } from "@/components/app/chores/ChoresApp";
+import { PhotosApp } from "@/components/app/photos/PhotosApp";
 import { toMembers } from "@/lib/members";
 
 // Development-only: Settings, Screens and More with mock data (404s in production).
-// /dev/settings?view=settings|screens|more|rewards|notes|grownups|calm|rules|times|calendars|chores
+// /dev/settings?view=settings|screens|more|rewards|notes|grownups|calm|rules|times|calendars|chores|photos
 export const dynamic = "force-dynamic";
 
 const KIDS = [
   { id: "00000000-0000-0000-0000-00000000000a", name: "Leo", avatar: "🦊", photo_url: null, color: "#36C6D6" },
   { id: "00000000-0000-0000-0000-00000000000b", name: "Mia", avatar: "🐬", photo_url: null, color: "#F472A8" },
 ];
+
+/** A soft gradient "photo" (mock). */
+function mockPhoto(a: string, b: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="300" cy="110" r="46" fill="#fff" opacity=".7"/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
 
 /** An ISO time `minutes` ago (a helper so the page render stays pure). */
 function minutesAgo(minutes: number): string {
@@ -42,7 +49,23 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
   const { view } = await searchParams;
   return (
     <DevShell kids={KIDS}>
-      {view === "chores" ? (
+      {view === "photos" ? (
+        <>
+          <PageHeader title="Photos" subtitle="Your family's photos — on the wall's Photos tab and its photo frame." />
+          <PhotosApp
+            householdId="00000000-0000-0000-0000-000000000000"
+            photos={[
+              ["#f7b267", "#f4845f"],
+              ["#9ad0ec", "#326273"],
+              ["#cde7b0", "#2f5d2c"],
+              ["#e0c3fc", "#8ec5fc"],
+              ["#fbc2eb", "#a6c1ee"],
+              ["#fddb92", "#d1fdff"],
+              ["#a1c4fd", "#c2e9fb"],
+            ].map(([a, b], i) => ({ id: `p${i}`, thumb: mockPhoto(a, b), display: mockPhoto(a, b), caption: i === 0 ? "Beach day" : null, showOnWall: i !== 4, favorite: i === 1 }))}
+          />
+        </>
+      ) : view === "chores" ? (
         <>
           <PageHeader title="Chores" subtitle="Everyone's chores — kids and grown-ups. Tick them off here or on the wall." />
           <ChoresApp

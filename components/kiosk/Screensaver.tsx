@@ -13,6 +13,7 @@ import { serviceDay, tzOf } from "@/lib/kiosk/time";
 import { useWeather } from "./WeatherWidget";
 import { WeatherGlyph } from "@/components/brand/WeatherGlyph";
 import { familyChoreTotals } from "@/lib/kiosk/choreDay";
+import { usePhotoUrls } from "@/lib/kiosk/media";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { childColor } from "@/lib/kiosk/colors";
 import { childDayStatus } from "@/lib/kiosk/childStatus";
@@ -60,11 +61,16 @@ export function Screensaver(props: {
   onWake: () => void;
   onSelectChild?: (id: string) => void;
   deviceSecret?: string;
+  /** Harbor 3 (0092): the family's uploaded photos for the frame (favorites first). */
+  familyPhotoIds?: string[];
 }) {
   // Harbor 3 — with family photos the resting wall is a real photo frame; without, the
   // calm info panels below.
-  if (props.photos.length > 0) return <PhotoFrame kiosk={props.kiosk} photos={props.photos} onWake={props.onWake} />;
-  return <InfoScreensaver {...props} />;
+  if (props.photos.length > 0 || (props.familyPhotoIds?.length ?? 0) > 0)
+    return <PhotoFrame kiosk={props.kiosk} photos={props.photos} familyPhotoIds={props.familyPhotoIds ?? []} secret={props.deviceSecret} onWake={props.onWake} />;
+  const { familyPhotoIds: _f, ...rest } = props;
+  void _f;
+  return <InfoScreensaver {...rest} />;
 }
 
 function InfoScreensaver({
@@ -483,7 +489,22 @@ export function SleepMode({ onWake, tz }: { onWake: () => void; tz?: string }) {
 /** The resting wall as a photo frame (Harbor 3): the family's photos full-bleed with a slow
  *  drift and crossfade, and just enough on top — the time, the weather, what's next today
  *  and dinner. Any tap opens Harbor. */
-function PhotoFrame({ kiosk, photos, onWake }: { kiosk: Kiosk; photos: string[]; onWake: () => void }) {
+function PhotoFrame({
+  kiosk,
+  photos: links,
+  familyPhotoIds,
+  secret,
+  onWake,
+}: {
+  kiosk: Kiosk;
+  photos: string[];
+  familyPhotoIds: string[];
+  secret?: string;
+  onWake: () => void;
+}) {
+  // The family's uploaded photos (kept on the wall once fetched), then any photo links.
+  const fam = usePhotoUrls(secret, familyPhotoIds, "display");
+  const photos = [...familyPhotoIds.map((id) => fam[id]).filter((u): u is string => !!u), ...links];
   const state = kiosk.state;
   const snap = state?.snapshot;
   const tz = tzOf(state);

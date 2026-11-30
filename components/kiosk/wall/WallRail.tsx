@@ -1,12 +1,12 @@
 "use client";
 
-import { CalendarDays, ClipboardCheck, House, ListChecks, Lock, Moon, Smile, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, ClipboardCheck, House, Images, ListChecks, Lock, Moon, Smile, UtensilsCrossed } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { LighthouseMark } from "@/components/brand/Logo";
 import { Pressable } from "../Pressable";
 import { cn } from "@/lib/cn";
 
-export type WallTab = "today" | "calendar" | "chores" | "lists" | "meals" | "kids";
+export type WallTab = "today" | "calendar" | "chores" | "lists" | "meals" | "photos" | "kids";
 
 export const WALL_TABS: { key: WallTab; label: string; icon: LucideIcon }[] = [
   { key: "today", label: "Today", icon: House },
@@ -14,6 +14,7 @@ export const WALL_TABS: { key: WallTab; label: string; icon: LucideIcon }[] = [
   { key: "chores", label: "Chores", icon: ClipboardCheck },
   { key: "lists", label: "Lists", icon: ListChecks },
   { key: "meals", label: "Meals", icon: UtensilsCrossed },
+  { key: "photos", label: "Photos", icon: Images },
   { key: "kids", label: "Kids", icon: Smile },
 ];
 

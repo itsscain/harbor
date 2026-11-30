@@ -12,6 +12,7 @@ import { ParentView } from "./ParentView";
 import { CalendarView } from "./CalendarView";
 import { ListsView } from "./ListsView";
 import { MealsView } from "./MealsView";
+import { PhotosView } from "./PhotosView";
 import { ChoresView } from "./ChoresBoard";
 import { CalmCorner } from "./CalmCorner";
 import { ParentGate } from "./ParentGate";
@@ -123,6 +124,12 @@ export function KioskShell({
       : typeof settings.homePhotoUrl === "string" && settings.homePhotoUrl
         ? [settings.homePhotoUrl as string]
         : [];
+  // The photo frame: the family's wall photos, favorites first, newest next (bounded).
+  const framePhotoIds = (snap?.photos ?? [])
+    .filter((p) => p.show_on_wall && !p.deleted_at)
+    .sort((a, b) => Number(b.favorite) - Number(a.favorite) || (b.taken_at ?? b.created_at).localeCompare(a.taken_at ?? a.created_at))
+    .slice(0, 40)
+    .map((p) => p.id);
   const quietConfigured = Boolean(quietStart && quietEnd);
   const sleepEnabled = screensaverOn || quietConfigured;
   const quietNow = inQuietHours(quietStart, quietEnd, now, tz);
@@ -316,6 +323,7 @@ export function KioskShell({
                 )}
                 {tab === "lists" && <ListsView kiosk={kiosk} />}
                 {tab === "meals" && <MealsView kiosk={kiosk} byId={byId} />}
+                {tab === "photos" && <PhotosView kiosk={kiosk} />}
                 {tab === "kids" && (
                   <KidsView
                     kiosk={kiosk}
@@ -410,6 +418,7 @@ export function KioskShell({
               setView({ k: "child", id });
             }}
             deviceSecret={state.deviceSecret}
+            familyPhotoIds={framePhotoIds}
           />
         ) : null}
       </div>

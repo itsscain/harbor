@@ -243,6 +243,7 @@ function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): Kio
       reminders: pull(state.snapshot.reminders ?? [], snap.reminders),
       meals: pull(state.snapshot.meals ?? [], snap.meals),
       recipes: pull(state.snapshot.recipes ?? [], snap.recipes),
+      photos: pull(state.snapshot.photos ?? [], snap.photos),
       groundings: pull(state.snapshot.groundings ?? [], snap.groundings),
       corners: pull(state.snapshot.corners ?? [], snap.corners),
       server_time: snap.server_time,
