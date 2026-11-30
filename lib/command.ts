@@ -128,12 +128,19 @@ export const REQUEST_KINDS: { kind: RequestKind; label: string; emoji: string; h
   { kind: "other", label: "Ask something", emoji: "💬" },
 ];
 
+/** Requests the wall sends by itself — never offered in the kid's "ask a grown-up" menu.
+ *  grounded_done: a grounded kid finished every routine today; approving lifts the grounding. */
+const SYSTEM_REQUEST_KINDS: { kind: string; label: string; emoji: string }[] = [
+  { kind: "grounded_done", label: "Finished every routine while grounded", emoji: "🌱" },
+];
+
 export function requestKindMeta(kind: string): { label: string; emoji: string } {
-  return REQUEST_KINDS.find((k) => k.kind === kind) ?? { label: "Request", emoji: "💬" };
+  return REQUEST_KINDS.find((k) => k.kind === kind) ?? SYSTEM_REQUEST_KINDS.find((k) => k.kind === kind) ?? { label: "Request", emoji: "💬" };
 }
 
 /** A one-line human summary of a request (used in the push + parent inbox + wall). */
 export function requestSummary(kind: string, amount?: number | null, body?: string | null): string {
+  if (kind === "grounded_done") return "to be ungrounded — every routine is done today";
   const meta = requestKindMeta(kind);
   if (kind === "screen_time") return amount ? `${amount} min of screen time` : "some screen time";
   if (kind === "other" || kind === "help") return body?.trim() || meta.label;

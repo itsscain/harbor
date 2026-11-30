@@ -5,6 +5,7 @@
 
 import { playHarborVoice, stopHarborVoice } from "./voice";
 import { getAudioCtx } from "./audioctx";
+import { STEP_PRAISE, pickLine } from "./coach";
 
 /** Read text aloud in the Harbor Voice via the cache-first cascade (Tier 0 shared
  *  library → device cache → OS voice). No-op if disabled. */
@@ -13,22 +14,10 @@ export function speak(text: string, enabled = true) {
   playHarborVoice(text);
 }
 
-const CHEERS = [
-  "Awesome",
-  "Way to go",
-  "You did it",
-  "Nice work",
-  "So proud of you",
-  "Great job",
-  "You're amazing",
-  "Boom",
-  "High five",
-  "Superstar",
-];
-
-/** A short, varied encouraging exclamation for completions. */
+/** A short, varied line for a finished step — praise for the effort (lib/kiosk/coach.ts),
+ *  never the same twice in a row. */
 export function cheer() {
-  return CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  return pickLine(STEP_PRAISE);
 }
 
 // The Harbor Voice only ever SPEAKS phrases that are in the pre-generated library

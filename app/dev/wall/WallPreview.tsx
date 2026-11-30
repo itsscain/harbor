@@ -63,7 +63,7 @@ const PHOTOS = [
   scene(["#cde7b0", "#f4f1bb"], ["#8cb369", "#5b8e3c", "#2f5d2c"], "#fffbe0"),
 ];
 
-function makeState(empty: boolean, photos: boolean): KioskState {
+function makeState(empty: boolean, photos: boolean, grounded = false): KioskState {
   const now = new Date().toISOString();
   const xmas = `${new Date().getFullYear()}-12-25`;
   const step = (id: string, routine_id: string, order_index: number, label: string, icon: string) => ({
@@ -120,6 +120,8 @@ function makeState(empty: boolean, photos: boolean): KioskState {
           step("c2", "r-cade", 1, "Breakfast", "🥣"),
           step("c3", "r-cade", 2, "Brush teeth", "🪥"),
           step("c4", "r-cade", 3, "Shoes on", "👟"),
+          // ?grounded=1: a fun step that the grounding pauses
+          ...(grounded ? [{ ...step("c5", "r-cade", 4, "Play time", "🧸"), is_fun: true }] : []),
           step("l1", "r-leo", 0, "Bath", "🛁"),
           step("l2", "r-leo", 1, "Pajamas", "🧸"),
           step("l3", "r-leo", 2, "Story", "📖"),
@@ -255,8 +257,37 @@ function makeState(empty: boolean, photos: boolean): KioskState {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty }: { view: string; theme?: "day" | "night"; photos: boolean; empty: boolean }) {
-  const [state, setState] = useState<KioskState>(() => makeState(empty, photos));
+export function WallPreview({ view, theme, photos, empty, grounded = false }: { view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean }) {
+  const [state, setState] = useState<KioskState>(() => {
+    const s = makeState(empty, photos, grounded);
+    if (!grounded) return s;
+    // ?grounded=1 — Cade is grounded by the switch (no end date): fun, rewards and screens paused.
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return {
+      ...s,
+      // Only his first step done, so the now-card, the grid and the paused fun step all show.
+      progress: { ...s.progress, [CADE]: { date: s.progress[CADE]?.date ?? today, completed: ["c1"] } },
+      snapshot: {
+        ...s.snapshot,
+        groundings: [
+          {
+            id: "g-cade",
+            child_id: CADE,
+            reason: null,
+            note: null,
+            started_on: today,
+            ends_on: null,
+            pause_rewards: true,
+            pause_screen_time: true,
+            pause_fun: true,
+            privileges_lost: null,
+            status: "active",
+          },
+        ],
+      },
+    };
+  });
   const kiosk = useMemo(() => {
     const base = {
       state,

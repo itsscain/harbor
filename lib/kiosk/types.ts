@@ -119,6 +119,8 @@ export type KioskStep = {
   choice_options?: KioskStepOption[] | null;
   /** For kind='substep' — smaller parts the child ticks off; all done → step done. */
   substeps?: KioskStepOption[] | null;
+  /** A "fun" step (story time, free time…): paused while the child is grounded (0094). */
+  is_fun?: boolean;
 };
 
 /** Earned independence per (child, step) — synced for the parent's growth view. */
@@ -372,9 +374,12 @@ export type KioskGrounding = {
   reason: string | null;
   note: string | null;
   started_on: string;
-  ends_on: string;
+  /** null = open-ended: grounded until a grown-up flips it off (0095). */
+  ends_on: string | null;
   pause_rewards: boolean;
   pause_screen_time: boolean;
+  /** Fun steps are paused while grounded (0094; absent on older rows = paused). */
+  pause_fun?: boolean;
   privileges_lost: string[] | null;
   status: string;
 };

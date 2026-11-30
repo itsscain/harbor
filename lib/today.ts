@@ -33,6 +33,8 @@ export type TodayKid = {
   color: string | null;
   stars: number;
   status: "calm" | "grounded" | null;
+  /** Grounded right now (the status shows "calm" first when both apply). */
+  grounded: boolean;
   routine: {
     id: string;
     name: string;
@@ -54,6 +56,8 @@ export type NeedItem =
       kind: "request";
       key: string;
       id: string;
+      /** What was asked (screen_time, snack… or grounded_done: "finished everything while grounded"). */
+      requestKind: string;
       childName: string;
       childAvatar: string | null;
       childColor: string | null;
@@ -143,7 +147,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     supabase
       .from("routines")
       .select(
-        "id, child_id, person_id, name, type, active, start_time, end_time, days_of_week, scope, assigned_child_ids, schedule_template_id, sort_order, routine_steps(id, deleted_at)",
+        "id, child_id, person_id, name, type, active, start_time, end_time, days_of_week, scope, assigned_child_ids, schedule_template_id, sort_order, routine_steps(id, deleted_at, is_fun)",
       )
       .eq("household_id", household.id)
       .is("deleted_at", null),
@@ -195,7 +199,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       ? supabase.from("corners").select("child_id, started_at, duration_minutes").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
       : none,
     kidIds.length
-      ? supabase.from("groundings").select("child_id, ends_on").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
+      ? supabase.from("groundings").select("child_id, ends_on, pause_fun").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
       : none,
     supabase.from("device_pairings").select("status").eq("household_id", household.id),
     supabase.from("store_items").select("id", { count: "exact", head: true }).eq("household_id", household.id).is("deleted_at", null),
@@ -218,7 +222,10 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       .filter((c) => new Date(c.started_at).getTime() + (c.duration_minutes ?? 5) * 60_000 > nowMs)
       .map((c) => c.child_id),
   );
-  const groundedKids = new Set((groundings ?? []).filter((g) => !g.ends_on || g.ends_on >= todayKey).map((g) => g.child_id));
+  const activeGroundings = (groundings ?? []).filter((g) => !g.ends_on || g.ends_on >= todayKey);
+  const groundedKids = new Set(activeGroundings.map((g) => g.child_id));
+  // Grounded kids' fun steps are paused on the wall, so they don't count here either.
+  const funPausedKids = new Set(activeGroundings.filter((g) => g.pause_fun !== false).map((g) => g.child_id));
   // Whose turn a shared chore is depends on everyone it rotates through — grown-ups too.
   const { data: grownUpIds } = await supabase.from("people").select("id").eq("household_id", household.id).is("deleted_at", null);
   const validIds = new Set([...kidIds, ...(grownUpIds ?? []).map((p) => p.id)]);
@@ -230,8 +237,8 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       .filter((r) => r.active && !r.person_id && routineForChild(r as unknown as KioskRoutine, k.id))
       .map((r) => {
         const eff = effectiveSchedule(r as unknown as KioskRoutine, k.id, snap);
-        const stepIds = ((r.routine_steps ?? []) as { id: string; deleted_at: string | null }[])
-          .filter((s) => !s.deleted_at)
+        const stepIds = ((r.routine_steps ?? []) as { id: string; deleted_at: string | null; is_fun?: boolean }[])
+          .filter((s) => !s.deleted_at && !(funPausedKids.has(k.id) && s.is_fun))
           .map((s) => s.id);
         return { r, eff, total: stepIds.length, done: stepIds.filter((id) => done.has(id)).length };
       })
@@ -272,6 +279,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       color: k.color,
       stars: pointsBy.get(k.id) ?? 0,
       status: calmKids.has(k.id) ? "calm" : groundedKids.has(k.id) ? "grounded" : null,
+      grounded: groundedKids.has(k.id),
       routine,
       routinesToday: mine.length,
       routinesDone: mine.length - unfinished.length,
@@ -288,6 +296,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       kind: "request",
       key: `req:${r.id}`,
       id: r.id,
+      requestKind: r.kind,
       childName: kid?.name ?? "A child",
       childAvatar: kid?.avatar ?? null,
       childColor: kid?.color ?? null,

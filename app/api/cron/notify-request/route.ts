@@ -42,12 +42,15 @@ async function handle(req: Request) {
   const meta = requestKindMeta(r.kind);
   const summary = requestSummary(r.kind, r.amount, r.body);
 
+  const grounded = r.kind === "grounded_done";
   await notify({
     householdId: r.household_id,
     category: "approvals",
     childId: r.child_id,
-    title: `${meta.emoji} ${name} is asking`,
-    body: `${name} would like ${summary}. Tap to approve or say not now.`,
+    title: grounded ? `🌱 ${name} finished every routine today` : `${meta.emoji} ${name} is asking`,
+    body: grounded
+      ? `${name} got through the whole day while grounded. Lift the grounding?`
+      : `${name} would like ${summary}. Tap to approve or say not now.`,
     route: "/app#needs-you",
   });
 

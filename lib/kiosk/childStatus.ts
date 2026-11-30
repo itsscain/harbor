@@ -7,7 +7,7 @@ import { runsToday, withinWindow, windowCountdown, formatCountdown, opensAtLabel
 import { routineForChild, effectiveSchedule } from "./schedule";
 import { trustedNow, tzOf, serviceDay } from "./time";
 import { choresFor, familyChoreTotals } from "./choreDay";
-import { activeGroundingFor } from "./grounding";
+import { activeGroundingFor, funPausedFor, stepPaused } from "./grounding";
 
 export type ChildDayStatus = {
   total: number;
@@ -54,10 +54,12 @@ export function childDayStatus(s: KioskState, childId: string): ChildDayStatus {
         .filter((st) => st.routine_id === routine.id)
         .sort((a, b) => a.order_index - b.order_index)
     : [];
+  // Grounded: paused fun steps don't count toward the row's progress (lib/kiosk/grounding.ts).
+  const funOff = funPausedFor(snap.groundings, childId);
   const stepList =
     routine?.type === "first_then"
-      ? routineSteps.filter((st) => st.step_type === "first" || st.step_type === "then")
-      : routineSteps.filter((st) => st.step_type === "task");
+      ? routineSteps.filter((st) => (st.step_type === "first" || st.step_type === "then") && !stepPaused(st, funOff))
+      : routineSteps.filter((st) => st.step_type === "task" && !stepPaused(st, funOff));
 
   const chores = choresFor(s, childId, today);
 

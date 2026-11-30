@@ -20,14 +20,15 @@ const MODEL: TodayModel = {
   dateLabel: "Friday, October 3",
   tz: "America/New_York",
   needs: [
-    { kind: "request", key: "r1", id: "r1", childName: "Leo", childAvatar: "🦊", childColor: "#36C6D6", emoji: "📺", summary: "30 min of screen time", at: new Date(Date.now() - 4 * 60000).toISOString() },
+    { kind: "request", key: "r0", id: "r0", requestKind: "grounded_done", childName: "Sam", childAvatar: "🐸", childColor: "#5FCB8E", emoji: "🌱", summary: "to be ungrounded — every routine is done today", at: new Date(Date.now() - 2 * 60000).toISOString() },
+    { kind: "request", key: "r1", id: "r1", requestKind: "screen_time", childName: "Leo", childAvatar: "🦊", childColor: "#36C6D6", emoji: "📺", summary: "30 min of screen time", at: new Date(Date.now() - 4 * 60000).toISOString() },
     { kind: "med", key: "m1", medicationId: "m1", childId: KIDS[1].id, childName: "Mia", name: "Melatonin", dose: "1 mg", time: "20:00", timeLabel: "8:00 PM", overdue: false, parentGives: true },
     { kind: "reminder", key: "rem1", id: "rem1", title: "Return library books", overdue: true, dueLabel: "was due Oct 1" },
   ],
   kids: [
-    { ...KIDS[0], stars: 42, status: null, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false },
-    { ...KIDS[1], stars: 17, status: null, routine: null, routinesToday: 2, routinesDone: 2, chores: { done: 2, total: 2 }, allDone: true },
-    { ...KIDS[2], stars: 8, status: "calm", routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
+    { ...KIDS[0], stars: 42, status: null, grounded: false, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false },
+    { ...KIDS[1], stars: 17, status: null, grounded: false, routine: null, routinesToday: 2, routinesDone: 2, chores: { done: 2, total: 2 }, allDone: true },
+    { ...KIDS[2], stars: 8, status: "calm", grounded: true, routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
   ],
   today: [
     { id: "e1", title: "Soccer practice", emoji: "⚽", time: "3:30 PM", past: true, color: "#36C6D6" },

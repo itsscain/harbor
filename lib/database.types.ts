@@ -1210,10 +1210,11 @@ export type Database = {
           child_id: string
           created_at: string
           deleted_at: string | null
-          ends_on: string
+          ends_on: string | null
           household_id: string
           id: string
           note: string | null
+          pause_fun: boolean
           pause_rewards: boolean
           pause_screen_time: boolean
           privileges_lost: Json | null
@@ -1226,10 +1227,11 @@ export type Database = {
           child_id: string
           created_at?: string
           deleted_at?: string | null
-          ends_on: string
+          ends_on?: string | null
           household_id: string
           id?: string
           note?: string | null
+          pause_fun?: boolean
           pause_rewards?: boolean
           pause_screen_time?: boolean
           privileges_lost?: Json | null
@@ -1242,10 +1244,11 @@ export type Database = {
           child_id?: string
           created_at?: string
           deleted_at?: string | null
-          ends_on?: string
+          ends_on?: string | null
           household_id?: string
           id?: string
           note?: string | null
+          pause_fun?: boolean
           pause_rewards?: boolean
           pause_screen_time?: boolean
           privileges_lost?: Json | null
@@ -2882,6 +2885,7 @@ export type Database = {
           hint: string | null
           icon: string | null
           id: string
+          is_fun: boolean
           kind: string
           label: string
           order_index: number
@@ -2905,6 +2909,7 @@ export type Database = {
           hint?: string | null
           icon?: string | null
           id?: string
+          is_fun?: boolean
           kind?: string
           label: string
           order_index?: number
@@ -2928,6 +2933,7 @@ export type Database = {
           hint?: string | null
           icon?: string | null
           id?: string
+          is_fun?: boolean
           kind?: string
           label?: string
           order_index?: number

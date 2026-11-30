@@ -321,6 +321,7 @@ function StepsBlock({ routine, steps, library }: { routine: EditorRoutine; steps
                       </span>
                     )}
                   </span>
+                  {s.isFun && <span className="shrink-0 rounded-full bg-beacon/15 px-2 py-0.5 text-xs font-semibold text-beacon">Fun</span>}
                   {s.points > 0 && <span className="shrink-0 text-sm font-bold text-beacon">★ {s.points}</span>}
                   {!reorder && !temp && <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />}
                 </button>
@@ -403,6 +404,7 @@ function StepForm({ step, onDelete }: { step: EditorStep; onDelete: (id: string)
   const { run, pending } = useQuickAction();
   const [kind, setKind] = useState<string>(step.kind === "timed" ? "standard" : step.kind);
   const [options, setOptions] = useState<string[]>(step.options.length ? step.options : ["", ""]);
+  const [fun, setFun] = useState(step.isFun === true);
   const isTask = step.step_type === "task";
   const hint = KINDS.find((k) => k.value === kind)?.hint;
 
@@ -456,6 +458,9 @@ function StepForm({ step, onDelete }: { step: EditorStep; onDelete: (id: string)
           </div>
         </Field>
       )}
+      <div className="rounded-xl border border-line px-3.5">
+        <Toggle checked={fun} onChange={setFun} name="is_fun" label="Fun step" hint="Paused while grounded — like story time or free time" />
+      </div>
       <div className="rounded-xl border border-line">
         <Disclosure summary={<span className="text-[15px] font-semibold text-fg">More options</span>} bodyClassName="space-y-4 px-4 pb-4">
           <Field label="Tip under the step" htmlFor="st-hint" hint="A short helper line shown on the wall.">

@@ -70,7 +70,7 @@ type RoutineRow = {
   assigned_child_ids: string[] | null;
   schedule_template_id: string | null;
   sort_order: number;
-  routine_steps: { id: string; deleted_at: string | null; icon: string | null }[];
+  routine_steps: { id: string; deleted_at: string | null; icon: string | null; is_fun?: boolean }[];
 };
 
 async function loadRoutineContext(supabase: Db, householdId: string) {
@@ -78,7 +78,7 @@ async function loadRoutineContext(supabase: Db, householdId: string) {
     supabase
       .from("routines")
       .select(
-        "id, child_id, person_id, name, type, active, start_time, end_time, days_of_week, scope, assigned_child_ids, schedule_template_id, sort_order, routine_steps(id, deleted_at, icon)",
+        "id, child_id, person_id, name, type, active, start_time, end_time, days_of_week, scope, assigned_child_ids, schedule_template_id, sort_order, routine_steps(id, deleted_at, icon, is_fun)",
       )
       .eq("household_id", householdId)
       .is("deleted_at", null)
@@ -111,7 +111,8 @@ export type KidDay = {
   totalRoutines: number;
   chores: { id: string; title: string; icon: string | null; points: number; done: boolean }[];
   corner: { id: string; endsAt: string } | null;
-  grounding: { id: string; reason: string | null; endsOn: string; daysLeft: number } | null;
+  /** endsOn/daysLeft are null while grounded by the switch (on until a grown-up flips it off). */
+  grounding: { id: string; reason: string | null; endsOn: string | null; daysLeft: number | null; since: string; pauseFun: boolean } | null;
 };
 
 export async function loadKidDay(supabase: Db, household: Household, childId: string): Promise<KidDay> {
@@ -136,7 +137,7 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
     supabase.from("corners").select("id, started_at, duration_minutes").eq("child_id", childId).eq("status", "active").is("deleted_at", null),
     supabase
       .from("groundings")
-      .select("id, reason, ends_on")
+      .select("id, reason, ends_on, started_on, pause_fun")
       .eq("child_id", childId)
       .eq("status", "active")
       .is("deleted_at", null)
@@ -145,6 +146,9 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
       .maybeSingle(),
   ]);
   const done = new Set((log ?? []).map((l) => l.step_id ?? l.chore_id).filter(Boolean) as string[]);
+  // Grounded now: the switch (no end date) or a timed grounding that hasn't run out.
+  const groundedNow = !!grounding && (!grounding.ends_on || grounding.ends_on >= todayKey);
+  const funPaused = groundedNow && grounding!.pause_fun !== false;
   const mine = routines.filter((r) => !r.person_id && routineForChild(r as unknown as KioskRoutine, childId));
 
   const dayRoutines: KidDayRoutine[] = mine
@@ -156,7 +160,8 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
     .filter((x) => !x.eff.disabled && runsToday(x.eff.days_of_week, tz, now))
     .sort((a, b) => (a.eff.start_time ? toMin(a.eff.start_time) : -1) - (b.eff.start_time ? toMin(b.eff.start_time) : -1))
     .map(({ r, eff }): KidDayRoutine => {
-      const ids = r.routine_steps.filter((s) => !s.deleted_at).map((s) => s.id);
+      // Grounded: paused fun steps sit out, exactly as on the wall.
+      const ids = r.routine_steps.filter((s) => !s.deleted_at && !(funPaused && s.is_fun)).map((s) => s.id);
       const d = ids.filter((id) => done.has(id)).length;
       const windowed = !!(eff.start_time || eff.end_time);
       const state: KidDayRoutine["state"] =
@@ -189,7 +194,7 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
   const activeCorner = (corners ?? []).find((c) => new Date(c.started_at).getTime() + (c.duration_minutes ?? 5) * 60_000 > nowMs);
   const daysLeft = grounding?.ends_on
     ? Math.max(1, Math.round((new Date(`${grounding.ends_on}T12:00:00Z`).getTime() - new Date(`${todayKey}T12:00:00Z`).getTime()) / 86_400_000) + 1)
-    : 0;
+    : null;
 
   return {
     routines: dayRoutines,
@@ -198,7 +203,9 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
     corner: activeCorner
       ? { id: activeCorner.id, endsAt: new Date(new Date(activeCorner.started_at).getTime() + (activeCorner.duration_minutes ?? 5) * 60_000).toISOString() }
       : null,
-    grounding: grounding && grounding.ends_on >= todayKey ? { id: grounding.id, reason: grounding.reason, endsOn: grounding.ends_on, daysLeft } : null,
+    grounding: groundedNow
+      ? { id: grounding!.id, reason: grounding!.reason, endsOn: grounding!.ends_on, daysLeft, since: grounding!.started_on, pauseFun: grounding!.pause_fun !== false }
+      : null,
   };
 }
 
@@ -367,6 +374,8 @@ export type EditorStep = {
   options: string[];
   step_type: string;
   order_index: number;
+  /** A fun step (story time, free time…): paused while the kid is grounded. */
+  isFun?: boolean;
 };
 
 export async function loadRoutineEditor(supabase: Db, household: Household, routineId: string) {
@@ -379,7 +388,7 @@ export async function loadRoutineEditor(supabase: Db, household: Household, rout
       .maybeSingle(),
     supabase
       .from("routine_steps")
-      .select("id, label, icon, reward_points, kind, hint, read_aloud, choice_options, substeps, step_type, order_index")
+      .select("id, label, icon, reward_points, kind, hint, read_aloud, choice_options, substeps, step_type, order_index, is_fun")
       .eq("routine_id", routineId)
       .is("deleted_at", null)
       .order("order_index"),
@@ -426,6 +435,7 @@ export async function loadRoutineEditor(supabase: Db, household: Household, rout
       options: opts(s.kind === "choice" ? s.choice_options : s.kind === "substep" ? s.substeps : null),
       step_type: s.step_type,
       order_index: s.order_index,
+      isFun: s.is_fun === true,
     })) as EditorStep[],
     kids: kids ?? [],
     library: (library ?? []).map((l) => ({ id: l.id, label: l.label, icon: l.icon, points: l.default_points ?? 0 })),

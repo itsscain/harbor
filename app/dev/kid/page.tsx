@@ -70,7 +70,7 @@ const STEPS: EditorStep[] = [
   { id: "s1", label: "Bath time", icon: "🛁", points: 0, kind: "together", hint: null, read_aloud: null, options: [], step_type: "task", order_index: 0 },
   { id: "s2", label: "Pajamas on", icon: "🌙", points: 2, kind: "standard", hint: "Put clothes in the hamper", read_aloud: null, options: [], step_type: "task", order_index: 1 },
   { id: "s3", label: "Brush teeth", icon: "🪥", points: 0, kind: "substep", hint: null, read_aloud: null, options: ["⬆️ Top", "⬇️ Bottom", "💦 Rinse"], step_type: "task", order_index: 2 },
-  { id: "s4", label: "Pick a story", icon: "📚", points: 3, kind: "choice", hint: null, read_aloud: null, options: ["🐻 Bear book", "🚀 Space book", "🐉 Dragon book"], step_type: "task", order_index: 3 },
+  { id: "s4", label: "Pick a story", icon: "📚", points: 3, kind: "choice", hint: null, read_aloud: null, options: ["🐻 Bear book", "🚀 Space book", "🐉 Dragon book"], step_type: "task", order_index: 3, isFun: true },
   { id: "s5", label: "Lights out", icon: "💡", points: 5, kind: "approval", hint: null, read_aloud: "Time for lights out, sleepy head", options: [], step_type: "task", order_index: 4 },
 ];
 const FT_STEPS: EditorStep[] = [
@@ -167,7 +167,7 @@ export default async function DevKidPage({ searchParams }: { searchParams: Promi
     sp.state === "new"
       ? { routines: [], totalRoutines: 0, chores: [], corner: null, grounding: null }
       : sp.state === "status"
-        ? { ...DAY, corner: { id: "k1", endsAt: "2026-10-03T21:04:00.000Z" }, grounding: { id: "g1", reason: "Hit his sister", endsOn: "2026-10-05", daysLeft: 2 } }
+        ? { ...DAY, corner: { id: "k1", endsAt: "2026-10-03T21:04:00.000Z" }, grounding: { id: "g1", reason: null, endsOn: null, daysLeft: null, since: "2026-10-02", pauseFun: true } }
         : DAY;
 
   return (

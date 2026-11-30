@@ -359,6 +359,22 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   `node scripts/check-music.mjs [k1 g23 …]` (fast, per band) and the full `check-learn.mjs`; hear and
   see everything at `/dev/music` (`window.__music.meter()` reads the output level — the Browser
   pane can't play sound to you). Grades 6–8 read on their own (voice "keys").
+- **Grounding = a switch (0094/0095)**: the phone's "Ground" switch (`GroundSwitch` in
+  `components/app/kids/KidTodayParts.tsx`, on each Today kid card and the kid page) → `setGrounded(childId, on)`
+  in hub-actions: an open-ended `groundings` row (`ends_on` null = on until a grown-up flips it off) with
+  `pause_rewards`, `pause_screen_time` and `pause_fun` on. Timed groundings (an end date) still work.
+  Steps a parent marks **Fun** (`routine_steps.is_fun`; the editor's "Fun step" switch) are paused while
+  `pause_fun`: ONE rule in `lib/kiosk/grounding.ts` (`funPausedFor`, `stepPaused`, `stepsToFinish`) used by
+  ChildView, `childStatus.ts`, the Lantern (`routineProgress(…, childId)`) — and mirrored in `lib/kid.ts` +
+  `lib/today.ts` for the phone. Paused steps show locked, can't be checked off, and never hold a routine open.
+  While grounded the kid's whole screen turns amber (`GROUNDED_COLOR`), every step carries a reminder (🌱),
+  the banner shows "Showing you're ready: X of Y steps today", and the coach speaks + shows a line per step
+  (`lib/kiosk/coach.ts`: short, effort-praise, age-banded little ≤6 / middle 7–8 / big 9+, never shaming; three
+  taps on paused fun in 30s → a breath line). Finishing EVERY routine that day sends the system request
+  `grounded_done` (once per kid per day) → push "finished every routine today" → "Lift grounding" in Needs
+  you (`decideRequest` approve ends it). System request kinds live in `SYSTEM_REQUEST_KINDS` (lib/command.ts),
+  never in the kid's ask menu. Every coach line must be in the voice library: `node scripts/check-coach.mjs
+  --write` then `node scripts/gen-voice-kokoro.mjs`. Preview: `/dev/wall?view=child&grounded=1`.
 - **Stripe** (`lib/stripe/*`, `app/api/stripe/*`): guarded by `isStripeConfigured()`
   so the app runs keyless. Webhook → `plus_subscriptions` + `households.plus_active`.
   What Plus includes lives in ONE list: `PLUS_FEATURES` in `app/app/(parent)/billing/page.tsx` (extras only —

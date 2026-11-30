@@ -11,7 +11,7 @@ import { extractFromCapture, isCaptureImageType, type CaptureResult } from "@/li
 import { buildTidesInsight, type TidesInsight } from "@/lib/ai/tides";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env, serverEnv } from "@/lib/env";
-import { tzFromSettings, wallTimeToUtcMs } from "@/lib/tz";
+import { tzFromSettings, wallTimeToUtcMs, dayKeyInTz } from "@/lib/tz";
 import type { Json } from "@/lib/database.types";
 
 /** Drop cached AI briefs for a household so the screensaver brief regenerates
@@ -95,6 +95,48 @@ export async function startGrounding(childId: string, formData: FormData) {
   revalidatePath(`/app/children/${childId}`);
 }
 
+// ── The grounding switch ─────────────────────────────────────────────────────
+type SwitchResult = { ok: true; message: string } | { ok: false; error: string };
+
+/** Ground a kid until a grown-up flips it back off (no end date). While grounded the wall pauses
+ *  their fun steps, the reward store and screen time — stars can still be earned, because doing
+ *  the right thing still counts — turns their screen amber and coaches them toward lifting it. */
+export async function setGrounded(childId: string, on: boolean): Promise<SwitchResult> {
+  await requireUser();
+  const household = await getMyHousehold();
+  if (!household) return { ok: false, error: "No household found." };
+  const supabase = await createClient();
+  const { data: kid } = await supabase
+    .from("children")
+    .select("name")
+    .eq("id", childId)
+    .eq("household_id", household.id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!kid) return { ok: false, error: "That child isn't in your family." };
+  // One active grounding per child: flipping either way first closes whatever is on now.
+  const { error: endError } = await supabase.from("groundings").update({ status: "ended" }).eq("child_id", childId).eq("status", "active");
+  if (endError) return { ok: false, error: "Couldn't change that. Try again." };
+  if (on) {
+    const tz = tzFromSettings((household.settings ?? {}) as Record<string, unknown>);
+    const { error } = await supabase.from("groundings").insert({
+      household_id: household.id,
+      child_id: childId,
+      started_on: dayKeyInTz(new Date(), tz),
+      ends_on: null,
+      pause_rewards: true,
+      pause_screen_time: true,
+      pause_fun: true,
+      status: "active",
+    });
+    // 23505 = a quick double-tap already grounded them — same outcome.
+    if (error && error.code !== "23505") return { ok: false, error: "Couldn't ground them. Try again." };
+  }
+  revalidatePath("/app");
+  revalidatePath(`/app/children/${childId}`);
+  return { ok: true, message: on ? `${kid.name} is grounded` : `${kid.name} is ungrounded` };
+}
+
 /** Shorten ("earn a day back", delta -1) or extend (+1). Ends it if it would go past the start. */
 export async function adjustGrounding(id: string, childId: string, delta: number) {
   await requireUser();
@@ -105,6 +147,7 @@ export async function adjustGrounding(id: string, childId: string, delta: number
     .eq("id", id)
     .maybeSingle();
   if (!g) return;
+  if (!g.ends_on) return; // grounded by the switch (no end date): nothing to shorten — flip it off instead
   const newEnd = addDaysStr(g.ends_on, delta);
   if (newEnd < g.started_on) {
     await supabase.from("groundings").update({ status: "ended" }).eq("id", id);

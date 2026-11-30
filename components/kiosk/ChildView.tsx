@@ -10,11 +10,11 @@ import {
   Gift,
   Home as HomeIcon,
   ArrowRight,
-  Ban,
   ShieldCheck,
   Pill,
   Moon,
   Sparkles,
+  Lock,
 } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskChild, KioskStep, KioskChore, KioskMedication, KioskRoutine } from "@/lib/kiosk/types";
@@ -37,8 +37,18 @@ import { Pressable, usePress } from "./Pressable";
 import { childColor } from "@/lib/kiosk/colors";
 import { accentRamp, accentVars } from "@/lib/kiosk/accent";
 import { daypartFor } from "@/lib/kiosk/daypart";
-import { activeGroundingFor } from "@/lib/kiosk/grounding";
+import { activeGroundingFor, funPausedFor, stepPaused, stepsToFinish } from "@/lib/kiosk/grounding";
 import { speak, cheer, greetLine, doneLine, feedback } from "@/lib/kiosk/feedback";
+import {
+  ageBand,
+  pickLine,
+  GROUNDED_STEP,
+  GROUNDED_ROUTINE_DONE,
+  GROUNDED_DAY_DONE,
+  GROUNDED_OPEN,
+  GROUNDED_PAUSED,
+  GROUNDED_FRUSTRATED,
+} from "@/lib/kiosk/coach";
 import { activeStreak } from "@/lib/kiosk/streak";
 import { StreakBadge } from "./StreakBadge";
 import { AskGrownup } from "./AskGrownup";
@@ -72,6 +82,13 @@ export function readChildSettings(child: KioskChild) {
 
 /** A unique stamp for a celebration (a helper, so the clock stays out of render). */
 const stamp = () => Date.now();
+
+/** While a kid is grounded their whole screen takes this warm amber instead of their color —
+ *  they can see at a glance that today is different, without it feeling like a red "no". */
+const GROUNDED_COLOR = "#E0A33B";
+
+/** Recent taps on paused fun, per kid — tap bookkeeping for the coach, not screen state. */
+const pausedTapLog = new Map<string, number[]>();
 
 /** Spoken text for a step — the custom read-aloud if set, else the label (§8.2). */
 function spoken(step: KioskStep): string {
@@ -156,14 +173,11 @@ export function ChildView({
     const now = trustedNow(state);
     const day = serviceDay(state);
     const done = state.progress[child.id]?.date === day ? state.progress[child.id].completed : [];
+    // Grounded: paused fun steps don't hold a routine open (lib/kiosk/grounding.ts).
+    const funOff = funPausedFor(state.snapshot.groundings, child.id);
     const isDone = (r: KioskRoutine) => {
-      const st = state.snapshot.steps.filter((s) => s.routine_id === r.id);
-      if (r.type === "first_then") {
-        const th = st.find((s) => s.step_type === "then");
-        return !!th && done.includes(th.id);
-      }
-      const tasks = st.filter((s) => s.step_type === "task");
-      return tasks.length > 0 && tasks.every((s) => done.includes(s.id));
+      const need = stepsToFinish(r, state.snapshot.steps.filter((s) => s.routine_id === r.id), funOff);
+      return need.length > 0 && need.every((s) => done.includes(s.id));
     };
     let best: { id: string; rank: number; key: number } | null = null;
     for (const r of routines) {
@@ -274,6 +288,8 @@ export function ChildView({
   const [medOpen, setMedOpen] = useState<{ med: KioskMedication; time: string } | null>(null);
   const [levelUp, setLevelUp] = useState<string | null>(null);
   const lastLevelN = useRef(0);
+  // Grounded coaching (lib/kiosk/coach.ts): the line on screen after each step.
+  const [coachMsg, setCoachMsg] = useState<{ text: string; n: number } | null>(null);
   // A calm, proud independence moment (§4.4) — NOT the points confetti.
   useEffect(() => {
     const lu = state?.lastLevelUp;
@@ -305,7 +321,9 @@ export function ChildView({
     if (!child || !settings?.readAloud) return;
     const inCorner = (state?.snapshot.corners ?? []).some((c) => c.child_id === child.id && c.status === "active");
     if (inCorner) return;
-    speak(greetLine(), settings.readAloud);
+    // Grounded: say it plainly and point at the way back, instead of the usual hello.
+    const grounded = !!state && !!activeGroundingFor(state.snapshot.groundings, child.id);
+    speak(grounded && state ? GROUNDED_OPEN[ageBand(child.birthday, serviceDay(state))] : greetLine(), settings.readAloud);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
 
@@ -316,6 +334,18 @@ export function ChildView({
     state.progress[child.id]?.date === today ? state.progress[child.id].completed : [];
   const points = state.points[child.id] ?? 0;
   const grounding = activeGroundingFor(state.snapshot.groundings, child.id);
+  // Grounded: fun steps are paused (unless this grounding leaves fun on), the screen goes amber,
+  // and the coach speaks to the path back as each step gets done.
+  const grounded = !!grounding;
+  const funOff = !!grounding && grounding.g.pause_fun !== false;
+  const paused = (s: KioskStep) => stepPaused(s, funOff);
+  const band = ageBand(child.birthday, today);
+  /** Put a coach line on screen for a moment (read aloud separately, when read-aloud is on). */
+  const coach = (text: string, ms = 2800) => {
+    const n = stamp();
+    setCoachMsg({ text, n });
+    setTimeout(() => setCoachMsg((c) => (c?.n === n ? null : c)), ms);
+  };
   const due = dueDoses(state, child.id); // §4.3 medication doses due now (calm, separate)
   const lvl = (s: KioskStep) => effectiveLevel(state, child!.id, s); // §4.4 effective skill level
   const corner = (state.snapshot.corners ?? []).find((c) => c.child_id === child.id && c.status === "active") ?? null;
@@ -339,6 +369,19 @@ export function ChildView({
   // (§5, never a silent no-op); choice/substep call doComplete once their control resolves.
   function complete(step: KioskStep) {
     if (prog.includes(step.id)) return;
+    // Grounded: a fun step is paused — answered, never a silent no-op (§5). Three taps in half
+    // a minute is frustration talking, so it gets a breath instead of another "not now".
+    if (paused(step)) {
+      feedback("soft-error", fx);
+      const now = stamp();
+      const recent = [...(pausedTapLog.get(child!.id) ?? []).filter((t) => now - t < 30_000), now];
+      const frustrated = recent.length >= 3;
+      pausedTapLog.set(child!.id, frustrated ? [] : recent);
+      const line = frustrated ? GROUNDED_FRUSTRATED : GROUNDED_PAUSED[band];
+      coach(line, 3800);
+      if (settings!.readAloud) speak(line);
+      return;
+    }
     // Time-locked routine: never a silent no-op (§5). Gently refuse outside its window —
     // no completion, no points — with a soft cue AND a spoken reason so the child always
     // knows the tap registered and why nothing happened.
@@ -374,7 +417,7 @@ export function ChildView({
     kiosk.completeStep(child!.id, step);
     // Does this tap finish the whole routine? → the big "you're home" arrival moment.
     const finishes = isFirstThen
-      ? !!thenStep && step.id === thenStep.id
+      ? !!finisherFT && step.id === finisherFT.id
       : scheduleSteps.length > 0 && scheduleSteps.every((s) => s.id === step.id || prog.includes(s.id));
     // celebration_style (§8.2): 'calm'/'voyage' keep the finish quiet (the Voyage arrival
     // flare owns the moment); 'confetti'/'auto'/unset play the full-screen cheer.
@@ -384,17 +427,48 @@ export function ChildView({
     // step chime + bell on top of each other, nor two voice lines).
     if (finishes) {
       if (bigOverlay) setBigCelebrate(true);
-      feedback("arrival", { ...fx, say: settings!.readAloud ? doneLine() : undefined });
+      let say = doneLine();
+      if (grounded) {
+        // Grounded: a finished routine is a real step back toward fun — and when EVERY routine
+        // today is done, the grown-ups hear about it and can lift the grounding.
+        const doneNow = [...prog, step.id];
+        const dayDone = routines.every((r) =>
+          stepsToFinish(r, state!.snapshot.steps.filter((s) => s.routine_id === r.id), funOff).every((s) => doneNow.includes(s.id)),
+        );
+        say = dayDone ? GROUNDED_DAY_DONE : pickLine(GROUNDED_ROUTINE_DONE);
+        coach(say, 4600);
+        if (dayDone) reportDayDone();
+      }
+      feedback("arrival", { ...fx, say: settings!.readAloud ? say : undefined });
       kiosk.bumpStreak(child!.id); // finishing the routine keeps the streak alive
       if (bigOverlay) setTimeout(() => setBigCelebrate(false), 4200);
     } else {
-      feedback("step-complete", { ...fx, say: settings!.readAloud ? cheer() : undefined });
+      // Grounded: a line that ties this step to the way back, on screen AND in the voice.
+      const line = grounded ? pickLine(GROUNDED_STEP[band]) : cheer();
+      if (grounded) coach(line);
+      feedback("step-complete", { ...fx, say: settings!.readAloud ? line : undefined });
     }
     if (step.reward_points > 0) {
       setCelebrate({ points: step.reward_points, n: stamp() });
       setTimeout(() => setCelebrate(null), 1300);
     }
     setSubProgress((p) => (p[step.id] ? { ...p, [step.id]: [] } : p));
+  }
+
+  /** Grounded and every routine today is done → ask the grown-ups to lift it, once a day per
+   *  kid. They get a push and can lift it with one tap — it stays their call. */
+  function reportDayDone() {
+    const key = `harbor-grounded-done-${child!.id}`;
+    try {
+      if (localStorage.getItem(key) === today) return;
+      localStorage.setItem(key, today);
+    } catch {
+      /* storage blocked: the pending-request check below still stops repeats */
+    }
+    const pending = (state!.snapshot.requests ?? []).some(
+      (r) => r.child_id === child!.id && r.kind === "grounded_done" && r.status === "pending",
+    );
+    if (!pending) kiosk.requestSomething(child!.id, "grounded_done");
   }
 
   // Sub-stepped step (§8.2): tick a small part; all ticked → the parent step completes.
@@ -406,7 +480,8 @@ export function ChildView({
     // A not-yet-open routine gates completion (§6.3). Route the tap through complete() so it
     // gets the explained "resting" feedback + spoken reason, and never optimistically ticks —
     // otherwise the sub-steps would show a stuck "all done 🎉" while the step stays incomplete.
-    if (routineLocked) {
+    // A fun step paused by a grounding goes the same way (complete() explains it).
+    if (routineLocked || paused(step)) {
       complete(step);
       return;
     }
@@ -463,28 +538,49 @@ export function ChildView({
   const childChores = [...ownChores, ...anyoneFor(state, child.id)];
   const choresDone = ownChores.filter((c) => prog.includes(c.id)).length;
 
-  const scheduleSteps = steps.filter((s) => s.step_type === "task");
+  // A grounding's paused fun steps sit out: they're shown locked, and the routine finishes without them.
+  const scheduleSteps = steps.filter((s) => s.step_type === "task" && !paused(s));
+  const pausedSteps = steps.filter((s) => s.step_type === "task" && paused(s));
   const firstStep = steps.find((s) => s.step_type === "first");
   const thenStep = steps.find((s) => s.step_type === "then");
+  // First→Then: "Then" finishes the board — or "First", while a paused treat waits out a grounding.
+  const finisherFT = thenStep && !paused(thenStep) ? thenStep : firstStep;
   const doneCount = scheduleSteps.filter((s) => prog.includes(s.id)).length;
   const isFirstThen = activeRoutine?.type === "first_then";
   const allDone = isFirstThen
-    ? !!thenStep && prog.includes(thenStep.id)
+    ? !!finisherFT && prog.includes(finisherFT.id)
     : scheduleSteps.length > 0 && doneCount === scheduleSteps.length;
   // Everything for the day finished (routine + chores) → unlocks the reward game.
   const choresAllDone = ownChores.length === 0 || choresDone === ownChores.length;
   const hasTasks = !!activeRoutine || childChores.length > 0;
   const dayComplete = hasTasks && choresAllDone && (activeRoutine ? allDone : true);
-  const color = childColor(child);
+  const color = grounded ? GROUNDED_COLOR : childColor(child);
   // Per-child accent ramp + CSS vars suffuse the whole view (Visual Spec §2.2);
   // the Voyage scene tracks the time of day (§3.5).
   const ramp = accentRamp(color);
   const accentStyle = accentVars(color) as React.CSSProperties;
   const daypart = daypartFor();
-  const progressTotal = isFirstThen ? [firstStep, thenStep].filter(Boolean).length : scheduleSteps.length;
-  const progressDone = isFirstThen
-    ? [firstStep, thenStep].filter((s) => s && prog.includes(s.id)).length
-    : doneCount;
+  const boardSteps = [firstStep, thenStep].filter((s): s is KioskStep => !!s && !paused(s));
+  const progressTotal = isFirstThen ? boardSteps.length : scheduleSteps.length;
+  const progressDone = isFirstThen ? boardSteps.filter((s) => prog.includes(s.id)).length : doneCount;
+  // Grounded: today's whole picture — every routine's steps (paused fun aside) — is the meter for
+  // "showing you're ready", and the banner lists what's paused so nothing is a surprise.
+  const dayNeed = grounded
+    ? routines.flatMap((r) => stepsToFinish(r, state.snapshot.steps.filter((s) => s.routine_id === r.id), funOff))
+    : [];
+  const dayDoneCount = dayNeed.filter((s) => prog.includes(s.id)).length;
+  const pausedNames = grounding
+    ? [
+        ...new Set([
+          ...(funOff
+            ? routines.flatMap((r) => state.snapshot.steps.filter((s) => s.routine_id === r.id && s.is_fun).map((s) => s.label))
+            : []),
+          ...(grounding.g.pause_rewards ? ["Rewards store"] : []),
+          ...(grounding.g.pause_screen_time ? ["Screen time"] : []),
+          ...(grounding.g.privileges_lost ?? []),
+        ]),
+      ]
+    : [];
   const pct = progressTotal > 0 ? Math.round((progressDone / progressTotal) * 100) : 0;
   const progressMsg = allDone
     ? "All done — amazing! 🎉"
@@ -772,43 +868,47 @@ export function ChildView({
           />
         )}
         {grounding && (
-          <div className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <button
-                onClick={() =>
-                  speak(
-                    (grounding.lastDay ? "Last day of your reset. Finish strong!" : `You have ${grounding.daysLeft} days left on your reset.`) +
-                      (grounding.g.note ? ` ${grounding.g.note}` : "") +
-                      ((grounding.g.privileges_lost ?? []).length ? ` Paused for now: ${(grounding.g.privileges_lost ?? []).join(", ")}.` : ""),
-                  )
-                }
-                className="flex min-w-0 items-center gap-3 text-left"
-              >
-                <span className="text-3xl">🌱</span>
-                <div className="min-w-0">
-                  <p className="font-display text-lg font-bold text-amber-200">
-                    On a reset · Day {grounding.dayNum} of {grounding.total}
-                  </p>
-                  <p className="truncate text-sm text-amber-100/80">
-                    {grounding.lastDay ? "Last day — finish strong! 💪" : `${grounding.daysLeft} days to go`}
-                    {grounding.g.note ? ` · ${grounding.g.note}` : ""}
-                  </p>
-                </div>
-              </button>
-              <div className="hidden shrink-0 gap-1.5 sm:flex">
-                {Array.from({ length: Math.min(grounding.total, 12) }).map((_, i) => (
-                  <span key={i} className={cn("h-3 w-3 rounded-full", i < grounding.dayNum ? "bg-amber-400" : "bg-amber-400/25")} />
-                ))}
+          <div className="mb-4 rounded-2xl border border-amber-400/45 bg-amber-400/12 p-4" style={{ boxShadow: "0 0 32px -14px rgba(224,163,59,.7)" }}>
+            <button onClick={() => speak(GROUNDED_OPEN[band])} className="flex w-full min-w-0 items-center gap-3 text-left">
+              <span className="text-4xl leading-none">🌱</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-xl font-extrabold text-amber-200">
+                  Grounded
+                  {!grounding.openEnded && grounding.daysLeft != null && (
+                    <span className="text-base font-bold text-amber-100/80"> · {grounding.lastDay ? "last day" : `${grounding.daysLeft} days left`}</span>
+                  )}
+                </p>
+                <p className="text-sm text-amber-100/85">
+                  {funOff ? "Fun is paused for now. " : ""}Finish today&apos;s routines to show you&apos;re ready.
+                  {grounding.g.note ? ` ${grounding.g.note}` : ""}
+                </p>
               </div>
-            </div>
-            {(grounding.g.privileges_lost ?? []).length > 0 && (
+              <Volume2 className="h-5 w-5 shrink-0 text-amber-200/70" aria-hidden />
+            </button>
+            {dayNeed.length > 0 && (
+              <div className="mt-3">
+                <div className="flex items-baseline justify-between gap-3 text-xs font-bold uppercase tracking-wide text-amber-200/85">
+                  <span>Showing you&apos;re ready</span>
+                  <span className="tabular-nums normal-case tracking-normal">
+                    {dayDoneCount} of {dayNeed.length} steps today
+                  </span>
+                </div>
+                <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-amber-400/15 ring-1 ring-amber-400/25">
+                  <div
+                    className="h-full rounded-full transition-[width] duration-700"
+                    style={{ width: `${Math.round((dayDoneCount / dayNeed.length) * 100)}%`, background: "linear-gradient(90deg,#c98a12,#f6c04a)" }}
+                  />
+                </div>
+              </div>
+            )}
+            {pausedNames.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {(grounding.g.privileges_lost ?? []).map((p) => (
+                {pausedNames.map((p) => (
                   <span
                     key={p}
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-medium text-amber-200 ring-1 ring-amber-400/30"
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-amber-200 ring-1 ring-amber-400/30"
                   >
-                    <Ban className="h-3 w-3" /> {p}
+                    <Lock className="h-3 w-3" /> {p}
                   </span>
                 ))}
               </div>
@@ -899,7 +999,7 @@ export function ChildView({
               <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
                 <StepCard step={firstStep} label="First" level={lvl(firstStep)} done={prog.includes(firstStep.id)} reducedMotion={settings.reducedMotion} haptics={settings.haptics} accent={color} onTap={() => complete(firstStep)} onSpeak={() => speak(spoken(firstStep), settings.readAloud)} big />
                 <ArrowRight className="mx-auto h-10 w-10 rotate-90 text-kmute sm:rotate-0" />
-                <StepCard step={thenStep} label="Then" level={lvl(thenStep)} done={prog.includes(thenStep.id)} reducedMotion={settings.reducedMotion} haptics={settings.haptics} accent={color} onTap={() => tapThen(firstStep, thenStep)} onSpeak={() => speak(spoken(thenStep), settings.readAloud)} big muted={!prog.includes(firstStep.id)} />
+                <StepCard step={thenStep} label="Then" level={lvl(thenStep)} done={prog.includes(thenStep.id)} reducedMotion={settings.reducedMotion} haptics={settings.haptics} accent={color} onTap={() => tapThen(firstStep, thenStep)} onSpeak={() => speak(spoken(thenStep), settings.readAloud)} big muted={!prog.includes(firstStep.id)} paused={paused(thenStep)} />
               </div>
             ) : allDone ? (
               <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-4 text-center font-display text-xl font-bold text-emerald-300">
@@ -922,9 +1022,10 @@ export function ChildView({
                         onSpeak={() => speak(spoken(current), settings.readAloud)}
                         subDone={subProgress[current.id] ?? []}
                         onToggleSub={(i) => toggleSub(current, i)}
+                        grounded={grounded}
                       />
                     )}
-                    {others.length > 0 && (
+                    {(others.length > 0 || pausedSteps.length > 0) && (
                       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                         {others.map((s) => (
                           <StepCard
@@ -937,6 +1038,21 @@ export function ChildView({
                             accent={color}
                             onTap={() => complete(s)}
                             onSpeak={() => speak(spoken(s), settings.readAloud)}
+                            grounded={grounded}
+                          />
+                        ))}
+                        {pausedSteps.map((s) => (
+                          <StepCard
+                            key={s.id}
+                            step={s}
+                            level={lvl(s)}
+                            done={false}
+                            reducedMotion={settings.reducedMotion}
+                            haptics={settings.haptics}
+                            accent={color}
+                            onTap={() => complete(s)}
+                            onSpeak={() => speak(spoken(s), settings.readAloud)}
+                            paused
                           />
                         ))}
                       </div>
@@ -1130,6 +1246,21 @@ export function ChildView({
         </div>
       )}
 
+      {coachMsg && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-8 z-50 flex justify-center px-6" aria-live="polite">
+          <p
+            key={coachMsg.n}
+            className={cn(
+              "max-w-2xl rounded-2xl px-7 py-4 text-center font-display text-xl font-bold leading-snug text-[#2b1b02] sm:text-2xl",
+              !settings.reducedMotion && "animate-enter",
+            )}
+            style={{ background: "linear-gradient(180deg,#f6c04a,#e0a33b)", boxShadow: "0 0 40px -8px rgba(224,163,59,.8), 0 20px 40px -12px rgba(0,0,0,.6)" }}
+          >
+            {coachMsg.text}
+          </p>
+        </div>
+      )}
+
       {bigCelebrate && (
         <button
           onClick={() => setBigCelebrate(false)}
@@ -1171,6 +1302,7 @@ function NowCard({
   level = 1,
   subDone = [],
   onToggleSub,
+  grounded = false,
 }: {
   step: KioskStep;
   onTap: () => void;
@@ -1180,6 +1312,8 @@ function NowCard({
   /** For a sub-stepped step: which sub-step indices are ticked. */
   subDone?: number[];
   onToggleSub?: (i: number) => void;
+  /** Grounded: the now-card carries the reminder that this step counts toward getting fun back. */
+  grounded?: boolean;
 }) {
   const choices = step.kind === "choice" ? stepOptions(step.choice_options) : [];
   const subs = step.kind === "substep" ? stepOptions(step.substeps) : [];
@@ -1244,6 +1378,11 @@ function NowCard({
         {step.icon ?? "✅"}
       </span>
       <div className="min-w-0 flex-1">
+        {grounded && (
+          <p className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-amber-200 ring-1 ring-amber-400/35">
+            🌱 Grounded · this step counts
+          </p>
+        )}
         <p className="font-display text-[clamp(24px,5.2vw,48px)] font-extrabold leading-none tracking-tight text-white">{step.label}</p>
         {step.hint && (
           <p className="mt-2.5 flex items-start gap-1.5 text-sm font-medium text-white/75 sm:text-base">
@@ -1351,6 +1490,8 @@ function StepCard({
   big = false,
   muted = false,
   level = 1,
+  paused = false,
+  grounded = false,
 }: {
   step: KioskStep;
   done: boolean;
@@ -1363,6 +1504,10 @@ function StepCard({
   big?: boolean;
   muted?: boolean;
   level?: number;
+  /** A fun step paused by a grounding: shown locked; a tap explains instead of completing. */
+  paused?: boolean;
+  /** Grounded: every step carries a quiet reminder (amber edge + 🌱) that it counts. */
+  grounded?: boolean;
 }) {
   const press = usePress({ haptics });
   return (
@@ -1370,22 +1515,36 @@ function StepCard({
       {/* The whole card is one big tap target — effortless to check off. */}
       <button
         onClick={onTap}
-        // Only a DONE step is truly inert. A `muted` (not-yet) step stays tappable so its
-        // handler can answer back (§5) — e.g. "Let's do First first!" — never a silent no-op.
+        // Only a DONE step is truly inert. A `muted` (not-yet) or `paused` (grounded) step stays
+        // tappable so its handler can answer back (§5) — never a silent no-op.
         disabled={done}
-        aria-disabled={muted || undefined}
-        aria-label={`${step.label}${done ? " — done" : ""}`}
+        aria-disabled={muted || paused || undefined}
+        aria-label={`${step.label}${done ? " — done" : paused ? " — paused while grounded" : ""}`}
         {...press}
         className={cn(
           "pressable relative flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl p-4 text-center",
           big ? "min-h-52" : "min-h-40",
           done
             ? "bg-emerald-500/15 ring-1 ring-emerald-500/45"
-            : muted
-              ? "bg-kpanel/40 opacity-50 shadow-none ring-1 ring-kline/40"
-              : "mat-obsidian hover:brightness-110", // Lumen §3.1 — was a flat bg-kpanel fill
+            : paused
+              ? "bg-kpanel/40 opacity-60 shadow-none ring-1 ring-amber-400/30"
+              : muted
+                ? "bg-kpanel/40 opacity-50 shadow-none ring-1 ring-kline/40"
+                : grounded
+                  ? "mat-obsidian ring-1 ring-amber-400/40 hover:brightness-110"
+                  : "mat-obsidian hover:brightness-110", // Lumen §3.1 — was a flat bg-kpanel fill
         )}
       >
+        {paused && (
+          <span className={cn("absolute top-3 inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold text-amber-200 ring-1 ring-amber-400/35", label ? "right-3" : "left-3")}>
+            <Lock className="h-3 w-3" /> Paused
+          </span>
+        )}
+        {grounded && !paused && !done && (
+          <span className="absolute right-3 top-3 text-base leading-none" aria-hidden>
+            🌱
+          </span>
+        )}
         {done && !reducedMotion && (
           <span
             aria-hidden
@@ -1418,11 +1577,12 @@ function StepCard({
         {step.kind === "together" && !done && (
           <span className="text-xs font-semibold text-ktext/70">🤝 Together</span>
         )}
-        {step.reward_points > 0 && !done && (
+        {step.reward_points > 0 && !done && !paused && (
           <span className="flex items-center gap-1 text-sm font-semibold text-beacon">
             <Star className="h-4 w-4 fill-beacon" /> {step.reward_points}
           </span>
         )}
+        {paused && <span className="text-xs font-semibold text-amber-200/80">Back when you&apos;re ungrounded</span>}
         {done && (
           <span
             className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-kpanel"

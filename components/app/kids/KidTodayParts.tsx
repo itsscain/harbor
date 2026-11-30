@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { Ban, LifeBuoy, MessageSquare, Sparkles, Star, Wind } from "lucide-react";
@@ -8,14 +8,13 @@ import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ChipGroup } from "@/components/ui/Chips";
-import { Stepper } from "@/components/ui/Stepper";
-import { Toggle } from "@/components/ui/Toggle";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
 import { calmBreath } from "@/app/app/(parent)/quick-actions";
 import { addStarterRoutines } from "@/app/app/(parent)/children/kid-actions";
-import { startCorner, endCorner, startGrounding, adjustGrounding, endGrounding } from "@/app/app/(parent)/hub-actions";
+import { startCorner, endCorner, adjustGrounding, setGrounded } from "@/app/app/(parent)/hub-actions";
+import { cn } from "@/lib/cn";
 
 const ok = async (fn: () => Promise<unknown>) => {
   await fn();
@@ -36,13 +35,41 @@ function Tile({ icon: Icon, label, onClick, disabled }: { icon: LucideIcon; labe
   );
 }
 
+/** The grounding switch — one tap flips it; it stays on until you flip it off (Undo in the toast). */
+export function GroundSwitch({ kidId, grounded, compact = false }: { kidId: string; grounded: boolean; compact?: boolean }) {
+  const { run, pending } = useQuickAction();
+  const [on, setOn] = useOptimistic(grounded, (_: boolean, next: boolean) => next);
+  const flip = () => {
+    const next = !on;
+    run(() => setGrounded(kidId, next), { optimistic: () => setOn(next), undo: () => setGrounded(kidId, !next) });
+  };
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label="Grounded"
+      onClick={flip}
+      disabled={pending}
+      className={cn(
+        "tap flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 text-center font-semibold leading-tight text-fg transition active:scale-[0.97] disabled:opacity-60",
+        compact ? "min-h-14 rounded-xl text-[13px]" : "min-h-[4.25rem] text-sm",
+        on ? "border-beacon/60 bg-beacon/15" : compact ? "border-line-strong bg-surface-2/50 hover:border-accent/50" : "border-line bg-surface hover:border-accent/50",
+      )}
+    >
+      <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", on ? "bg-beacon" : "bg-surface-2 ring-1 ring-line-strong")} aria-hidden>
+        <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", on ? "left-[18px]" : "left-0.5")} />
+      </span>
+      {on ? "Grounded" : "Ground"}
+    </button>
+  );
+}
+
 /** The five things you do for a kid in the moment — one tap each (two for the bigger ones). */
 export function KidQuickActions({ kidId, kidName, inBreak, grounded }: { kidId: string; kidName: string; inBreak: boolean; grounded: boolean }) {
   const quick = useQuickAdd();
   const { run, pending } = useQuickAction();
-  const [sheet, setSheet] = useState<null | "break" | "ground">(null);
-  const [pauseRewards, setPauseRewards] = useState(true);
-  const [noScreens, setNoScreens] = useState(true);
+  const [sheet, setSheet] = useState<null | "break">(null);
 
   return (
     <>
@@ -56,7 +83,7 @@ export function KidQuickActions({ kidId, kidName, inBreak, grounded }: { kidId: 
           onClick={() => run(() => calmBreath({ childId: kidId }), { success: `Calm breath started on ${kidName}'s wall` })}
         />
         <Tile icon={LifeBuoy} label="Calm-down break" disabled={inBreak} onClick={() => setSheet("break")} />
-        <Tile icon={Ban} label="Grounding" disabled={grounded} onClick={() => setSheet("ground")} />
+        <GroundSwitch kidId={kidId} grounded={grounded} />
       </div>
 
       <Sheet
@@ -89,26 +116,6 @@ export function KidQuickActions({ kidId, kidName, inBreak, grounded }: { kidId: 
         </ActionForm>
       </Sheet>
 
-      <Sheet open={sheet === "ground"} onClose={() => setSheet(null)} title={`Ground ${kidName}`} description="A calm, time-limited consequence that shows on the wall.">
-        <ActionForm action={startGrounding.bind(null, kidId)} success={`${kidName} is grounded`} className="space-y-5">
-          <Field label="For how many days?">
-            <Stepper name="days" defaultValue={1} min={1} max={14} presets={[1, 2, 3, 7]} suffix="days" label="Days" />
-          </Field>
-          <Field label="Why? (optional)" htmlFor="gr-reason" hint="Shown on the wall in plain words.">
-            <Input id="gr-reason" name="reason" maxLength={120} placeholder="e.g. hitting his sister" />
-          </Field>
-          <div className="divide-y divide-line rounded-xl border border-line px-3.5">
-            <Toggle checked={pauseRewards} onChange={setPauseRewards} name="pause_rewards" label="Pause the reward store" hint="Stars can still be earned" />
-            <Toggle checked={noScreens} onChange={setNoScreens} name="pause_screen_time" label="No screen time" />
-          </div>
-          <FormError />
-          <SheetActions>
-            <SubmitButton size="lg" className="w-full sm:w-auto" confirmSaved={false}>
-              Start grounding
-            </SubmitButton>
-          </SheetActions>
-        </ActionForm>
-      </Sheet>
     </>
   );
 }
@@ -123,7 +130,7 @@ export function KidStatusBanners({
   kidId: string;
   kidName: string;
   corner: { id: string; endsAt: string } | null;
-  grounding: { id: string; reason: string | null; daysLeft: number } | null;
+  grounding: { id: string; reason: string | null; daysLeft: number | null; since: string; pauseFun: boolean } | null;
 }) {
   const { run, pending } = useQuickAction();
   if (!corner && !grounding) return null;
@@ -131,8 +138,8 @@ export function KidStatusBanners({
     <div className="mb-4 space-y-2.5">
       {corner && (
         <div className="flex items-center gap-3 rounded-2xl border border-[#7c6cf0]/40 bg-[#7c6cf0]/10 p-4">
-          <span className="text-2xl" aria-hidden>
-            🛟
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#7c6cf0]/20 text-[#a99cf7]" aria-hidden>
+            <LifeBuoy className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-fg">{kidName} is on a calm-down break</p>
@@ -148,27 +155,36 @@ export function KidStatusBanners({
       {grounding && (
         <div className="rounded-2xl border border-beacon/40 bg-beacon/10 p-4">
           <div className="flex items-center gap-3">
-            <span className="text-2xl" aria-hidden>
-              ⛔
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-beacon/20 text-beacon" aria-hidden>
+              <Ban className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-fg">
-                Grounded · {grounding.daysLeft} {grounding.daysLeft === 1 ? "day" : "days"} left
+                {grounding.daysLeft == null
+                  ? `${kidName} is grounded`
+                  : `Grounded · ${grounding.daysLeft} ${grounding.daysLeft === 1 ? "day" : "days"} left`}
+              </p>
+              <p className="text-sm text-fg-muted">
+                {grounding.pauseFun ? "Fun steps, rewards and screen time are paused on the wall" : "Rewards and screen time are paused on the wall"}
+                {" · since "}
+                {new Date(`${grounding.since}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
               </p>
               {grounding.reason && <p className="truncate text-sm text-fg-muted">{grounding.reason}</p>}
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={pending}
-              onClick={() => run(() => ok(() => adjustGrounding(grounding.id, kidId, -1)), { success: `${kidName} earned a day back` })}
-            >
-              Earn a day back
-            </Button>
-            <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => ok(() => endGrounding(grounding.id, kidId)), { success: "Grounding ended" })}>
-              End early
+          <div className={cn("mt-3 grid gap-2", grounding.daysLeft != null ? "grid-cols-2" : "grid-cols-1")}>
+            {grounding.daysLeft != null && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={pending}
+                onClick={() => run(() => ok(() => adjustGrounding(grounding.id, kidId, -1)), { success: `${kidName} earned a day back` })}
+              >
+                Earn a day back
+              </Button>
+            )}
+            <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => setGrounded(kidId, false), { undo: () => setGrounded(kidId, true) })}>
+              Lift grounding
             </Button>
           </div>
         </div>

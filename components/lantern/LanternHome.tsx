@@ -66,7 +66,7 @@ export function LanternHome({
   const choresDone = chores.filter((c) => done.includes(c.id)).length;
 
   // Beam's mood + line come from the whole day's progress.
-  const progresses = routines.map((r) => routineProgress(state, r, done));
+  const progresses = routines.map((r) => routineProgress(state, r, done, childId));
   const totalSteps = progresses.reduce((n, p) => n + p.total, 0);
   const totalDone = progresses.reduce((n, p) => n + p.done, 0);
   const dayDone =
@@ -137,7 +137,7 @@ export function LanternHome({
       <div className="grid content-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
         {routines.map((r) => {
           const w = routineWindow(state, r, childId, tz);
-          const p = routineProgress(state, r, done);
+          const p = routineProgress(state, r, done, childId);
           const t = routineTheme(r.name, r.type);
           const suggested = r.id === nowId && !p.complete;
           const pct = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;

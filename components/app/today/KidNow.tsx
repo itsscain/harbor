@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { Star, ChevronRight } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Star, ChevronRight, MessageSquare, Wind } from "lucide-react";
 import { MiniAvatar } from "@/components/ui/Chips";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
 import { calmBreath } from "@/app/app/(parent)/quick-actions";
+import { GroundSwitch } from "@/components/app/kids/KidTodayParts";
 import type { TodayKid } from "@/lib/today";
 import { cn } from "@/lib/cn";
 
-/** One kid, right now: what they're on (and how far), today's chores, their stars — and the three
- *  things a parent does most, one tap each. Tapping the top opens the kid's page. */
+/** One kid, right now: what they're on (and how far), today's chores, their stars — and the things
+ *  a parent does most, one tap each (including the grounding switch). Tapping the top opens the kid's page. */
 export function KidNow({ kid }: { kid: TodayKid }) {
   const quick = useQuickAdd();
   const { run, pending } = useQuickAction();
@@ -76,20 +78,22 @@ export function KidNow({ kid }: { kid: TodayKid }) {
         </p>
       )}
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <QuickButton onClick={() => quick.open("stars", kid.id)} label={`Give ${kid.name} stars`}>
-          ⭐ Stars
+      <div className="mt-3 grid grid-cols-4 gap-2">
+        <QuickButton icon={Star} onClick={() => quick.open("stars", kid.id)} label={`Give ${kid.name} stars`}>
+          Stars
         </QuickButton>
-        <QuickButton onClick={() => quick.open("note", kid.id)} label={`Send ${kid.name} a note`}>
-          💬 Note
+        <QuickButton icon={MessageSquare} onClick={() => quick.open("note", kid.id)} label={`Send ${kid.name} a note`}>
+          Note
         </QuickButton>
         <QuickButton
+          icon={Wind}
           disabled={pending}
           onClick={() => run(() => calmBreath({ childId: kid.id }), { success: `Calm breath started on ${kid.name}'s wall` })}
           label={`Start a calm breath on ${kid.name}'s wall`}
         >
-          🌬️ Calm
+          Calm
         </QuickButton>
+        <GroundSwitch kidId={kid.id} grounded={kid.grounded} compact />
       </div>
     </div>
   );
@@ -97,11 +101,13 @@ export function KidNow({ kid }: { kid: TodayKid }) {
 
 function QuickButton({
   children,
+  icon: Icon,
   onClick,
   label,
   disabled,
 }: {
   children: React.ReactNode;
+  icon: LucideIcon;
   onClick: () => void;
   label: string;
   disabled?: boolean;
@@ -112,8 +118,9 @@ function QuickButton({
       onClick={onClick}
       aria-label={label}
       disabled={disabled}
-      className="tap min-h-11 rounded-xl border border-line-strong bg-surface-2/50 text-[15px] font-semibold text-fg transition hover:border-accent/50 hover:bg-surface-2 active:scale-[0.97] disabled:opacity-50"
+      className="tap flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-line-strong bg-surface-2/50 text-[13px] font-semibold text-fg transition hover:border-accent/50 hover:bg-surface-2 active:scale-[0.97] disabled:opacity-50"
     >
+      <Icon className="h-5 w-5 text-accent" aria-hidden />
       {children}
     </button>
   );

@@ -7,6 +7,7 @@ import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { runsToday, withinWindow, windowCountdown, opensAtLabel, windowLabel } from "@/lib/kiosk/calendar";
 import { serviceDay, trustedNow } from "@/lib/kiosk/time";
 import { choresFor } from "@/lib/kiosk/choreDay";
+import { funPausedFor, stepPaused } from "@/lib/kiosk/grounding";
 import { sensoryOf, intensityOf } from "@/lib/kiosk/motion";
 
 /** The child's accessibility/feedback settings (mirrors ChildView.readChildSettings) — kept
@@ -98,16 +99,20 @@ export type RoutineProgress = {
   taskSteps: KioskStep[];
 };
 
-export function routineProgress(state: KioskState, routine: KioskRoutine, done: string[]): RoutineProgress {
+/** A routine's progress for a kid. With `childId`, a grounding's paused fun steps sit out —
+ *  they don't count and don't hold the routine open (lib/kiosk/grounding.ts). */
+export function routineProgress(state: KioskState, routine: KioskRoutine, done: string[], childId?: string): RoutineProgress {
   const steps = stepsFor(state, routine.id);
+  const funOff = childId ? funPausedFor(state.snapshot.groundings, childId) : false;
   const isFirstThen = routine.type === "first_then";
   const firstStep = steps.find((s) => s.step_type === "first");
   const thenStep = steps.find((s) => s.step_type === "then");
-  const taskSteps = steps.filter((s) => s.step_type === "task");
+  const taskSteps = steps.filter((s) => s.step_type === "task" && !stepPaused(s, funOff));
   if (isFirstThen) {
-    const list = [firstStep, thenStep].filter(Boolean) as KioskStep[];
+    const list = [firstStep, thenStep].filter((s): s is KioskStep => !!s && !stepPaused(s, funOff));
+    const finisher = thenStep && !stepPaused(thenStep, funOff) ? thenStep : firstStep;
     const d = list.filter((s) => done.includes(s.id)).length;
-    return { done: d, total: list.length, complete: !!thenStep && done.includes(thenStep.id), steps, isFirstThen, firstStep, thenStep, taskSteps };
+    return { done: d, total: list.length, complete: !!finisher && done.includes(finisher.id), steps, isFirstThen, firstStep, thenStep, taskSteps };
   }
   const d = taskSteps.filter((s) => done.includes(s.id)).length;
   return { done: d, total: taskSteps.length, complete: taskSteps.length > 0 && d === taskSteps.length, steps, isFirstThen, firstStep, thenStep, taskSteps };
@@ -120,7 +125,7 @@ export function pickNowRoutineId(state: KioskState, routines: KioskRoutine[], ch
   let best: { id: string; rank: number; key: number } | null = null;
   for (const r of routines) {
     const w = routineWindow(state, r, childId, tz);
-    const finished = routineProgress(state, r, done).complete;
+    const finished = routineProgress(state, r, done, childId).complete;
     const startMin = clockMin(effectiveSchedule(r, childId, state.snapshot).start_time);
     let rank: number, key: number;
     if (w.kind === "open" && w.label && !finished) { rank = 0; key = startMin; }        // windowed, open now

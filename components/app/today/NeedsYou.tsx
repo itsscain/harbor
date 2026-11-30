@@ -45,7 +45,52 @@ export function NeedsYou({ items }: { items: NeedItem[] }) {
     <ul className="space-y-2.5">
       {visible.map((item) => (
         <li key={item.key} className="rounded-2xl border border-line bg-surface p-4">
-          {item.kind === "request" && (
+          {item.kind === "request" && item.requestKind === "grounded_done" && (
+            <>
+              <div className="flex items-start gap-3">
+                <MiniAvatar kid={{ id: item.id, name: item.childName, avatar: item.childAvatar, color: item.childColor }} size={40} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] leading-snug text-fg">
+                    🌱 <span className="font-semibold">{item.childName}</span> finished every routine today while grounded.
+                  </p>
+                  <p className="mt-0.5 text-sm text-fg-muted">Lift the grounding? · {ago(item.at)}</p>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button
+                  disabled={pending}
+                  onClick={() =>
+                    run(
+                      async () => {
+                        const r = await decideRequest({ id: item.id, decision: "approved" });
+                        return r.ok ? { ok: true } : { ok: false, error: "Someone already answered that one." };
+                      },
+                      { optimistic: () => hide(item.key), success: `${item.childName} is ungrounded — fun is back on the wall` },
+                    )
+                  }
+                >
+                  Lift grounding
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() =>
+                    run(
+                      async () => {
+                        const r = await decideRequest({ id: item.id, decision: "denied" });
+                        return r.ok ? { ok: true } : { ok: false, error: "Someone already answered that one." };
+                      },
+                      { optimistic: () => hide(item.key), success: `${item.childName} stays grounded for now` },
+                    )
+                  }
+                >
+                  Not yet
+                </Button>
+              </div>
+            </>
+          )}
+
+          {item.kind === "request" && item.requestKind !== "grounded_done" && (
             <>
               <div className="flex items-start gap-3">
                 <MiniAvatar kid={{ id: item.id, name: item.childName, avatar: item.childAvatar, color: item.childColor }} size={40} />

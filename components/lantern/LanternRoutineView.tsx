@@ -14,6 +14,7 @@ import { effectiveLevel } from "@/lib/kiosk/skill";
 import { scaleCount } from "@/lib/kiosk/motion";
 import { feedback, speak, cheer, doneLine } from "@/lib/kiosk/feedback";
 import { routineWindow, routineProgress, doneToday, childSettings } from "@/lib/lantern/day";
+import { funPausedFor, stepPaused } from "@/lib/kiosk/grounding";
 import { routineTheme } from "@/lib/lantern/theme";
 import { LanternBuddy } from "./LanternBuddy";
 import { SkipperBubble, useSkipperTalk } from "./SkipperBubble";
@@ -66,8 +67,14 @@ export function LanternRoutineView({
 
   const settings = child ? childSettings(child) : null;
   const prog = state && child ? doneToday(state, childId) : [];
-  const rp = state && routine ? routineProgress(state, routine, prog) : null;
-  const flowSteps = rp ? (rp.isFirstThen ? ([rp.firstStep, rp.thenStep].filter(Boolean) as KioskStep[]) : rp.taskSteps) : [];
+  // Grounded: paused fun steps sit out on the Lantern (routineProgress drops them for this kid).
+  const rp = state && routine ? routineProgress(state, routine, prog, childId) : null;
+  const funOff = state ? funPausedFor(state.snapshot.groundings, childId) : false;
+  const flowSteps = rp
+    ? rp.isFirstThen
+      ? ([rp.firstStep, rp.thenStep].filter((s) => !!s && !stepPaused(s, funOff)) as KioskStep[])
+      : rp.taskSteps
+    : [];
   const doneCount = flowSteps.filter((s) => prog.includes(s.id)).length;
 
   // Auto-center the first not-done step on open + after each completion (manual swipes untouched).

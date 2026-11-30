@@ -287,7 +287,7 @@ export async function copyRoutineToKid(routineId: string, targetChildId: string)
   if (error || !copy) return { ok: false, error: "Couldn't copy that routine." };
   const { data: steps } = await supabase
     .from("routine_steps")
-    .select("label, icon, photo_url, step_type, reward_points, start_time, duration_min, support_level, kind, read_aloud, hint, choice_options, substeps, order_index")
+    .select("label, icon, photo_url, step_type, reward_points, start_time, duration_min, support_level, kind, read_aloud, hint, choice_options, substeps, order_index, is_fun")
     .eq("routine_id", routineId)
     .is("deleted_at", null)
     .order("order_index");
@@ -565,6 +565,8 @@ export async function saveStep(stepId: string, formData: FormData): Promise<KidR
       read_aloud: clip(formData.get("read_aloud"), 140),
       choice_options: kind === "choice" ? (list("option") as unknown as Json) : null,
       substeps: kind === "substep" ? (list("option") as unknown as Json) : null,
+      // A fun step (story time, free time…) is paused on the wall while the kid is grounded.
+      is_fun: formData.get("is_fun") === "on",
     })
     .eq("id", stepId);
   if (error) return { ok: false, error: "Couldn't save that step." };

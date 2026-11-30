@@ -12,5 +12,5 @@ export default async function DevWallPage({ searchParams }: { searchParams: Prom
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   const theme = sp.theme === "day" || sp.theme === "night" ? sp.theme : undefined;
-  return <WallPreview view={sp.view ?? "today"} theme={theme} photos={sp.photos === "1"} empty={sp.empty === "1"} />;
+  return <WallPreview view={sp.view ?? "today"} theme={theme} photos={sp.photos === "1"} empty={sp.empty === "1"} grounded={sp.grounded === "1"} />;
 }

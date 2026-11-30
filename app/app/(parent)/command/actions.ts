@@ -187,6 +187,13 @@ export async function decideRequest(input: {
   if (error) throw new Error(error.message);
   if (!updated) return { ok: false }; // already decided or not mine
 
+  // "Finished every routine while grounded" → saying yes lifts the grounding.
+  if (decision === "approved" && updated.kind === "grounded_done") {
+    await supabase.from("groundings").update({ status: "ended" }).eq("child_id", updated.child_id).eq("status", "active");
+    revalidatePath("/app");
+    revalidatePath(`/app/children/${updated.child_id}`);
+  }
+
   revalidatePath("/app/command");
   revalidatePath("/app/notifications");
   return { ok: true };
