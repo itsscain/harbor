@@ -6,6 +6,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/primitives";
 import { MiniAvatar, type ChipChild } from "@/components/ui/Chips";
 import { EventEditor } from "./EventEditor";
+import { ReadOnlyEvent } from "./ReadOnlyEvent";
 import { eventsInRange, isRecurring, type Occurrence } from "@/lib/calendar/expand";
 import { civil, dayNumOfKey, keyOfDay, weekdayOf } from "@/lib/calendar/rrule";
 import { blankEvent, editorFromEvent, type EditorEvent } from "@/lib/calendar/editor";
@@ -35,18 +36,22 @@ export function CalendarApp({
   tz,
   todayKey,
   nowMs,
+  sources = [],
 }: {
   events: KioskEvent[];
   members: Member[];
   tz: string;
   todayKey: string;
   nowMs: number;
+  /** Subscribed calendars (for "From …" on their read-only events). */
+  sources?: { id: string; name: string }[];
 }) {
   const [view, setView] = useState<View>("month");
   const [selected, setSelected] = useState(todayKey);
   const [monthKey, setMonthKey] = useState(todayKey.slice(0, 7) + "-01");
   const [filter, setFilter] = useState<string | null>(null);
   const [editing, setEditing] = useState<EditorEvent | null>(null);
+  const [viewing, setViewing] = useState<Item | null>(null);
   const [gone, hide] = useOptimistic<string[], string>([], (cur, key) => [...cur, key]);
   const byId = useMemo(() => memberMap(members), [members]);
   const chips: ChipChild[] = members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, photo_url: m.photoUrl, color: m.color }));
@@ -70,7 +75,11 @@ export function CalendarApp({
   );
   const onDay = (k: string) => items.filter((it) => it.o.startKey <= k && it.o.endKey >= k);
 
-  const open = (it: Item) => setEditing(editorFromEvent(it.o.event, it.o.recurrenceKey ?? it.o.startKey, tz));
+  // Events from a subscribed calendar are read-only here (they change where they come from).
+  const open = (it: Item) =>
+    it.o.event.read_only || (it.o.event.origin && it.o.event.origin !== "harbor")
+      ? setViewing(it)
+      : setEditing(editorFromEvent(it.o.event, it.o.recurrenceKey ?? it.o.startKey, tz));
   const add = () => setEditing(blankEvent(selected, nowMs, tz, filter ? [filter] : []));
 
   const shiftMonth = (dir: number) => {
@@ -257,6 +266,20 @@ export function CalendarApp({
           <Plus className="h-5 w-5" /> Event
         </Button>
       </div>
+
+      <Sheet open={!!viewing} onClose={() => setViewing(null)} title="Event">
+        {viewing && (
+          <ReadOnlyEvent
+            event={viewing.o.event}
+            startMs={viewing.o.startMs}
+            endMs={viewing.o.endMs}
+            allDay={viewing.o.allDay}
+            who={viewing.who}
+            sourceName={sources.find((s) => s.id === viewing.o.event.source_id)?.name ?? null}
+            tz={tz}
+          />
+        )}
+      </Sheet>
 
       <Sheet
         open={!!editing}

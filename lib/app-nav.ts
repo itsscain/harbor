@@ -5,6 +5,7 @@ import {
   ListChecks,
   CalendarClock,
   CalendarDays,
+  CalendarPlus,
   CalendarRange,
   Carrot,
   ClipboardList,
@@ -45,6 +46,7 @@ export const PLAN_GROUP: NavGroup = {
   heading: "Plan the days",
   items: [
     { href: "/app/plan", label: "Agenda", desc: "Events, reminders and dinners — two weeks", icon: CalendarClock },
+    { href: "/app/calendars", label: "Calendars", desc: "Google, iCloud, Outlook, school and team calendars", icon: CalendarPlus },
     { href: "/app/lists", label: "Lists", desc: "Groceries and to-dos", icon: ClipboardList },
     { href: "/app/medication", label: "Medicine", desc: "Doses, times and a dose log", icon: Pill },
     { href: "/app/routines", label: "All routines", desc: "Every kid's routines in one place", icon: ListChecks },

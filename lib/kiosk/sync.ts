@@ -205,6 +205,8 @@ function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): Kio
       calm_tools: pull(state.snapshot.calm_tools, snap.calm_tools),
       house_rules: pull(state.snapshot.house_rules ?? [], snap.house_rules),
       events: pull(state.snapshot.events ?? [], snap.events),
+      // Always the complete (small) list — replace, never merge.
+      calendar_sources: Array.isArray(snap.calendar_sources) ? snap.calendar_sources : (state.snapshot.calendar_sources ?? []),
       store_items: pull(state.snapshot.store_items ?? [], snap.store_items),
       list_items: pull(state.snapshot.list_items ?? [], snap.list_items),
       wall_messages: pull(state.snapshot.wall_messages ?? [], snap.wall_messages),

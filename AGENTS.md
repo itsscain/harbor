@@ -78,7 +78,20 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   Agenda at /app/plan) → `calendar/event-actions.ts` (`saveCalendarEvent` / `deleteCalendarEvent` with
   scope one | following | all; editor model in `lib/calendar/editor.ts`). Google push sends RRULE +
   EXDATE; single-date edits reach Google in P2b.
-  Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2b Google/ICS sources, P3 chores for
+  **Subscribed calendars (0085/0086, P2b)**: `calendar_sources` (name, kind ics|google, color, default
+  `assignee_ids`, `show_on_wall`, `busy_only`, health; synced to walls as `snapshot.calendar_sources`) +
+  `calendar_secrets` (the feed URL, ETag, backoff — RLS on, NO policies: service role only; the phone never
+  reads a link back, it can only replace it). Their events carry `source_id` + `external_uid` +
+  `origin` + `read_only` and are written ONLY by `calendar_ingest(source, rows, full)` (muted bulk upsert,
+  skips unchanged rows by `ext_hash`, sweeps rows a full feed no longer has, one nudge). The
+  `calendar_sources_apply` trigger pushes a source's color/people/busy/visibility onto its events; hidden
+  sources never reach the wall. Fetching is server-only `lib/calendar/ics.ts` (webcal→https, SSRF guard at
+  DNS-connect time incl. redirects, 5MB/10s/≤5000 rows, window −30…+400 days, VTIMEZONEs, floating times
+  in the family zone, EXDATE/CANCELLED → exdates, RECURRENCE-ID → override rows, CLASS private) →
+  `lib/calendar/sources.ts` (`syncIcsSource`, `syncDueSources` with leases + backoff) ← pg_cron
+  `harbor-calendars` → `/api/cron/calendars` (Vault bearer, 15 min). Phone: `/app/calendars` (More →
+  Calendars; `calendar-source-actions.ts`); read-only events open `ReadOnlyEvent`, never the editor.
+  Plan: `~/.claude/plans/structured-hatching-stallman.md` (P2b-2 Google rewrite, P3 chores for
   everyone, P4 lists + meals, P5 photos + sleep).
 - **Harbor Learn** (`FEATURES.learn`): a child's second wall screen (the "My Day | Learn" switch
   in `ChildView`, `components/kiosk/learn/ModeSwitch.tsx`). Six courses, Pre-K–5th, all code

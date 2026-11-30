@@ -13,15 +13,22 @@ import { CalmToolsView } from "@/components/app/calm/CalmToolsView";
 import { RulesView } from "@/components/app/rules/RulesView";
 import { FamilyTimes } from "@/components/app/schedule/FamilyTimes";
 import { FamilyScheduleGrid } from "@/components/app/FamilyScheduleGrid";
+import { CalendarsView } from "@/components/app/calendars/CalendarsView";
+import { toMembers } from "@/lib/members";
 
 // Development-only: Settings, Screens and More with mock data (404s in production).
-// /dev/settings?view=settings|screens|more|rewards|notes|grownups|calm|rules|times
+// /dev/settings?view=settings|screens|more|rewards|notes|grownups|calm|rules|times|calendars
 export const dynamic = "force-dynamic";
 
 const KIDS = [
   { id: "00000000-0000-0000-0000-00000000000a", name: "Leo", avatar: "🦊", photo_url: null, color: "#36C6D6" },
   { id: "00000000-0000-0000-0000-00000000000b", name: "Mia", avatar: "🐬", photo_url: null, color: "#F472A8" },
 ];
+
+/** An ISO time `minutes` ago (a helper so the page render stays pure). */
+function minutesAgo(minutes: number): string {
+  return new Date(Date.now() - minutes * 60_000).toISOString();
+}
 
 const SCREENS: Screen[] = [
   { id: "d1", name: "Kitchen wall", icon: "🖥️", typeLabel: "Family wall", status: "online", statusLabel: "Online", code: "ABCDEFGH", stale: false, sleep: { screensaver: true, idleSeconds: null, quietStart: null, quietEnd: null } },
@@ -34,7 +41,20 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
   const { view } = await searchParams;
   return (
     <DevShell kids={KIDS}>
-      {view === "rewards" ? (
+      {view === "calendars" ? (
+        <>
+          <PageHeader title="Calendars" subtitle="Bring in iCloud, Outlook, school and team calendars — they show on the wall in their own color." />
+          <CalendarsView
+            members={toMembers({ children: KIDS.map((k, i) => ({ ...k, sort_order: i })), people: [] })}
+            google={{ email: null, lastSyncedAt: null }}
+            sources={[
+              { id: "s1", kind: "ics", name: "Lincoln Elementary", color: "#36C6D6", who: [KIDS[0].id], showOnWall: true, busyOnly: false, health: "ok", lastError: null, lastSyncedAt: minutesAgo(6), eventCount: 41, host: "lincoln.k12.example" },
+              { id: "s2", kind: "ics", name: "Soccer — U9 Sharks", color: "#5FCB8E", who: [], showOnWall: true, busyOnly: false, health: "error", lastError: "That calendar link no longer works.", lastSyncedAt: null, eventCount: 0, host: "teamsnap.com" },
+              { id: "s3", kind: "ics", name: "Work (Outlook)", color: "#7C8CF8", who: [], showOnWall: false, busyOnly: true, health: "ok", lastError: null, lastSyncedAt: minutesAgo(180), eventCount: 128, host: "outlook.office365.com" },
+            ]}
+          />
+        </>
+      ) : view === "rewards" ? (
         <>
           <PageHeader title="Rewards" subtitle="What kids spend their stars on. It all shows on the wall." />
           <RewardsView

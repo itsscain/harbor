@@ -218,6 +218,134 @@ export type Database = {
         }
         Relationships: []
       }
+      calendar_secrets: {
+        Row: {
+          content_hash: string | null
+          etag: string | null
+          fail_count: number
+          last_modified: string | null
+          lease_until: string | null
+          next_attempt_at: string | null
+          source_id: string
+          sync_token: string | null
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          content_hash?: string | null
+          etag?: string | null
+          fail_count?: number
+          last_modified?: string | null
+          lease_until?: string | null
+          next_attempt_at?: string | null
+          source_id: string
+          sync_token?: string | null
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          content_hash?: string | null
+          etag?: string | null
+          fail_count?: number
+          last_modified?: string | null
+          lease_until?: string | null
+          next_attempt_at?: string | null
+          source_id?: string
+          sync_token?: string | null
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_secrets_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: true
+            referencedRelation: "calendar_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_sources: {
+        Row: {
+          busy_only: boolean
+          color: string | null
+          created_at: string
+          created_by: string | null
+          default_assignee_ids: string[]
+          deleted_at: string | null
+          event_count: number
+          external_id: string | null
+          health: string
+          household_id: string
+          id: string
+          kind: string
+          last_error: string | null
+          last_synced_at: string | null
+          name: string
+          read_only: boolean
+          show_on_wall: boolean
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          busy_only?: boolean
+          color?: string | null
+          created_at?: string
+          created_by?: string | null
+          default_assignee_ids?: string[]
+          deleted_at?: string | null
+          event_count?: number
+          external_id?: string | null
+          health?: string
+          household_id: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          name: string
+          read_only?: boolean
+          show_on_wall?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          busy_only?: boolean
+          color?: string | null
+          created_at?: string
+          created_by?: string | null
+          default_assignee_ids?: string[]
+          deleted_at?: string | null
+          event_count?: number
+          external_id?: string | null
+          health?: string
+          household_id?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          name?: string
+          read_only?: boolean
+          show_on_wall?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_sources_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_sources_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calm_tools: {
         Row: {
           child_id: string | null
@@ -665,6 +793,8 @@ export type Database = {
           emoji: string | null
           ends_at: string | null
           exdates: string[]
+          ext_hash: string | null
+          external_uid: string | null
           google_event_id: string | null
           household_id: string
           id: string
@@ -672,13 +802,16 @@ export type Database = {
           is_private: boolean
           location: string | null
           notes: string | null
+          origin: string
           person_label: string | null
+          read_only: boolean
           recurrence_date: string | null
           recurrence_parent_id: string | null
           recurrence_rule: string | null
           responsible_label: string | null
           rrule: string | null
           series_until: string | null
+          source_id: string | null
           starts_at: string
           title: string
           tzid: string | null
@@ -694,6 +827,8 @@ export type Database = {
           emoji?: string | null
           ends_at?: string | null
           exdates?: string[]
+          ext_hash?: string | null
+          external_uid?: string | null
           google_event_id?: string | null
           household_id: string
           id?: string
@@ -701,13 +836,16 @@ export type Database = {
           is_private?: boolean
           location?: string | null
           notes?: string | null
+          origin?: string
           person_label?: string | null
+          read_only?: boolean
           recurrence_date?: string | null
           recurrence_parent_id?: string | null
           recurrence_rule?: string | null
           responsible_label?: string | null
           rrule?: string | null
           series_until?: string | null
+          source_id?: string | null
           starts_at: string
           title: string
           tzid?: string | null
@@ -723,6 +861,8 @@ export type Database = {
           emoji?: string | null
           ends_at?: string | null
           exdates?: string[]
+          ext_hash?: string | null
+          external_uid?: string | null
           google_event_id?: string | null
           household_id?: string
           id?: string
@@ -730,13 +870,16 @@ export type Database = {
           is_private?: boolean
           location?: string | null
           notes?: string | null
+          origin?: string
           person_label?: string | null
+          read_only?: boolean
           recurrence_date?: string | null
           recurrence_parent_id?: string | null
           recurrence_rule?: string | null
           responsible_label?: string | null
           rrule?: string | null
           series_until?: string | null
+          source_id?: string | null
           starts_at?: string
           title?: string
           tzid?: string | null
@@ -762,6 +905,13 @@ export type Database = {
             columns: ["recurrence_parent_id"]
             isOneToOne: false
             referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_sources"
             referencedColumns: ["id"]
           },
         ]
@@ -3114,6 +3264,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calendar_ingest: {
+        Args: { p_full?: boolean; p_rows: Json; p_source: string }
+        Returns: Json
+      }
       child_is_mine: { Args: { c: string }; Returns: boolean }
       founder_active_count: { Args: never; Returns: number }
       gen_lantern_code: { Args: never; Returns: string }

@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMyHousehold } from "@/lib/household";
+import Link from "next/link";
+import { CalendarPlus } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CalendarApp } from "@/components/app/calendar/CalendarApp";
 import { toMembers } from "@/lib/members";
@@ -10,7 +12,7 @@ export const metadata = { title: "Calendar" };
 export const dynamic = "force-dynamic";
 
 const COLS =
-  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, google_event_id";
+  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, google_event_id, source_id, origin, read_only";
 
 /** The request's "now" and the window of rows worth loading around it. */
 function windowNow() {
@@ -27,7 +29,7 @@ export default async function CalendarPage() {
   const tz = tzFromSettings((household.settings ?? {}) as Record<string, unknown>);
   const { now, since, until } = windowNow();
 
-  const [{ data: events }, { data: kids }, { data: people }] = await Promise.all([
+  const [{ data: events }, { data: kids }, { data: people }, { data: sources }] = await Promise.all([
     supabase
       .from("events")
       .select(COLS)
@@ -40,14 +42,23 @@ export default async function CalendarPage() {
       .limit(2000),
     supabase.from("children").select("id, name, avatar, photo_url, color, sort_order").eq("household_id", household.id).is("deleted_at", null),
     supabase.from("people").select("id, name, avatar, photo_url, color, role, sort_order").eq("household_id", household.id).is("deleted_at", null),
+    supabase.from("calendar_sources").select("id, name").eq("household_id", household.id),
   ]);
 
   const members = toMembers({ children: kids ?? [], people: people ?? [] });
 
   return (
     <>
-      <PageHeader title="Calendar" subtitle="Everyone's plans in one place — tap anything to change it." />
-      <CalendarApp events={(events ?? []) as unknown as KioskEvent[]} members={members} tz={tz} todayKey={dayKeyInTz(now, tz)} nowMs={now} />
+      <PageHeader
+        title="Calendar"
+        subtitle="Everyone's plans in one place — tap anything to change it."
+        actions={
+          <Link href="/app/calendars" className="tap inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-fg">
+            <CalendarPlus className="h-4 w-4" /> Calendars
+          </Link>
+        }
+      />
+      <CalendarApp events={(events ?? []) as unknown as KioskEvent[]} members={members} tz={tz} todayKey={dayKeyInTz(now, tz)} nowMs={now} sources={sources ?? []} />
     </>
   );
 }

@@ -214,7 +214,15 @@ export type KioskEvent = {
   recurrence_parent_id?: string | null;
   recurrence_date?: string | null;
   deleted_at?: string | null;
+  /** Harbor 3 (0085): the subscribed calendar it came from (iCloud, Outlook, school…). */
+  source_id?: string | null;
+  /** 'harbor' | 'ics' | 'google' */
+  origin?: string | null;
+  read_only?: boolean;
 };
+
+/** A subscribed calendar as the wall knows it (name + color for its events' badge). */
+export type KioskCalendarSource = { id: string; name: string; kind: string; color: string | null; busy_only: boolean };
 
 export type KioskMeal = {
   id: string;
@@ -367,6 +375,8 @@ export type KioskSnapshot = {
   calm_tools: KioskCalmTool[];
   house_rules?: KioskHouseRule[];
   events: KioskEvent[];
+  /** Harbor 3 (0085): calendars shown on the wall (always the full list). */
+  calendar_sources?: KioskCalendarSource[];
   store_items: KioskStoreItem[];
   list_items: KioskListItem[];
   wall_messages: KioskWallMessage[];

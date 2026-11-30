@@ -60,7 +60,7 @@ export type PlanDay = {
 export type PlanModel = { tz: string; todayKey: string; overdue: PlanReminder[]; days: PlanDay[]; kids: PlanKid[]; members: Member[] };
 
 const EVENT_COLS =
-  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, google_event_id";
+  "id, title, emoji, location, notes, starts_at, ends_at, all_day, child_id, assignee_ids, rrule, recurrence_rule, exdates, tzid, recurrence_parent_id, recurrence_date, is_countdown, is_private, color, person_label, responsible_label, google_event_id, source_id, origin, read_only";
 const addDays = (key: string, n: number) => {
   const d = new Date(`${key}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);

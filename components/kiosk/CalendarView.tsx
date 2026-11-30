@@ -219,7 +219,14 @@ export function CalendarView({
         )}
       </main>
 
-      {selected && <EventDetail item={selected} tz={tz} onClose={() => setSelected(null)} />}
+      {selected && (
+        <EventDetail
+          item={selected}
+          tz={tz}
+          sourceName={selected.o.event.source_id ? (snap?.calendar_sources ?? []).find((s) => s.id === selected.o.event.source_id)?.name ?? null : null}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }
@@ -697,7 +704,7 @@ function ScheduleList({ items, todayKey, tz, onOpen }: { items: Item[]; todayKey
 /* ── Event sheet ────────────────────────────────────────────────────────────── */
 
 /** Tap any event for the whole picture. Read aloud only on request (the speaker). */
-function EventDetail({ item, tz, onClose }: { item: Item; tz: string; onClose: () => void }) {
+function EventDetail({ item, tz, sourceName, onClose }: { item: Item; tz: string; sourceName: string | null; onClose: () => void }) {
   const { o, who, color } = item;
   const e = o.event;
   const priv = !!e.is_private;
@@ -784,9 +791,9 @@ function EventDetail({ item, tz, onClose }: { item: Item; tz: string; onClose: (
             <p className="mt-1 text-[15px] font-semibold text-kwater">
               {dateStr} · {timeStr}
             </p>
-            {e.google_event_id && (
+            {(sourceName || e.google_event_id) && (
               <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-kmute">
-                <Cloud className="h-3.5 w-3.5" /> From Google Calendar
+                <Cloud className="h-3.5 w-3.5" /> From {sourceName ?? "Google Calendar"}
               </p>
             )}
           </div>

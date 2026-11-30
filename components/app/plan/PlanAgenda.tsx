@@ -23,6 +23,9 @@ import {
 } from "@/app/app/(parent)/plan/plan-actions";
 import type { PlanModel, PlanEvent, PlanReminder, PlanMeal, PlanKid, ReminderEdit, MealEdit } from "@/lib/plan";
 import { EventEditor } from "@/components/app/calendar/EventEditor";
+import { ReadOnlyEvent } from "@/components/app/calendar/ReadOnlyEvent";
+import { eventsInRange } from "@/lib/calendar/expand";
+import { eventMembers, memberMap } from "@/lib/members";
 import { editorFromEvent } from "@/lib/calendar/editor";
 import { cn } from "@/lib/cn";
 
@@ -171,7 +174,21 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
         onClose={() => setEditing(null)}
         title={editing?.kind === "event" ? "Edit event" : editing?.kind === "reminder" ? "Edit reminder" : editing?.data.id ? "Edit meal" : "Plan a meal"}
       >
-        {editing?.kind === "event" && (
+        {editing?.kind === "event" && (editing.data.raw.read_only || (editing.data.raw.origin && editing.data.raw.origin !== "harbor")) && (() => {
+          const o = eventsInRange([editing.data.raw], editing.data.occurrence, editing.data.occurrence, model.tz)[0];
+          return (
+            <ReadOnlyEvent
+              event={editing.data.raw}
+              startMs={o?.startMs ?? Date.parse(editing.data.raw.starts_at)}
+              endMs={o?.endMs ?? Date.parse(editing.data.raw.starts_at)}
+              allDay={editing.data.raw.all_day}
+              who={eventMembers(editing.data.raw, model.members, memberMap(model.members))}
+              sourceName={null}
+              tz={model.tz}
+            />
+          );
+        })()}
+        {editing?.kind === "event" && !(editing.data.raw.read_only || (editing.data.raw.origin && editing.data.raw.origin !== "harbor")) && (
           <EventEditor
             key={editing.data.key}
             initial={editorFromEvent(editing.data.raw, editing.data.occurrence, model.tz)}
