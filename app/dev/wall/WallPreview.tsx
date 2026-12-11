@@ -103,7 +103,7 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
     ],
     children: [
       { id: AVA, name: "Ava", avatar: "🦄", photo_url: null, color: "#A57BF0", birthday: "2016-02-11", ai_profile: null, sort_order: 0, settings: {} },
-      { id: CADE, name: "Cade", avatar: "🦖", photo_url: null, color: "#5FCB8E", birthday: "2019-03-14", ai_profile: null, sort_order: 1, settings: {} },
+      { id: CADE, name: "Milo", avatar: "🦖", photo_url: null, color: "#5FCB8E", birthday: "2019-03-14", ai_profile: null, sort_order: 1, settings: {} },
       { id: LEO, name: "Leo", avatar: "🐻", photo_url: null, color: "#FF9E45", birthday: "2022-01-05", ai_profile: null, sort_order: 2, settings: {} },
     ],
     routines: empty
@@ -175,7 +175,7 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
           ev("e2", "Field trip to the science museum", at(0, "00:00"), at(1, "00:00"), { child_id: AVA, assignee_ids: [AVA], all_day: true }),
           ev("e3", "Lunch with Sam", at(0, "12:00"), at(0, "13:00"), { assignee_ids: [JESS], location: "Corner Café" }),
           ev("e4", "Piano lesson", at(0, "15:30"), at(0, "16:30"), { child_id: AVA, assignee_ids: [AVA], location: "Maple St Music", rrule: "FREQ=WEEKLY;BYDAY=MO", notes: "Bring the recital book." }),
-          // Soccer every Monday for Cade (Marcus drives); next week's practice moved to Tuesday.
+          // Soccer every Monday for Milo (Marcus drives); next week's practice moved to Tuesday.
           ev("e5", "Soccer practice", at(-7, "16:45"), at(-7, "18:00"), { child_id: CADE, assignee_ids: [CADE, MARCUS], location: "Field 3", rrule: "FREQ=WEEKLY;BYDAY=MO" }),
           ev("e5-moved", "Soccer practice (moved)", at(8, "17:00"), at(8, "18:15"), { child_id: CADE, assignee_ids: [CADE, MARCUS], location: "Field 1", recurrence_parent_id: "e5", recurrence_date: dayKey(7) }),
           ev("e6", "Family dinner at Grandma's", at(0, "18:30"), at(0, "19:45"), { location: "Grandma's house" }),
@@ -407,7 +407,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false }: { solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false }: { off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -423,13 +423,17 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (nowOpen) s = withOpenRoutine(s);
     if (long) s = withLongList(s);
     if (solo) s = asSolo(s);
+    // ?off=1 — no school today (a snow day) · ?bday=1 — it's Ava's birthday.
+    if (off) s = { ...s, snapshot: { ...s.snapshot, household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), days_off: [{ from: dayKey(0), to: dayKey(0), label: "Snow day" }] } } } };
+    if (bday) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.map((c) => (c.id === AVA ? { ...c, birthday: `2016-${dayKey(0).slice(5)}` } : c)) } };
     // ?easy=1 — the grown-up's "larger, simpler screen".
     if (easy) s = { ...s, snapshot: { ...s.snapshot, people: (s.snapshot.people ?? []).map((p, i) => (i === 0 ? { ...p, settings: { ...(p.settings ?? {}), easy: true } } : p)) } };
     if (done) s = { ...s, progress: { ...s.progress, [CADE]: { date: dayKey(0), completed: [...s.snapshot.steps.map((x) => x.id), ...(s.snapshot.chores ?? []).map((x) => x.id)] } } };
     if (med) s = { ...s, snapshot: { ...s.snapshot, medications: [{ id: "md1", child_id: CADE, name: "Allergy syrup", dose: "1 teaspoon", icon: null, helps_note: "It helps your nose feel clear.", schedule_times: ["00:05"], days_of_week: null, with_food: true, parent_administered: grounded, active: true, sort_order: 0 }] } };
     if (corner) s = { ...s, snapshot: { ...s.snapshot, corners: [{ id: "cr1", child_id: CADE, reason: null, feeling: null, duration_minutes: 5, started_at: new Date(Date.now() - 70_000).toISOString(), ended_at: null, status: "active", plan: { steps: ["Sit somewhere cozy", "Take five slow breaths", "Think of one thing to try next time"], encouragement: "You can always start again.", reminder: "Feelings come and go, like waves." }, report: null }] } };
     if (!grounded) return s;
-    // ?grounded=1 — Cade is grounded by the switch (no end date): fun, rewards and screens paused.
+    // ?grounded=1 — Milo is grounded by the switch (no end date): fun, rewards and screens paused,
+    // and (his bedtime is 8:00, 7:00 when grounded) his bedtime routine opens an hour sooner.
     const d = new Date();
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     return {
@@ -438,6 +442,16 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
       progress: nowOpen ? s.progress : { ...s.progress, [CADE]: { date: s.progress[CADE]?.date ?? today, completed: ["c1"] } },
       snapshot: {
         ...s.snapshot,
+        children: s.snapshot.children.map((c) => (c.id === CADE ? { ...c, settings: { ...(c.settings as Record<string, unknown>), bedtime: "20:00", groundedBedtime: "19:00" } } : c)),
+        routines: [...s.snapshot.routines, { id: "r-cade-bed", child_id: CADE, name: "Bedtime", type: "schedule", active: true, sort_order: 5, start_time: "19:00", end_time: "20:30", days_of_week: null }],
+        steps: [
+          ...s.snapshot.steps,
+          ...[
+            ["cb1", "Bath", "🛁"],
+            ["cb2", "Pajamas", "👕"],
+            ["cb3", "Brush teeth", "🪥"],
+          ].map(([id, label, icon], i) => ({ id, routine_id: "r-cade-bed", order_index: i, label, icon, photo_url: null, step_type: "task" as const, reward_points: 1, start_time: null, duration_min: null })),
+        ],
         groundings: [
           {
             id: "g-cade",
@@ -471,7 +485,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
       identifyAt: null,
       deviceLabel: null,
       paused: false,
-      deviceSettings: idle ? { idleSeconds: idle } : null,
+      deviceSettings: idle || nap ? { ...(idle ? { idleSeconds: idle } : null), ...(nap ? { quietStart: "00:00", quietEnd: "23:59", screensaver: false } : null) } : null,
       verifyPin: async () => true,
       syncNow: async () => {},
       markChore: (memberId: string, chore: { id: string; points: number }) =>
@@ -541,7 +555,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
         })),
     } as Record<string, unknown>;
     return new Proxy(base, { get: (t, k: string) => (k in t ? t[k] : () => undefined) }) as unknown as Kiosk;
-  }, [state, idle]);
+  }, [state, idle, nap]);
 
   const members = useMemo(() => toMembers(state.snapshot), [state.snapshot]);
   const initial: WallView =

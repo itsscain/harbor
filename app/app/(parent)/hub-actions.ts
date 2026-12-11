@@ -12,6 +12,7 @@ import { buildTidesInsight, type TidesInsight } from "@/lib/ai/tides";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env, serverEnv } from "@/lib/env";
 import { tzFromSettings, wallTimeToUtcMs, dayKeyInTz } from "@/lib/tz";
+import { formatClock } from "@/lib/kiosk/calendar";
 import type { Json } from "@/lib/database.types";
 
 /** Drop cached AI briefs for a household so the screensaver brief regenerates
@@ -108,7 +109,7 @@ export async function setGrounded(childId: string, on: boolean): Promise<SwitchR
   const supabase = await createClient();
   const { data: kid } = await supabase
     .from("children")
-    .select("name")
+    .select("name, settings")
     .eq("id", childId)
     .eq("household_id", household.id)
     .is("deleted_at", null)
@@ -134,7 +135,10 @@ export async function setGrounded(childId: string, on: boolean): Promise<SwitchR
   }
   revalidatePath("/app");
   revalidatePath(`/app/children/${childId}`);
-  return { ok: true, message: on ? `${kid.name} is grounded` : `${kid.name} is ungrounded` };
+  // Say what else just changed: a grounded kid with a "bedtime when grounded" goes to bed sooner.
+  const s = (kid.settings ?? {}) as Record<string, unknown>;
+  const early = typeof s.bedtime === "string" && typeof s.groundedBedtime === "string" && s.groundedBedtime < s.bedtime ? formatClock(s.groundedBedtime) : null;
+  return { ok: true, message: on ? `${kid.name} is grounded${early ? ` · bedtime when grounded is ${early}` : ""}` : `${kid.name} is ungrounded` };
 }
 
 /** Shorten ("earn a day back", delta -1) or extend (+1). Ends it if it would go past the start. */

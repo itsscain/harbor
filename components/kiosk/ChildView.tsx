@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Compass, Gift, Heart, Home as HomeIcon, Lock, Moon, Pill, Sprout, Star, Timer as TimerIcon, Volume2, Waves } from "lucide-react";
+import { Cake, Compass, Gift, Heart, Home as HomeIcon, Lock, Moon, Pill, Sprout, Star, Timer as TimerIcon, Volume2, Waves } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskChild, KioskChore, KioskMedication, KioskRoutine, KioskStep } from "@/lib/kiosk/types";
@@ -36,6 +36,8 @@ import { childColor, memberTint } from "@/lib/kiosk/colors";
 import { accentVars } from "@/lib/kiosk/accent";
 import { daypartFor } from "@/lib/kiosk/daypart";
 import { activeGroundingFor, funPausedFor, stepPaused, stepsToFinish } from "@/lib/kiosk/grounding";
+import { daysOffFrom } from "@/lib/kiosk/dayOff";
+import { nextBirthday } from "@/lib/kiosk/birthday";
 import { speak, cheer, greetLine, feedback } from "@/lib/kiosk/feedback";
 import { ageBand, GROUNDED_FRUSTRATED, GROUNDED_OPEN, GROUNDED_PAUSED } from "@/lib/kiosk/coach";
 import { activeStreak } from "@/lib/kiosk/streak";
@@ -49,6 +51,7 @@ import { TransitionTimer } from "./TransitionTimer";
 import { ChildAvatar } from "./ChildAvatar";
 import { ModeSwitch, type WallMode } from "./learn/ModeSwitch";
 import { lightLearnBadge, useLearnModule } from "./learn/lazy";
+import { KButton, KSheet } from "./ui";
 import { cn } from "@/lib/cn";
 
 type Kiosk = ReturnType<typeof useKiosk>;
@@ -65,6 +68,8 @@ export function readChildSettings(child: KioskChild) {
     reducedMotion: s.reducedMotion === true,
     theme: typeof s.theme === "string" ? (s.theme as string) : "harbor",
     bedtime: typeof s.bedtime === "string" ? (s.bedtime as string) : null,
+    /** Their bedtime on a grounded day, when a grown-up set one (earlier than the usual). */
+    groundedBedtime: typeof s.groundedBedtime === "string" && typeof s.bedtime === "string" && s.groundedBedtime < s.bedtime ? (s.groundedBedtime as string) : null,
     sensory: sensoryOf(s.sensory),
     intensity: intensityOf(s.sensory),
   };
@@ -109,6 +114,7 @@ export function ChildView({
   autoAnchor = false,
   startIn = "day",
   hideHome = false,
+  learnAsleepUntil = null,
 }: {
   kiosk: Kiosk;
   childId: string;
@@ -122,6 +128,8 @@ export function ChildView({
   autoAnchor?: boolean;
   /** Which of the kid's two screens to open on. */
   startIn?: WallMode;
+  /** It's the wall's quiet hours and Learn rests with it: when it wakes ("06:30"). */
+  learnAsleepUntil?: string | null;
   /** A kid's own room device: there's no family Home to go to, so that button is the
    *  grown-ups' lock instead (it still calls onHome). */
   hideHome?: boolean;
@@ -145,11 +153,13 @@ export function ChildView({
   // (override → template → own schedule) so "define once" really applies to everyone.
   const routines = useMemo(() => {
     if (!state || !child) return [];
+    // (On a day off — no school, a break — the school-day routines rest and the weekend ones run.)
+    const off = { list: daysOffFrom(state.snapshot.household.settings as Record<string, unknown> | null), childId: child.id };
     return state.snapshot.routines
       .filter((r) => {
         if (!r.active || !routineForChild(r, child.id)) return false;
         const eff = effectiveSchedule(r, child.id, state.snapshot);
-        return !eff.disabled && runsToday(eff.days_of_week, tz);
+        return !eff.disabled && runsToday(eff.days_of_week, tz, undefined, off);
       })
       .sort((a, b) => a.sort_order - b.sort_order);
   }, [state, child, tz]);
@@ -238,7 +248,10 @@ export function ChildView({
   }, [anchorOpen]);
   useEffect(() => () => onAnchorActive?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Harbor Learn: the child flips between "My Day" and "Learn" (tap the switch, or swipe).
-  const [mode, setMode] = useState<WallMode>(FEATURES.learn ? startIn : "day");
+  // (At night Learn is asleep: someone already in a lesson may finish it, but nobody starts one.)
+  const learnAsleep = !!learnAsleepUntil;
+  const [mode, setMode] = useState<WallMode>(FEATURES.learn && !(learnAsleep && startIn === "learn") ? startIn : "day");
+  const [napNote, setNapNote] = useState(FEATURES.learn && learnAsleep && startIn === "learn");
   const [learnBusy, setLearnBusy] = useState(false);
   // Learn's code loads quietly once the wall is idle (or right away on the switch to Learn).
   const learnMod = useLearnModule(FEATURES.learn && mode === "learn");
@@ -347,6 +360,12 @@ export function ChildView({
   const funOff = funPausedFor(state.snapshot.groundings, child.id);
   const band = ageBand(child.birthday, today);
   const tone = grounded ? GROUNDED_COLOR : childColor(child);
+  // Their birthday gets said, all day.
+  const birthday = nextBirthday(child.birthday)?.daysUntil === 0;
+  // Grounded, with a "bedtime when grounded": tonight's bedtime, said plainly on their banner —
+  // only on a night when their bedtime routine really did move (not the late night after church).
+  const bedMoved = grounded && !!settings.groundedBedtime && routines.some((r) => effectiveSchedule(r, child.id, state.snapshot).earlier > 0);
+  const earlyBed = bedMoved ? formatClock(settings.groundedBedtime!) : null;
 
   const due = dueDoses(state, child.id); // §4.3 medication doses due now (calm, separate)
   const level = (s: KioskStep) => effectiveLevel(state, child.id, s); // §4.4 effective skill level
@@ -593,6 +612,11 @@ export function ChildView({
           : null;
   const switchMode = (m: WallMode) => {
     if (m === mode) return;
+    if (m === "learn" && learnAsleep) {
+      feedback("soft-error", fx);
+      setNapNote(true);
+      return;
+    }
     feedback("tab-switch", fx);
     setMode(m);
   };
@@ -636,7 +660,7 @@ export function ChildView({
     return (
       <div style={rootStyle} {...swipeHandlers}>
         {learn ? (
-          <learn.LearnApp kiosk={kiosk} child={child} accent={tone} reduced={still} sound={settings.sound} intensity={intensity} header={learnTopRow} onBusy={setLearnBusy} />
+          <learn.LearnApp kiosk={kiosk} child={child} accent={tone} reduced={still} sound={settings.sound} intensity={intensity} header={learnTopRow} onBusy={setLearnBusy} funPaused={funOff} />
         ) : (
           <div className="learn-root relative min-h-dvh">
             {learnTopRow}
@@ -765,7 +789,32 @@ export function ChildView({
             </button>
           </div>
           {learnOn && <ModeSwitch mode="day" onChange={switchMode} tone="dark" badge={learnBadge} />}
+          {napNote && (
+            <KSheet
+              title="Learn is asleep"
+              onClose={() => setNapNote(false)}
+              footer={
+                <KButton onClick={() => setNapNote(false)} className="w-full">
+                  OK
+                </KButton>
+              }
+            >
+              <div className="flex flex-col items-center gap-4 px-2 pb-2 pt-1 text-center">
+                <span className="grid h-[72px] w-[72px] place-items-center rounded-full bg-kwater/14 text-kwater">
+                  <Moon className="h-9 w-9" strokeWidth={2} />
+                </span>
+                <p className="text-balance text-[20px] font-medium leading-snug text-ktext">
+                  It&apos;s resting for the night, like the boats in the harbor.{learnAsleepUntil ? ` It wakes up at ${formatClock(learnAsleepUntil)}.` : ""}
+                </p>
+              </div>
+            </KSheet>
+          )}
           <div className="flex flex-1 items-center justify-end gap-2.5">
+            {birthday && (
+              <span className="kid-pill tide-fade !w-12 justify-center !bg-kbeacon/16 !px-0 !text-kbeacon" role="img" aria-label={`Happy birthday, ${name}!`}>
+                <Cake className="h-[22px] w-[22px]" strokeWidth={2.3} />
+              </span>
+            )}
             <AskGrownup kiosk={kiosk} childId={child.id} childName={name} haptics={settings.haptics} sound={settings.sound} />
             <StreakBadge count={streak} compact className="kid-pill kid-streak !bg-beacon/15 !text-beacon" />
             <span className="kid-pill relative" aria-label={`${points} stars`}>
@@ -793,9 +842,18 @@ export function ChildView({
                     {!grounding.openEnded && grounding.daysLeft != null && ` · ${grounding.lastDay ? "last day" : `${grounding.daysLeft} days left`}`}
                     <span className="font-medium text-kmute"> — every step shows you&apos;re ready{grounding.g.note ? `. ${grounding.g.note}` : ""}</span>
                   </span>
-                  {pausedNames.length > 0 && (
+                  {(pausedNames.length > 0 || earlyBed) && (
                     <span className="flex items-center gap-1.5 truncate text-[14px] font-medium text-kmute">
-                      <Lock className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">On pause: {pausedNames.join(", ")}</span>
+                      {pausedNames.length > 0 && (
+                        <>
+                          <Lock className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">On pause: {pausedNames.join(", ")}</span>
+                        </>
+                      )}
+                      {earlyBed && (
+                        <span className="shrink-0 font-semibold text-ktext">
+                          {pausedNames.length > 0 && " · "}Bedtime is at {earlyBed} tonight
+                        </span>
+                      )}
                     </span>
                   )}
                 </span>
@@ -927,7 +985,7 @@ export function ChildView({
               setFocus({ k: "chore", id: c.id });
             }}
           >
-            {settings.bedtime && <BedtimeCountdown bedtime={settings.bedtime} variant="full" tz={tz} onSpeak={(t) => speak(t, settings.readAloud)} className="mt-3" />}
+            {settings.bedtime && <BedtimeCountdown bedtime={bedMoved ? settings.groundedBedtime! : settings.bedtime} variant="full" tz={tz} onSpeak={(t) => speak(t, settings.readAloud)} className="mt-3" />}
           </KidList>
         </div>
       </div>

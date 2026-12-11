@@ -3,6 +3,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Bell,
+  Cake,
   CalendarDays,
   Check,
   ChevronDown,
@@ -15,6 +16,7 @@ import {
   ShoppingCart,
   Sprout,
   Star,
+  Sun,
   Target,
   UtensilsCrossed,
   Users,
@@ -32,6 +34,7 @@ import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
 import { memberInk, memberTint } from "@/lib/kiosk/colors";
 import { routineBlocks, type NowBoard, type RoutineBlock } from "@/lib/kiosk/routineDay";
 import { formatClock } from "@/lib/kiosk/calendar";
+import { dayOffOn, daysOffFrom } from "@/lib/kiosk/dayOff";
 import { MemberAvatar, MemberStack } from "../Member";
 import { Pressable } from "../Pressable";
 import { Rolling } from "../fx/Rolling";
@@ -230,6 +233,16 @@ function Schedule({
   const timed = agenda.timed.filter(keep);
   const tomorrowItems = [...tomorrow.allDay, ...tomorrow.timed].filter(keep).slice(0, 3);
   const filtered = filter ? byId.get(filter) ?? null : null;
+  // A birthday is the first thing on the day.
+  const birthdays = snap.children.flatMap((c) => {
+    const b = nextBirthday(c.birthday);
+    return b?.daysUntil === 0 ? [{ id: c.id, name: firstName(c.name), turning: b.turning, color: byId.get(c.id)?.color ?? "var(--k-beacon)" }] : [];
+  });
+  // A day off school (for everyone, or for the kids who are home): said once, up top.
+  const off = daysOffFrom(snap.household.settings as Record<string, unknown> | null);
+  const everyoneOff = dayOffOn(off, todayKey);
+  const home = everyoneOff ? [] : snap.children.filter((c) => dayOffOn(off, todayKey, c.id));
+  const offNote = everyoneOff ? (everyoneOff.label ? `${everyoneOff.label} · no school today` : "No school today") : home.length ? `${home.map((c) => firstName(c.name)).join(" & ")} ${home.length > 1 ? "are" : "is"} home today` : null;
 
   // The kids' routines are part of the day too — school morning, after school, bedtime.
   const blocks = routineBlocks(state).filter((b) => !filter || b.kids.some((k) => k.childId === filter));
@@ -279,8 +292,22 @@ function Schedule({
           <div className="mt-4">
             <DayBar nowMin={nowMin} spans={spans} />
           </div>
-          {allDay.length > 0 && (
+          {(allDay.length > 0 || offNote || birthdays.length > 0) && (
             <div className="mt-3 flex flex-wrap gap-2">
+              {birthdays.map((b) => (
+                <span key={b.id} className="tide-fade inline-flex max-w-full items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3.5 text-[15px] font-semibold text-ktext" style={{ background: memberTint(b.color, 18), boxShadow: `inset 0 0 0 1px ${memberTint(b.color, 44)}` }}>
+                  <Cake className="h-4 w-4 shrink-0" strokeWidth={2.4} style={{ color: memberInk(b.color) }} />
+                  <span className="truncate">
+                    Happy birthday, {b.name}!{b.turning ? ` ${b.turning} today` : ""}
+                  </span>
+                </span>
+              ))}
+              {offNote && (
+                <span className="tide-fade inline-flex max-w-full items-center gap-2 rounded-full bg-kbeacon/14 py-1.5 pl-2.5 pr-3.5 text-[15px] font-semibold text-ktext" style={{ boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--k-beacon) 34%, transparent)" }}>
+                  <Sun className="h-4 w-4 shrink-0 text-kbeacon" strokeWidth={2.4} />
+                  <span className="truncate">{offNote}</span>
+                </span>
+              )}
               {allDay.map((it) => (
                 <AllDayChip key={it.o.key} item={it} />
               ))}

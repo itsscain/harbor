@@ -48,6 +48,7 @@ export function LearnHome({
   onBoost,
   greet = true,
   onGreeted,
+  funPaused = false,
 }: {
   name: string;
   view: KidLearnView;
@@ -64,6 +65,8 @@ export function LearnHome({
   onOpenTreasures: () => void;
   onOpenShop: () => void;
   onOpenGym: () => void;
+  /** Grounded: the Arcade rests (and says so). */
+  funPaused?: boolean;
   /** Music: the Studio (shown when Music is on). */
   onOpenStudio?: () => void;
   onOpenChest: () => void;
@@ -191,7 +194,7 @@ export function LearnHome({
           // eslint-disable-next-line @next/next/no-img-element
           icon={<img src={artUrl(DECOR_ART.chest)} alt="" width={56} height={47} className="max-w-none" />} title="Treasures" sub="Stickers & more" onClick={() => (sfx("pick"), onOpenTreasures())} />
         <QuickTile plate="#c9b8ff" icon={<Glyph e="⚡" size={48} />} title="Brain Boost" sub={due ? `${due} to refresh` : "All fresh!"} glow={due >= 4} reduced={reduced} disabled={due < 3 || limitHit} onClick={() => (sfx("pick"), onBoost())} />
-        <QuickTile plate="#ffb3d1" icon={<Glyph e="🕹️" size={50} />} title="Arcade" sub="20+ games!" onClick={() => (sfx("pick"), onOpenGym())} />
+        <QuickTile plate="#ffb3d1" icon={<Glyph e="🕹️" size={50} />} title="Arcade" sub={funPaused ? "Resting today" : "20+ games!"} disabled={funPaused} onClick={() => (sfx("pick"), onOpenGym())} />
         {studio && onOpenStudio && (
           <QuickTile plate="#ffc2e2" icon={<InstrumentPic id="notes" size={56} />} title="Studio" sub={kid.songs.length ? `${kid.songs.length} song${kid.songs.length === 1 ? "" : "s"}` : "Make a song!"} onClick={() => (sfx("pick"), void say(SAY.studioHello), onOpenStudio())} />
         )}
@@ -207,6 +210,16 @@ export function LearnHome({
           onClick={() => (sfx("pick"), void say(SAY.shop), onOpenShop())}
         />
       </div>
+
+      {funPaused && (
+        <div className="l-rise flex items-center gap-4 rounded-[28px] bg-white px-5 py-4 shadow-[0_6px_0_var(--l-line)]">
+          <Glyph e="🌱" size={56} />
+          <div>
+            <p className="font-display text-xl font-extrabold text-[var(--l-ink)]">The Arcade and free sailing are resting while you&rsquo;re grounded.</p>
+            <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">Lessons are open. Every one you finish shows you&rsquo;re ready.</p>
+          </div>
+        </div>
+      )}
 
       {limitHit && (
         <div className="l-rise flex items-center gap-4 rounded-[28px] bg-white px-5 py-4 shadow-[0_6px_0_var(--l-line)]">

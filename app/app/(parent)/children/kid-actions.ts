@@ -124,7 +124,7 @@ export async function updateKidProfile(childId: string, formData: FormData): Pro
 /** Merge just the provided wall-feel settings (autosave-friendly; never clobbers the rest). */
 export async function setKidSettings(
   childId: string,
-  patch: { sensory?: "calm" | "standard" | "vivid"; readAloud?: boolean; sound?: boolean; reducedMotion?: boolean; bedtime?: string | null },
+  patch: { sensory?: "calm" | "standard" | "vivid"; readAloud?: boolean; sound?: boolean; reducedMotion?: boolean; bedtime?: string | null; groundedBedtime?: string | null },
 ): Promise<KidResult> {
   const { supabase } = await ctx();
   const { data: kid } = await supabase.from("children").select("settings").eq("id", childId).maybeSingle();
@@ -135,6 +135,12 @@ export async function setKidSettings(
   if (typeof patch.sound === "boolean") next.sound = patch.sound;
   if (typeof patch.reducedMotion === "boolean") next.reducedMotion = patch.reducedMotion;
   if (patch.bedtime !== undefined) next.bedtime = patch.bedtime === null ? null : hhmm(patch.bedtime);
+  // "Bedtime when grounded": their bedtime routine opens that much sooner while they're grounded.
+  if (patch.groundedBedtime !== undefined) next.groundedBedtime = patch.groundedBedtime === null ? null : hhmm(patch.groundedBedtime);
+  const bed = typeof next.bedtime === "string" ? next.bedtime : null;
+  const early = typeof next.groundedBedtime === "string" ? next.groundedBedtime : null;
+  if (!bed) next.groundedBedtime = null; // it's measured from their usual bedtime
+  else if (early && early >= bed) return { ok: false, error: "Pick a time earlier than their usual bedtime." };
   const { error } = await supabase.from("children").update({ settings: next as Json }).eq("id", childId);
   if (error) return { ok: false, error: "Couldn't save that. Try again." };
   revalidatePath(`/app/children/${childId}`);

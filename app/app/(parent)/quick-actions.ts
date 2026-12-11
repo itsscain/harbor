@@ -7,6 +7,7 @@ import { getMyHousehold } from "@/lib/household";
 import { pushHousehold } from "@/lib/google/push";
 import { defaultCalendarId, writableCalendars } from "@/lib/calendar/writable";
 import { tzFromSettings, dayKeyInTz, wallTimeToUtcMs } from "@/lib/tz";
+import { daysOffFrom, tidyDaysOff, withoutDay, type DayOff } from "@/lib/kiosk/dayOff";
 
 // The quick actions behind Today and the "+" menu. Every one RETURNS an honest result —
 // `{ ok: true, message }` for the success toast or `{ ok: false, error }` in plain words — so
@@ -37,6 +38,55 @@ async function ctx() {
 function touchToday(extra?: string) {
   revalidatePath("/app");
   if (extra) revalidatePath(extra);
+}
+
+// ── Days off school ──────────────────────────────────────────────────────────
+async function saveDaysOff(change: (list: DayOff[], today: string, tz: string) => DayOff[] | string): Promise<QuickResult> {
+  const { household, supabase, tz } = await ctx();
+  const settings = (household.settings ?? {}) as Record<string, unknown>;
+  const today = dayKeyInTz(new Date(), tz);
+  const next = change(daysOffFrom(settings), today, tz);
+  if (typeof next === "string") return { ok: false, error: next };
+  const { error } = await supabase.from("households").update({ settings: { ...settings, days_off: tidyDaysOff(next, today) } as never }).eq("id", household.id);
+  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  touchToday();
+  return { ok: true };
+}
+const dayAfter = (key: string, by: number) => new Date(Date.parse(`${key}T12:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
+
+/** "No school today" for everyone: school-day routines rest on every screen, weekend ones run. */
+export async function setDayOffToday(on: boolean): Promise<QuickResult> {
+  const r = await saveDaysOff((list, today) => {
+    const rest = withoutDay(list, today, dayAfter(today, 1), dayAfter(today, -1));
+    return on ? [...rest, { from: today, to: today }] : rest;
+  });
+  return r.ok ? { ok: true, message: on ? "No school today — school routines are resting" : "Back to a school day" } : r;
+}
+
+/** A break, a holiday, or one kid home: a stretch of days off. */
+export async function addDaysOff(formData: FormData): Promise<QuickResult> {
+  const from = fdStr(formData, "from", 10);
+  const to = fdStr(formData, "to", 10) ?? from;
+  const label = fdStr(formData, "label", 40);
+  const who = formData.getAll("who").filter((v): v is string => typeof v === "string" && v.length > 0);
+  if (!from || !to || !/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return { ok: false, error: "Pick the days." };
+  if (to < from) return { ok: false, error: "The last day needs to be on or after the first." };
+  const { household, supabase } = await ctx();
+  let kids: string[] = [];
+  if (who.length) {
+    const { data } = await supabase.from("children").select("id").eq("household_id", household.id).is("deleted_at", null).in("id", who);
+    kids = (data ?? []).map((k) => k.id);
+  }
+  const r = await saveDaysOff((list, today) => (to < today ? "Those days have already passed." : [...list, { from, to, label, who: kids.length ? kids : null }]));
+  return r.ok ? { ok: true, message: label ? `${label} is set` : "Days off are set" } : r;
+}
+
+export async function removeDaysOff(input: { from: string; to: string }): Promise<QuickResult> {
+  const r = await saveDaysOff((list) => {
+    const i = list.findIndex((d) => d.from === input.from && d.to === input.to);
+    return i < 0 ? list : [...list.slice(0, i), ...list.slice(i + 1)];
+  });
+  return r.ok ? { ok: true, message: "Removed" } : r;
 }
 
 // ── A grown-up's day ─────────────────────────────────────────────────────────

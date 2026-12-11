@@ -49,7 +49,9 @@ export function KidNow({ kid }: { kid: TodayKid }) {
               <span className="shrink-0 rounded-full bg-[#7c6cf0]/15 px-2 py-0.5 text-xs font-semibold text-[#a99cf7]">Calm-down break</span>
             )}
             {kid.status === "grounded" && (
-              <span className="shrink-0 rounded-full bg-beacon/15 px-2 py-0.5 text-xs font-semibold text-beacon">Grounded</span>
+              <span className="shrink-0 rounded-full bg-beacon/15 px-2 py-0.5 text-xs font-semibold text-beacon">
+                Grounded{kid.groundedDay && kid.groundedDay > 1 ? ` · day ${kid.groundedDay}` : ""}
+              </span>
             )}
           </div>
           <p className="line-clamp-2 text-sm leading-snug text-fg-muted">{line}</p>

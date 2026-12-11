@@ -1,6 +1,7 @@
 import type { KioskEvent } from "./types";
 import { DEFAULT_TZ, dayKeyInTz, minutesIntoDayInTz, weekdayInTz, formatTimeInTz } from "@/lib/tz";
 import { eventsInRange, spanOnDay } from "@/lib/calendar/expand";
+import { dayOffOn, runsOnDayOff, type DayOff } from "./dayOff";
 
 // Harbor 3: every "which events are on this day" question goes through the shared engine
 // (lib/calendar/expand.ts — RFC 5545 repeats, skipped dates, moved dates, DST-correct). These
@@ -43,9 +44,17 @@ export function upcomingDays(
 
 /** Whether a routine runs today, given its days_of_week (0=Sun..6=Sat), in the family
  *  tz. Null/empty means "every day". */
-export function runsToday(daysOfWeek: number[] | null | undefined, tz: string = DEFAULT_TZ, date = new Date()): boolean {
+export function runsToday(
+  daysOfWeek: number[] | null | undefined,
+  tz: string = DEFAULT_TZ,
+  date = new Date(),
+  /** A kid's routines also follow the family's days off (lib/kiosk/dayOff.ts). */
+  off?: { list: DayOff[]; childId?: string | null } | null,
+): boolean {
   if (!daysOfWeek || daysOfWeek.length === 0) return true;
-  return daysOfWeek.includes(weekdayInTz(date, tz));
+  const weekday = weekdayInTz(date, tz);
+  if (off?.list.length && dayOffOn(off.list, dayKeyInTz(date, tz), off.childId)) return runsOnDayOff(daysOfWeek, weekday);
+  return daysOfWeek.includes(weekday);
 }
 
 function toMin(t: string): number {

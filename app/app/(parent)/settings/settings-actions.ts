@@ -118,6 +118,8 @@ export async function saveWallScreen(formData: FormData): Promise<SettingsResult
       idleSeconds: Number.isFinite(idle) && idle >= 30 ? Math.min(3600, Math.round(idle)) : 120,
       quietStart: hhmm(formData.get("quietStart")),
       quietEnd: hhmm(formData.get("quietEnd")),
+      // (Only "" turns it off: the switch isn't on the form at all when the wall doesn't dim.)
+      learnRestsAtNight: formData.get("learnRests") !== "",
       homePhotos: photos,
       ...(weather ? { weather } : {}),
     },

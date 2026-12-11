@@ -4,6 +4,7 @@ import type { AgendaItem, TodayModel } from "@/lib/today";
 import { NeedsYou } from "./NeedsYou";
 import { KidNow } from "./KidNow";
 import { GrownupNow } from "./GrownupNow";
+import { DaysOffCard } from "./DaysOffCard";
 import { HouseModeBar } from "./HouseModeBar";
 import { SetupCard } from "./SetupCard";
 import { QuickAddButton } from "@/components/app/quick/QuickAddButton";
@@ -55,6 +56,12 @@ export function TodayView({ m }: { m: TodayModel }) {
       <Section title="House mode">
         <HouseModeBar mode={m.houseMode} kids={kidChips} />
       </Section>
+
+      {m.kids.length > 0 && (
+        <Section title="Days off school">
+          <DaysOffCard daysOff={m.daysOff} kids={kidChips} todayKey={m.todayKey} />
+        </Section>
+      )}
     </div>
   );
 }

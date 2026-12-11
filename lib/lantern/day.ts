@@ -6,6 +6,7 @@ import type { KioskState, KioskRoutine, KioskStep, KioskChore, KioskChild } from
 import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { runsToday, withinWindow, windowCountdown, opensAtLabel, windowLabel } from "@/lib/kiosk/calendar";
 import { serviceDay, trustedNow } from "@/lib/kiosk/time";
+import { daysOffFrom } from "@/lib/kiosk/dayOff";
 import { choresFor } from "@/lib/kiosk/choreDay";
 import { funPausedFor, stepPaused } from "@/lib/kiosk/grounding";
 import { sensoryOf, intensityOf } from "@/lib/kiosk/motion";
@@ -45,11 +46,13 @@ function clockMin(t: string | null | undefined): number {
 
 /** The child's routines that run today (active, assigned, not per-child-disabled), sorted. */
 export function childRoutinesToday(state: KioskState, childId: string, tz: string): KioskRoutine[] {
+  // (On a day off — no school, a break — the school-day routines rest and the weekend ones run.)
+  const off = { list: daysOffFrom(state.snapshot.household.settings as Record<string, unknown> | null), childId };
   return state.snapshot.routines
     .filter((r) => {
       if (!r.active || !routineForChild(r, childId)) return false;
       const eff = effectiveSchedule(r, childId, state.snapshot);
-      return !eff.disabled && runsToday(eff.days_of_week, tz);
+      return !eff.disabled && runsToday(eff.days_of_week, tz, undefined, off);
     })
     .sort((a, b) => a.sort_order - b.sort_order);
 }

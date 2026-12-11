@@ -4,7 +4,8 @@
 // over the snapshot, so the kiosk and the hub can never disagree; the result is a plain
 // { start_time, end_time, days_of_week } object every calendar.ts helper already accepts.
 
-import type { KioskRoutine, KioskSnapshot } from "./types";
+import type { KioskGrounding, KioskRoutine, KioskSnapshot } from "./types";
+import { activeGroundingFor } from "./grounding";
 
 export type EffectiveSchedule = {
   start_time: string | null;
@@ -12,7 +13,43 @@ export type EffectiveSchedule = {
   days_of_week: number[] | null;
   /** The parent disabled this shared routine for this child (§2.3). */
   disabled: boolean;
+  /** Minutes sooner this opens today because the child is grounded (their "bedtime when
+   *  grounded"); 0 otherwise. The times above already include it. */
+  earlier: number;
 };
+
+/** What a schedule is resolved against: the templates and per-child changes — and, for a grounded
+ *  child's earlier bedtime, the kids' settings and who's grounded. */
+export type ScheduleContext = Pick<KioskSnapshot, "schedule_templates" | "routine_child_overrides"> & {
+  children?: { id: string; settings?: unknown }[];
+  groundings?: KioskGrounding[];
+  /** Server callers pass the kids grounded today by the FAMILY's day (the wall works it out itself). */
+  grounded?: string[];
+};
+
+const clockMin = (t: unknown): number | null => {
+  if (typeof t !== "string") return null;
+  const [h, m] = t.split(":").map(Number);
+  return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null;
+};
+
+/** A grounded child goes to bed sooner — if a grown-up gave them a "bedtime when grounded". How
+ *  many minutes sooner THIS routine opens: (their bedtime) − (their grounded bedtime), and only for
+ *  a routine that IS bedtime (its time holds their usual bedtime). So the late routine after a
+ *  night out doesn't move, and neither does the morning. */
+export function groundedBedtimeShift(ctx: ScheduleContext, childId: string, start: string | null, end: string | null): number {
+  if (!start || !end) return 0;
+  const s = (ctx.children?.find((c) => c.id === childId)?.settings ?? {}) as Record<string, unknown>;
+  const bed = clockMin(s.bedtime);
+  const early = clockMin(s.groundedBedtime);
+  if (bed == null || early == null || early >= bed) return 0;
+  const grounded = ctx.grounded ? ctx.grounded.includes(childId) : !!activeGroundingFor(ctx.groundings, childId);
+  if (!grounded) return 0;
+  const a = clockMin(start)!;
+  const b = clockMin(end)!;
+  if (b <= a || bed < a || bed > b + 45) return 0;
+  return Math.min(bed - early, a);
+}
 
 /** Whether a routine belongs on `childId`'s wall — their own, or shared + assigned (§2.1). */
 export function routineForChild(r: KioskRoutine, childId: string): boolean {
@@ -32,7 +69,7 @@ export function shiftClock(t: string, offsetMin: number): string {
 export function effectiveSchedule(
   r: KioskRoutine,
   childId: string | null,
-  snap: Pick<KioskSnapshot, "schedule_templates" | "routine_child_overrides">,
+  snap: ScheduleContext,
 ): EffectiveSchedule {
   const tpl = r.schedule_template_id
     ? (snap.schedule_templates ?? []).find((t) => t.id === r.schedule_template_id)
@@ -49,10 +86,16 @@ export function effectiveSchedule(
     if (start) start = shiftClock(start, ov.time_offset_min);
     if (end) end = shiftClock(end, ov.time_offset_min);
   }
+  const earlier = childId ? groundedBedtimeShift(snap, childId, start ?? null, end ?? null) : 0;
+  if (earlier) {
+    start = shiftClock(start!, -earlier);
+    end = shiftClock(end!, -earlier);
+  }
   return {
     start_time: start ?? null,
     end_time: end ?? null,
     days_of_week: days,
     disabled: ov ? !ov.enabled : false,
+    earlier,
   };
 }

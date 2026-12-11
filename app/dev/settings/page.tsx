@@ -218,7 +218,7 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
               familyName: "Rivera Family",
               timezone: "America/New_York",
               pinSet: true,
-              wall: { screensaver: true, idleSeconds: 120, quietStart: "20:30", quietEnd: "06:30", weatherCity: "Austin, Texas", photos: [], appearance: { mode: "auto", dayStart: "06:30", nightStart: "19:30" } },
+              wall: { screensaver: true, idleSeconds: 120, quietStart: "20:30", quietEnd: "06:30", learnRests: true, weatherCity: "Austin, Texas", photos: [], appearance: { mode: "auto", dayStart: "06:30", nightStart: "19:30" } },
               screens: 2,
               calendars: "Google (2) · 1 subscribed",
               theme: "dark",

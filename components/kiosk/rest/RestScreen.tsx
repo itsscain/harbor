@@ -123,8 +123,8 @@ export function RestScreen({
 }
 
 /** The photo that's up now: they take turns, skipping any that won't open. Only this one and the
- *  next are ever fetched, so a big album costs the wall nothing. (Until the first one arrives the
- *  frame is simply dark; one that can't be fetched leaves the last one up.) */
+ *  next are ever fetched, so a big album costs the wall nothing. (One that can't be fetched
+ *  leaves the last one up.) */
 function useFrame(secret: string | undefined, ids: string[], links: string[]) {
   const [turn, setTurn] = useState(0);
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
@@ -138,7 +138,19 @@ function useFrame(secret: string | undefined, ids: string[], links: string[]) {
     const t = window.setInterval(() => setTurn((n) => n + 1), PHOTO_MS);
     return () => window.clearInterval(t);
   }, [many]);
-  return { photo: cur ? { id: cur.id, src: cur.link ?? kept[cur.id] ?? "" } : null, onBroken: (id: string) => setBroken((b) => new Set(b).add(id)) };
+  const src = cur ? (cur.link ?? kept[cur.id] ?? "") : "";
+  // A wall that's offline and never fetched its photos would sit on a dark frame all day: after a
+  // few seconds with nothing to show, it's the harbor instead (and the photos, once one arrives).
+  const [seen, setSeen] = useState(false);
+  const [waited, setWaited] = useState(false);
+  if (src && !seen) setSeen(true);
+  const waiting = !!cur && !seen;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setTimeout(() => setWaited(true), 7000);
+    return () => window.clearTimeout(t);
+  }, [waiting]);
+  return { photo: cur && (seen || !waited) ? { id: cur.id, src } : null, onBroken: (id: string) => setBroken((b) => new Set(b).add(id)) };
 }
 
 function Scene({ kiosk, now, min, sun, weather, onOpenKid }: { kiosk: Kiosk; now: number; min: number; sun: { rise: number; set: number }; weather: SkyWeather; onOpenKid: (id: string) => void }) {

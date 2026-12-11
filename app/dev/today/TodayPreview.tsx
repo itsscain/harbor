@@ -27,9 +27,9 @@ const MODEL: TodayModel = {
     { kind: "reminder", key: "rem1", id: "rem1", title: "Return library books", overdue: true, dueLabel: "was due Oct 1" },
   ],
   kids: [
-    { ...KIDS[0], stars: 42, status: null, grounded: false, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false },
-    { ...KIDS[1], stars: 17, status: null, grounded: false, routine: null, routinesToday: 2, routinesDone: 2, chores: { done: 2, total: 2 }, allDone: true },
-    { ...KIDS[2], stars: 8, status: "calm", grounded: true, routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
+    { ...KIDS[0], stars: 42, status: null, grounded: false, groundedDay: null, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false },
+    { ...KIDS[1], stars: 17, status: null, grounded: false, groundedDay: null, routine: null, routinesToday: 2, routinesDone: 2, chores: { done: 2, total: 2 }, allDone: true },
+    { ...KIDS[2], stars: 8, status: "calm", grounded: true, groundedDay: 3, routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
   ],
   grownups: [
     {
@@ -84,6 +84,8 @@ const MODEL: TodayModel = {
   tomorrow: [{ id: "e3", title: "Dentist", emoji: "🦷", time: "9:00 AM", past: false, color: "#5FCB8E" }],
   dinner: { title: "Spaghetti night", emoji: "🍝" },
   houseMode: { mode: "normal", until: null, except: [], setAt: null },
+  todayKey: "2026-10-03",
+  daysOff: { today: false, list: [{ from: "2026-12-21", to: "2027-01-01", label: "Christmas break", span: "Dec 21 – Jan 1", who: [] }, { from: "2026-10-05", to: "2026-10-05", label: null, span: "Mon, Oct 5", who: ["Mia"] }] },
   setup: {
     show: true,
     steps: [

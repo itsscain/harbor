@@ -8,6 +8,7 @@ import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { familyChoreTotals } from "@/lib/kiosk/choreDay";
 import { formatClock } from "@/lib/kiosk/calendar";
+import { dayOffOn, daysOffFrom } from "@/lib/kiosk/dayOff";
 import { routineBlocks } from "@/lib/kiosk/routineDay";
 import { tzOf } from "@/lib/kiosk/time";
 import { buildAgenda, untilLabel, wallTitle } from "../wall/TodayView";
@@ -65,6 +66,9 @@ export function restLines(state: KioskState, now: number, members: Member[], byI
   const nowMin = minutesIntoDayInTz(now, tz);
   const today = dayKeyInTz(now, tz);
   const out: RestLine[] = [];
+
+  const off = dayOffOn(daysOffFrom(snap.household.settings as Record<string, unknown> | null), today);
+  if (off && nowMin < 15 * 60) out.push({ key: `off:${off.from}`, kind: "today", text: off.label ? `${off.label}: no school today` : "No school today" });
 
   const dinner = (snap.meals ?? []).find((m) => m.date === today && m.meal_type === "dinner");
   if (dinner && nowMin < 20 * 60) out.push({ key: `dinner:${dinner.id}`, kind: "dinner", text: `Dinner tonight is ${dinner.title}` });

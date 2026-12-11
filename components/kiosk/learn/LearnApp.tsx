@@ -72,6 +72,7 @@ export function LearnApp({
   header,
   onBusy,
   startWith,
+  funPaused = false,
 }: {
   kiosk: Kiosk;
   child: KioskChild;
@@ -83,6 +84,8 @@ export function LearnApp({
   header: ReactNode;
   /** True while a level (or its finish) is open — the wall stays awake longer. */
   onBusy?: (busy: boolean) => void;
+  /** Grounded: the pure-play parts (the Arcade, free sailing) rest. Lessons stay open. */
+  funPaused?: boolean;
   /** Open straight into this level (previews): "<lesson id>", or "<lesson id>#<activity kind>" for
    *  just that level's activities of one kind. */
   startWith?: string | null;
@@ -105,6 +108,8 @@ export function LearnApp({
   useEffect(() => {
     setSfx(sound, intensity);
   }, [sound, intensity]);
+  // Grounded in the middle of a game: it's put away (lessons are still there).
+  if (funPaused && (screen.s === "gym" || screen.s === "sail")) setScreen({ s: "home" });
   const busy = screen.s === "lesson" || screen.s === "done" || screen.s === "gym" || screen.s === "studio";
   useEffect(() => {
     onBusy?.(busy);
@@ -295,7 +300,8 @@ export function LearnApp({
         onOpenAquarium={() => setScreen({ s: "aquarium" })}
         onOpenTreasures={() => setScreen({ s: "treasures" })}
         onOpenShop={() => setScreen({ s: "shop" })}
-        onOpenGym={() => setScreen({ s: "gym" })}
+        onOpenGym={() => !funPaused && setScreen({ s: "gym" })}
+        funPaused={funPaused}
         onOpenStudio={() => setScreen({ s: "studio" })}
         onOpenChest={() => setChestOpen(true)}
         onPractice={(s) => practice(s, { s: "home" })}
@@ -358,7 +364,7 @@ export function LearnApp({
       />
     );
   } else if (screen.s === "shop") {
-    body = <Shipyard look={look} owned={kid.owned} shells={kid.shells} level={kid.level} reduced={reduced} onBack={() => setScreen({ s: "home" })} onBuy={buy} onEquip={equip} onSail={() => setScreen({ s: "sail" })} />;
+    body = <Shipyard look={look} owned={kid.owned} shells={kid.shells} level={kid.level} reduced={reduced} onBack={() => setScreen({ s: "home" })} onBuy={buy} onEquip={equip} onSail={() => !funPaused && setScreen({ s: "sail" })} sailPaused={funPaused} />;
   } else if (screen.s === "sail") {
     body = <SailMode look={look} onBack={() => setScreen({ s: "shop" })} />;
   } else if (screen.s === "lesson") {

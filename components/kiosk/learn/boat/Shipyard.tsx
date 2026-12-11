@@ -54,6 +54,7 @@ export function Shipyard({
   onBuy,
   onEquip,
   onSail,
+  sailPaused = false,
 }: {
   look: BoatLook;
   owned: Set<string>;
@@ -64,6 +65,8 @@ export function Shipyard({
   onBuy: (item: ShopItem) => void;
   onEquip: (look: BoatLook) => void;
   onSail: () => void;
+  /** Grounded: free sailing rests today. */
+  sailPaused?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("boat");
   const [preview, setPreview] = useState<ShopItem | null>(null);
@@ -166,8 +169,8 @@ export function Shipyard({
             <PreviewCard item={preview} level={level} shells={shells} onBuy={() => buy(preview)} />
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <Chunk tone="green" onClick={() => (sfx("whoosh"), onSail())} className="flex h-16 flex-1 items-center justify-center gap-2 font-display text-2xl font-extrabold">
-                <Sailboat className="h-7 w-7" strokeWidth={2.6} /> Sail it!
+              <Chunk tone="green" disabled={sailPaused} onClick={() => (sfx("whoosh"), onSail())} className="flex h-16 flex-1 items-center justify-center gap-2 font-display text-2xl font-extrabold">
+                <Sailboat className="h-7 w-7" strokeWidth={2.6} /> {sailPaused ? "Sailing rests today" : "Sail it!"}
               </Chunk>
               <Chunk tone="white" onClick={surprise} className="flex h-16 items-center gap-2 px-5 font-display text-xl font-extrabold text-[var(--l-ink)]">
                 <Dices className="h-6 w-6" strokeWidth={2.6} /> Surprise me

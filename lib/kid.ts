@@ -5,6 +5,7 @@ import type { Household } from "@/lib/types";
 import { tzFromSettings, dayKeyInTz, minutesIntoDayInTz, wallTimeToUtcMs } from "@/lib/tz";
 import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { runsToday, withinWindow, formatClock } from "@/lib/kiosk/calendar";
+import { daysOffFrom } from "@/lib/kiosk/dayOff";
 import { choreIsFor, choreRunsToday, choreAssignees, choreMode } from "@/lib/kiosk/chores";
 import { routineEmoji } from "@/lib/routine-emoji";
 import { formatSpan } from "@/lib/routine-presets";
@@ -133,7 +134,7 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
       .is("deleted_at", null)
       .order("sort_order"),
     // Everyone in the family (kids + grown-ups) — whose turn a shared chore is depends on all of them.
-    supabase.from("children").select("id").eq("household_id", household.id).is("deleted_at", null),
+    supabase.from("children").select("id, settings").eq("household_id", household.id).is("deleted_at", null),
     supabase.from("corners").select("id, started_at, duration_minutes").eq("child_id", childId).eq("status", "active").is("deleted_at", null),
     supabase
       .from("groundings")
@@ -150,14 +151,16 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
   const groundedNow = !!grounding && (!grounding.ends_on || grounding.ends_on >= todayKey);
   const funPaused = groundedNow && grounding!.pause_fun !== false;
   const mine = routines.filter((r) => !r.person_id && routineForChild(r as unknown as KioskRoutine, childId));
+  // Today's times, including a grounded kid's earlier bedtime.
+  const today = { ...snap, children: kids ?? [], grounded: groundedNow ? [childId] : [] };
 
   const dayRoutines: KidDayRoutine[] = mine
     .filter((r) => r.active)
     .map((r) => {
-      const eff = effectiveSchedule(r as unknown as KioskRoutine, childId, snap);
+      const eff = effectiveSchedule(r as unknown as KioskRoutine, childId, today);
       return { r, eff };
     })
-    .filter((x) => !x.eff.disabled && runsToday(x.eff.days_of_week, tz, now))
+    .filter((x) => !x.eff.disabled && runsToday(x.eff.days_of_week, tz, now, { list: daysOffFrom((household.settings ?? {}) as Record<string, unknown>), childId }))
     .sort((a, b) => (a.eff.start_time ? toMin(a.eff.start_time) : -1) - (b.eff.start_time ? toMin(b.eff.start_time) : -1))
     .map(({ r, eff }): KidDayRoutine => {
       // Grounded: paused fun steps sit out, exactly as on the wall.

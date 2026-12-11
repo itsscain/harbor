@@ -26,6 +26,8 @@ export type SettingsData = {
     idleSeconds: number;
     quietStart: string | null;
     quietEnd: string | null;
+    /** Learn and its games are asleep during the wall's night hours. */
+    learnRests: boolean;
     weatherCity: string;
     photos: string[];
     appearance: { mode: "auto" | "day" | "night"; dayStart: string; nightStart: string };
@@ -274,6 +276,7 @@ function PinForm({ pinSet, onDone }: { pinSet: boolean; onDone: () => void }) {
 function WallScreenForm({ wall }: { wall: SettingsData["wall"] }) {
   const [screensaver, setScreensaver] = useState(wall.screensaver);
   const [dim, setDim] = useState(!!(wall.quietStart && wall.quietEnd));
+  const [learnRests, setLearnRests] = useState(wall.learnRests);
   const idleChoices = ["60", "120", "300", "600"];
   const idle = String(wall.idleSeconds);
   const [lookMode, setLookMode] = useState<string>(wall.appearance.mode);
@@ -338,6 +341,9 @@ function WallScreenForm({ wall }: { wall: SettingsData["wall"] }) {
           <Field label="Until" htmlFor="ws-qe">
             <Input id="ws-qe" name="quietEnd" type="time" defaultValue={wall.quietEnd ?? "06:30"} />
           </Field>
+          <div className="col-span-2 rounded-xl border border-line px-3.5">
+            <Toggle checked={learnRests} onChange={setLearnRests} name="learnRests" label="Learn sleeps at night too" hint="No lessons or games during these hours — for the kid who's up at 5 AM." />
+          </div>
         </div>
       ) : (
         <>

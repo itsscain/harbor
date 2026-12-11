@@ -43,6 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       idleSeconds: typeof s.idleSeconds === "number" ? s.idleSeconds : 120,
       quietStart: typeof s.quietStart === "string" ? s.quietStart : null,
       quietEnd: typeof s.quietEnd === "string" ? s.quietEnd : null,
+      learnRests: s.learnRestsAtNight !== false,
       weatherCity: (s.weather as { label?: string } | undefined)?.label ?? "",
       photos: Array.isArray(s.homePhotos) ? (s.homePhotos as string[]) : [],
       appearance: readAppearance(s),

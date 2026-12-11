@@ -447,6 +447,7 @@ export function KioskShell({
             onLearnActive={setLearnActive}
             autoAnchor={view.anchor}
             startIn={view.learn ? "learn" : "day"}
+            learnAsleepUntil={quietNow && eff.learnRestsAtNight !== false ? (quietEnd ?? null) : null}
           />
         )}
 

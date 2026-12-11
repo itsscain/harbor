@@ -75,6 +75,7 @@ export function KidWallFeel({ kidId, kidName, settings }: { kidId: string; kidNa
   const [sound, setSound] = useState(settings.sound !== false);
   const [reducedMotion, setReducedMotion] = useState(settings.reducedMotion === true);
   const [bedtime, setBedtime] = useState(typeof settings.bedtime === "string" ? settings.bedtime : "");
+  const [groundedBed, setGroundedBed] = useState(typeof settings.groundedBedtime === "string" ? settings.groundedBedtime : "");
 
   const save = (patch: Parameters<typeof setKidSettings>[1]) => run(() => setKidSettings(kidId, patch), { success: "Saved" });
 
@@ -154,6 +155,7 @@ export function KidWallFeel({ kidId, kidName, settings }: { kidId: string; kidNa
             className="mb-6"
             onClick={() => {
               setBedtime("");
+              setGroundedBed("");
               save({ bedtime: null });
             }}
           >
@@ -161,6 +163,35 @@ export function KidWallFeel({ kidId, kidName, settings }: { kidId: string; kidNa
           </Button>
         )}
       </div>
+      {bedtime && (
+        <div className="mt-1 flex items-end gap-2">
+          <Field label="Bedtime when grounded" htmlFor="kw-gbed" hint={`While ${kidName} is grounded, their bedtime routine opens that much sooner.`} className="flex-1">
+            <Input
+              id="kw-gbed"
+              type="time"
+              value={groundedBed}
+              max={bedtime}
+              onChange={(e) => {
+                const v = e.target.value;
+                setGroundedBed(v);
+                if (/^\d{2}:\d{2}$/.test(v) && v < bedtime) save({ groundedBedtime: v });
+              }}
+            />
+          </Field>
+          {groundedBed && (
+            <Button
+              variant="ghost"
+              className="mb-6"
+              onClick={() => {
+                setGroundedBed("");
+                save({ groundedBedtime: null });
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

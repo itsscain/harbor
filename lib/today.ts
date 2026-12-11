@@ -14,6 +14,7 @@ import {
 import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { runsToday, withinWindow, formatClock, eventsForDay } from "@/lib/kiosk/calendar";
 import { choreIsFor, choreRunsToday } from "@/lib/kiosk/chores";
+import { dayOffOn, dayOffSpan, daysOffFrom, tidyDaysOff } from "@/lib/kiosk/dayOff";
 import { readHouseMode, requestSummary, requestKindMeta, type HouseModeState } from "@/lib/command";
 import { routineEmoji } from "@/lib/routine-emoji";
 import type { KioskChore, KioskEvent, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
@@ -35,6 +36,8 @@ export type TodayKid = {
   status: "calm" | "grounded" | null;
   /** Grounded right now (the status shows "calm" first when both apply). */
   grounded: boolean;
+  /** Which day of being grounded this is (1 = since today) — so a switch isn't forgotten on. */
+  groundedDay: number | null;
   routine: {
     id: string;
     name: string;
@@ -129,9 +132,13 @@ export type TodayModel = {
   greeting: string;
   familyName: string;
   dateLabel: string;
+  /** The family's date today, "YYYY-MM-DD". */
+  todayKey: string;
   tz: string;
   needs: NeedItem[];
   kids: TodayKid[];
+  /** Days off school: whether today is one (for everyone), and the ones still to come. */
+  daysOff: { today: boolean; list: { from: string; to: string; label: string | null; span: string; who: string[] }[] };
   /** Grown-ups with something of their own today (a routine or a chore). */
   grownups: TodayGrownup[];
   today: AgendaItem[];
@@ -244,16 +251,12 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       ? supabase.from("corners").select("child_id, started_at, duration_minutes").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
       : none,
     kidIds.length
-      ? supabase.from("groundings").select("child_id, ends_on, pause_fun").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
+      ? supabase.from("groundings").select("child_id, ends_on, pause_fun, started_on").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
       : none,
     supabase.from("device_pairings").select("status").eq("household_id", household.id),
     supabase.from("store_items").select("id", { count: "exact", head: true }).eq("household_id", household.id).is("deleted_at", null),
   ]);
 
-  const snap = {
-    schedule_templates: (templates ?? []) as unknown as KioskScheduleTemplate[],
-    routine_child_overrides: (overrides ?? []) as unknown as KioskRoutineOverride[],
-  };
   const doneByKid = new Map<string, Set<string>>();
   for (const l of log ?? []) {
     const ref = l.step_id ?? l.chore_id;
@@ -269,8 +272,16 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
   );
   const activeGroundings = (groundings ?? []).filter((g) => !g.ends_on || g.ends_on >= todayKey);
   const groundedKids = new Set(activeGroundings.map((g) => g.child_id));
+  const groundedSince = new Map(activeGroundings.filter((g) => g.started_on).map((g) => [g.child_id, g.started_on as string]));
   // Grounded kids' fun steps are paused on the wall, so they don't count here either.
   const funPausedKids = new Set(activeGroundings.filter((g) => g.pause_fun !== false).map((g) => g.child_id));
+  // (With the kids' settings and who's grounded, so a grounded kid's earlier bedtime shows here too.)
+  const snap = {
+    schedule_templates: (templates ?? []) as unknown as KioskScheduleTemplate[],
+    routine_child_overrides: (overrides ?? []) as unknown as KioskRoutineOverride[],
+    children: kids,
+    grounded: [...groundedKids],
+  };
   // Whose turn a shared chore is depends on everyone it rotates through — grown-ups too.
   const { data: peopleRows } = await supabase
     .from("people")
@@ -351,6 +362,9 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     })
     .filter((g) => g.total > 0);
 
+  // Days off (no school today, a break): school-day routines rest, weekend ones run.
+  const daysOff = tidyDaysOff(daysOffFrom(settings), todayKey);
+
   // ── Kids now ──────────────────────────────────────────────────────────────
   const todayKids: TodayKid[] = kids.map((k) => {
     const done = doneByKid.get(k.id) ?? new Set<string>();
@@ -363,7 +377,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
           .map((s) => s.id);
         return { r, eff, total: stepIds.length, done: stepIds.filter((id) => done.has(id)).length };
       })
-      .filter((x) => !x.eff.disabled && x.total > 0 && runsToday(x.eff.days_of_week, tz, now))
+      .filter((x) => !x.eff.disabled && x.total > 0 && runsToday(x.eff.days_of_week, tz, now, { list: daysOff, childId: k.id }))
       .sort((a, b) => toMin(a.eff.start_time ?? "00:00") - toMin(b.eff.start_time ?? "00:00"));
 
     const unfinished = mine.filter((x) => x.done < x.total);
@@ -401,6 +415,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       stars: pointsBy.get(k.id) ?? 0,
       status: calmKids.has(k.id) ? "calm" : groundedKids.has(k.id) ? "grounded" : null,
       grounded: groundedKids.has(k.id),
+      groundedDay: groundedSince.has(k.id) ? Math.max(1, Math.round((Date.parse(`${todayKey}T12:00:00Z`) - Date.parse(`${groundedSince.get(k.id)}T12:00:00Z`)) / 86_400_000) + 1) : null,
       routine,
       routinesToday: mine.length,
       routinesDone: mine.length - unfinished.length,
@@ -528,9 +543,14 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     greeting,
     familyName: household.name,
     dateLabel: formatInTz(now, tz, { weekday: "long", month: "long", day: "numeric" }),
+    todayKey,
     tz,
     needs,
     kids: todayKids,
+    daysOff: {
+      today: !!dayOffOn(daysOff, todayKey),
+      list: daysOff.map((d) => ({ from: d.from, to: d.to, label: d.label ?? null, span: dayOffSpan(d, todayKey), who: (d.who ?? []).map((id) => kidById.get(id)?.name ?? "").filter(Boolean) })),
+    },
     grownups,
     today: eventsForDay(evts, now, tz).map((e) => toAgenda(e, true)),
     tomorrow: eventsForDay(evts, tomorrow, tz)
