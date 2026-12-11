@@ -12,6 +12,7 @@ import {
   ShoppingBasket,
   UtensilsCrossed,
   Images,
+  HeartHandshake,
   Check,
   X,
   WifiOff,
@@ -62,6 +63,7 @@ const BASICS = [
   { icon: Images, label: "A private family photo frame" },
   { icon: ListChecks, label: "Visual routines & first-then boards" },
   { icon: Gift, label: "Stars, rewards & a cooperative family goal" },
+  { icon: HeartHandshake, label: "A grandparent's day, too — what's done, and when" },
 ];
 
 const COMPARE: { feature: string; harbor: string; skylight: string; harborWins: boolean }[] = [
@@ -93,7 +95,7 @@ const FAQ = [
   },
   {
     q: "Who is Harbor for?",
-    a: "Busy and neurodivergent households who want a calm, predictable home base — built around structure, rhythm, and dignity. Never labels or diagnosis.",
+    a: "Busy and neurodivergent households who want a calm, predictable home base — built around structure, rhythm, and dignity. Never labels or diagnosis. And not only kids: a grandparent or any grown-up can have their own day on the wall, with one clear next step and a record of what's done and when (“Morning pills · 8:12 AM”), so nobody has to wonder — and whoever looks after them can see it from their phone. Harbor is an organizer, not a medical device.",
   },
 ];
 
@@ -224,7 +226,7 @@ export default function Landing() {
 
         <div className="mt-8 rounded-3xl border border-harbor-100 bg-white p-7 shadow-card">
           <p className="text-eyebrow text-water">And all the basics, done beautifully</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {BASICS.map(({ icon: Icon, label }) => (
               <div key={label} className="flex items-center gap-2.5 rounded-xl bg-surface-sunken px-3.5 py-3">
                 <Icon className="h-5 w-5 shrink-0 text-water" />

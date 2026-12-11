@@ -375,6 +375,60 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   you (`decideRequest` approve ends it). System request kinds live in `SYSTEM_REQUEST_KINDS` (lib/command.ts),
   never in the kid's ask menu. Every coach line must be in the voice library: `node scripts/check-coach.mjs
   --write` then `node scripts/gen-voice-kokoro.mjs`. Preview: `/dev/wall?view=child&grounded=1`.
+- **Tide — how the wall looks and moves (2026-12 polish)**. The kitchen wall is an **iPad** (Safari):
+  check layouts at 1180×820 and 1080×810 (plus 1366×1024, portrait 820×1180, 1280×800/720). It keeps its
+  screen on with a Wake Lock (`lib/kiosk/wakeLock.ts`; the tablet's own Auto-Lock should be Never — no page
+  can wake a locked iPad). **Motion**: everything eases like water (`--ease-tide`, `--ease-drift`,
+  `--spring-soft/pop`; `.tide-in/.tide-fade/.tide-side/.tab-in`, staggered by `--i`), ambient motion is
+  slower than a breath and transform/opacity only, nothing flashes or turns red. A grown-up can turn it
+  down per wall (Parent menu → Movement: `lib/kiosk/wallPrefs.ts` → `html[data-motion="gentle|still"]`; new
+  ambient animations must be added to that list in globals.css) and switch the routine bells off.
+  **Kit** (`components/kiosk/ui.tsx`): `KPageHead` (every tab's title row), `KMeter`, `KColumns` (cards
+  flow into columns and STAY in their column), button variant `panel` (a button sitting on the sky),
+  `KSheet` (portals to the wall root). **fx/**: `CheckDot` (the one checkbox) + `useSoftChecks` (a tick can
+  be taken back for 5s, then it's saved), `DrawCheck`, `Ring`, `Rolling`, `useGlide`, `useBox` (measure),
+  `useSwipe`, `WallPortal`, `TouchWater`, `transition.ts` (`moveScreens` = View Transitions between the
+  wall and a person's page; `zoomPhoto`). Gotchas: wrapper animations use fill-mode `backwards`; anything
+  with `container-type`/filters/transforms traps `position: fixed` (portal it); `cn` drops `leading-*`
+  that comes before a `text-[..px]`.
+  **Right now** (`lib/kiosk/routineDay.ts`: `nowBoard`/`kidNow`/`stepPlan`/`routineBlocks`;
+  `wall/RightNow.tsx`): while a routine's time is open, Today is every kid's next step with one button,
+  the time left as water (`DayBar`), a soft bell at open / 10 / 2 minutes, and the wall stays lit. **A kid's
+  own screen** (`child/*`, `step/StepStage.tsx` + `useStepBook`, `Voyage.tsx`): one big step, their own
+  boat sailing to the lighthouse, the whole day down the side, "Oops" for 5s; visual timers
+  (`lib/kiosk/kidTimer.ts`, `TransitionTimer`, `wall/KidTimers.tsx`) keep running on any screen; calm
+  (`calm/*`: a sea that breathes). **Tabs**: Chores (`ChoresBoard`: a card per person), Kids (doors with
+  each kid's boat + Learn), Lists (a long grocery list sorts by aisle — `lib/aisles.ts`, shared with the
+  phone), Meals (a menu board), Calendar (the whole day fits; "now" is a tide line; swipe), Photos
+  (`photos/PhotoStage.tsx`: never more than two photos decoded; a photo grows out of its tile).
+  **At rest** (`components/kiosk/rest/*`, replaces the old screensaver): `RestScreen` = the family's
+  photos, or `HarborScene` — the sky that's really outside (`lib/kiosk/sky.ts`: sunrise/sunset for the
+  family's place, moon phase, palettes that drift through the day, weather as clouds/rain/snow/fog), the
+  lighthouse coming on at dusk and each kid's boat as far along as their day; on top, the time, what's
+  next and one quiet line (`restWords.ts`). `SleepScreen` (quiet hours / the Sleep button) = a dim
+  wandering clock, "Morning is at 6:30", a 40-minute dawn, ocean sounds. `RestLayer` lingers 650ms as it
+  fades (`useLinger`) so the waking touch can't land on the wall underneath; `data-stay-resting` on a
+  control means touching it doesn't wake the wall; a pop from a phone wakes a resting wall.
+- **Grown-ups and grandparents (0096)**: a grown-up's page on the wall (`ParentView.tsx`, engine
+  `lib/kiosk/personDay.ts`) leads with the ONE next thing and one Done button, and every finished thing
+  says WHEN ("Morning pills · 8:12 AM" — times live in `state.doneAt`, stamped by `completePersonStep` /
+  `markChore`). The order is one rule (`personDay`): open now → overdue → any time → later. A person's
+  routine may have `start_time`/`end_time` (phone: Family → their routine → "Time of day"): it's on
+  Today's schedule and the resting screen (`routineBlocks` includes grown-ups, `grownUp: true`), and the
+  wall wakes + rings when it opens (`openPersonRoutines`). `people.settings.easy` ("Larger, simpler
+  screen") = bigger type, fewer things; role `grandparent`. **A home of one grown-up** gets their day as
+  the Today tab (`ParentView embedded` + `HouseTiles`), and the Kids tab hides in any home without kids.
+  **Sync**: `kiosk_snapshot.person_completions` is the COMPLETE last two days every pull (never a delta),
+  so `applyPull` sets today's person steps to exactly server ∪ unsent-outbox — one un-marked on a phone
+  comes off the wall (chore ids are left to `chore_completions`). Phone: Today's "Grown-ups" cards
+  (`components/app/today/GrownupNow.tsx`; `TodayModel.grownups`), a sheet to mark/un-mark for them
+  (`markPersonStep` in quick-actions — same `client_op_id` the wall writes), and "Needs you" raises a
+  routine past its time (`NeedItem kind: "overdue"`). Steps typed without a picture get one
+  (`lib/step-icon.ts`). **After touching personDay.ts or the pull merge run
+  `node scripts/check-person-day.mjs`.** Harbor is an organizer, not a medical device — never claim more.
+- **Phone polish**: `Sheet` slides away on close (it keeps its last children for the 270ms) and can be
+  pulled down by its handle on phones; the bottom nav has one gliding marker (`useGlide`); `Toggle`
+  springs; `RealtimeRefresh` also refreshes when the app is looked at again (visibility/focus/online).
 - **Stripe** (`lib/stripe/*`, `app/api/stripe/*`): guarded by `isStripeConfigured()`
   so the app runs keyless. Webhook → `plus_subscriptions` + `households.plus_active`.
   What Plus includes lives in ONE list: `PLUS_FEATURES` in `app/app/(parent)/billing/page.tsx` (extras only —
@@ -406,8 +460,13 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   the "+"), and its view model in `lib/` (`today.ts`, `kid.ts`, `plan.ts`, `meds.ts`) computed in
   the family time zone with the wall's own helpers (`lib/kiosk/schedule.ts`, `calendar.ts`).
   Deletes are soft so the toast can offer Undo.
-- The wall's mock: `/dev/wall?view=today|calendar|chores|lists|meals|kids|child|parent|saver|sleep&theme=day|night`
-  (`&photos=1` photo frame from links, `&empty=1` a new family; `/dev/settings?view=photos|chores|calendars` phone mocks). Check 1280×800 AND 1280×720, day AND night.
+- The wall's mock: `/dev/wall?view=today|calendar|chores|lists|meals|photos|kids|child|parent|saver|sleep&theme=day|night`
+  (`&photos=1` a made-up album, `&empty=1` a new family, `&now=1` a routine open, `&eight=1` / `&kids=N` family
+  size, `&grounded=1`, `&med=1`, `&corner=1`, `&done=1`, `&long=1` a long grocery list, `&solo=1` a grandparent's
+  own wall, `&easy=1` their larger screen, `&at=HH:MM` + `&sky=clear|fair|cloudy|fog|rain|snow` for saver/sleep,
+  `&idle=N` rest after N seconds; phone mocks `/dev/today`, `/dev/settings?view=grownups|photos|chores|calendars`).
+  The mock draws only in the browser, so give a screenshot a few seconds. Check the iPad sizes (1180×820,
+  1080×810) AND 1280×720, day AND night, and a family of one, three and eight.
 - `/app` is auth-gated, so check UI with the dev-only mock pages (`/dev/today`, `/dev/kid`,
   `/dev/plan`, `/dev/settings`, `/dev/ui`, `/dev/learn` — they 404 in production).
 - Run `get_advisors` after schema changes; keep `npm run build` clean.
