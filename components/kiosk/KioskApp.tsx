@@ -9,6 +9,7 @@ import { OutpostShell } from "./OutpostShell";
 import { LightingMoment } from "./LightingMoment";
 import { LighthouseMark } from "@/components/brand/Logo";
 import { TouchWater } from "./fx/TouchWater";
+import { PressFeel } from "./fx/PressFeel";
 import { useWakeLock } from "@/lib/kiosk/wakeLock";
 
 export function KioskApp() {
@@ -17,6 +18,7 @@ export function KioskApp() {
     <>
       <KioskScreens />
       <TouchWater />
+      <PressFeel />
     </>
   );
 }

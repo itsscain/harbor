@@ -74,6 +74,7 @@ export function KidWallFeel({ kidId, kidName, settings }: { kidId: string; kidNa
   const [readAloud, setReadAloud] = useState(settings.readAloud !== false);
   const [sound, setSound] = useState(settings.sound !== false);
   const [reducedMotion, setReducedMotion] = useState(settings.reducedMotion === true);
+  const [routinesFirst, setRoutinesFirst] = useState(settings.routinesFirst !== false);
   const [bedtime, setBedtime] = useState(typeof settings.bedtime === "string" ? settings.bedtime : "");
   const [groundedBed, setGroundedBed] = useState(typeof settings.groundedBedtime === "string" ? settings.groundedBedtime : "");
 
@@ -132,6 +133,16 @@ export function KidWallFeel({ kidId, kidName, settings }: { kidId: string; kidNa
           }}
           label="Less motion"
           hint="Calmer, minimal animation"
+          className="py-2"
+        />
+        <Toggle
+          checked={routinesFirst}
+          onChange={(v) => {
+            setRoutinesFirst(v);
+            save({ routinesFirst: v });
+          }}
+          label="Routines come first"
+          hint="Learn waits while one of their routines has its time open and steps left"
           className="py-2"
         />
       </div>

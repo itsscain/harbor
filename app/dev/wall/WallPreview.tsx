@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { KioskShell, type WallView } from "@/components/kiosk/KioskShell";
 import { LanternShell } from "@/components/kiosk/LanternShell";
+import { TouchWater } from "@/components/kiosk/fx/TouchWater";
+import { PressFeel } from "@/components/kiosk/fx/PressFeel";
 import { OutpostShell } from "@/components/kiosk/OutpostShell";
 import { RestLayer, RestScreen } from "@/components/kiosk/rest/RestScreen";
 import { SleepScreen } from "@/components/kiosk/rest/SleepScreen";
@@ -533,6 +535,14 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           const day = pp[personId]?.completed ?? [];
           return { ...s, personProgress: { ...pp, [personId]: { date: dayKey(0), completed: [...day, st.id] } }, doneAt: withStamp(s.doneAt, dayKey(0), personId, st.id, new Date().toISOString()) };
         }),
+      requestSomething: (childId: string, kind: string, opts?: { amount?: number | null }) =>
+        setState((s) => ({
+          ...s,
+          snapshot: {
+            ...s.snapshot,
+            requests: [...(s.snapshot.requests ?? []), { id: `rq${Date.now()}`, child_id: childId, kind, amount: opts?.amount ?? null, body: null, status: "pending", response_note: null, created_at: new Date().toISOString(), decided_at: null }],
+          },
+        })),
       redeemStoreItem: (childId: string, item: { cost_points: number }) =>
         setState((s) => ({ ...s, points: { ...s.points, [childId]: (s.points[childId] ?? 0) - item.cost_points } })),
       takeMedication: (childId: string, m: { id: string }, time: string) =>
@@ -603,6 +613,9 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           <KioskShell kiosk={kiosk} initialView={initial} forceTheme={theme} />
         )}
       </div>
+      {/* (As on a real wall: KioskApp mounts these beside every screen.) */}
+      <TouchWater />
+      <PressFeel />
     </div>
   );
 }

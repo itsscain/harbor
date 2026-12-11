@@ -23,6 +23,16 @@ export function lateAlertOn(p: { role?: string | null; settings?: unknown }): bo
   return p.role === "grandparent" || s.easy === true;
 }
 
+/** Whether this person's steps take a press and hold on the wall (fx/HoldButton) instead of a
+ *  tap. A grown-up decides per person; until someone does, it's on for anyone the family is
+ *  told about (above) in a home with kids. A little one ticking Grandma's "Morning pills" would
+ *  put a false time on her record and quiet the alert meant to catch exactly that. */
+export function holdToCheckOn(p: { role?: string | null; settings?: unknown }, kidCount: number): boolean {
+  const s = (p.settings ?? {}) as Record<string, unknown>;
+  if (typeof s.holdToCheck === "boolean") return s.holdToCheck;
+  return kidCount > 0 && lateAlertOn(p);
+}
+
 export type LateRoutine = {
   id: string;
   name: string;

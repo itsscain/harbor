@@ -453,6 +453,18 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   except for someone who switched everything else off (`mergePrefs`). **After touching personDay.ts,
   lib/late.ts or the pull merge run `node scripts/check-person-day.mjs`.** Harbor is an organizer, not a
   medical device — never claim more.
+- **What a kid can't do by mashing or guessing (2026-12)**: a second tick inside 10 seconds is a rush
+  (`useStepBook`: `rushing`) and the big button becomes a **press and hold** (`fx/HoldButton`, `useHold`: water
+  fills while the finger stays down; a quick tap just laps and sways) until 20 seconds pass without one.
+  A watched grown-up's own steps take a hold too in a home with kids (`holdToCheckOn` in lib/late.ts;
+  Family → the person → "Press and hold to check off"). **Ask**: one of each kind waiting at a time, three
+  at most (`AskGrownup`; "I need you" comes back after 10 minutes, the rest after 2 hours), and the server
+  doesn't push the same ask twice inside five minutes (`notify-request`). **PIN**: one count for the whole
+  wall, kept across dialogs and reloads (`lib/kiosk/pinTries.ts`; five free tries, then 30 seconds
+  doubling to five minutes). **Routines come first** (each kid's `settings.routinesFirst`, on by default;
+  phone: kid → About → On the wall): while `kidNow` has a routine open with steps left nobody STARTS Learn.
+  **Lists**: 80 characters, no doubles, and "Clear these" has an Undo. Every tappable thing on the wall
+  gives under the finger (`fx/PressFeel`, one listener; opt out with `data-no-press`).
 - **Rules of the day (2026-12 edge cases)** — each lives in ONE place:
   **A grounded kid's earlier bedtime**: `children.settings.groundedBedtime` (phone: kid → About → "Bedtime
   when grounded", needs a `bedtime`). While they're grounded `effectiveSchedule` (lib/kiosk/schedule.ts →

@@ -55,6 +55,7 @@ export default async function FamilyPage() {
     ...p,
     easy: (settings as Record<string, unknown> | null)?.easy === true,
     lateAlert: typeof (settings as Record<string, unknown> | null)?.lateAlert === "boolean" ? ((settings as Record<string, unknown>).lateAlert as boolean) : null,
+    holdToCheck: typeof (settings as Record<string, unknown> | null)?.holdToCheck === "boolean" ? ((settings as Record<string, unknown>).holdToCheck as boolean) : null,
     routines: (routines ?? [])
       .filter((r) => r.person_id === p.id)
       .map((r) => ({

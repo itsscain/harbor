@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Cake, Compass, Gift, Heart, Home as HomeIcon, Lock, Moon, Pill, Sprout, Star, Timer as TimerIcon, Volume2, Waves } from "lucide-react";
+import { Cake, Compass, Gift, Heart, Home as HomeIcon, ListChecks, Lock, Moon, Pill, Sprout, Star, Timer as TimerIcon, Volume2, Waves } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskChild, KioskChore, KioskMedication, KioskRoutine, KioskStep } from "@/lib/kiosk/types";
@@ -11,7 +11,7 @@ import { MedMoment } from "./MedMoment";
 import { todayKey } from "@/lib/kiosk/db";
 import { runsToday, withinWindow, windowCountdown, opensAtLabel, formatClock, formatCountdown } from "@/lib/kiosk/calendar";
 import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
-import { kidSteps, stepPlan } from "@/lib/kiosk/routineDay";
+import { kidNow, kidSteps, stepPlan } from "@/lib/kiosk/routineDay";
 import { trustedNow, tzOf, serviceDay } from "@/lib/kiosk/time";
 import { minutesIntoDayInTz } from "@/lib/tz";
 import { anyoneFor, choresFor } from "@/lib/kiosk/choreDay";
@@ -29,7 +29,7 @@ import { StepPic } from "./StepPic";
 import { KidList, type KidChoreRow, type KidRoutineRow, type KidStepRow } from "./child/KidList";
 import { KidArrived, KidEmpty, KidFinished, KidResting } from "./child/KidMoments";
 import { StepLeaving, StepStage, UndoPill } from "./step/StepStage";
-import { REST_MS, useStepBook } from "./step/useStepBook";
+import { REST_MS, RUSH_GAP_MS, useStepBook } from "./step/useStepBook";
 import { Rolling } from "./fx/Rolling";
 import { WallSky } from "./wall/WallSky";
 import { childColor, memberTint } from "@/lib/kiosk/colors";
@@ -255,8 +255,14 @@ export function ChildView({
   // Harbor Learn: the child flips between "My Day" and "Learn" (tap the switch, or swipe).
   // (At night Learn is asleep: someone already in a lesson may finish it, but nobody starts one.)
   const learnAsleep = !!learnAsleepUntil;
-  const [mode, setMode] = useState<WallMode>(FEATURES.learn && !(learnAsleep && startIn === "learn") ? startIn : "day");
+  // Routines come first (each kid's own setting, on unless a grown-up switches it off): while
+  // one of their routines has its time open and steps left, nobody STARTS Learn. Someone
+  // already in a lesson when a routine opens may finish it.
+  const openNow = state && child && (child.settings as Record<string, unknown> | null)?.routinesFirst !== false ? kidNow(state, child) : null;
+  const comesFirst = openNow ? (openNow.finished ? (openNow.also[0] ?? null) : openNow.routine) : null;
+  const [mode, setMode] = useState<WallMode>(FEATURES.learn && !((learnAsleep || comesFirst) && startIn === "learn") ? startIn : "day");
   const [napNote, setNapNote] = useState(FEATURES.learn && learnAsleep && startIn === "learn");
+  const [firstNote, setFirstNote] = useState(FEATURES.learn && !learnAsleep && !!comesFirst && startIn === "learn");
   const [learnBusy, setLearnBusy] = useState(false);
   // Learn's code loads quietly once the wall is idle (or right away on the switch to Learn).
   const learnMod = useLearnModule(FEATURES.learn && mode === "learn");
@@ -335,6 +341,7 @@ export function ChildView({
   const [arrived, setArrived] = useState<{ n: number; title: string } | null>(null);
   const closeArrived = useCallback(() => setArrived(null), []);
   const resting = useRef(0); // until when taps on the card are ignored
+  const lastTick = useRef(0); // when they last ticked something (two close together is a rush)
   const timers = useRef<number[]>([]);
   useEffect(() => {
     const t = timers.current;
@@ -516,6 +523,10 @@ export function ChildView({
     }
     const n = stamp();
     resting.current = n + REST_MS;
+    // A second tick this soon is a rush: from the next one the button asks to be held
+    // (useStepBook). Say so once, plainly, as it starts.
+    const rush = n - lastTick.current < RUSH_GAP_MS && !book.rushing[child.id];
+    lastTick.current = n;
     // Pin the routine the moment they start it, so the minute-by-minute time-of-day pick can
     // never yank a mid-task child onto a different routine (a fresh open re-picks).
     if (!routineId) setRoutineId(activeRoutine.id);
@@ -525,6 +536,7 @@ export function ChildView({
     feedback(arrives ? "arrival" : "step-complete", { ...fx, progress: (doneCount + 1) / Math.max(1, todo.length), say: settings.readAloud ? p.line : undefined });
     lift(step.icon, step.label, step.reward_points);
     if (grounded) coach(p.line, arrives ? 4600 : 2800);
+    else if (rush && !arrives) coach("Press and hold when it's really done.", 3600);
     // celebration_style (§8.2): 'calm'/'voyage' keep the finish quiet (the boat coming home is
     // the moment); anything else gets the big one.
     const style = activeRoutine.celebration_style;
@@ -626,6 +638,11 @@ export function ChildView({
       setNapNote(true);
       return;
     }
+    if (m === "learn" && comesFirst) {
+      feedback("soft-error", fx);
+      setFirstNote(true);
+      return;
+    }
     feedback("tab-switch", fx);
     setMode(m);
   };
@@ -724,6 +741,7 @@ export function ChildView({
       ticks={ticks[tickKey(child.id, onCard.id)] ?? []}
       sound={settings.sound}
       hear={!!choreNow || level(onCard) <= 2}
+      hold={!!book.rushing[child.id]}
       onDone={() => (choreNow ? doChore(choreNow) : doStep(onCard))}
       onTick={(i) => tickPart(onCard, i)}
       onSpeak={() => speak(spoken(onCard), settings.sound)}
@@ -798,6 +816,24 @@ export function ChildView({
             </button>
           </div>
           {learnOn && <ModeSwitch mode="day" onChange={switchMode} tone="dark" badge={learnBadge} />}
+          {firstNote && (
+            <KSheet
+              title={comesFirst ? `${comesFirst.name} comes first` : "Your routine comes first"}
+              onClose={() => setFirstNote(false)}
+              footer={
+                <KButton onClick={() => setFirstNote(false)} className="w-full">
+                  OK
+                </KButton>
+              }
+            >
+              <div className="flex flex-col items-center gap-4 px-2 pb-2 pt-1 text-center">
+                <span className="grid h-[72px] w-[72px] place-items-center rounded-full bg-kwater/14 text-kwater">
+                  <ListChecks className="h-9 w-9" strokeWidth={2} />
+                </span>
+                <p className="text-balance text-[20px] font-medium leading-snug text-ktext">Learn opens as soon as it&apos;s finished.</p>
+              </div>
+            </KSheet>
+          )}
           {napNote && (
             <KSheet
               title="Learn is asleep"

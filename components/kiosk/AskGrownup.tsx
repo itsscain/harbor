@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { ChevronLeft, HandHeart, Smartphone } from "lucide-react";
+import { ChevronLeft, Clock3, HandHeart, Smartphone } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import { KSheet } from "./ui";
 import { Pressable } from "./Pressable";
@@ -9,9 +9,19 @@ import { StepPic } from "./StepPic";
 import { DrawCheck } from "./fx/DrawCheck";
 import { REQUEST_KINDS, type RequestKind } from "@/lib/command";
 import { feedback } from "@/lib/kiosk/feedback";
+import { tzOf } from "@/lib/kiosk/time";
+import { formatTimeInTz } from "@/lib/tz";
+import { cn } from "@/lib/cn";
+import { useNow } from "./wall/useNow";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 const SCREEN_MINUTES = [15, 30, 60];
+/** An ask that hasn't been answered counts as "still waiting" for this long; after that they
+ *  can ask again. "I need you" comes back much sooner. */
+const WAIT_MIN: Record<string, number> = { help: 10 };
+const WAIT_DEFAULT_MIN = 120;
+/** One of each kind at a time, and this many at once: a grown-up's phone isn't a doorbell. */
+const MAX_WAITING = 3;
 
 /** "Ask" — a kid's way to ask for something without shouting across the house. It goes to the
  *  grown-ups' phones; the wall shows their answer (WallCommandLayer). */
@@ -20,6 +30,18 @@ export function AskGrownup({ kiosk, childId, childName, haptics = true, sound = 
   const [minutes, setMinutes] = useState(false);
   const [sent, setSent] = useState(false);
   const fx = { sound, haptics };
+  const now = useNow();
+  const state = kiosk.state;
+  // What they've already asked for and not had an answer to: on the server, or still on its way.
+  const waiting = new Map<string, number>();
+  const note = (kind: string, iso: string) => {
+    const at = Date.parse(iso);
+    if (now - at < (WAIT_MIN[kind] ?? WAIT_DEFAULT_MIN) * 60_000 && at > (waiting.get(kind) ?? 0)) waiting.set(kind, at);
+  };
+  for (const r of state?.snapshot.requests ?? []) if (r.child_id === childId && r.status === "pending") note(r.kind, r.created_at);
+  for (const o of state?.outbox ?? []) if (o.kind === "request" && o.child_id === childId) note(o.request_kind, o.created_at);
+  const full = waiting.size >= MAX_WAITING;
+  const tz = tzOf(state ?? null);
 
   const close = () => {
     setOpen(false);
@@ -27,6 +49,7 @@ export function AskGrownup({ kiosk, childId, childName, haptics = true, sound = 
     setSent(false);
   };
   const send = (kind: RequestKind, amount?: number) => {
+    if (full || waiting.has(kind)) return;
     kiosk.requestSomething(childId, kind, { amount: amount ?? null });
     feedback("select", fx);
     setSent(true);
@@ -78,25 +101,38 @@ export function AskGrownup({ kiosk, childId, childName, haptics = true, sound = 
                         <span className="mt-1.5 text-[15px] font-semibold text-kmute">minutes</span>
                       </button>
                     ))
-                  : REQUEST_KINDS.map((k, i) => (
-                      <button
-                        key={k.kind}
-                        type="button"
-                        onClick={() => {
-                          if (k.kind !== "screen_time") return send(k.kind);
-                          feedback("tap", fx);
-                          setMinutes(true);
-                        }}
-                        className={`${tile} tide-in`}
-                        style={{ "--i": i } as CSSProperties}
-                      >
-                        <StepPic e={k.emoji} className="h-10 w-10 text-[30px]" />
-                        <span>{k.label}</span>
-                      </button>
-                    ))}
+                  : REQUEST_KINDS.map((k, i) => {
+                      const asked = waiting.get(k.kind);
+                      const rest = asked != null || full;
+                      return (
+                        <button
+                          key={k.kind}
+                          type="button"
+                          disabled={rest}
+                          onClick={() => {
+                            if (k.kind !== "screen_time") return send(k.kind);
+                            feedback("tap", fx);
+                            setMinutes(true);
+                          }}
+                          className={cn(tile, "tide-in transition-opacity duration-500", rest && "opacity-55")}
+                          style={{ "--i": i } as CSSProperties}
+                        >
+                          <StepPic e={k.emoji} className="h-10 w-10 text-[30px]" />
+                          <span className="min-w-0">
+                            <span className="block">{k.label}</span>
+                            {asked != null && (
+                              <span className="mt-1 flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold leading-none text-kmute">
+                                <Clock3 className="h-3.5 w-3.5 shrink-0" /> Asked {formatTimeInTz(asked, tz)}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
               </div>
-              <p className="mt-5 flex items-center justify-center gap-2 text-[15px] font-medium text-kmute">
-                <Smartphone className="h-4 w-4" /> A grown-up gets this on their phone
+              <p className="mt-5 flex items-center justify-center gap-2 text-balance text-center text-[15px] font-medium text-kmute">
+                <Smartphone className="h-4 w-4 shrink-0" />
+                {full ? "You've asked for three things. A grown-up will answer soon." : waiting.size > 0 ? "A grown-up has what you asked. They'll answer soon." : "A grown-up gets this on their phone"}
               </p>
             </div>
           )}

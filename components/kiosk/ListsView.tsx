@@ -26,6 +26,8 @@ const KIND_ICON: Record<KioskList["kind"], LucideIcon> = { grocery: ShoppingCart
 const PLACEHOLDER: Record<KioskList["kind"], string> = { grocery: "Add to groceries", todo: "Add a to-do", custom: "Add something" };
 /** A longer grocery list is laid out by aisle. */
 const AISLES_AT = 9;
+/** The longest thing you can write on a list from the wall. */
+const ITEM_MAX = 80;
 /** A checked item stays put this long (struck through) before it floats down to "Got it". */
 const LINGER_MS = 1500;
 const FOLD_MS = 640;
@@ -99,6 +101,9 @@ function OneList({ kiosk, list, items }: { kiosk: Kiosk; list: KioskList; items:
   const [leaving, setLeaving] = useState<Leaving>({});
   const timers = useRef(new Map<string, number[]>());
   const removing = useSoftChecks<string>((id) => kiosk.removeListItem(id));
+  // "Clear these" can be taken back for a few seconds too (it used to be gone at once).
+  const clearing = useSoftChecks<string>((id) => kiosk.clearCheckedItems(id));
+  const [double, setDouble] = useState<string | null>(null);
   useEffect(() => {
     const t = timers.current;
     return () => t.forEach((ids) => ids.forEach((id) => window.clearTimeout(id)));
@@ -117,8 +122,17 @@ function OneList({ kiosk, list, items }: { kiosk: Kiosk; list: KioskList; items:
 
   function add(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.trim()) return;
-    kiosk.addListItem(draft, realList ? { list_id: list.id } : { list_kind: list.kind });
+    const name = draft.replace(/\s+/g, " ").trim().slice(0, ITEM_MAX);
+    if (!name) return;
+    // Already on the list and not crossed off: don't write it twice (it's cleared so they see why).
+    if (sorted.some((i) => !i.checked && i.name.trim().toLowerCase() === name.toLowerCase())) {
+      feedback("soft-error");
+      setDouble(name);
+      window.setTimeout(() => setDouble((d) => (d === name ? null : d)), 2600);
+      setDraft("");
+      return;
+    }
+    kiosk.addListItem(name, realList ? { list_id: list.id } : { list_kind: list.kind });
     feedback("select");
     setDraft("");
   }
@@ -171,8 +185,9 @@ function OneList({ kiosk, list, items }: { kiosk: Kiosk; list: KioskList; items:
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={PLACEHOLDER[list.kind]}
+            placeholder={double ? `${double} is already on the list` : PLACEHOLDER[list.kind]}
             aria-label={PLACEHOLDER[list.kind]}
+            maxLength={ITEM_MAX}
             enterKeyHint="done"
             className="h-full min-w-0 flex-1 bg-transparent text-[19px] font-medium text-ktext outline-none placeholder:text-kmute"
           />
@@ -217,14 +232,38 @@ function OneList({ kiosk, list, items }: { kiosk: Kiosk; list: KioskList; items:
           <KEmpty icon={Icon} title="All done" className="py-14" />
         )}
 
-        {done.length > 0 && (
+        {done.length > 0 && clearing.pending.has(list.id) && (
+          <div className="tide-fade mt-4 flex min-h-12 items-center justify-between gap-3 rounded-full bg-kpanel/70 pl-5 pr-1.5 text-[17px] font-semibold text-kmute">
+            <span>
+              Cleared {done.length} {done.length === 1 ? "thing" : "things"}
+            </span>
+            <KButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                feedback("undo");
+                clearing.undo(list.id);
+              }}
+            >
+              Undo
+            </KButton>
+          </div>
+        )}
+        {done.length > 0 && !clearing.pending.has(list.id) && (
           <div className="mt-4">
             <div className="flex items-center justify-between pl-1">
               <Pressable haptics fx="select" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone} className="flex min-h-12 items-center gap-2 rounded-full px-3 text-[17px] font-semibold text-kmute">
                 <ChevronDown className={cn("h-5 w-5 transition-transform duration-500", !showDone && "-rotate-90")} /> Got it · {done.length}
               </Pressable>
               {realList && (
-                <KButton variant="ghost" size="sm" onClick={() => kiosk.clearCheckedItems(list.id)}>
+                <KButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    feedback("tap");
+                    clearing.check(list.id, list.id);
+                  }}
+                >
                   <Trash2 className="h-4 w-4" /> Clear these
                 </KButton>
               )}

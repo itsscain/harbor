@@ -164,6 +164,13 @@ const pull = (s, person_completions, more = {}) => S.applyPull(s, { ...s.snapsho
   eq("switched off for a grandparent: off", L.lateAlertOn({ role: "grandparent", settings: { lateAlert: false, easy: true } }), false);
   eq("switched on for a parent: on", L.lateAlertOn({ role: "parent", settings: { lateAlert: true } }), true);
 
+  // Whose steps take a press and hold on the wall: a choice first; else anyone watched, in a home with kids.
+  eq("a grandparent in a home with kids: a hold", L.holdToCheckOn({ role: "grandparent", settings: {} }, 2), true);
+  eq("a grandparent living alone: a tap", L.holdToCheckOn({ role: "grandparent", settings: {} }, 0), false);
+  eq("a parent with kids: a tap", L.holdToCheckOn({ role: "parent", settings: {} }, 3), false);
+  eq("a parent the family asked to be told about: a hold", L.holdToCheckOn({ role: "parent", settings: { lateAlert: true } }, 1), true);
+  eq("switched off: a tap; switched on: a hold, kids or not", [L.holdToCheckOn({ role: "grandparent", settings: { holdToCheck: false } }, 2), L.holdToCheckOn({ role: "parent", settings: { holdToCheck: true } }, 0)], [false, true]);
+
   const pills = { id: "r1", name: "Morning pills", start_time: "07:00:00", end_time: "09:00:00", steps: [{ id: "s2", label: "Breakfast", order_index: 1 }, { id: "s1", label: "Take pills", order_index: 0 }, { id: "s3", label: "Water", order_index: 2 }] };
   const walk = { id: "r2", name: "Walk", start_time: null, end_time: null, steps: [{ id: "w1", label: "Around the block", order_index: 0 }] };
   const evening = { id: "r3", name: "Evening", start_time: "20:00", end_time: "23:50", steps: [{ id: "e1", label: "Lock the door", order_index: 0 }] };

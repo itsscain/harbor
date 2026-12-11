@@ -12,6 +12,7 @@ import { StepPic } from "../StepPic";
 import { DrawCheck } from "../fx/DrawCheck";
 import { UNDO_MS } from "./useStepBook";
 import { cn } from "@/lib/cn";
+import { HoldButton } from "../fx/HoldButton";
 
 /* One step, big — the same on the Today board and on a kid's own screen, so a kid only ever
    learns it once: the picture, the words, and one thing to press. Sized from its box (the
@@ -31,6 +32,7 @@ export function StepStage({
   narrow = false,
   sound,
   hear = true,
+  hold = false,
   onDone,
   onTick,
   onSpeak,
@@ -49,6 +51,8 @@ export function StepStage({
   sound: boolean;
   /** Show the read-aloud mark on the picture. */
   hear?: boolean;
+  /** They're ticking in a rush: the one big button wants a press and hold. */
+  hold?: boolean;
   onDone: () => void;
   onTick: (i: number) => void;
   onSpeak: () => void;
@@ -127,6 +131,10 @@ export function StepStage({
             );
           })}
         </div>
+      ) : hold && step.kind !== "approval" ? (
+        <HoldButton onHold={onDone} className="now-go tide-fade w-full rounded-[22px] font-display font-extrabold" style={solidFill(tone)}>
+          I did it!
+        </HoldButton>
       ) : (
         <Pressable haptics onClick={onDone} className="now-go flex w-full items-center justify-center gap-2.5 rounded-[22px] font-display font-extrabold" style={solidFill(tone)}>
           {step.kind === "approval" ? (

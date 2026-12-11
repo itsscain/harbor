@@ -124,7 +124,7 @@ export async function updateKidProfile(childId: string, formData: FormData): Pro
 /** Merge just the provided wall-feel settings (autosave-friendly; never clobbers the rest). */
 export async function setKidSettings(
   childId: string,
-  patch: { sensory?: "calm" | "standard" | "vivid"; readAloud?: boolean; sound?: boolean; reducedMotion?: boolean; bedtime?: string | null; groundedBedtime?: string | null },
+  patch: { sensory?: "calm" | "standard" | "vivid"; readAloud?: boolean; sound?: boolean; reducedMotion?: boolean; routinesFirst?: boolean; bedtime?: string | null; groundedBedtime?: string | null },
 ): Promise<KidResult> {
   const { supabase } = await ctx();
   const { data: kid } = await supabase.from("children").select("settings").eq("id", childId).maybeSingle();
@@ -134,6 +134,8 @@ export async function setKidSettings(
   if (typeof patch.readAloud === "boolean") next.readAloud = patch.readAloud;
   if (typeof patch.sound === "boolean") next.sound = patch.sound;
   if (typeof patch.reducedMotion === "boolean") next.reducedMotion = patch.reducedMotion;
+  // "Routines come first": Learn waits while one of their routines is open with steps left.
+  if (typeof patch.routinesFirst === "boolean") next.routinesFirst = patch.routinesFirst;
   if (patch.bedtime !== undefined) next.bedtime = patch.bedtime === null ? null : hhmm(patch.bedtime);
   // "Bedtime when grounded": their bedtime routine opens that much sooner while they're grounded.
   if (patch.groundedBedtime !== undefined) next.groundedBedtime = patch.groundedBedtime === null ? null : hhmm(patch.groundedBedtime);

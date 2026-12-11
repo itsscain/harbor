@@ -119,6 +119,7 @@ export function RightNow({
             kiosk={kiosk}
             today={today}
             row={r}
+            hold={!!book.rushing[r.kid.child.id]}
             onFinish={(step, ok) => book.finishStep(r.kid, step, r.done, ok)}
             onUndo={() => book.undo(r.kid.child.id)}
             onOpen={() => onOpenChild(r.kid.child.id)}
@@ -207,6 +208,7 @@ function KidCard({
   kiosk,
   today,
   row,
+  hold,
   onFinish,
   onUndo,
   onOpen,
@@ -219,6 +221,8 @@ function KidCard({
   kiosk: Kiosk;
   today: string;
   row: Row;
+  /** They're ticking in a rush: the big button wants a press and hold. */
+  hold: boolean;
   /** `ok`: a grown-up's PIN said yes, so it's saved at once — no take-backs. */
   onFinish: (step: KioskStep, ok: boolean) => Pending | null;
   onUndo: () => void;
@@ -337,6 +341,7 @@ function KidCard({
             dense={dense}
             narrow={narrow}
             sound={set.sound}
+            hold={hold}
             onDone={() => complete(plan.now!)}
             onTick={(i) => tick(plan.now!, i)}
             onSpeak={() => speak(spoken(plan.now!), set.sound)}

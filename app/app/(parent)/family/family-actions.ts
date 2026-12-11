@@ -128,6 +128,19 @@ export async function setPersonLateAlert(id: string, on: boolean): Promise<Famil
   return { ok: true, message: on ? `You'll hear when ${row.name} runs late` : "No more late-routine notifications for them" };
 }
 
+/** "Press and hold to check off": on the wall this person's steps take a hold, not a tap
+ *  (fx/HoldButton), so little hands can't tick them (lib/late.ts `holdToCheckOn`). */
+export async function setPersonHold(id: string, on: boolean): Promise<FamilyResult> {
+  const { household, supabase } = await ctx();
+  const { data: row } = await supabase.from("people").select("settings").eq("id", id).eq("household_id", household.id).maybeSingle();
+  if (!row) return { ok: false, error: "That person isn't on your wall." };
+  const settings = { ...((row.settings as Record<string, unknown> | null) ?? {}), holdToCheck: on };
+  const { error } = await supabase.from("people").update({ settings }).eq("id", id).eq("household_id", household.id);
+  if (error) return { ok: false, error: "Couldn't update that." };
+  touch();
+  return { ok: true, message: on ? "Their steps take a press and hold now" : "Back to a tap" };
+}
+
 /** "This is me" — link a wall profile to the signed-in grown-up (one per person per family). */
 export async function setPersonIsMe(id: string, on: boolean): Promise<FamilyResult> {
   const { profile, household, supabase } = await ctx();

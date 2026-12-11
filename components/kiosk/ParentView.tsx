@@ -20,6 +20,8 @@ import { useSoftChecks } from "./fx/useSoftChecks";
 import { AgendaRow, AllDayChip, buildAgenda } from "./wall/TodayView";
 import { useNow } from "./wall/useNow";
 import { cn } from "@/lib/cn";
+import { HoldButton } from "./fx/HoldButton";
+import { holdToCheckOn } from "@/lib/late";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type Item = { step: KioskStep } | { chore: KioskChore };
@@ -61,6 +63,8 @@ export function ParentView({ kiosk, personId, onHome, embedded = false, footer }
   const color = me.color;
   const ink = onColor(color);
   const easy = (person.settings as Record<string, unknown> | null)?.easy === true;
+  // Their record matters and there are kids about: their own steps take a press and hold.
+  const hold = holdToCheckOn(person, state.snapshot.children.length);
   const day = personDay(state, person.id, now);
   // What's been tapped but can still be taken back counts as done on the screen.
   const isDone = (i: DayItem) => i.done || soft.pending.has(i.id);
@@ -116,7 +120,7 @@ export function ParentView({ kiosk, personId, onHome, embedded = false, footer }
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,56fr)_minmax(0,44fr)] gap-4 portrait:grid-cols-1 portrait:grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex min-h-0 flex-col gap-4">
-          {total > 0 && <NextUp next={upNext} just={justDid} justTime={formatTimeInTz(now, tz)} last={day.last} lastTime={clock(day.last?.at ?? null)} onDone={tick} onUndo={(id) => soft.undo(id)} />}
+          {total > 0 && <NextUp next={upNext} just={justDid} justTime={formatTimeInTz(now, tz)} last={day.last} lastTime={clock(day.last?.at ?? null)} hold={hold} onDone={tick} onUndo={(id) => soft.undo(id)} />}
 
           <KCard className="tide-in flex min-h-0 flex-1 flex-col rounded-[24px]" style={{ "--i": 1 } as CSSProperties}>
             <div className="soft-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
@@ -124,7 +128,7 @@ export function ParentView({ kiosk, personId, onHome, embedded = false, footer }
               {day.groups.map((g, n) => (
                 <Group key={g.key} title={g.title} icon={g.routine ? undefined : ClipboardCheck} right={<GroupNote group={g} kids={state.snapshot.children} />}>
                   {g.items.map((i, k) => (
-                    <Row key={i.id} icon={i.icon} label={i.label} done={isDone(i)} when={soft.pending.has(i.id) ? null : clock(i.at)} undo={soft.pending.has(i.id) ? () => soft.undo(i.id) : null} color={color} ink={ink} easy={easy} i={n * 3 + k + 2} onCheck={() => tick(i)} />
+                    <Row key={i.id} icon={i.icon} label={i.label} done={isDone(i)} when={soft.pending.has(i.id) ? null : clock(i.at)} undo={soft.pending.has(i.id) ? () => soft.undo(i.id) : null} color={color} ink={ink} easy={easy} i={n * 3 + k + 2} hold={hold && !!i.step} onCheck={() => tick(i)} />
                   ))}
                 </Group>
               ))}
@@ -176,6 +180,7 @@ function NextUp({
   justTime,
   last,
   lastTime,
+  hold,
   onDone,
   onUndo,
 }: {
@@ -184,6 +189,7 @@ function NextUp({
   justTime: string;
   last: DayItem | null;
   lastTime: string | null;
+  hold: boolean;
   onDone: (i: DayItem) => void;
   onUndo: (id: string) => void;
 }) {
@@ -216,9 +222,15 @@ function NextUp({
             </p>
             <p className="pday-next__title">{next.item.label}</p>
           </div>
-          <Pressable haptics onClick={() => onDone(next.item)} className="pday-next__go">
-            <Check className="h-6 w-6" strokeWidth={3} /> Done
-          </Pressable>
+          {hold ? (
+            <HoldButton onHold={() => onDone(next.item)} className="pday-next__go" water="color-mix(in srgb, var(--on-tone) 26%, transparent)">
+              <Check className="h-6 w-6" strokeWidth={3} /> Done
+            </HoldButton>
+          ) : (
+            <Pressable haptics onClick={() => onDone(next.item)} className="pday-next__go">
+              <Check className="h-6 w-6" strokeWidth={3} /> Done
+            </Pressable>
+          )}
         </div>
       ) : (
         !just && (
@@ -285,6 +297,7 @@ function Row({
   ink,
   easy,
   i,
+  hold = false,
   onCheck,
 }: {
   icon: string | null | undefined;
@@ -297,25 +310,39 @@ function Row({
   ink: string;
   easy: boolean;
   i: number;
+  /** Not done yet, and this person's steps take a press and hold. */
+  hold?: boolean;
   onCheck: () => void;
 }) {
+  const shape = cn("flex min-w-0 flex-1 items-center gap-4 rounded-[18px] px-3 text-left disabled:opacity-100", easy ? "min-h-[74px]" : "min-h-[60px]");
+  const inside = (
+    <>
+      <CheckDot on={done} color={color} ink={ink} size={easy ? 38 : 32} />
+      {icon && <StepPic e={icon} className={cn("transition-opacity duration-700", easy ? "h-10 w-10 text-[32px]" : "h-8 w-8 text-[26px]", done && "opacity-45")} />}
+      <span className={cn("min-w-0 flex-1 font-semibold leading-snug", easy ? "text-[25px]" : "text-[20px]")}>
+        <span className={cn("strike", done ? "text-kmute" : "text-ktext")} data-on={done || undefined}>
+          {label}
+        </span>
+      </span>
+      {done && !undo && (
+        <span className={cn("tide-fade flex shrink-0 items-center gap-1.5 font-semibold tabular-nums text-kgood", easy ? "text-[19px]" : "text-[15px]")}>
+          <Check className={easy ? "h-5 w-5" : "h-4 w-4"} strokeWidth={3} />
+          {when ?? "Done"}
+        </span>
+      )}
+    </>
+  );
   return (
     <div className="tide-in flex items-center gap-2" style={{ "--i": Math.min(i, 10) } as CSSProperties}>
-      <Pressable haptics disabled={done} onClick={onCheck} aria-pressed={done} className={cn("flex min-w-0 flex-1 items-center gap-4 rounded-[18px] px-3 text-left disabled:opacity-100", easy ? "min-h-[74px]" : "min-h-[60px]")}>
-        <CheckDot on={done} color={color} ink={ink} size={easy ? 38 : 32} />
-        {icon && <StepPic e={icon} className={cn("transition-opacity duration-700", easy ? "h-10 w-10 text-[32px]" : "h-8 w-8 text-[26px]", done && "opacity-45")} />}
-        <span className={cn("min-w-0 flex-1 font-semibold leading-snug", easy ? "text-[25px]" : "text-[20px]")}>
-          <span className={cn("strike", done ? "text-kmute" : "text-ktext")} data-on={done || undefined}>
-            {label}
-          </span>
-        </span>
-        {done && !undo && (
-          <span className={cn("tide-fade flex shrink-0 items-center gap-1.5 font-semibold tabular-nums text-kgood", easy ? "text-[19px]" : "text-[15px]")}>
-            <Check className={easy ? "h-5 w-5" : "h-4 w-4"} strokeWidth={3} />
-            {when ?? "Done"}
-          </span>
-        )}
-      </Pressable>
+      {hold && !done ? (
+        <HoldButton row onHold={onCheck} caption="Hold" aria-pressed={false} className={shape} water={`color-mix(in srgb, ${color} 20%, transparent)`}>
+          {inside}
+        </HoldButton>
+      ) : (
+        <Pressable haptics disabled={done} onClick={onCheck} aria-pressed={done} className={shape}>
+          {inside}
+        </Pressable>
+      )}
       {undo && (
         <button type="button" onClick={undo} className="tide-fade kiosk-tap shrink-0 rounded-full bg-kraise px-5 text-[16px] font-bold text-ktext">
           Undo

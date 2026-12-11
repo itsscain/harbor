@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notifications/dispatch";
+import { claimOnce } from "@/lib/notifications/cron";
 import { requestSummary } from "@/lib/command";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,9 @@ async function handle(req: Request) {
   const summary = requestSummary(r.kind, r.amount, r.body);
 
   const grounded = r.kind === "grounded_done";
+  if (!grounded && !(await claimOnce(admin, r.household_id, `ask:${r.kind}`, r.child_id, String(Math.floor(Date.now() / 300_000))))) {
+    return Response.json({ ok: true, skipped: "asked a moment ago" });
+  }
   await notify({
     householdId: r.household_id,
     category: "approvals",

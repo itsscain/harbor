@@ -6,6 +6,7 @@ import { PinPad } from "./PinPad";
 import { haptic, HAPTIC, play } from "@/lib/kiosk/feedback";
 import { KIconButton } from "./ui";
 import { cn } from "@/lib/cn";
+import { notePinRight, notePinWrong, readPinTries } from "@/lib/kiosk/pinTries";
 
 /** Full-screen PIN challenge. Calls onSuccess() when the PIN verifies. */
 export function ParentGate({
@@ -24,8 +25,8 @@ export function ParentGate({
   const [error, setError] = useState(false);
   // PIN rate-limiting (Edge Cases §H1): after 5 wrong tries, a soft escalating
   // cooldown — never a harsh lockout, but slow enough to defeat brute force.
-  const [attempts, setAttempts] = useState(0);
-  const [lockUntil, setLockUntil] = useState(0);
+  // (One count for the whole wall, kept across dialogs and reloads: lib/kiosk/pinTries.ts.)
+  const [lockUntil, setLockUntil] = useState(() => readPinTries(Date.now()).lockUntil);
   const [nowTs, setNowTs] = useState(() => Date.now());
   useEffect(() => {
     if (lockUntil <= nowTs) return;
@@ -38,18 +39,18 @@ export function ParentGate({
   async function handle(pin: string) {
     if (locked) return;
     if (await verify(pin)) {
+      notePinRight();
       onSuccess();
       return;
     }
-    const next = attempts + 1;
-    setAttempts(next);
+    const tries = notePinWrong(Date.now());
     setError(true);
     haptic(HAPTIC.errorSoft); // soft, non-judgmental — never harsh (§11.1)
     play("error");
     setTimeout(() => setError(false), 600);
-    if (next >= 5) {
-      const wait = Math.min(300, 30 * 2 ** (next - 5)) * 1000; // 30s → … → 5min cap
-      setLockUntil(Date.now() + wait);
+    if (tries.lockUntil) {
+      setLockUntil(tries.lockUntil); // 30s → … → 5 min
+      setNowTs(Date.now());
     }
   }
 

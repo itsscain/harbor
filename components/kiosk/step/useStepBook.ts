@@ -15,6 +15,11 @@ type Kiosk = ReturnType<typeof useKiosk>;
 export const UNDO_MS = 5000;
 /** A card rests this long after a tick (the check drawing itself), so mashing doesn't win. */
 export const REST_MS = 1300;
+/** Two ticks closer together than this is a rush: nobody gets dressed in ten seconds… */
+export const RUSH_GAP_MS = 10_000;
+/** …so the button asks to be HELD (fx/HoldButton) until this long has gone by without one.
+ *  It never refuses and never scolds: it just makes each tick something they mean. */
+export const RUSH_CALM_MS = 20_000;
 
 /** Something a kid just ticked that isn't saved yet. */
 export type Pending = {
@@ -38,6 +43,30 @@ export type Pending = {
  *  taken back; leaving the screen (or the wall going to the background) saves it. */
 export function useStepBook(kiosk: Kiosk) {
   const [pending, setPending] = useState<Record<string, Pending>>({});
+  // Who is ticking in a rush right now (their button wants a hold).
+  const [rushing, setRushing] = useState<Record<string, true>>({});
+  const pace = useRef(new Map<string, { last: number; calm: number }>());
+  const noteTick = useCallback((childId: string) => {
+    const n = Date.now();
+    const was = pace.current.get(childId);
+    const hurried = !!was && (n - was.last < RUSH_GAP_MS || was.calm !== 0);
+    if (was) window.clearTimeout(was.calm);
+    let calm = 0;
+    if (hurried) {
+      setRushing((m) => (m[childId] ? m : { ...m, [childId]: true }));
+      calm = window.setTimeout(() => {
+        const cur = pace.current.get(childId);
+        if (cur) cur.calm = 0;
+        setRushing((m) => {
+          if (!m[childId]) return m;
+          const next = { ...m };
+          delete next[childId];
+          return next;
+        });
+      }, RUSH_CALM_MS);
+    }
+    pace.current.set(childId, { last: n, calm });
+  }, []);
   // The map is the truth (timers outlive renders); the state above is what's on screen.
   const book = useRef(new Map<string, { p: Pending; t: number }>());
   const live = useRef(kiosk);
@@ -70,8 +99,10 @@ export function useStepBook(kiosk: Kiosk) {
       if (document.visibilityState === "hidden") for (const id of [...b.keys()]) commit(id);
     };
     document.addEventListener("visibilitychange", settle);
+    const paces = pace.current;
     return () => {
       document.removeEventListener("visibilitychange", settle);
+      for (const { calm } of paces.values()) window.clearTimeout(calm);
       for (const { p, t } of b.values()) {
         window.clearTimeout(t);
         p.save(live.current);
@@ -84,6 +115,7 @@ export function useStepBook(kiosk: Kiosk) {
   const add = useCallback(
     (p: Pending, now = false) => {
       commit(p.childId);
+      if (!now) noteTick(p.childId); // (a grown-up's PIN said yes: that one isn't a rush)
       if (now) {
         p.save(live.current);
         return;
@@ -92,7 +124,7 @@ export function useStepBook(kiosk: Kiosk) {
       book.current.set(p.childId, { p, t });
       setPending((m) => ({ ...m, [p.childId]: p }));
     },
-    [commit],
+    [commit, noteTick],
   );
 
   /** Tick a routine step. `ok`: a grown-up's PIN said yes — saved right away, no take-backs. */
@@ -141,5 +173,5 @@ export function useStepBook(kiosk: Kiosk) {
     [drop],
   );
 
-  return { pending, add, finishStep, undo };
+  return { pending, rushing, add, finishStep, undo };
 }

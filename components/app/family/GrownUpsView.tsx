@@ -27,11 +27,12 @@ import {
   setPersonIsMe,
   setPersonEasy,
   setPersonLateAlert,
+  setPersonHold,
 } from "@/app/app/(parent)/family/family-actions";
 import { MemberPhotoField } from "@/components/app/MemberPhotoField";
 import { formatClock } from "@/lib/kiosk/calendar";
 import { cn } from "@/lib/cn";
-import { lateAlertOn } from "@/lib/late";
+import { holdToCheckOn, lateAlertOn } from "@/lib/late";
 
 export type AppMember = { profileId: string; email: string; isOwner: boolean };
 export type PersonStep = { id: string; label: string; icon: string | null };
@@ -49,6 +50,8 @@ export type Person = {
   /** "Tell us when a routine runs late": what a grown-up chose, or null if nobody has (then it
    *  follows who they are — lateAlertOn in lib/late.ts). */
   lateAlert?: boolean | null;
+  /** "Press and hold to check off": the same, for how their steps are ticked on the wall. */
+  holdToCheck?: boolean | null;
   routines: PersonRoutine[];
 };
 
@@ -210,6 +213,8 @@ function PersonPanel({
   const [lateChoice, setLateChoice] = useState<boolean | null>(person?.lateAlert ?? null);
   const late = lateAlertOn({ role: person?.role, settings: { easy, ...(lateChoice != null ? { lateAlert: lateChoice } : {}) } });
   const hasTimed = !!person?.routines.some((r) => r.active && r.start && r.end);
+  const [holdChoice, setHoldChoice] = useState<boolean | null>(person?.holdToCheck ?? null);
+  const hold = holdToCheckOn({ role: person?.role, settings: { easy, ...(lateChoice != null ? { lateAlert: lateChoice } : {}), ...(holdChoice != null ? { holdToCheck: holdChoice } : {}) } }, kids.length);
 
   return (
     <div className="space-y-6 pb-1">
@@ -266,6 +271,16 @@ function PersonPanel({
                 ? "A notification on the grown-ups' phones when one of their routines passes its time with steps left."
                 : "For a routine with a time of day. None of theirs has one yet."
             }
+            className="rounded-none py-2.5"
+          />
+          <Toggle
+            checked={hold}
+            onChange={(on) => {
+              setHoldChoice(on);
+              run(() => setPersonHold(person.id, on));
+            }}
+            label="Press and hold to check off"
+            hint="On the wall their steps take a hold, not a tap, so little hands can't tick them."
             className="rounded-none py-2.5"
           />
           {meId && (
