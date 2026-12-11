@@ -403,7 +403,9 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   `KSheet` (portals to the wall root). **fx/**: `CheckDot` (the one checkbox) + `useSoftChecks` (a tick can
   be taken back for 5s, then it's saved), `DrawCheck`, `Ring`, `Rolling`, `useGlide`, `useBox` (measure),
   `useSwipe`, `WallPortal`, `TouchWater`, `transition.ts` (`moveScreens` = View Transitions between the
-  wall and a person's page; `zoomPhoto`). Gotchas: wrapper animations use fill-mode `backwards`; anything
+  wall and a person's page; `zoomPhoto`). Gotchas: wrapper animations use fill-mode `backwards`; Tailwind's
+  `translate-*` classes set the `translate` property, so never repeat that offset in an inline `transform`
+  (the element moves twice); anything
   with `container-type`/filters/transforms traps `position: fixed` (portal it); `cn` drops `leading-*`
   that comes before a `text-[..px]`.
   **Right now** (`lib/kiosk/routineDay.ts`: `nowBoard`/`kidNow`/`stepPlan`/`routineBlocks`;
