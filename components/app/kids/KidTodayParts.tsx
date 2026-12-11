@@ -201,8 +201,8 @@ export function KidWelcome({ kidId, kidName }: { kidId: string; kidName: string 
       <p className="text-eyebrow text-accent">Let&apos;s get started</p>
       <h2 className="mt-1 text-[1.25rem] font-bold text-fg">Set up {kidName}&apos;s day</h2>
       <p className="mt-1 text-[15px] text-fg-muted">
-        Start with ready-made 🌅 Morning, 🎒 After school and 🌙 Bedtime routines — each shows up on the wall at the right time, and you can change
-        every step.
+        Start with ready-made Morning, After school and Bedtime routines. Each shows up on the wall at the right time, and you can change every
+        step.
       </p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Button size="lg" disabled={pending} onClick={() => run(() => addStarterRoutines(kidId))} className="w-full sm:w-auto">

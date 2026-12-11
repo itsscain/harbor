@@ -116,7 +116,7 @@ export async function getAttention(input: { childId: string | null; body?: strin
   await popCommand({
     kind: "attention",
     childId: input.childId ?? null,
-    body: clip(input.body, 120) ?? "Look up, please 👀",
+    body: clip(input.body, 120) ?? "Look up, please",
     emoji: "👋",
   });
   revalidatePath("/app/command");

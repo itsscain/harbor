@@ -1,12 +1,12 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
-import { ChevronRight, Plus, X } from "lucide-react";
+import { ChevronRight, Plus, UserRound, X } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ChipGroup, ChildChips, MiniAvatar, type ChipChild } from "@/components/ui/Chips";
-import { EmojiPicker } from "@/components/ui/EmojiPicker";
+import { Pic } from "@/components/ui/Pic";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { DayPicker } from "@/components/ui/DayPicker";
 import { Toggle } from "@/components/ui/Toggle";
@@ -209,12 +209,10 @@ function PersonPanel({
         <MemberPhotoField kind="person" memberId={person.id} name={person.name} photoUrl={person.photo_url} color={person.color ?? "#56c7e0"} />
       )}
       <ActionForm action={savePerson.bind(null, person?.id ?? null)} closeOnSuccess={!person} className="space-y-5">
-        <div className="flex items-end gap-3">
-          <EmojiPicker name="avatar" defaultValue={person?.avatar ?? "💙"} label="Face" />
-          <Field label="Name" htmlFor="pp-name" className="flex-1">
-            <Input id="pp-name" name="name" required maxLength={40} defaultValue={person?.name ?? ""} placeholder="Mom, Dad, Grandma…" data-autofocus={!person || undefined} />
-          </Field>
-        </div>
+        {/* (Grown-ups show their photo, or their initials on their color: no character to pick.) */}
+        <Field label="Name" htmlFor="pp-name">
+          <Input id="pp-name" name="name" required maxLength={40} defaultValue={person?.name ?? ""} placeholder="Mom, Dad, Grandma…" data-autofocus={!person || undefined} />
+        </Field>
         <Field label="Who are they?">
           <ChipGroup
             name="role"
@@ -331,7 +329,7 @@ function PersonRoutinePanel({ personId, routine, kids, onDelete }: { personId: s
         </Field>
         {kids.length > 0 && (
           <Field label="Do it together with a kid? (optional)">
-            <ChildChips name="with_child_id" kids={kids} everyone everyoneLabel="Just me" everyoneEmoji="🙋" defaultValue={routine?.withChildId ?? ""} />
+            <ChildChips name="with_child_id" kids={kids} everyone everyoneLabel="Just me" everyoneIcon={UserRound} defaultValue={routine?.withChildId ?? ""} />
           </Field>
         )}
         <Field label="Days">
@@ -362,9 +360,7 @@ function PersonRoutinePanel({ personId, routine, kids, onDelete }: { personId: s
               <ul className="mb-3 divide-y divide-line overflow-hidden rounded-xl border border-line">
                 {steps.map((s) => (
                   <li key={s.id} className={cn("flex min-h-12 items-center gap-3 pl-3.5", s.id.startsWith("temp-") && "opacity-60")}>
-                    <span className="text-xl leading-none" aria-hidden>
-                      {s.icon ?? "•"}
-                    </span>
+                    <Pic e={s.icon} className="h-6 w-6" />
                     <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{s.label}</span>
                     <button
                       type="button"

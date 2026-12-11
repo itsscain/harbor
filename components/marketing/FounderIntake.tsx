@@ -30,7 +30,7 @@ export function FounderIntake({ builds, lanternBase, utm }: { builds: PublicBuil
         <CheckCircle2 className="mx-auto h-14 w-14 text-water" />
         {state.waitlisted ? (
           <>
-            <h3 className="mt-4 font-display text-2xl font-bold text-harbor">You&apos;re on the waitlist 💙</h3>
+            <h3 className="mt-4 font-display text-2xl font-bold text-harbor">You&apos;re on the waitlist</h3>
             <p className="mx-auto mt-2 max-w-md text-muted">
               The founding spots are full right now — but we saved your place in line. We&apos;ll reach out the
               moment one opens or the next batch begins. Thank you for wanting Harbor for your family.
@@ -38,7 +38,7 @@ export function FounderIntake({ builds, lanternBase, utm }: { builds: PublicBuil
           </>
         ) : (
           <>
-            <h3 className="mt-4 font-display text-2xl font-bold text-harbor">Your founder spot is reserved 🎉</h3>
+            <h3 className="mt-4 font-display text-2xl font-bold text-harbor">Your founder spot is reserved</h3>
             {state.founderNumber ? (
               <p className="mt-1 font-semibold text-water">Founding Family #{state.founderNumber}</p>
             ) : null}
@@ -140,7 +140,7 @@ export function FounderIntake({ builds, lanternBase, utm }: { builds: PublicBuil
             </div>
           ))}
           {lq.saved > 0 && (
-            <p className="mt-2 text-water">You&apos;re saving {usd(lq.saved)} with {kids} Lanterns 🎉</p>
+            <p className="mt-2 text-water">You&apos;re saving {usd(lq.saved)} with {kids} Lanterns</p>
           )}
           <div className="mt-2 flex justify-between border-t border-harbor-100 pt-2 font-display text-base font-bold text-harbor">
             <span>Total (pay later)</span>

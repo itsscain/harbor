@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { BedDouble, ChevronRight, Copy, Lamp, Monitor, Plus, Share2 } from "lucide-react";
+import { BedDouble, ChevronRight, Copy, Lamp, Monitor, Plus, ScanSearch, Share2, Tablet } from "lucide-react";
+import { Pic } from "@/components/ui/Pic";
 import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -50,10 +51,10 @@ export function ScreensView({ screens, kids, autoAdd = false }: { screens: Scree
 
       {screens.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-          <p className="text-3xl" aria-hidden>
-            🖥️
-          </p>
-          <p className="mt-1 font-semibold text-fg">No screens yet</p>
+          <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+            <Tablet className="h-5 w-5" />
+          </span>
+          <p className="mt-2 font-semibold text-fg">No screens yet</p>
           <p className="mt-0.5 text-sm text-fg-muted">Turn a tablet into your family wall — it takes about a minute.</p>
         </div>
       ) : (
@@ -65,8 +66,8 @@ export function ScreensView({ screens, kids, autoAdd = false }: { screens: Scree
                 onClick={() => (s.status === "pending" ? setCode(s.code) : setOpen(s))}
                 className="flex min-h-[4.5rem] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2"
               >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2 text-2xl" aria-hidden>
-                  {s.icon}
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2" aria-hidden>
+                  <Pic e={s.icon} className="h-7 w-7" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
@@ -256,7 +257,7 @@ function ScreenPanel({ screen, onRemoved }: { screen: Screen; onRemoved: () => v
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={pending} onClick={() => run(() => screenCommand(screen.id, "identify"))}>
-          👋 Find it
+          <ScanSearch className="h-4 w-4" /> Find it
         </Button>
         <Button variant={screen.stale ? "primary" : "secondary"} disabled={pending} onClick={() => run(() => screenCommand(screen.id, "refresh"))}>
           {screen.stale ? "Update now" : "Refresh"}

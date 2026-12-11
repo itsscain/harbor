@@ -8,6 +8,7 @@ import { useQuickAction } from "@/components/ui/useQuickAction";
 import { markPersonStep } from "@/app/app/(parent)/quick-actions";
 import { markFamilyChore } from "@/app/app/(parent)/chores/chore-actions";
 import type { GrownupItem, TodayGrownup } from "@/lib/today";
+import { Pic } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
 
 /** One grown-up, right now — for whoever is looking after them, or for themselves: how far along
@@ -97,11 +98,7 @@ export function GrownupNow({ person }: { person: TodayGrownup }) {
                         >
                           <Check className="h-4 w-4" strokeWidth={3} />
                         </span>
-                        {i.icon && (
-                          <span className="text-xl leading-none" aria-hidden>
-                            {i.icon}
-                          </span>
-                        )}
+                        {i.icon && <Pic e={i.icon} className={cn("h-7 w-7 transition-opacity", on && "opacity-50")} />}
                         <span className={cn("min-w-0 flex-1 truncate text-[15px]", on ? "text-fg-muted" : "text-fg")}>{i.label}</span>
                         {on && <span className="shrink-0 text-sm font-medium tabular-nums text-good">{i.done && i.time ? i.time : "Done"}</span>}
                       </button>

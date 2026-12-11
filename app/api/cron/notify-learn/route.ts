@@ -30,7 +30,7 @@ async function claim(admin: SupabaseClient, householdId: string, kind: string, e
 }
 
 const STREAK_MILESTONES = new Set([3, 7, 14, 30, 50, 100]);
-const starsText = (n: number) => (n > 0 ? "⭐".repeat(Math.min(3, n)) : "");
+const starsText = (n: number) => (n > 0 ? `${Math.min(3, n)} of 3 stars` : "");
 
 async function handle(req: Request) {
   if (!authorized(req)) return new Response("Unauthorized", { status: 401 });
@@ -76,8 +76,8 @@ async function handle(req: Request) {
       householdId: r.household_id,
       category: "learning",
       childId: r.child_id,
-      title: `🎯 ${name} finished your mission`,
-      body: `${practice ? "🏝️ Practice Cove" : lesson ? `${lesson.emoji} ${levelLabel(lesson)} ${lesson.title}` : "The level you picked"} — ${starsText(r.stars as number) || "done"}`,
+      title: `${name} finished your mission`,
+      body: `${practice ? "Practice Cove" : lesson ? `${levelLabel(lesson)} ${lesson.title}` : "The level you picked"}: ${starsText(r.stars as number) || "done"}`,
       route,
     });
     sent.push("mission");
@@ -95,7 +95,7 @@ async function handle(req: Request) {
         householdId: r.household_id,
         category: "learning",
         childId: r.child_id,
-        title: `🧭 ${name} is working hard on ${levelLabel(lesson)} ${lesson.title}`,
+        title: `${name} is working hard on ${levelLabel(lesson)} ${lesson.title}`,
         body: "Three tries today without passing yet. The wall offers Practice Cove — or sit with them for one try.",
         route,
       });
@@ -117,7 +117,7 @@ async function handle(req: Request) {
       householdId: r.household_id,
       category: "learning",
       childId: r.child_id,
-      title: `🏅 ${name} hit today's learning goal`,
+      title: `${name} hit today's learning goal`,
       body: `${todayCount} lesson${todayCount === 1 ? "" : "s"} done today. Nice work!`,
       route,
     });
@@ -135,7 +135,7 @@ async function handle(req: Request) {
         householdId: r.household_id,
         category: "learning",
         childId: r.child_id,
-        title: `🏝️ ${name} finished “${unit.title}”`,
+        title: `${name} finished “${unit.title}”`,
         body: `${COURSES[unit.subject].title}: ${unit.blurb}`,
         route,
       });
@@ -163,7 +163,7 @@ async function handle(req: Request) {
           householdId: r.household_id,
           category: "learning",
           childId: r.child_id,
-          title: `📜 ${name} memorized ${verse.ref}`,
+          title: `${name} memorized ${verse.ref}`,
           body: `“${verse.text}” Ask them to say it for you!`,
           route,
         });
@@ -179,7 +179,7 @@ async function handle(req: Request) {
       householdId: r.household_id,
       category: "learning",
       childId: r.child_id,
-      title: `🔥 ${name} has learned ${streak} days in a row`,
+      title: `${name} has learned ${streak} days in a row`,
       body: "Every day counts — that's how reading sticks.",
       route,
     });

@@ -68,7 +68,7 @@ export function LanternClock({
         </span>
       </div>
       <p className="relative mt-12 text-sm font-medium" style={{ color: sub }}>
-        {night ? `Good night, ${name} 🌙` : `Tap to see your day, ${name}`}
+        {night ? `Good night, ${name}` : `Tap to see your day, ${name}`}
       </p>
     </button>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Star, Check, Volume2, Sparkles, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star, Check, Volume2, Sparkles, ArrowRight, Timer } from "lucide-react";
 import type { useKiosk } from "@/components/kiosk/useKiosk";
 import type { KioskStep } from "@/lib/kiosk/types";
 import { Confetti } from "@/components/kiosk/Confetti";
@@ -19,6 +19,7 @@ import { routineTheme } from "@/lib/lantern/theme";
 import { LanternBuddy } from "./LanternBuddy";
 import { SkipperBubble, useSkipperTalk } from "./SkipperBubble";
 import { cn } from "@/lib/cn";
+import { StepPic } from "@/components/kiosk/StepPic";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -220,7 +221,8 @@ export function LanternRoutineView({
       <div className="mt-1 flex shrink-0 items-center justify-center gap-2">
         <LanternBuddy mood={finished || allDone || justCheered ? "cheer" : "happy"} accent={accent} size={52} reducedMotion={settings.reducedMotion} cheerKey={cheerN} />
         <p className="font-display text-lg font-extrabold" style={{ color: t.fg }}>
-          {t.emoji} {routine.name}
+          <StepPic e={t.emoji} className="mr-1.5 inline-block h-6 w-6 align-[-5px]" />
+          {routine.name}
         </p>
       </div>
 
@@ -253,7 +255,7 @@ export function LanternRoutineView({
           </div>
         ) : flowSteps.length === 0 ? (
           <div className="m-auto max-w-md rounded-[26px] bg-white p-8 text-center shadow-sm ring-1 ring-harbor-100">
-            <span className="text-5xl">🗓️</span>
+            <StepPic e="🗓️" className="mx-auto block h-14 w-14" />
             <p className="mt-3 font-display text-2xl font-extrabold text-harbor">Nothing here yet</p>
             <p className="mt-1 text-muted">A grown-up can add steps in the Harbor app.</p>
             <Pressable haptics={settings.haptics} sound={settings.sound} intensity={settings.intensity} onClick={onBack} className="mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 font-display text-lg font-extrabold text-white" style={{ background: t.fg }}>
@@ -264,7 +266,7 @@ export function LanternRoutineView({
           <>
             {catchUp && (
               <div className="mx-auto mb-1.5 flex max-w-md shrink-0 items-center gap-3 rounded-2xl bg-white px-4 py-2 shadow-sm ring-1 ring-harbor-100">
-                <span className="text-2xl">💪</span>
+                <StepPic e="💪" className="h-8 w-8" />
                 <p className="text-sm font-bold" style={{ color: t.fg }}>
                   Let&apos;s catch up on {routine.name}! {doneCount > 0 ? `${rp.total - doneCount} to go.` : "You can still finish it."}
                 </p>
@@ -389,24 +391,24 @@ function StepCard({
         <span aria-hidden className="animate-radial-fill pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: `radial-gradient(circle, ${t.fg}, transparent 70%)` }} />
       )}
       <span className={cn("relative flex aspect-square w-[clamp(48px,12.5vh,100px)] shrink-0 items-center justify-center rounded-[22px] text-[clamp(28px,7.6vh,54px)] leading-none", done && "opacity-60", level >= 4 && !done && "opacity-70")} style={{ background: done ? "#e9f8f0" : t.bg, color: done ? "#0f6e56" : t.fg }}>
-        {done ? <Check className="h-[52%] w-[52%]" strokeWidth={3} /> : (step.icon ?? "✅")}
+        {done ? <Check className="h-[52%] w-[52%]" strokeWidth={3} /> : <StepPic e={step.icon ?? "✅"} className="h-[64%] w-[64%]" />}
       </span>
       <p className={cn("relative w-full shrink-0 font-display text-[clamp(18px,4.2vh,29px)] font-extrabold leading-tight [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden", done ? "text-emerald-700/70 line-through" : "text-harbor")}>{step.label}</p>
 
       {done ? (
-        <p className="relative shrink-0 font-display text-lg font-bold text-emerald-600">Nice work! 🎉</p>
+        <p className="relative shrink-0 font-display text-lg font-bold text-emerald-600">Nice work!</p>
       ) : (
         <>
-          {step.hint && <p className="relative w-full shrink-0 text-[clamp(12px,1.9vh,15px)] font-medium text-muted [@media(max-height:540px)]:hidden">💡 {step.hint}</p>}
+          {step.hint && <p className="relative w-full shrink-0 text-[clamp(12px,1.9vh,15px)] font-medium text-muted [@media(max-height:540px)]:hidden">{step.hint}</p>}
           {step.duration_min ? (
-            <span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-harbor-50 px-3 py-1 text-[clamp(11px,1.7vh,14px)] font-semibold text-water [@media(max-height:600px)]:hidden">⏱ {step.duration_min} min</span>
+            <span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-harbor-50 px-3 py-1 text-[clamp(11px,1.7vh,14px)] font-semibold text-water [@media(max-height:600px)]:hidden"><Timer className="h-[1.1em] w-[1.1em]" /> {step.duration_min} min</span>
           ) : null}
 
           {isChoice ? (
             <div className="relative grid w-full shrink-0 grid-cols-2 gap-2.5">
               {choices.map((o, i) => (
                 <button key={i} onClick={onComplete} className="flex flex-col items-center gap-1 rounded-2xl px-3 py-[clamp(8px,1.8vh,16px)] ring-1 transition active:scale-95" style={{ background: t.bg, borderColor: t.soft, color: t.fg }}>
-                  <span className="text-[clamp(24px,5vh,36px)]">{o.icon || "•"}</span>
+                  {o.icon && <StepPic e={o.icon} className="h-[clamp(28px,5.6vh,42px)] w-[clamp(28px,5.6vh,42px)]" />}
                   <span className="font-display text-[clamp(13px,1.9vh,16px)] font-bold" style={{ color: t.fg }}>{o.label}</span>
                 </button>
               ))}
@@ -420,7 +422,7 @@ function StepCard({
                   return (
                     <button key={i} onClick={() => onToggleSub(i)} className={cn("flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left ring-1 transition", d ? "bg-emerald-50 ring-emerald-200" : "bg-harbor-50 ring-harbor-100")}>
                       <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full ring-2", d ? "bg-emerald-500 text-white ring-emerald-300" : "ring-harbor-200")}>{d && <Check className="h-4 w-4" strokeWidth={3} />}</span>
-                      <span className="text-2xl">{o.icon || "•"}</span>
+                      {o.icon && <StepPic e={o.icon} className="h-7 w-7" />}
                       <span className={cn("font-display text-lg font-bold", d ? "text-emerald-700/70 line-through" : "text-harbor")}>{o.label}</span>
                     </button>
                   );
@@ -438,7 +440,7 @@ function StepCard({
                 <Check className="h-[52%] w-[52%]" strokeWidth={3} />
               </Pressable>
               <p className="relative shrink-0 text-[clamp(11px,1.7vh,14px)] font-semibold [@media(max-height:520px)]:hidden" style={{ color: t.fg }}>
-                {step.kind === "approval" ? "Tap — a grown-up says OK" : level >= 4 ? "🧭 You've got this!" : "Tap when you're done"}
+                {step.kind === "approval" ? "Tap — a grown-up says OK" : level >= 4 ? "You've got this!" : "Tap when you're done"}
               </p>
             </>
           )}

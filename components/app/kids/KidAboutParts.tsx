@@ -40,7 +40,7 @@ export function KidProfileCard({ kid }: { kid: KidBasics }) {
         </div>
         <ActionForm action={updateKidProfile.bind(null, kid.id)} className="space-y-5">
           <div className="flex items-end gap-3">
-            <EmojiPicker name="avatar" defaultValue={kid.avatar ?? "🙂"} label="Face" />
+            <EmojiPicker name="avatar" defaultValue={kid.avatar ?? "🦊"} label="Face" kind="face" />
             <Field label="Name" htmlFor="kp-name" className="flex-1">
               <Input id="kp-name" name="name" required maxLength={40} defaultValue={kid.name} />
             </Field>
@@ -96,9 +96,9 @@ export function KidWallFeel({ kidId, kidName, settings }: { kidId: string; kidNa
             save({ sensory: next });
           }}
           options={[
-            { value: "calm", label: "Gentle", emoji: "🌙" },
-            { value: "standard", label: "Normal", emoji: "🙂" },
-            { value: "vivid", label: "Big & bright", emoji: "🎉" },
+            { value: "calm", label: "Gentle" },
+            { value: "standard", label: "Normal" },
+            { value: "vivid", label: "Big and bright" },
           ]}
         />
       </div>

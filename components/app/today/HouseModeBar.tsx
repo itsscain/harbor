@@ -8,6 +8,7 @@ import { Button, Field } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { HOUSE_MODES, houseModeMeta, type HouseMode, type HouseModeState } from "@/lib/command";
 import { setHouseMode } from "@/app/app/(parent)/command/actions";
+import { HOUSE_MODE_ICON } from "@/components/ui/mode-icons";
 import { cn } from "@/lib/cn";
 
 const DURATIONS = [
@@ -36,7 +37,7 @@ export function HouseModeBar({ mode, kids }: { mode: HouseModeState; kids: ChipC
       },
       {
         optimistic: () => setActive(next),
-        success: next === "normal" ? "Back to normal on every screen" : `${meta.emoji} ${meta.label} is on — every screen shows it`,
+        success: next === "normal" ? "Back to normal on every screen" : `${meta.label} is on. Every screen shows it.`,
       },
     );
   };
@@ -49,6 +50,7 @@ export function HouseModeBar({ mode, kids }: { mode: HouseModeState; kids: ChipC
       <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
         {HOUSE_MODES.map((m) => {
           const on = active === m.mode;
+          const Icon = HOUSE_MODE_ICON[m.mode];
           return (
             <button
               key={m.mode}
@@ -62,7 +64,7 @@ export function HouseModeBar({ mode, kids }: { mode: HouseModeState; kids: ChipC
               )}
               style={on ? { borderColor: m.tint, background: `${m.tint}26` } : undefined}
             >
-              <span aria-hidden>{m.emoji}</span> {m.label}
+              <Icon className="h-[18px] w-[18px]" strokeWidth={2.1} style={on ? { color: m.tint } : undefined} aria-hidden /> {m.label}
             </button>
           );
         })}
@@ -84,7 +86,7 @@ export function HouseModeBar({ mode, kids }: { mode: HouseModeState; kids: ChipC
             <ChipGroup
               value={target}
               onChange={(v) => setTarget((v[0] as HouseMode) ?? "bedtime")}
-              options={HOUSE_MODES.filter((m) => m.mode !== "normal").map((m) => ({ value: m.mode, label: m.label, emoji: m.emoji }))}
+              options={HOUSE_MODES.filter((m) => m.mode !== "normal").map((m) => ({ value: m.mode, label: m.label, icon: HOUSE_MODE_ICON[m.mode] }))}
             />
           </Field>
           <Field label="Turn off automatically">

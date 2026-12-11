@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Star, ChevronRight, MessageSquare, Wind } from "lucide-react";
+import { Check, ClipboardCheck, Star, ChevronRight, MessageSquare, Wind } from "lucide-react";
 import { MiniAvatar } from "@/components/ui/Chips";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
@@ -25,17 +25,17 @@ export function KidNow({ kid }: { kid: TodayKid }) {
     const progress = r.state === "next" ? null : `${r.done} of ${r.total}`;
     line = (
       <>
-        <span aria-hidden>{r.emoji}</span> {r.name}
+        {r.name}
         {progress && <span className="text-fg"> · {progress}</span>}
         {r.hint && <span className={cn(r.state === "late" && "text-beacon")}> · {r.hint}</span>}
       </>
     );
   } else if (kid.allDone) {
-    line = <span className="font-medium text-good">All done today ✓</span>;
+    line = <Done>All done today</Done>;
   } else if (kid.routinesToday === 0) {
     line = "No routines today";
   } else {
-    line = <span className="font-medium text-good">Routines done ✓</span>;
+    line = <Done>Routines done</Done>;
   }
 
   return (
@@ -75,8 +75,11 @@ export function KidNow({ kid }: { kid: TodayKid }) {
         </div>
       )}
       {kid.chores.total > 0 && (
-        <p className="mt-2 text-sm text-fg-muted">
-          🧹 {kid.chores.done} of {kid.chores.total} {kid.chores.total === 1 ? "chore" : "chores"}
+        <p className="mt-2 flex items-center gap-1.5 text-sm text-fg-muted">
+          <ClipboardCheck className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
+          <span className="tabular-nums">
+            {kid.chores.done} of {kid.chores.total} {kid.chores.total === 1 ? "chore" : "chores"}
+          </span>
         </p>
       )}
 
@@ -98,6 +101,16 @@ export function KidNow({ kid }: { kid: TodayKid }) {
         <GroundSwitch kidId={kid.id} grounded={kid.grounded} compact />
       </div>
     </div>
+  );
+}
+
+/** "All done" — said with a check, in green. */
+function Done({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1 font-medium text-good">
+      <Check className="h-4 w-4" strokeWidth={2.6} aria-hidden />
+      {children}
+    </span>
   );
 }
 

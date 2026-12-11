@@ -57,7 +57,9 @@ export async function savePerson(id: string | null, formData: FormData): Promise
   const role = clip(formData.get("role"), 20) ?? "parent";
   const fields = {
     name,
-    avatar: clip(formData.get("avatar"), 8) ?? "💙",
+    // (No character for grown-ups: the wall shows their photo or their initials. A new person
+    // gets the old default so older walls have something; an edit leaves what's there.)
+    ...(clip(formData.get("avatar"), 8) ? { avatar: clip(formData.get("avatar"), 8) } : id ? {} : { avatar: "💙" }),
     role: ROLES.includes(role) ? role : "parent",
     ...(clip(formData.get("color"), 9) ? { color: clip(formData.get("color"), 9) } : {}),
   };

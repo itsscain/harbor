@@ -191,7 +191,7 @@ export function buddyMood(opts: { allDone: boolean; night: boolean; justFinished
 /** A warm, on-brand encouragement line from the buddy, tuned to progress. */
 export function buddyLine(done: number, total: number, name: string): string {
   if (total === 0) return `Hi ${name}! What shall we do?`;
-  if (done >= total) return `You did it, ${name}! I'm so proud 🎉`;
+  if (done >= total) return `You did it, ${name}! I'm so proud.`;
   if (done === 0) return `Ready when you are, ${name}!`;
   const left = total - done;
   if (left === 1) return `Just one more — you've got this!`;

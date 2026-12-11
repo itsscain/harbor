@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notifications/dispatch";
-import { requestSummary, requestKindMeta } from "@/lib/command";
+import { requestSummary } from "@/lib/command";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -39,7 +39,6 @@ async function handle(req: Request) {
 
   const { data: child } = await admin.from("children").select("name").eq("id", r.child_id).maybeSingle();
   const name = child?.name ?? "Your child";
-  const meta = requestKindMeta(r.kind);
   const summary = requestSummary(r.kind, r.amount, r.body);
 
   const grounded = r.kind === "grounded_done";
@@ -47,7 +46,7 @@ async function handle(req: Request) {
     householdId: r.household_id,
     category: "approvals",
     childId: r.child_id,
-    title: grounded ? `🌱 ${name} finished every routine today` : `${meta.emoji} ${name} is asking`,
+    title: grounded ? `${name} finished every routine today` : `${name} is asking`,
     body: grounded
       ? `${name} got through the whole day while grounded. Lift the grounding?`
       : `${name} would like ${summary}. Tap to approve or say not now.`,

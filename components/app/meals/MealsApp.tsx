@@ -14,6 +14,7 @@ import { deleteMealSoft, restoreMeal } from "@/app/app/(parent)/plan/plan-action
 import type { Member } from "@/lib/members";
 import { dayNumOfKey, weekdayOf } from "@/lib/calendar/rrule";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
 
 export type MealRow = {
   id: string;
@@ -107,9 +108,7 @@ export function MealsApp({ today, days, meals, recipes, members }: { today: stri
                           onClick={() => setEditing({ kind: "meal", meal: m, date: m.date, type: m.meal_type })}
                           className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-surface-2"
                         >
-                          <span className="text-2xl leading-none" aria-hidden>
-                            {m.emoji ?? r?.emoji ?? "🍽️"}
-                          </span>
+                          <Pic e={m.emoji ?? r?.emoji ?? "🍽️"} className="h-8 w-8" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium text-fg">{m.title}</span>
                             <span className="flex items-center gap-1.5 truncate text-xs capitalize text-fg-muted">
@@ -162,9 +161,7 @@ export function MealsApp({ today, days, meals, recipes, members }: { today: stri
               .map((r) => (
                 <li key={r.id}>
                   <button type="button" onClick={() => setEditing({ kind: "recipe", recipe: r })} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-surface-2">
-                    <span className="text-2xl leading-none" aria-hidden>
-                      {r.emoji ?? "📖"}
-                    </span>
+                    <Pic e={r.emoji ?? "📖"} className="h-8 w-8" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-fg">{r.title}</span>
                       <span className="flex items-center gap-2 text-xs text-fg-muted">
@@ -244,7 +241,6 @@ function MealForm({
             <option value="">No recipe</option>
             {recipes.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.emoji ? `${r.emoji} ` : ""}
                 {r.title}
               </option>
             ))}

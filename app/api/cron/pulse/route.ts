@@ -76,7 +76,7 @@ async function handle(req: Request) {
       await notify({
         householdId: hh.id,
         category: "events",
-        title: `⏰ ${e.title}`,
+        title: e.title,
         body: `Coming up at ${at}${e.location ? ` · ${e.location}` : ""}.`,
         route: "/app/calendar",
       });
@@ -98,7 +98,7 @@ async function handle(req: Request) {
       await notify({
         householdId: hh.id,
         category: "events",
-        title: "🔔 Reminder",
+        title: "Reminder",
         body: r.title,
         route: "/app/plan",
       });
@@ -122,7 +122,7 @@ async function handle(req: Request) {
         await notify({
           householdId: hh.id,
           category: "medication",
-          title: `💊 ${m.name}`,
+          title: `Medicine: ${m.name}`,
           body: `${m.dose ? `${m.dose} · ` : ""}due at ${formatTimeInTz(new Date(`${todayKey}T${t.length === 5 ? t : t.slice(0, 5)}:00`), tz) || t}.`,
           route: "/app/medication",
         });

@@ -11,6 +11,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { createList, updateList, deleteList, restoreList } from "@/app/app/(parent)/lists/list-actions";
+import { Pic } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
 
 export type ListTab = { id: string; name: string; icon: string | null; kind: "grocery" | "todo" | "custom"; showOnWall: boolean; open: number };
@@ -36,7 +37,7 @@ export function ListsNav({ lists, currentId }: { lists: ListTab[]; currentId: st
                 on ? "border-accent bg-accent/15 text-fg" : "border-line-strong bg-surface text-fg-muted hover:text-fg",
               )}
             >
-              <span aria-hidden>{l.icon ?? "📝"}</span>
+              <Pic e={l.icon ?? "📝"} className="h-5 w-5" />
               {l.name}
               {l.open > 0 && <span className="rounded-full bg-surface-2 px-1.5 text-xs tabular-nums text-fg-muted">{l.open}</span>}
             </Link>

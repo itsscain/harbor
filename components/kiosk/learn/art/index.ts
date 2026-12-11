@@ -15,6 +15,7 @@ import { TOOLS } from "./pics/tools";
 import { SCHOOL } from "./pics/school";
 import { PLACES } from "./pics/places";
 import { SYMBOLS } from "./pics/symbols";
+import { EVERYDAY } from "./pics/everyday";
 
 /** One picture: the emoji it stands for, a plain name (also its alt text), and how to draw it. */
 export type PicDef = [emoji: string, name: string, draw: (d: Pen) => void];
@@ -32,13 +33,37 @@ export const CATEGORIES: Record<string, PicDef[]> = {
   school: SCHOOL,
   places: PLACES,
   symbols: SYMBOLS,
+  everyday: EVERYDAY,
 };
+
+/** A picture that stands in for a close cousin nobody has drawn (the left one shows the right
+ *  one's drawing). Harbor never falls back to the emoji font, so near-misses get a real picture. */
+const STAND_INS: [string, string][] = [
+  ["🕒", "🕐"],
+  ["🕛", "🕐"],
+  ["🌆", "🌇"],
+  ["🚣", "🛶"],
+  ["😰", "😨"],
+  ["😥", "😓"],
+  ["🫨", "😵"],
+  ["😮‍💨", "😌"],
+  ["🫂", "🤗"],
+  ["🫶", "💖"],
+  ["💌", "✉️"],
+  ["🎊", "🎉"],
+  ["🎫", "🎟️"],
+  ["🧓", "👵"],
+];
 
 /** The lookup key: no variation selectors or skin-tone modifiers (our people have their own). */
 export const picKey = (e: string) => e.replace(/️/g, "").replace(/[\u{1F3FB}-\u{1F3FF}]/gu, "").trim();
 
 const BY = new Map<string, PicDef>();
 for (const list of Object.values(CATEGORIES)) for (const def of list) if (!BY.has(picKey(def[0]))) BY.set(picKey(def[0]), def);
+for (const [from, to] of STAND_INS) {
+  const def = BY.get(picKey(to));
+  if (def && !BY.has(picKey(from))) BY.set(picKey(from), def);
+}
 const cache = new Map<string, Art>();
 
 /** The drawing for an emoji, or null if it hasn't been drawn yet. */

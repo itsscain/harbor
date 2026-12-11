@@ -21,6 +21,7 @@ import { routineTheme, greetingFor } from "@/lib/lantern/theme";
 import { LanternBuddy } from "./LanternBuddy";
 import { SkipperSays } from "./SkipperBubble";
 import { cn } from "@/lib/cn";
+import { StepPic } from "@/components/kiosk/StepPic";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -155,7 +156,7 @@ export function LanternHome({
               style={{ background: t.bg, color: t.fg, "--tw-ring-color": suggested ? t.fg : undefined } as React.CSSProperties}
             >
               <div className="flex items-start justify-between">
-                <span className="text-4xl leading-none">{t.emoji}</span>
+                <StepPic e={t.emoji} className="h-11 w-11" />
                 {suggested && (
                   <span className="rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-bold" style={{ color: t.fg }}>
                     Start here
@@ -199,7 +200,7 @@ export function LanternHome({
             className="kiosk-tap flex min-h-[118px] flex-col rounded-[22px] p-4 text-left transition active:scale-[0.98]"
             style={{ background: "#fbeaf0", color: "#993556" }}
           >
-            <span className="text-4xl leading-none">🧹</span>
+            <StepPic e="🧹" className="h-11 w-11" />
             <p className="mt-2 font-display text-xl font-extrabold text-[#993556]">Chores</p>
             <div className="mt-auto pt-2">
               {choresDone >= chores.length ? (

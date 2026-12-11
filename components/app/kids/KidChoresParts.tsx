@@ -2,7 +2,8 @@
 
 import { useOptimistic, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Plus, ShieldCheck, Repeat, Gift } from "lucide-react";
+import { ChevronRight, ClipboardCheck, Plus, ShieldCheck, Repeat, Gift, Star } from "lucide-react";
+import { Pic } from "@/components/ui/Pic";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -27,8 +28,8 @@ export function KidStarsCard({ kidId, kidName, stars, storeCount }: { kidId: str
   return (
     <section className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex items-center gap-4">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-beacon/15 text-3xl" aria-hidden>
-          ⭐
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-beacon/15 text-beacon" aria-hidden>
+          <Star className="h-7 w-7 fill-current" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[2rem] font-extrabold leading-none tabular-nums text-fg">{stars}</p>
@@ -92,10 +93,10 @@ export function KidChoreList({ kidId, kidName, chores, kids }: { kidId: string; 
       </div>
       {shown.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-          <p className="text-2xl" aria-hidden>
-            🧹
-          </p>
-          <p className="mt-1 font-semibold text-fg">No chores yet</p>
+          <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+            <ClipboardCheck className="h-5 w-5" />
+          </span>
+          <p className="mt-2 font-semibold text-fg">No chores yet</p>
           <p className="mt-0.5 text-sm text-fg-muted">Jobs {kidName} checks off on the wall to earn stars.</p>
         </div>
       ) : (
@@ -103,9 +104,7 @@ export function KidChoreList({ kidId, kidName, chores, kids }: { kidId: string; 
           {shown.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => setEditing(c)} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2">
-                <span className="text-2xl leading-none" aria-hidden>
-                  {c.icon ?? "✅"}
-                </span>
+                <Pic e={c.icon ?? "✅"} className="h-8 w-8" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-fg">{c.title}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-fg-muted">

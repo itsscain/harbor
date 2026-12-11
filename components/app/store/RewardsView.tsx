@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
-import { ChevronRight, Plus, Sparkles } from "lucide-react";
+import { ChevronRight, Plus, Sparkles, Gift, Tv, Banknote, Trophy } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -14,6 +14,8 @@ import { useQuickAction } from "@/components/ui/useQuickAction";
 import { Disclosure } from "@/components/app/Disclosure";
 import { saveReward, deleteRewardSoft, restoreReward, addStarterRewards, saveFamilyGoal } from "@/app/app/(parent)/store/store-actions";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
+import { EmptyMark } from "@/components/ui/EmptyState";
 
 export type Reward = { id: string; label: string; emoji: string | null; cost: number; kind: string; childId: string | null; enabled: boolean };
 export type FamilyGoal = { label: string; emoji: string | null; target: number; reward: string | null; active: boolean } | null;
@@ -34,8 +36,8 @@ export function RewardsView({ rewards, kids, goal, familyStars }: { rewards: Rew
       <section className="mb-7">
         <h2 className="mb-2 text-title text-fg">Family goal</h2>
         <button type="button" onClick={() => setGoalOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-left transition hover:bg-surface-2">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2 text-2xl" aria-hidden>
-            {goal?.emoji ?? "🎉"}
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2" aria-hidden>
+            <Pic e={goal?.emoji ?? "🎉"} className="h-7 w-7" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
@@ -66,9 +68,7 @@ export function RewardsView({ rewards, kids, goal, familyStars }: { rewards: Rew
         </div>
         {shown.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-            <p className="text-3xl" aria-hidden>
-              🎁
-            </p>
+            <EmptyMark icon={Gift} />
             <p className="mt-1 font-semibold text-fg">Nothing to spend stars on yet</p>
             <p className="mx-auto mt-0.5 max-w-sm text-sm text-fg-muted">Add something they&apos;ll really want — or start with a few favorites.</p>
             <Button className="mt-4" disabled={pending} onClick={() => run(() => addStarterRewards())}>
@@ -80,9 +80,7 @@ export function RewardsView({ rewards, kids, goal, familyStars }: { rewards: Rew
             {shown.map((r) => (
               <li key={r.id}>
                 <button type="button" onClick={() => setEditing(r)} className={cn("flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2", !r.enabled && "opacity-60")}>
-                  <span className="text-2xl leading-none" aria-hidden>
-                    {r.emoji ?? "🎁"}
-                  </span>
+                  <Pic e={r.emoji ?? "🎁"} className="h-8 w-8" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="truncate font-semibold text-fg">{r.label}</span>
@@ -141,10 +139,10 @@ function RewardForm({ reward, kids, onDelete }: { reward: Reward | null; kids: C
               value={kind}
               onChange={(v) => v[0] && setKind(v[0])}
               options={[
-                { value: "reward", label: "Reward", emoji: "🎁" },
-                { value: "screen_time", label: "Screen time", emoji: "📺" },
-                { value: "allowance", label: "Allowance", emoji: "💵" },
-                { value: "goal", label: "Saving up", emoji: "🏆" },
+                { value: "reward", label: "Reward", icon: Gift },
+                { value: "screen_time", label: "Screen time", icon: Tv },
+                { value: "allowance", label: "Allowance", icon: Banknote },
+                { value: "goal", label: "Saving up", icon: Trophy },
               ]}
             />
           </Field>

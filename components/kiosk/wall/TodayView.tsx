@@ -42,6 +42,7 @@ import { KCard, KEmpty, KSectionHeader, KSegmented } from "../ui";
 import { DayBar, type DaySpan } from "./DayBar";
 import { RightNow } from "./RightNow";
 import { cn } from "@/lib/cn";
+import { StepPic } from "../StepPic";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -734,12 +735,9 @@ export function HouseTiles({
 
   return (
     <div className="col-span-2 grid grid-cols-4 gap-4 portrait:col-span-1 portrait:grid-cols-2">
-      <Tile icon={UtensilsCrossed} label="Dinner tonight" onClick={onOpenMeals} i={0}>
+      <Tile icon={UtensilsCrossed} pic={dinner?.emoji} label="Dinner tonight" onClick={onOpenMeals} i={0}>
         {dinner ? (
-          <p className="line-clamp-2 font-display text-[19px] font-bold leading-snug text-ktext">
-            {dinner.emoji ? `${dinner.emoji} ` : ""}
-            {dinner.title}
-          </p>
+          <p className="line-clamp-2 font-display text-[19px] font-bold leading-snug text-ktext">{dinner.title}</p>
         ) : (
           <p className="text-[16px] text-kmute">Not planned yet</p>
         )}
@@ -787,10 +785,7 @@ export function HouseTiles({
         </Tile>
       ) : note ? (
         <Tile icon={Pin} label={note.author_label ? `From ${note.author_label}` : "Family note"} i={3}>
-          <p className="line-clamp-2 text-[16px] leading-snug text-ktext">
-            {note.emoji ? `${note.emoji} ` : ""}
-            {note.body}
-          </p>
+          <p className="line-clamp-2 text-[16px] leading-snug text-ktext">{note.body}</p>
         </Tile>
       ) : goalOn && countdown ? (
         <GoalTile label={goal!.label!} target={goal!.target!} current={goalNow} i={3} />
@@ -821,6 +816,7 @@ function GoalTile({ label, target, current, i }: { label: string; target: number
 
 function Tile({
   icon: Icon,
+  pic,
   label,
   count,
   tone,
@@ -829,6 +825,8 @@ function Tile({
   i,
 }: {
   icon: LucideIcon;
+  /** The family's own picture for what's in the tile (tonight's dinner): it takes the icon's place. */
+  pic?: string | null;
   label: string;
   count?: number | null;
   tone?: "beacon" | "warn";
@@ -841,7 +839,7 @@ function Tile({
   const body = (
     <>
       <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl", wash, ink)}>
-        <Icon className="h-[22px] w-[22px]" strokeWidth={2.1} />
+        {pic ? <StepPic e={pic} className="h-8 w-8" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={2.1} />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-[14px] font-bold leading-tight text-kmute">

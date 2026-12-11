@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserPlus } from "lucide-react";
+import { MiniAvatar } from "@/components/ui/Chips";
 import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -30,16 +31,14 @@ export function AddChildForm({ nextColor, autoFocus = true }: { nextColor: strin
       }}
     >
       <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-3xl leading-none" style={{ background: color }} aria-hidden>
-          {face}
-        </span>
+        <MiniAvatar kid={{ id: "new", name: name.trim() || "?", avatar: face, color }} size={56} />
         <div className="min-w-0">
           <p className="text-xs font-semibold text-fg-muted">How they&apos;ll look on the wall</p>
           <p className="truncate text-lg font-bold text-fg">{name.trim() || "Your child"}</p>
         </div>
       </div>
       <div className="flex items-end gap-3">
-        <EmojiPicker name="avatar" defaultValue={face} onChange={setFace} label="Face" />
+        <EmojiPicker name="avatar" defaultValue={face} onChange={setFace} label="Face" kind="face" />
         <Field label="Name" htmlFor="kid-name" className="flex-1">
           <Input
             id="kid-name"

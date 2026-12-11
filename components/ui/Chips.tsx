@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Users, type LucideIcon } from "lucide-react";
+import { Face, Pic } from "./Pic";
 import { cn } from "@/lib/cn";
 
 // Chips replace dropdowns for short choice lists (≤ ~8 options) — every option visible, one tap.
 // Form-integrated: selected values are emitted as hidden inputs under `name` (repeated when
 // `multiple`, so a Server Action reads them with formData.getAll(name)).
 
-export type ChipOption = { value: string; label: string; emoji?: string };
+/** A choice. `icon` (a line icon) is for the app's own choices; `emoji` is the KEY of one of
+ *  Harbor's pictures, for a family's own things (it's drawn, never shown as an emoji). */
+export type ChipOption = { value: string; label: string; icon?: LucideIcon; emoji?: string };
 
 function toArray(v: string | string[] | null | undefined): string[] {
   if (v == null) return [];
@@ -62,11 +65,7 @@ export function ChipGroup({
             onClick={() => pick(o.value)}
             className={cn(chipBase, on ? chipOn : chipOff)}
           >
-            {o.emoji && (
-              <span aria-hidden className="text-base leading-none">
-                {o.emoji}
-              </span>
-            )}
+            {o.icon ? <o.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.1} aria-hidden /> : o.emoji ? <Pic e={o.emoji} className="h-[22px] w-[22px]" /> : null}
             {o.label}
             {multiple && on && <Check className="h-3.5 w-3.5 text-accent" aria-hidden />}
           </button>
@@ -93,7 +92,7 @@ export function ChildChips({
   multiple = false,
   everyone = false,
   everyoneLabel = "Everyone",
-  everyoneEmoji = "👨‍👩‍👧",
+  everyoneIcon: EveryoneIcon = Users,
   defaultValue,
   value,
   onChange,
@@ -105,8 +104,8 @@ export function ChildChips({
   multiple?: boolean;
   everyone?: boolean;
   everyoneLabel?: string;
-  /** The picture on the "everyone" chip (e.g. 🙋 for "Just me"). */
-  everyoneEmoji?: string;
+  /** The icon on the "everyone" chip (a single person for "Just me"). */
+  everyoneIcon?: LucideIcon;
   defaultValue?: string | string[] | null;
   value?: string | string[] | null;
   onChange?: (value: string[]) => void;
@@ -138,9 +137,7 @@ export function ChildChips({
           onClick={() => pick("")}
           className={cn(chipBase, selected.includes("") ? chipOn : chipOff)}
         >
-          <span aria-hidden className="text-base leading-none">
-            {everyoneEmoji}
-          </span>
+          <EveryoneIcon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.1} aria-hidden />
           {everyoneLabel}
         </button>
       )}
@@ -181,13 +178,21 @@ export function MiniAvatar({ kid, tint, size = 32 }: { kid: ChipChild; tint?: st
       />
     );
   }
+  // No photo: the character they chose (Harbor's drawing of it) or their initials, on a wash of
+  // their color — the same face the wall shows.
   return (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-full font-bold leading-none text-white"
-      style={{ width: size, height: size, background: color, fontSize: Math.max(14, Math.round(size * 0.5)) }}
+      className="grid shrink-0 place-items-center rounded-full font-display font-bold leading-none"
+      style={{
+        width: size,
+        height: size,
+        background: `color-mix(in srgb, ${color} 22%, var(--c-surface-2, #1b2430))`,
+        boxShadow: `inset 0 0 0 ${size >= 40 ? 2 : 1.5}px ${color}`,
+        color: `color-mix(in srgb, ${color} 72%, var(--c-fg, #fff))`,
+      }}
     >
-      {kid.avatar || kid.name.slice(0, 1).toUpperCase()}
+      <Face avatar={kid.avatar} name={kid.name} size={size} />
     </span>
   );
 }

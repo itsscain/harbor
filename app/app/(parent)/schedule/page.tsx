@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { FamilyScheduleGrid, type GridRow } from "@/components/app/FamilyScheduleGrid";
 import { FamilyTimes, type FamilyTime } from "@/components/app/schedule/FamilyTimes";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
 
 export const metadata = { title: "Routine times" };
 export const dynamic = "force-dynamic";
@@ -129,9 +130,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                       <span className="w-[5.5rem] shrink-0 text-sm font-semibold tabular-nums text-fg-muted">
                         {eff.start_time ? formatClock(eff.start_time) : "Any time"}
                       </span>
-                      <span className="text-xl leading-none" aria-hidden>
-                        {routineEmoji(r)}
-                      </span>
+                      <Pic e={routineEmoji(r)} className="h-6 w-6" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold text-fg">{r.name}</span>
                         <span className="block truncate text-sm text-fg-muted">

@@ -8,6 +8,7 @@ import { DaysOffCard } from "./DaysOffCard";
 import { HouseModeBar } from "./HouseModeBar";
 import { SetupCard } from "./SetupCard";
 import { QuickAddButton } from "@/components/app/quick/QuickAddButton";
+import { Pic } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
 
 /** Today — the action center. It answers, in order: what needs me, how is each kid doing right
@@ -98,8 +99,9 @@ function Agenda({
       )}
       <Link href="/app/plan" className="tap flex min-h-12 items-center gap-3 border-t border-line px-4 py-2.5 transition hover:bg-surface-2">
         <span className="w-16 shrink-0 text-sm font-semibold text-fg-muted">Dinner</span>
-        <span className="min-w-0 flex-1 truncate text-[15px] text-fg">
-          {dinner ? `${dinner.emoji ? `${dinner.emoji} ` : ""}${dinner.title}` : <span className="text-fg-muted">Not planned yet</span>}
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-[15px] text-fg">
+          {dinner?.emoji && <Pic e={dinner.emoji} className="h-[22px] w-[22px]" />}
+          <span className="min-w-0 truncate">{dinner ? dinner.title : <span className="text-fg-muted">Not planned yet</span>}</span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
       </Link>
@@ -135,10 +137,8 @@ function AgendaRow({ e, first }: { e: AgendaItem; first?: boolean }) {
     >
       <span className="w-16 shrink-0 text-sm font-semibold tabular-nums text-fg-muted">{e.time}</span>
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: e.color ?? "var(--c-accent)" }} aria-hidden />
-      <span className="min-w-0 flex-1 truncate text-[15px] text-fg">
-        {e.emoji ? `${e.emoji} ` : ""}
-        {e.title}
-      </span>
+      {e.emoji && <Pic e={e.emoji} className="h-[22px] w-[22px]" />}
+      <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{e.title}</span>
     </Link>
   );
 }

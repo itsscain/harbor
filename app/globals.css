@@ -1807,7 +1807,9 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 .undo-drain { transform-origin: 0 50%; animation: undo-drain var(--undo-ms, 5000ms) linear both; }
 /* A step's picture (StepPic): Harbor's drawing, or the family's emoji until it's loaded. */
 .step-pic { display: inline-block; flex: none; max-width: none; user-select: none; -webkit-user-drag: none; }
-.step-pic--emoji { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+/* (No drawing for it: a quiet neutral mark, never an emoji — components/ui/Pic.tsx.) */
+.step-pic--none { display: inline-flex; align-items: center; justify-content: center; line-height: 1; color: inherit; }
+.step-pic--none > svg { width: 100%; height: 100%; }
 /* A card on the board: the kid's own color washes down from the top, like light in water. */
 .now-card {
   --tone-ink: color-mix(in srgb, var(--tone) 64%, var(--k-text));

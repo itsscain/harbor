@@ -1,106 +1,148 @@
 "use client";
 
 import { useState } from "react";
+import { ImagePlus, Search } from "lucide-react";
 import { Sheet } from "./Sheet";
+import { Pic, usePictures } from "./Pic";
 import { cn } from "@/lib/cn";
 
-// Pick an emoji by tapping — replaces the 23 "type an emoji here" text boxes.
-const GROUPS: { label: string; emoji: string[] }[] = [
-  { label: "Routine", emoji: ["🪥", "🛁", "🚿", "🧼", "🚽", "👕", "👖", "🧦", "👟", "🎒", "🛏️", "🍳", "🥣", "🥛", "💧", "💊", "📚", "✏️", "🧸", "😴", "🌙", "☀️", "⏰", "🧴"] },
-  { label: "Chores", emoji: ["🧹", "🧺", "🍽️", "🗑️", "🐶", "🐱", "🐟", "🪴", "🧽", "🛒", "📦", "🧻", "♻️", "🌿", "🧤", "🚗"] },
-  { label: "Food", emoji: ["🍎", "🍌", "🍇", "🍓", "🥕", "🥦", "🍕", "🍝", "🌮", "🍔", "🥪", "🥗", "🍲", "🍪", "🧁", "🍦", "🍿", "🥞", "🍗", "🍣"] },
-  { label: "Fun & rewards", emoji: ["🎮", "📺", "🎨", "⚽", "🏀", "🚲", "🛹", "🎁", "🎉", "⭐", "🏆", "🎟️", "🍬", "🧩", "🎵", "🏊", "🛝", "🎬", "📱", "🪁"] },
-  { label: "Places & events", emoji: ["🎂", "🏫", "🏥", "🦷", "🩺", "🚌", "✈️", "🏟️", "🎭", "🎤", "📅", "🛍️", "⛪", "🏕️", "🏖️", "🎈"] },
-  { label: "Feelings", emoji: ["😀", "😊", "🥰", "😴", "😢", "😡", "😰", "🤗", "👍", "👏", "💪", "❤️", "🙌", "👋", "🤝", "🫶"] },
-  { label: "Animals & nature", emoji: ["🦊", "🐬", "🦁", "🐼", "🐸", "🦄", "🐢", "🐝", "🦋", "🐙", "🐧", "🐻", "🐰", "🦖", "🌈", "🌸", "🌊", "🌻", "⭐", "🌙"] },
+// Pick a picture by tapping — Harbor's own drawings, never an emoji keyboard. The choice is
+// stored as the key the drawing is filed under (see components/ui/Pic.tsx), so every picture a
+// family can choose here is one Harbor can draw on every screen.
+
+type Group = { label: string; keys: string[] };
+
+const GROUPS: Group[] = [
+  { label: "Routine", keys: ["🪥", "🛁", "🚿", "🧼", "🚽", "👕", "👚", "👖", "🧦", "👟", "🎒", "🛏️", "🪮", "🍳", "🥣", "🥛", "💧", "💊", "📚", "✏️", "🧸", "😴", "🌙", "☀️", "⏰", "🧴"] },
+  { label: "Chores", keys: ["🧹", "🧺", "🍽️", "🗑️", "🐶", "🐱", "🐟", "🪴", "🧽", "🛒", "📦", "🧻", "♻️", "🌿", "🧤", "🚗"] },
+  { label: "Food", keys: ["🍎", "🍌", "🍇", "🍓", "🥕", "🥦", "🍕", "🍝", "🌮", "🍔", "🌭", "🥪", "🥗", "🍲", "🍜", "🍗", "🍣", "🥡", "🥞", "🍪", "🧁", "🍦", "🍿"] },
+  { label: "Fun and rewards", keys: ["🎮", "📺", "🎨", "⚽", "🏀", "🚲", "🛹", "🎁", "🎉", "⭐", "🏆", "🎟️", "🍬", "🧩", "🎵", "🏊", "🛝", "🎬", "📱", "🪁"] },
+  { label: "Places and events", keys: ["🎂", "🏫", "🏥", "🦷", "🩺", "🚌", "✈️", "🏟️", "🎭", "🎤", "📅", "🛍️", "⛪", "🏕️", "🏖️", "🎈"] },
+  { label: "Feelings", keys: ["😀", "😊", "🥰", "😴", "😢", "😡", "😰", "🤗", "👍", "👏", "💪", "❤️", "🙌", "👋", "🤝", "💬"] },
+  { label: "Animals and nature", keys: ["🦊", "🐬", "🦁", "🐼", "🐸", "🦄", "🐢", "🐝", "🦋", "🐙", "🐧", "🐻", "🐰", "🦖", "🌈", "🌸", "🌊", "🌻", "🌙"] },
 ];
 
-export function EmojiPicker({
+/** Characters for a kid's face (their wall avatar when there's no photo). */
+const FACES: Group[] = [
+  { label: "Animals", keys: ["🦊", "🐻", "🐼", "🐨", "🐯", "🦁", "🐶", "🐱", "🐰", "🐸", "🐵", "🐧", "🦉", "🐢", "🐬", "🐳", "🦈", "🐙", "🦄", "🦖", "🦕", "🐝", "🦋", "🐞", "🦒", "🐘"] },
+  { label: "Things they love", keys: ["⭐", "🚀", "⚽", "🏀", "🎨", "🎸", "🎮", "📚", "🌈", "🌻", "🌙", "⚓", "⛵", "🚲", "🏆", "🧩"] },
+  { label: "Faces", keys: ["😀", "😊", "😎", "🥳", "🤠", "🤖"] },
+];
+
+export function PicturePicker({
   name,
   defaultValue = "⭐",
   onChange,
-  label = "Emoji",
+  label = "Picture",
+  kind = "any",
+  optional = false,
+  size = "md",
   className,
 }: {
   name?: string;
   defaultValue?: string | null;
-  onChange?: (emoji: string) => void;
+  onChange?: (key: string) => void;
+  /** What's being chosen, for screen readers and the sheet's title ("Picture", "Face"). */
   label?: string;
+  /** "face" leads with characters for a kid's avatar. */
+  kind?: "any" | "face";
+  /** A picture isn't required: it starts empty ("add a picture") and can be taken off again. */
+  optional?: boolean;
+  /** "sm" sits beside a text field (44px). */
+  size?: "md" | "sm";
   className?: string;
 }) {
-  const [value, setValue] = useState(defaultValue || "⭐");
+  const [value, setValue] = useState(optional ? (defaultValue ?? "") : defaultValue || "⭐");
   const [open, setOpen] = useState(false);
-  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
+  const pics = usePictures();
 
-  const choose = (e: string) => {
-    setValue(e);
-    onChange?.(e);
+  const choose = (key: string) => {
+    setValue(key);
+    onChange?.(key);
     setOpen(false);
-    setTyped("");
+    setQ("");
   };
+
+  // Only pictures Harbor has drawn are offered (once the drawings have arrived, the rest drop out).
+  const drawn = (keys: string[]) => (pics ? keys.filter(pics.has) : keys);
+  const groups = (kind === "face" ? [...FACES, ...GROUPS.slice(-1)] : GROUPS).map((g) => ({ ...g, keys: drawn(g.keys) })).filter((g) => g.keys.length > 0);
+  const words = q.trim().toLowerCase();
+  const found =
+    words.length >= 2 && pics
+      ? pics
+          .all()
+          .flatMap((c) => c.pictures)
+          .filter(([, n]) => n.toLowerCase().includes(words))
+          .slice(0, 60)
+      : null;
+
+  const tile = (key: string, where: string) => (
+    <button
+      key={where + key}
+      type="button"
+      onClick={() => choose(key)}
+      aria-label={pics?.name(key) || "Picture"}
+      aria-pressed={value === key}
+      className={cn("grid aspect-square place-items-center rounded-xl transition hover:bg-surface-2 active:scale-90", value === key && "bg-accent/15 ring-2 ring-accent")}
+    >
+      <Pic e={key} className="h-9 w-9" />
+    </button>
+  );
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`${label}: ${value}. Change`}
+        aria-label={value ? `${label}: ${pics?.name(value) || "chosen"}. Change` : `Add a ${label.toLowerCase()}`}
         aria-haspopup="dialog"
         className={cn(
-          "grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-line-strong bg-surface-2 text-3xl transition hover:border-accent/50 active:scale-95",
+          "grid shrink-0 place-items-center border border-line-strong bg-surface-2 transition hover:border-accent/50 active:scale-95",
+          size === "sm" ? "h-11 w-11 rounded-xl" : "h-14 w-14 rounded-2xl",
           className,
         )}
       >
-        {value}
+        {value ? <Pic e={value} className={size === "sm" ? "h-7 w-7" : "h-9 w-9"} /> : <ImagePlus className="h-5 w-5 text-fg-subtle" aria-hidden />}
       </button>
       {name && <input type="hidden" name={name} value={value} />}
-      <Sheet open={open} onClose={() => setOpen(false)} title={`Choose ${label.toLowerCase()}`}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={kind === "face" ? "Choose a character" : `Choose ${/^[aeiou]/i.test(label) ? "an" : "a"} ${label.toLowerCase()}`}>
         <div className="space-y-5">
-          {GROUPS.map((g) => (
-            <section key={g.label}>
-              <h3 className="text-eyebrow mb-2 text-fg-muted">{g.label}</h3>
-              <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
-                {g.emoji.map((e) => (
-                  <button
-                    key={g.label + e}
-                    type="button"
-                    onClick={() => choose(e)}
-                    aria-label={e}
-                    aria-pressed={value === e}
-                    className={cn(
-                      "grid aspect-square place-items-center rounded-xl text-2xl transition hover:bg-surface-2 active:scale-90",
-                      value === e && "bg-accent/15 ring-2 ring-accent",
-                    )}
-                  >
-                    {e}
-                  </button>
-                ))}
-              </div>
-            </section>
-          ))}
-          <section>
-            <h3 className="text-eyebrow mb-2 text-fg-muted">Or type any emoji</h3>
-            <div className="flex gap-2">
-              <input
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                maxLength={8}
-                placeholder="🙂"
-                aria-label="Type an emoji"
-                className="min-h-11 flex-1 rounded-xl border border-line-strong bg-surface px-3.5 text-xl text-fg outline-none focus:border-accent focus:ring-4 focus:ring-accent/20"
-              />
-              <button
-                type="button"
-                disabled={!typed.trim()}
-                onClick={() => choose(typed.trim())}
-                className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-40"
-              >
-                Use it
-              </button>
-            </div>
-          </section>
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-fg-subtle" aria-hidden />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              maxLength={24}
+              placeholder="Search 800+ pictures: dog, pizza, soccer…"
+              aria-label="Search pictures"
+              className="min-h-12 w-full rounded-xl border border-line-strong bg-surface pl-10 pr-3.5 text-[15px] text-fg outline-none placeholder:text-fg-subtle focus:border-accent focus:ring-4 focus:ring-accent/20"
+            />
+          </label>
+          {optional && value && (
+            <button type="button" onClick={() => choose("")} className="min-h-11 w-full rounded-xl border border-line-strong px-3.5 text-[15px] font-semibold text-fg-muted transition hover:bg-surface-2 hover:text-fg">
+              No picture
+            </button>
+          )}
+          {found ? (
+            found.length ? (
+              <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">{found.map(([key]) => tile(key, "find"))}</div>
+            ) : (
+              <p className="rounded-xl border border-dashed border-line-strong px-3.5 py-4 text-center text-sm text-fg-muted">No picture by that name yet. Try another word.</p>
+            )
+          ) : (
+            groups.map((g) => (
+              <section key={g.label}>
+                <h3 className="text-eyebrow mb-2 text-fg-muted">{g.label}</h3>
+                <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">{g.keys.map((key) => tile(key, g.label))}</div>
+              </section>
+            ))
+          )}
         </div>
       </Sheet>
     </>
   );
 }
+
+/** The old name, still used across the app's forms. */
+export const EmojiPicker = PicturePicker;

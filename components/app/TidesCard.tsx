@@ -58,7 +58,7 @@ export function TidesCard({ childId, childName }: { childId: string; childName: 
             </ul>
           )}
           {insight.enough_data && insight.suggestion && (
-            <p className="text-pretty rounded-xl bg-accent/10 px-3.5 py-2.5 text-sm text-fg">💡 Try: {insight.suggestion}</p>
+            <p className="text-pretty rounded-xl bg-accent/10 px-3.5 py-2.5 text-sm text-fg">Try: {insight.suggestion}</p>
           )}
         </div>
       )}

@@ -3,16 +3,16 @@
 import { useState, type CSSProperties } from "react";
 import { Users } from "lucide-react";
 import type { Member } from "@/lib/members";
-import { initials } from "@/lib/members";
 import { memberInk, memberTint } from "@/lib/kiosk/colors";
 import { Pressable } from "./Pressable";
 import { Ring } from "./fx/Ring";
+import { Face } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
 
 type AvatarLike = Pick<Member, "name" | "avatar" | "photoUrl" | "color">;
 
-/** One family member's face, everywhere on the wall: photo when set, else their emoji,
- *  else a monogram — on a wash of their color. `progress` (0–1) draws a ring in their
+/** One family member's face, everywhere on the wall: photo when set, else the character they
+ *  chose (Harbor's drawing), else their initials — on a wash of their color. `progress` (0–1) draws a ring in their
  *  color around it (today's routine/chores); `ring` draws a plain color ring. */
 export function MemberAvatar({
   member,
@@ -44,11 +44,7 @@ export function MemberAvatar({
         className="flex h-full w-full items-center justify-center rounded-full font-display font-bold"
         style={{ background: memberTint(c, 20), color: memberInk(c, 70) }}
       >
-        {member.avatar ? (
-          <span style={{ fontSize: Math.round(size * 0.5), lineHeight: 1 }}>{member.avatar}</span>
-        ) : (
-          <span style={{ fontSize: Math.round(size * 0.4), lineHeight: 1 }}>{initials(member.name)}</span>
-        )}
+        <Face avatar={member.avatar} name={member.name} size={size} />
       </span>
     );
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Star, ArrowRight, Check, RotateCcw, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
 
 type PStep = {
   id: string;
@@ -105,7 +106,7 @@ export function RoutinePreview({
         {/* progress */}
         <div className="px-4 pt-3">
           <div className="flex items-center justify-between text-xs font-semibold text-white/70">
-            <span>{allDone ? "All done — amazing! 🎉" : total === 0 ? "No steps yet" : doneN === 0 ? "Let's get started!" : `${doneN} of ${total} done`}</span>
+            <span>{allDone ? "All done" : total === 0 ? "No steps yet" : doneN === 0 ? "Let's get started!" : `${doneN} of ${total} done`}</span>
             <span className="tabular-nums">{pct}%</span>
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
@@ -119,7 +120,7 @@ export function RoutinePreview({
 
           {allDone && total > 0 && (
             <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-5 text-center font-display text-xl font-bold text-emerald-300">
-              🎉 All done! Great job!
+              All done. Great job!
             </div>
           )}
 
@@ -134,11 +135,11 @@ export function RoutinePreview({
             >
               <div className="flex items-start gap-3">
                 <span className="grid aspect-square w-16 shrink-0 place-items-center rounded-2xl text-4xl" style={{ background: "radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--a) 22%, transparent), rgba(13,18,30,.6))", boxShadow: "inset 0 0 24px color-mix(in srgb, var(--a) 22%, transparent)" }}>
-                  {current.icon ?? "✅"}
+                  <Pic e={current.icon ?? "✅"} className="h-10 w-10" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-display text-2xl font-extrabold leading-tight">{current.label}</p>
-                  {current.hint && <p className="mt-1.5 text-sm text-white/75">💡 {current.hint}</p>}
+                  {current.hint && <p className="mt-1.5 text-sm text-white/75">{current.hint}</p>}
                   {!isChoice && !isSub && (
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                       {current.reward_points > 0 && (
@@ -156,7 +157,7 @@ export function RoutinePreview({
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {choices.map((o, i) => (
                     <button key={i} onClick={() => complete(current)} className="flex flex-col items-center gap-1 rounded-xl px-2 py-3 ring-1 transition hover:brightness-110 active:scale-95" style={{ background: "color-mix(in srgb, var(--a) 20%, transparent)", borderColor: "color-mix(in srgb, var(--a) 50%, transparent)" }}>
-                      <span className="text-3xl">{o.icon || "•"}</span>
+                      <Pic e={o.icon} className="h-9 w-9" />
                       <span className="text-sm font-bold">{o.label}</span>
                     </button>
                   ))}
@@ -168,7 +169,7 @@ export function RoutinePreview({
                     return (
                       <button key={i} onClick={() => toggleSub(current, i)} className={cn("flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left ring-1 transition", d ? "bg-emerald-500/15 ring-emerald-500/40" : "bg-white/5 ring-white/10 hover:bg-white/10")}>
                         <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full ring-2", d ? "bg-emerald-500 text-white ring-emerald-400/40" : "ring-white/25")}>{d && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
-                        <span className="text-lg">{o.icon || "•"}</span>
+                        {o.icon && <Pic e={o.icon} className="h-6 w-6" />}
                         <span className={cn("font-semibold", d && "text-emerald-200/80 line-through")}>{o.label}</span>
                       </button>
                     );
@@ -189,7 +190,7 @@ export function RoutinePreview({
                 const d = done.includes(s.id);
                 return (
                   <div key={s.id} className={cn("relative flex flex-col items-center justify-center gap-1 rounded-xl p-2.5 text-center ring-1", d ? "bg-emerald-500/15 ring-emerald-500/40" : "bg-white/5 ring-white/10")}>
-                    <span className={cn("text-2xl", d && "opacity-50")}>{s.icon ?? "✅"}</span>
+                    <Pic e={s.icon ?? "✅"} className={cn("h-8 w-8", d && "opacity-50")} />
                     <span className={cn("text-xs font-semibold leading-tight", d ? "text-emerald-200/70 line-through" : "text-white/80")}>{s.label}</span>
                     {d && <span className="absolute right-1 top-1 text-emerald-400"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>}
                   </div>

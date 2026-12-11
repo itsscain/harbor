@@ -6,6 +6,7 @@ import { loadAllKidRoutines } from "@/lib/kid";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MiniAvatar } from "@/components/ui/Chips";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
 
 export const metadata = { title: "All routines" };
 export const dynamic = "force-dynamic";
@@ -49,9 +50,7 @@ export default async function RoutinesPage() {
                   {routines.map((r) => (
                     <li key={r.id}>
                       <Link href={`/app/children/${kid.id}/routines/${r.id}`} className={cn("flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-surface-2", !r.active && "opacity-70")}>
-                        <span className="text-2xl leading-none" aria-hidden>
-                          {r.emoji}
-                        </span>
+                        <Pic e={r.emoji} className="h-8 w-8" />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate font-semibold text-fg">{r.name}</span>

@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     await notify({
       householdId: hh.id,
       category: "digest",
-      title: "Your week with Harbor 🌊",
+      title: "Your week with Harbor",
       body: `${done} ${done === 1 ? "thing" : "things"} done and ${starsEarned} ${starsEarned === 1 ? "star" : "stars"} earned this week. Nicely done.`,
       route: "/app/insights",
     });

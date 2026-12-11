@@ -67,7 +67,7 @@ export async function sendTestNotification() {
     householdId: household.id,
     parentIds: [profile.id],
     category: "moments",
-    title: "Test from Harbor ⚓",
+    title: "Test from Harbor",
     body: "Your notifications are working — this is what a calm Harbor heads-up looks like.",
     route: "/app/notifications",
     test: true, // bypass category/quiet-hours so the test truly exercises the push pipeline

@@ -8,6 +8,7 @@ import { useQuickAction } from "@/components/ui/useQuickAction";
 import { addListItems, setListItemChecked, renameListItem, deleteListItems, restoreListItems } from "@/app/app/(parent)/plan/plan-actions";
 import { byAisle } from "@/lib/aisles";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
 
 export type ListItem = { id: string; name: string; checked: boolean; addedBy: string | null; category?: string | null };
 
@@ -140,9 +141,9 @@ export function FamilyList({
 
       {open.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-          <p className="text-2xl" aria-hidden>
-            {icon ?? (kind === "grocery" ? "🛒" : kind === "todo" ? "✅" : "📝")}
-          </p>
+          <span className="flex justify-center" aria-hidden>
+            <Pic e={icon ?? (kind === "grocery" ? "🛒" : kind === "todo" ? "✅" : "📝")} className="h-10 w-10" />
+          </span>
           <p className="mt-1 font-semibold text-fg">{done.length ? "All done!" : "Nothing on the list"}</p>
           <p className="mt-0.5 text-sm text-fg-muted">Add a few at once with commas. The wall shows it right away.</p>
         </div>

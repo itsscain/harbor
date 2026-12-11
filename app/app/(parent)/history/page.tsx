@@ -6,6 +6,9 @@ import { MiniAvatar } from "@/components/ui/Chips";
 import { tzFromSettings, formatTimeInTz, dayKeyInTz, formatInTz } from "@/lib/tz";
 import { childColor } from "@/lib/kiosk/colors";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
+import { EmptyMark } from "@/components/ui/EmptyState";
+import { ClipboardList } from "lucide-react";
 
 export const metadata = { title: "Activity" };
 export const dynamic = "force-dynamic";
@@ -127,9 +130,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
 
       {entries.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-          <p className="text-3xl" aria-hidden>
-            📋
-          </p>
+          <EmptyMark icon={ClipboardList} />
           <p className="mt-1 font-semibold text-fg">Nothing yet</p>
           <p className="mt-0.5 text-sm text-fg-muted">As kids check things off on the wall, it all shows up here.</p>
         </div>
@@ -143,8 +144,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
                   const k = e.kidId ? kidById.get(e.kidId) : null;
                   return (
                     <li key={e.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-lg" aria-hidden>
-                        {e.icon}
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2" aria-hidden>
+                        <Pic e={e.icon} className="h-6 w-6" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold text-fg">{e.text}</span>

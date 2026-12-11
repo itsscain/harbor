@@ -2,14 +2,15 @@
 
 import { useEffect, useOptimistic, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, BookmarkPlus, ChevronRight, Eye, Pencil, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Backpack, BookmarkPlus, ChevronRight, CircleCheck, Clock, Eye, Handshake, ListChecks, Moon, Pencil, Plus, ShieldCheck, Split, Sunrise, Users, X, type LucideIcon } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ChipGroup, ChildChips, type ChipChild } from "@/components/ui/Chips";
 import { Stepper } from "@/components/ui/Stepper";
 import { DayPicker } from "@/components/ui/DayPicker";
-import { EmojiPicker } from "@/components/ui/EmojiPicker";
+import { EmojiPicker, PicturePicker } from "@/components/ui/EmojiPicker";
+import { Pic } from "@/components/ui/Pic";
 import { Toggle } from "@/components/ui/Toggle";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
@@ -59,12 +60,21 @@ type Slot = { id: string; name: string; start: string | null; end: string | null
 type KidTiming = { childId: string; offset: number; enabled: boolean };
 
 const KINDS = [
-  { value: "standard", label: "Regular", emoji: "✅", hint: "" },
-  { value: "approval", label: "Grown-up OK", emoji: "🛡️", hint: "A grown-up enters the wall PIN to check it off." },
-  { value: "together", label: "Together", emoji: "🤝", hint: "Marked “Together” — something a grown-up does with them." },
-  { value: "choice", label: "Pick one", emoji: "🎲", hint: "They choose one of the options you list." },
-  { value: "substep", label: "Has parts", emoji: "🧩", hint: "Small parts they tick off — all done means the step is done." },
+  { value: "standard", label: "Regular", icon: CircleCheck, hint: "" },
+  { value: "approval", label: "Grown-up OK", icon: ShieldCheck, hint: "A grown-up enters the wall PIN to check it off." },
+  { value: "together", label: "Together", icon: Handshake, hint: "Marked “Together” — something a grown-up does with them." },
+  { value: "choice", label: "Pick one", icon: Split, hint: "They choose one of the options you list." },
+  { value: "substep", label: "Has parts", icon: ListChecks, hint: "Small parts they tick off — all done means the step is done." },
 ] as const;
+/** The icons for when a routine happens (the presets in lib/routine-presets.ts carry picture keys). */
+const WHEN_ICON: Record<string, LucideIcon> = { morning: Sunrise, afterschool: Backpack, bedtime: Moon };
+/** A step's option is stored as "<picture key> <words>"; the editor shows the two apart. */
+const OPTION = /^(\p{Extended_Pictographic}[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]*)\s*(.*)$/u;
+const splitOption = (o: string): { icon: string; label: string } => {
+  const m = o.match(OPTION);
+  return m ? { icon: m[1], label: m[2] } : { icon: "", label: o };
+};
+const joinOption = (icon: string, label: string) => (icon ? `${icon} ${label}` : label);
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dayWords = (d: number[] | null) =>
   !d || d.length === 0 || d.length === 7 ? "Every day" : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? "Weekdays" : d.map((x) => DAY_SHORT[x]).join(", ");
@@ -167,9 +177,7 @@ function TitleBlock({ routine }: { routine: EditorRoutine }) {
   return (
     <header className="mb-4 rounded-2xl border border-line bg-surface p-5">
       <div className="flex items-center gap-3">
-        <span className="text-[2rem] leading-none" aria-hidden>
-          {routineEmoji({ name, type: routine.type })}
-        </span>
+        <Pic e={routineEmoji({ name, type: routine.type })} className="h-9 w-9" />
         {editing ? (
           <input
             autoFocus
@@ -306,9 +314,7 @@ function StepsBlock({ routine, steps, library }: { routine: EditorRoutine; steps
                   className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5 text-left transition enabled:hover:bg-surface-2"
                 >
                   <span className="w-6 shrink-0 text-center text-sm font-semibold tabular-nums text-fg-subtle">{lead ? "" : i + 1}</span>
-                  <span className="text-2xl leading-none" aria-hidden>
-                    {s.icon ?? "⭐"}
-                  </span>
+                  <Pic e={s.icon ?? "⭐"} className="h-8 w-8" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-fg">
                       {lead && <span className="text-fg-muted">{lead}: </span>}
@@ -317,7 +323,7 @@ function StepsBlock({ routine, steps, library }: { routine: EditorRoutine; steps
                     {(kl || s.options.length > 0) && (
                       <span className="block truncate text-sm text-fg-muted">
                         {kl}
-                        {s.options.length > 0 && ` · ${s.options.join(", ")}`}
+                        {s.options.length > 0 && ` · ${s.options.map((o) => splitOption(o).label).join(", ")}`}
                       </span>
                     )}
                   </span>
@@ -378,7 +384,7 @@ function StepsBlock({ routine, steps, library }: { routine: EditorRoutine; steps
                     onClick={() => add(l.label, l.icon, l.points)}
                     className="tap inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface-2/60 px-3 text-sm font-medium text-fg transition hover:border-accent/50 active:scale-[0.97]"
                   >
-                    <span aria-hidden>{l.icon}</span> {l.label}
+                    <Pic e={l.icon} className="h-5 w-5" /> {l.label}
                   </button>
                 ))}
                 {!moreIdeas && ideas.length > 8 && (
@@ -421,23 +427,27 @@ function StepForm({ step, onDelete }: { step: EditorStep; onDelete: (id: string)
       </Field>
       {isTask ? (
         <Field label="What kind of step?">
-          <ChipGroup name="kind" value={kind} onChange={(v) => v[0] && setKind(v[0])} options={KINDS.map((k) => ({ value: k.value, label: k.label, emoji: k.emoji }))} />
+          <ChipGroup name="kind" value={kind} onChange={(v) => v[0] && setKind(v[0])} options={KINDS.map((k) => ({ value: k.value, label: k.label, icon: k.icon }))} />
           {hint && <p className="mt-2 text-sm text-fg-muted">{hint}</p>}
         </Field>
       ) : (
         <input type="hidden" name="kind" value="standard" />
       )}
       {isTask && (kind === "choice" || kind === "substep") && (
-        <Field label={kind === "choice" ? "Options to pick from" : "The parts"} hint="Start with an emoji to show a picture, like “🍎 Apple”.">
+        <Field label={kind === "choice" ? "Options to pick from" : "The parts"} hint="Give any of them a picture. It shows on the wall.">
           <div className="space-y-2">
-            {options.map((o, i) => (
+            {options.map((o, i) => {
+              const { icon, label } = splitOption(o);
+              const set = (next: string) => setOptions((cur) => cur.map((x, j) => (j === i ? next : x)));
+              return (
               <div key={i} className="flex gap-2">
+                <PicturePicker key={`${i}:${options.length}`} optional size="sm" defaultValue={icon} onChange={(k) => set(joinOption(k, label))} />
+                <input type="hidden" name="option" value={o} />
                 <Input
-                  name="option"
-                  value={o}
-                  maxLength={44}
+                  value={label}
+                  maxLength={40}
                   placeholder={kind === "choice" ? `Option ${i + 1}` : `Part ${i + 1}`}
-                  onChange={(e) => setOptions((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))}
+                  onChange={(e) => set(joinOption(icon, e.target.value))}
                   className="min-w-0 flex-1"
                 />
                 <button
@@ -449,7 +459,8 @@ function StepForm({ step, onDelete }: { step: EditorStep; onDelete: (id: string)
                   <X className="h-4 w-4" />
                 </button>
               </div>
-            ))}
+              );
+            })}
             {options.length < 8 && (
               <button type="button" onClick={() => setOptions((cur) => [...cur, ""])} className="min-h-10 text-sm font-semibold text-accent">
                 + Add {kind === "choice" ? "an option" : "a part"}
@@ -539,10 +550,10 @@ function WhenBlock({ routine, slots }: { routine: EditorRoutine; slots: Slot[] }
           if (p) apply(p.start, p.end);
         }}
         options={[
-          ...WHEN_PRESETS.map((p) => ({ value: p.key, label: p.label, emoji: p.emoji })),
-          ...slots.map((t) => ({ value: `slot:${t.id}`, label: t.name, emoji: "👪" })),
-          { value: "any", label: "Any time", emoji: "🕒" },
-          { value: "custom", label: "Custom", emoji: "✏️" },
+          ...WHEN_PRESETS.map((p) => ({ value: p.key, label: p.label, icon: WHEN_ICON[p.key] })),
+          ...slots.map((t) => ({ value: `slot:${t.id}`, label: t.name, icon: Users })),
+          { value: "any", label: "Any time", icon: Clock },
+          { value: "custom", label: "Custom", icon: Pencil },
         ]}
       />
       {sel !== "custom" && sel !== "any" && start && end && <p className="mt-2.5 text-sm text-fg-muted">{formatSpan(start, end)}</p>}

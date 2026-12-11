@@ -1,0 +1,129 @@
+# Harbor design system (locked)
+
+This is how Harbor looks, moves and talks. It is locked: new screens are built from what's here,
+and a change to the system is made here first, on purpose, for every screen at once. It describes
+the product as it is built, so when this file and the code disagree, fix one of them.
+
+**Who it's for:** kids, grown-ups and whole families, from a five-year-old who can't read yet to a
+grandparent who wants bigger words. **What it should feel like:** a finished product sold to a
+million homes.
+
+| The word | What it means on a screen |
+| --- | --- |
+| **Sleek** | One accent color, one card style, one modal. Generous space. Nothing decorative that isn't doing a job. |
+| **Modern** | Real type, real drawings, soft depth, motion that eases. Never the system's emoji, never clip-art, never a default browser control. |
+| **Fun** | Harbor's own illustrated world: the harbor, the lighthouse, each kid's boat, 850 drawn pictures. Fun comes from the artwork and the motion, not from stickers or exclamation marks. |
+| **Serious** | It runs a household. Times are exact, states are honest, nothing is cute where a parent needs a fact. |
+| **Matter of fact** | Plain words. "Saved." "Milo is grounded." "Morning pills · 8:12 AM." |
+
+## 1. Pictures and icons
+
+**Harbor never shows the emoji font.** Not on the wall, not in the phone app, not in a toast, a
+push notification or marketing copy. An emoji is a different, blurrier picture on every device and
+reads as unfinished.
+
+- **A family's pictures** (a routine step, a chore, a meal, a list, a reward, a kid's character)
+  are Harbor's own drawings: `Pic` (`components/ui/Pic.tsx`; `StepPic` on the wall, `Glyph` inside
+  Learn). The choice is stored as the emoji it stands for, which is only ever a *key*: old data
+  and old walls keep working, and the screen shows the drawing. A key nobody has drawn shows a
+  quiet neutral mark, never an emoji.
+- **Choosing a picture** is the picture picker (`PicturePicker` in `components/ui/EmojiPicker.tsx`):
+  Harbor's drawings by group, with search across the whole library. There is no emoji keyboard
+  anywhere in the product.
+- **Harbor's own interface** (navigation, buttons, chips, switches, empty states, status lines)
+  uses **lucide line icons**, 1.9–2.4 stroke, usually in a soft square (`bg-surface-2 text-accent`
+  on the phone, `bg-kraise`/a tint on the wall). Never a picture where an icon will do.
+- **Faces:** a photo when there is one. Otherwise a kid shows the character they chose (drawn), on
+  a wash of their color with a ring; a grown-up shows their initials on their color. One rule,
+  three components (`MemberAvatar`, `ChildAvatar`, `MiniAvatar`), all through `Face`.
+- **New artwork** follows `components/kiosk/learn/art/STYLE.md` (100×100 board, navy outline,
+  light from the top-left, the ramps in `P`, must read at 40px). Draw it; don't reach for an emoji.
+- **Text a family types** (a note, an event title from their calendar) is shown as they typed it.
+  Harbor itself never chooses an emoji; lines written for it by a model are cleaned (`lib/text.ts`).
+- `node scripts/check-pictures.mjs` fails if a picture key has no drawing or an emoji is written
+  into the interface.
+
+## 2. Color
+
+- **Tokens only.** The wall uses runtime `--k-*` tokens (`bg-kbg`, `bg-kpanel`, `text-ktext`,
+  `text-kmute`, `text-kwater`…); the phone uses `--c-*` (`bg-bg`, `bg-surface`, `border-line`,
+  `text-fg`, `text-fg-muted`, `accent`). Never a hard-coded white, black or Tailwind color on an
+  organizer surface.
+- **The wall is paper by day and deep water at night** (`data-wall="day|night"`): the same layout,
+  re-toned. A kid's own world, the resting wall and first-run are always night.
+- **One accent: water** (`#0b7f95` day, `#3cbcd9` night). **Beacon gold** (`#f6b23d`) is for stars,
+  the lighthouse's light and the one primary action of a first-run screen. Nothing else is gold.
+- **People are colors.** Every member has one of twelve family colors (`FAMILY_PALETTE`); their
+  chip, ring, card wash, calendar bars and boat use it. Use `memberTint` / `memberInk` / `onColor`
+  so it reads in both themes.
+- **Status is calm.** Good = green, warn = amber, danger = a soft rose. Time running out warms to
+  gold; it never turns red and never flashes. Grounded is amber, not red.
+
+## 3. Type
+
+- **Bricolage Grotesque** (`font-display`) for headings, names, numbers that matter and buttons;
+  **DM Sans** for everything else. Tabular numerals for clocks, counts and times.
+- **The wall is read from across a kitchen:** page titles 30px, card titles 19–22px, body 16–20px,
+  nothing under 14px; a kid's step is 40px+. A person's "larger, simpler screen" raises all of it.
+- **The phone:** titles 20–32px, body 15px, secondary 13–14px.
+- Sentence case everywhere. No all-caps except the small eyebrow label.
+
+## 4. Shape, space and depth
+
+- **Radii:** wall cards 24px, wall controls 18–22px, pills fully round; phone cards 16px
+  (`rounded-2xl`), sheets 28px on top.
+- **Targets:** 44px minimum everywhere; a kid's primary action is 68–88px. Rows are 56–64px.
+- **Spacing:** the wall's page padding is 20px, gaps 14–16px; the phone's is 16px. Let things
+  breathe before adding a divider.
+- **One card** (`KCard` / `mat-obsidian` on the wall, `rounded-2xl border border-line bg-surface`
+  on the phone). **One modal** (`KSheet` on the wall, `Sheet` on the phone, which slides away and
+  can be pulled down). **One checkbox** (`CheckDot`). **One page header** (`KPageHead`).
+- Depth is soft: a hairline plus a low, tinted shadow. No hard borders, no glassy blur on text.
+
+## 5. Motion ("Tide")
+
+- Everything eases like water: `--ease-tide` for entrances, `--ease-drift` for anything that loops,
+  `--spring-soft` / `--spring-pop` for things that land. Entrances are 400–700ms, staggered.
+- Ambient motion (the sea, clouds, a boat bobbing, the lighthouse beam) is slower than a breath and
+  uses transform and opacity only.
+- **Nothing flashes, shakes, bounces or blinks.** A wrong tap is a soft sway; a finished step is a
+  check that draws itself.
+- A tap responds in under 100ms; a tick can be taken back for five seconds ("Undo" / "Oops").
+- Every wall has a Movement setting (full, gentle, still) and respects reduced motion. A new
+  ambient animation must be added to the gentle list in `globals.css`.
+
+## 6. Words
+
+- **Plain and exact.** Say what happened and what is next: "Saved", "Bedtime is at 7:00 PM
+  tonight", "2 of 10 done", "Morning is at 6:30". Times as "8:12 AM". No emoji, no hype.
+- **One exclamation mark at most,** and only where a kid just did something ("I did it!").
+- **To a kid:** short, concrete, about effort ("You put your socks on."). Never shame, never
+  countdown pressure, never red.
+- **To a grown-up:** the fact first, then the action ("Grandma June hasn't checked off Afternoon
+  pills. It's done — mark it").
+- **Never medical claims.** Harbor is an organizer.
+- Buttons are verbs ("Connect this screen", "Lift grounding"). Empty states say what goes here and
+  where to add it.
+
+## 7. The surfaces
+
+- **The wall** (`/kiosk`, an iPad on a kitchen wall): a left rail of tools, a top bar with the
+  clock, weather and every member as a chip, cards on a sky. Home is Today.
+- **A person's own screen:** a kid's world (their boat sailing to the lighthouse, one big step,
+  their day down the side) and a grown-up's day (the one next thing, then the record with times).
+- **At rest:** the family's photos, or the harbor under the real sky. Asleep: a dim clock.
+- **First run:** the harbor at night; connecting the wall lights the lighthouse.
+- **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More.
+- **Harbor Learn** is a kid's playful world with its own brighter kit (`components/kiosk/learn`);
+  it follows the same picture rule and its own art guide.
+- **Marketing** (`/`, `/founders`) uses the same lighthouse, type and colors, and says only what
+  the product does.
+
+## 8. Before shipping a screen
+
+1. Built from the kit, tokens only, lucide icons, `Pic` for pictures.
+2. Looked at on the wall's real sizes (1180×820, 1080×810, 1280×720, portrait) and a phone
+   (390×844), by day and at night, for a family of one, three and eight.
+3. Motion follows Tide; Movement "gentle" and "still" still make sense.
+4. Words follow section 6.
+5. `npx tsc --noEmit`, `npx eslint`, `npm run build`, `node scripts/check-pictures.mjs`.

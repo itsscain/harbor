@@ -269,6 +269,11 @@ export const SYMBOLS: PicDef[] = [
     badge(d, P.blue);
     d.path("M38 28 L72 50 L38 72 Z", "#ffffff", { sw: 3 });
   }],
+  ["⏸️", "pause button", (d) => {
+    badge(d, P.blue);
+    d.path(rr(30, 28, 15, 44, 4.5), "#ffffff", { sw: 3 });
+    d.path(rr(55, 28, 15, 44, 4.5), "#ffffff", { sw: 3 });
+  }],
   ["⏩", "fast forward", (d) => {
     badge(d, P.blue);
     d.path("M24 30 L50 50 L24 70 Z M50 30 L76 50 L50 70 Z", "#ffffff", { sw: 3 });

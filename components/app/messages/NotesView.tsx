@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, StickyNote } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -14,6 +14,8 @@ import { Button, Field, Input, Textarea } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { Disclosure } from "@/components/app/Disclosure";
 import { postNote, saveNote, deleteNoteSoft, restoreNote } from "@/app/app/(parent)/messages/message-actions";
+import { Pic } from "@/components/ui/Pic";
+import { EmptyMark } from "@/components/ui/EmptyState";
 
 export type Note = {
   id: string;
@@ -39,9 +41,7 @@ export function NotesView({ notes, kids, tz }: { notes: Note[]; kids: ChipChild[
       </Button>
       {shown.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-          <p className="text-3xl" aria-hidden>
-            💌
-          </p>
+          <EmptyMark icon={StickyNote} />
           <p className="mt-1 font-semibold text-fg">No notes yet</p>
           <p className="mt-0.5 text-sm text-fg-muted">An encouraging word or a heads-up shows on the wall&apos;s home screen.</p>
         </div>
@@ -50,9 +50,7 @@ export function NotesView({ notes, kids, tz }: { notes: Note[]; kids: ChipChild[
           {shown.map((n) => (
             <li key={n.id}>
               <button type="button" onClick={() => setEditing(n)} className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-surface-2">
-                <span className="mt-0.5 text-2xl leading-none" aria-hidden>
-                  {n.emoji ?? "💬"}
-                </span>
+                <Pic e={n.emoji ?? "💬"} className="mt-0.5 h-8 w-8" />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-[15px] text-fg">{n.body}</span>
                   <span className="mt-1 block truncate text-sm text-fg-muted">{n.meta}</span>

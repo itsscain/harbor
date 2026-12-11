@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/primitives";
 import { AiInsightCard } from "@/components/app/AiInsightCard";
 import { FEATURES } from "@/lib/features";
 import { tzFromSettings, dayKeyInTz, formatInTz, minutesIntoDayInTz } from "@/lib/tz";
+import { Pic } from "@/components/ui/Pic";
 
 export const metadata = { title: "Patterns" };
 export const dynamic = "force-dynamic";
@@ -118,7 +119,7 @@ export default async function InsightsPage() {
             {p.feelings.map(([feeling, n]) => (
               <li key={feeling} className="flex items-center gap-3">
                 <span className="flex w-24 shrink-0 items-center gap-1.5 text-sm font-medium capitalize text-fg">
-                  <span aria-hidden>{FEELING[feeling] ?? "💬"}</span> {feeling}
+                  <Pic e={FEELING[feeling] ?? "💬"} className="h-5 w-5" /> {feeling}
                 </span>
                 <div className="h-3 flex-1 overflow-hidden rounded-full bg-surface-2">
                   <div className="h-full rounded-full bg-accent" style={{ width: `${(n / maxFeel) * 100}%` }} />

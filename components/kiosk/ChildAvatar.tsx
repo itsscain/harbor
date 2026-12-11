@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { childColor } from "@/lib/kiosk/colors";
+import { Face } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
 
 type AvatarChild = {
@@ -12,9 +13,9 @@ type AvatarChild = {
   color?: string | null;
 };
 
-/** The one way to render a child's identity across the wall: real photo when set
- *  (Skylight-style), falling back to their emoji, then a colored monogram. The
- *  photo gracefully degrades to the fallback if it can't load (e.g. offline). */
+/** The one way to render a child's identity across the wall: their photo when there is one,
+ *  else the character they chose (Harbor's drawing of it), else their initial — on a wash of
+ *  their color. A photo that can't load (offline) falls back the same way. */
 export function ChildAvatar({
   child,
   size = 44,
@@ -53,13 +54,7 @@ export function ChildAvatar({
         color,
       }}
     >
-      {child.avatar ? (
-        <span style={{ fontSize: Math.round(size * 0.5), lineHeight: 1 }}>{child.avatar}</span>
-      ) : (
-        <span style={{ fontSize: Math.round(size * 0.42), lineHeight: 1 }}>
-          {child.name.charAt(0).toUpperCase()}
-        </span>
-      )}
+      <Face avatar={child.avatar} name={child.name} size={size} />
     </span>
   );
 }

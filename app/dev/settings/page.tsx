@@ -143,7 +143,7 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
             tz="America/New_York"
             notes={[
               { id: "n1", body: "Home by 5:30 — snack's in the fridge. You've got this!", emoji: "💛", childId: null, author: "Mom", pinned: true, bonus: 0, until: null, meta: "Everyone · Kept at top · from Mom · 2 hr ago" },
-              { id: "n2", body: "Proud of how you helped your sister today 🌟", emoji: "🌟", childId: KIDS[0].id, author: null, pinned: false, bonus: 5, until: null, meta: "For Leo · 1 days ago" },
+              { id: "n2", body: "Proud of how you helped your sister today.", emoji: "🌟", childId: KIDS[0].id, author: null, pinned: false, bonus: 5, until: null, meta: "For Leo · 1 days ago" },
             ]}
           />
         </>

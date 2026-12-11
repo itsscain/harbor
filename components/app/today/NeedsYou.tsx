@@ -82,7 +82,7 @@ export function NeedsYou({ items }: { items: NeedItem[] }) {
                 <MiniAvatar kid={{ id: item.id, name: item.childName, avatar: item.childAvatar, color: item.childColor }} size={40} />
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] leading-snug text-fg">
-                    🌱 <span className="font-semibold">{item.childName}</span> finished every routine today while grounded.
+                    <span className="font-semibold">{item.childName}</span> finished every routine today while grounded.
                   </p>
                   <p className="mt-0.5 text-sm text-fg-muted">Lift the grounding? · {ago(item.at)}</p>
                 </div>
@@ -128,9 +128,7 @@ export function NeedsYou({ items }: { items: NeedItem[] }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] leading-snug text-fg">
                     <span className="font-semibold">{item.childName}</span> asks for{" "}
-                    <span className="font-semibold">
-                      {item.emoji} {item.summary}
-                    </span>
+                    <span className="font-semibold">{item.summary}</span>
                   </p>
                   <p className="mt-0.5 text-sm text-fg-muted">{ago(item.at)}</p>
                 </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronRight, Plus, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Plus, Sparkles, ScrollText } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -9,6 +9,8 @@ import { EmojiPicker } from "@/components/ui/EmojiPicker";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { saveRule, moveRule, deleteRuleSoft, restoreRule, addStarterRules } from "@/app/app/(parent)/rules/rules-actions";
+import { Pic } from "@/components/ui/Pic";
+import { EmptyMark } from "@/components/ui/EmptyState";
 
 export type Rule = { id: string; kind: "rule" | "consequence"; title: string; detail: string | null; emoji: string | null };
 type Editing = { kind: "rule" | "consequence"; rule: Rule | null; index: number; count: number } | null;
@@ -22,9 +24,7 @@ export function RulesView({ rules }: { rules: Rule[] }) {
   if (rules.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-        <p className="text-3xl" aria-hidden>
-          📜
-        </p>
+        <EmptyMark icon={ScrollText} />
         <p className="mt-1 font-semibold text-fg">No house rules yet</p>
         <p className="mx-auto mt-0.5 max-w-sm text-sm text-fg-muted">A few clear rules on the wall — and calm, predictable steps if one is broken.</p>
         <div className="mt-4 flex flex-col items-center gap-2">
@@ -61,9 +61,7 @@ export function RulesView({ rules }: { rules: Rule[] }) {
               <li key={r.id}>
                 <button type="button" onClick={() => setEditing({ kind, rule: r, index: i, count: items.length })} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2">
                   {kind === "consequence" && <span className="w-5 shrink-0 text-center text-sm font-bold tabular-nums text-fg-subtle">{i + 1}</span>}
-                  <span className="text-2xl leading-none" aria-hidden>
-                    {r.emoji ?? (kind === "rule" ? "⭐" : "➡️")}
-                  </span>
+                  <Pic e={r.emoji ?? (kind === "rule" ? "⭐" : "➡️")} className="h-8 w-8" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-fg">{r.title}</span>
                     {r.detail && <span className="block truncate text-sm text-fg-muted">{r.detail}</span>}

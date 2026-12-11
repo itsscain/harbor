@@ -31,3 +31,12 @@ export function EmptyState({
     </div>
   );
 }
+
+/** The mark at the top of a small, dashed "nothing here yet" box: a line icon in a soft square. */
+export function EmptyMark({ icon: Icon }: { icon: import("lucide-react").LucideIcon }) {
+  return (
+    <span className="mx-auto mb-1 grid h-11 w-11 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+      <Icon className="h-5 w-5" />
+    </span>
+  );
+}

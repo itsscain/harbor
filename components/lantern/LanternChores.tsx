@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, Star, Check, ShieldCheck } from "lucide-react";
+import { ChevronLeft, Star, Check, ShieldCheck, ClipboardCheck } from "lucide-react";
 import type { useKiosk } from "@/components/kiosk/useKiosk";
 import type { KioskChore } from "@/lib/kiosk/types";
 import { ParentGate } from "@/components/kiosk/ParentGate";
@@ -10,6 +10,7 @@ import { tzOf } from "@/lib/kiosk/time";
 import { feedback, cheer } from "@/lib/kiosk/feedback";
 import { childChoresToday, doneToday, childSettings } from "@/lib/lantern/day";
 import { cn } from "@/lib/cn";
+import { StepPic } from "@/components/kiosk/StepPic";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -55,7 +56,9 @@ export function LanternChores({ kiosk, childId, onBack }: { kiosk: Kiosk; childI
         >
           <ChevronLeft className="h-6 w-6" />
         </Pressable>
-        <p className="font-display text-xl font-extrabold text-[#993556]">🧹 Chores</p>
+        <p className="flex items-center gap-2 font-display text-xl font-extrabold text-[#993556]">
+          <ClipboardCheck className="h-5 w-5" strokeWidth={2.4} /> Chores
+        </p>
         <span className="flex items-center gap-1.5 rounded-full bg-beacon-soft px-3 py-1.5 font-display text-sm font-extrabold text-harbor ring-1 ring-beacon/40">
           <Star className="h-4 w-4 fill-beacon text-beacon" /> {state.points[childId] ?? 0}
         </span>
@@ -86,7 +89,7 @@ export function LanternChores({ kiosk, childId, onBack }: { kiosk: Kiosk; childI
                   <ShieldCheck className="h-4 w-4" />
                 </span>
               )}
-              <span className={cn("text-5xl leading-none", d && "opacity-50")}>{ch.icon ?? "✅"}</span>
+              <StepPic e={ch.icon ?? "✅"} className={cn("h-14 w-14", d && "opacity-50")} />
               <span className={cn("font-display text-lg font-extrabold", d ? "text-emerald-700/70 line-through" : "text-harbor")}>{ch.title}</span>
               {!d && ch.points > 0 && (
                 <span className="inline-flex items-center gap-1 text-sm font-bold text-harbor">
@@ -104,7 +107,7 @@ export function LanternChores({ kiosk, childId, onBack }: { kiosk: Kiosk; childI
       </div>
 
       {chores.length === 0 && (
-        <p className="mt-16 text-center text-base font-semibold text-muted">No chores today — enjoy! 🎈</p>
+        <p className="mt-16 text-center text-base font-semibold text-muted">No chores today. Enjoy!</p>
       )}
       </div>
 

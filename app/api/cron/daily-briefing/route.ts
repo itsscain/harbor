@@ -54,7 +54,7 @@ export async function GET(req: Request) {
       await notify({
         householdId: hh.id,
         category: "briefing",
-        title: "Good morning from Harbor 🌅",
+        title: "Good morning from Harbor",
         body: `${evPhrase}${firstPhrase}${routinePhrase}`,
         route: "/app",
       });

@@ -13,6 +13,7 @@ import { blankEvent, editorFromEvent, type EditorEvent } from "@/lib/calendar/ed
 import { eventInvolves, eventMembers, memberMap, type Member } from "@/lib/members";
 import { formatTimeInTz } from "@/lib/tz";
 import type { KioskEvent } from "@/lib/kiosk/types";
+import { Pic } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
 
 type View = "month" | "week" | "list";
@@ -350,7 +351,8 @@ function DayList({ title, items, tz, onOpen, compact = false }: { title: string;
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 truncate font-semibold text-fg">
                       {e.is_private && <Lock className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-label="Private" />}
-                      <span className="truncate">{e.emoji ? `${e.emoji} ` : ""}{e.title}</span>
+                      {e.emoji && <Pic e={e.emoji} className="h-5 w-5" />}
+                      <span className="truncate">{e.title}</span>
                     </span>
                     <span className="flex items-center gap-1.5 truncate text-sm text-fg-muted">
                       <span className="truncate">{it.who.length ? it.who.map((m) => m.name).join(", ") : "Whole family"}</span>

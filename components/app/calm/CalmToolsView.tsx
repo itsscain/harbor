@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
-import { ChevronRight, Plus, Sparkles, X } from "lucide-react";
+import { BookOpen, ChevronRight, Hourglass, Plus, Smile, Sparkles, Wind, X, type LucideIcon } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -14,11 +14,11 @@ import { saveCalmTool, setCalmToolEnabled, addCalmTool, addAllCalmTools, deleteC
 
 export type CalmTool = { id: string; type: string; enabled: boolean; config: Record<string, unknown> };
 
-const META: Record<string, { emoji: string; name: string; blurb: string }> = {
-  breathing: { emoji: "🫁", name: "Breathing", blurb: "A slow, guided breath" },
-  feelings: { emoji: "😊", name: "Feelings check-in", blurb: "Tap how you feel" },
-  break: { emoji: "⏳", name: "Break timer", blurb: "A short, calm break" },
-  social_story: { emoji: "📖", name: "Calming story", blurb: "A short picture story" },
+const META: Record<string, { icon: LucideIcon; name: string; blurb: string }> = {
+  breathing: { icon: Wind, name: "Breathing", blurb: "A slow, guided breath" },
+  feelings: { icon: Smile, name: "Feelings check-in", blurb: "Tap how you feel" },
+  break: { icon: Hourglass, name: "Break timer", blurb: "A short, calm break" },
+  social_story: { icon: BookOpen, name: "Calming story", blurb: "A short picture story" },
 };
 const FEELINGS = [
   { value: "happy", label: "Happy", emoji: "😊" },
@@ -30,6 +30,11 @@ const FEELINGS = [
   { value: "silly", label: "Silly", emoji: "🤪" },
   { value: "excited", label: "Excited", emoji: "🤩" },
 ];
+
+function ToolIcon({ type }: { type: string }) {
+  const Icon = META[type]?.icon ?? Wind;
+  return <Icon className="h-5 w-5" />;
+}
 
 function summary(t: CalmTool): string {
   const c = t.config;
@@ -52,9 +57,9 @@ export function CalmToolsView({ tools }: { tools: CalmTool[] }) {
     <>
       {shown.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-          <p className="text-3xl" aria-hidden>
-            🫧
-          </p>
+          <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+            <Wind className="h-5 w-5" />
+          </span>
           <p className="mt-1 font-semibold text-fg">No calm tools yet</p>
           <p className="mx-auto mt-0.5 max-w-sm text-sm text-fg-muted">Breathing, a feelings check-in, a break timer and a calming story — kids can reach them any time on the wall.</p>
           <Button className="mt-4" disabled={pending} onClick={() => run(() => addAllCalmTools())}>
@@ -68,8 +73,8 @@ export function CalmToolsView({ tools }: { tools: CalmTool[] }) {
             return (
               <li key={t.id} className="flex items-center">
                 <button type="button" onClick={() => setEditing(t)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2">
-                  <span className="text-2xl leading-none" aria-hidden>
-                    {META[t.type]?.emoji ?? "🫧"}
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+                    <ToolIcon type={t.type} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-fg">{META[t.type]?.name ?? t.type}</span>
@@ -103,7 +108,7 @@ export function CalmToolsView({ tools }: { tools: CalmTool[] }) {
                 onClick={() => run(() => addCalmTool(k))}
                 className="tap inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-[15px] font-semibold text-fg transition hover:border-accent/50 disabled:opacity-60"
               >
-                <Plus className="h-4 w-4" /> {META[k].emoji} {META[k].name}
+                <Plus className="h-4 w-4" /> {META[k].name}
               </button>
             ))}
           </div>

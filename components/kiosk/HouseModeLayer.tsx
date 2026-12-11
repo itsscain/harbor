@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { BookOpen, House, Moon, MonitorOff, VolumeX, type LucideIcon } from "lucide-react";
-import { readHouseMode, effectiveHouseMode, houseModeMeta, type HouseMode } from "@/lib/command";
+import { MonitorOff } from "lucide-react";
+import { readHouseMode, effectiveHouseMode, houseModeMeta } from "@/lib/command";
+import { HOUSE_MODE_ICON } from "@/components/ui/mode-icons";
 
-/** Each house mode's icon (the rail's badge and a kid's pill use it too). */
-export const HOUSE_MODE_ICON: Record<HouseMode, LucideIcon> = { normal: House, homework: BookOpen, quiet: VolumeX, bedtime: Moon, screen_free: MonitorOff };
+export { HOUSE_MODE_ICON };
 
 /**
  * Parent Power — House Modes on the wall. Reads households.settings.house_mode (rides

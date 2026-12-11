@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Check, ChevronRight, Pill, Tablet, Users } from "lucide-react";
+import { BookOpenCheck, CalendarClock, Check, ChevronRight, Flame, Medal, MessageCircle, Pill, Tablet, Timer, Users } from "lucide-react";
+import { Pic } from "@/components/ui/Pic";
+import { Stars } from "@/components/ui/Stars";
 import { KidQuickActions, KidStatusBanners, KidWelcome } from "./KidTodayParts";
 import { AddRoutineSheet } from "./AddRoutineSheet";
 import { KidStarsCard, KidChoreList } from "./KidChoresParts";
@@ -62,9 +64,7 @@ export function KidTodayView({ kid, day }: { kid: KidBasics; day: KidDay }) {
                 return (
                   <li key={r.id}>
                     <Link href={`/app/children/${kid.id}/routines/${r.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-surface-2">
-                      <span className="text-2xl leading-none" aria-hidden>
-                        {r.emoji}
-                      </span>
+                      <Pic e={r.emoji} className="h-8 w-8" />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate font-semibold text-fg">{r.name}</span>
@@ -119,9 +119,7 @@ export function KidTodayView({ kid, day }: { kid: KidBasics; day: KidDay }) {
                 >
                   {c.done && <Check className="h-4 w-4" strokeWidth={3} />}
                 </span>
-                <span className="text-xl leading-none" aria-hidden>
-                  {c.icon ?? "✅"}
-                </span>
+                <Pic e={c.icon ?? "✅"} className={cn("h-7 w-7", c.done && "opacity-50")} />
                 <span className={cn("min-w-0 flex-1 truncate font-medium", c.done ? "text-fg-muted line-through" : "text-fg")}>{c.title}</span>
                 {c.points > 0 && <span className="shrink-0 text-sm font-bold text-beacon">★ {c.points}</span>}
               </li>
@@ -154,10 +152,10 @@ export function KidRoutinesView({
       </SectionTitle>
       {routines.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center">
-          <p className="text-2xl" aria-hidden>
-            🗓️
-          </p>
-          <p className="mt-1 font-semibold text-fg">No routines yet</p>
+          <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+            <CalendarClock className="h-5 w-5" />
+          </span>
+          <p className="mt-2 font-semibold text-fg">No routines yet</p>
           <p className="mt-0.5 text-sm text-fg-muted">A routine is a short checklist {kid.name} follows on the wall, like Morning or Bedtime.</p>
         </div>
       ) : (
@@ -165,9 +163,7 @@ export function KidRoutinesView({
           {routines.map((r) => (
             <li key={r.id}>
               <Link href={`/app/children/${kid.id}/routines/${r.id}`} className={cn("flex min-h-[4.5rem] items-center gap-3 px-4 py-3 transition hover:bg-surface-2", !r.active && "opacity-70")}>
-                <span className="text-2xl leading-none" aria-hidden>
-                  {r.emoji}
-                </span>
+                <Pic e={r.emoji} className="h-8 w-8" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate font-semibold text-fg">{r.name}</span>
@@ -269,10 +265,10 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
     when: whenLabel(a.status === "done" && a.completed_at ? a.completed_at : a.created_at, data.tz, now),
   }));
   const stats = [
-    { emoji: "🔥", value: s.streak, label: "day streak" },
-    { emoji: "📚", value: s.weekPassed, label: `levels passed this week${s.weekLessons > s.weekPassed ? ` (${s.weekLessons} tries)` : ""}` },
-    { emoji: "⏱️", value: s.weekMinutes, label: "minutes this week" },
-    { emoji: "🏅", value: s.level, label: `level · ${s.levelName}` },
+    { icon: Flame, value: s.streak, label: "day streak" },
+    { icon: BookOpenCheck, value: s.weekPassed, label: `levels passed this week${s.weekLessons > s.weekPassed ? ` (${s.weekLessons} tries)` : ""}` },
+    { icon: Timer, value: s.weekMinutes, label: "minutes this week" },
+    { icon: Medal, value: s.level, label: `level · ${s.levelName}` },
   ];
   const shaky: Partial<Record<SubjectId, number>> = Object.fromEntries(s.bySubject.map((b) => [b.subject, b.shaky.length]));
 
@@ -282,10 +278,8 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map((st) => (
             <div key={st.label} className="rounded-xl bg-surface-2 px-3 py-2.5">
-              <p className="flex items-center gap-1.5 text-2xl font-extrabold tabular-nums text-fg">
-                <span className="text-xl" aria-hidden>
-                  {st.emoji}
-                </span>
+              <p className="flex items-center gap-2 text-2xl font-extrabold tabular-nums text-fg">
+                <st.icon className="h-5 w-5 shrink-0 text-accent" strokeWidth={2.2} aria-hidden />
                 {st.value}
               </p>
               <p className="mt-0.5 text-xs font-medium text-fg-muted">{st.label}</p>
@@ -295,8 +289,9 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
         <div className="mt-4">
           <div className="flex items-center justify-between text-sm">
             <span className="font-semibold text-fg">Today&apos;s goal</span>
-            <span className="tabular-nums text-fg-muted">
-              {Math.min(s.todayCount, goal)} of {goal} levels{s.todayCount >= goal ? " ✅" : ""}
+            <span className={cn("inline-flex items-center gap-1 tabular-nums", s.todayCount >= goal ? "font-medium text-good" : "text-fg-muted")}>
+              {s.todayCount >= goal && <Check className="h-4 w-4" strokeWidth={2.6} aria-hidden />}
+              {Math.min(s.todayCount, goal)} of {goal} levels
             </span>
           </div>
           <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-2">
@@ -324,16 +319,16 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
           return (
             <section key={sub.subject} className="rounded-2xl border border-line bg-surface p-4">
               <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: `${sub.color}22` }} aria-hidden>
-                  {sub.emoji}
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: `${sub.color}22` }} aria-hidden>
+                  <Pic e={sub.emoji} className="h-7 w-7" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-fg">{sub.title}</p>
-                  <p className="truncate text-sm text-fg-muted">{cur ? `${cur.emoji} ${cur.title} · ${cur.done} of ${cur.total}${sub.where ? ` · ${sub.where}` : ""}` : "Every island finished 🎉"}</p>
+                  <p className="truncate text-sm text-fg-muted">{cur ? `${cur.title} · ${cur.done} of ${cur.total}${sub.where ? ` · ${sub.where}` : ""}` : "Every island finished"}</p>
                 </div>
                 <span className="shrink-0 text-right text-xs text-fg-muted">
                   <span className="block text-base font-bold tabular-nums text-fg">{sub.lessonsDone}</span>
-                  levels · ⭐ {sub.stars}
+                  levels · {sub.stars} stars
                 </span>
               </div>
               {cur && (
@@ -349,7 +344,7 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {shown.map((u) => (
                   <span key={u.id} className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium", UNIT_CHIP[u.state])}>
-                    {u.state === "done" ? <Check className="h-3 w-3" /> : <span aria-hidden>{u.emoji}</span>}
+                    {u.state === "done" ? <Check className="h-3 w-3" /> : <Pic e={u.emoji} className="h-4 w-4" />}
                     {u.title}
                     {u.state === "doing" && (
                       <span className="tabular-nums text-fg-muted">
@@ -384,7 +379,7 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
                           {k.label}
                         </span>
                       ))}
-                      {sub.shaky.length === 0 && <span className="text-xs text-fg-subtle">Nothing shaky right now 🎉</span>}
+                      {sub.shaky.length === 0 && <span className="text-xs text-fg-subtle">Nothing shaky right now</span>}
                     </div>
                   </div>
                 </div>
@@ -418,13 +413,14 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
               {s.talk.map((t) => (
                 <div key={t.unit} className="rounded-xl bg-surface-2 p-3">
                   <p className="text-sm font-semibold text-fg">
-                    <span aria-hidden>{t.emoji}</span> {t.title} <span className="font-normal text-fg-muted">· {COURSES[t.subject].title}</span>
+                    <Pic e={t.emoji} className="mr-1.5 inline-block h-5 w-5 align-[-4px]" />
+                    {t.title} <span className="font-normal text-fg-muted">· {COURSES[t.subject].title}</span>
                   </p>
                   {t.questions.length > 0 && (
                     <ul className="mt-1.5 space-y-1">
                       {t.questions.map((q) => (
                         <li key={q} className="flex gap-2 text-[15px] text-fg">
-                          <span aria-hidden className="text-fg-muted">💬</span>
+                          <MessageCircle className="mt-[3px] h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
                           {q}
                         </li>
                       ))}
@@ -432,7 +428,7 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
                   )}
                   {t.challenge && (
                     <p className="mt-2 rounded-lg border border-beacon/40 bg-beacon/10 px-2.5 py-1.5 text-sm text-fg">
-                      <span className="font-semibold">⚓ Today&apos;s challenge on the wall:</span> {t.challenge}
+                      <span className="font-semibold">Today&apos;s challenge on the wall:</span> {t.challenge}
                     </p>
                   )}
                 </div>
@@ -466,7 +462,7 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
                   {s.verses.slice(0, 12).map((v) => (
                     <li key={v.id} className="py-2.5">
                       <div className="flex items-center gap-2">
-                        <span aria-hidden>{v.pic}</span>
+                        <Pic e={v.pic} className="h-5 w-5" />
                         <span className="font-semibold text-fg">{v.ref}</span>
                         <span className={cn("ml-auto rounded-full border px-2 py-0.5 text-xs font-medium", v.mastered ? "border-good/30 bg-good/10 text-good" : "border-line text-fg-muted")}>{v.mastered ? "✓ Memorized" : `${v.strength}% there`}</span>
                       </div>
@@ -487,9 +483,7 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
           <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {s.recent.map((r) => (
               <li key={r.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
-                <span className="text-xl leading-none" aria-hidden>
-                  {r.emoji}
-                </span>
+                <Pic e={r.emoji} className="h-6 w-6" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-fg">
                     {r.label && !r.practice ? <span className="mr-1.5 tabular-nums text-fg-muted">{r.label}</span> : null}
@@ -500,10 +494,7 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
                     {!r.passed ? " · not passed yet — it'll come back" : ""}
                   </span>
                 </span>
-                <span className="shrink-0 text-sm" aria-label={`${r.stars} of 3 stars`}>
-                  {"⭐".repeat(r.stars)}
-                  <span className="opacity-30">{"⭐".repeat(3 - r.stars)}</span>
-                </span>
+                <Stars value={r.stars} />
               </li>
             ))}
           </ul>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useOptimistic } from "react";
 import { Plus, Loader2, X } from "lucide-react";
+import { Pic } from "@/components/ui/Pic";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
@@ -73,8 +74,8 @@ export function AddRoutineSheet({
                       onClick={() => go(t.id, () => createRoutineFromTemplate(kidId, t.id))}
                       className="tap flex min-h-[4.5rem] w-full items-start gap-3 rounded-2xl border border-line bg-surface-2/50 p-3.5 pr-11 text-left transition hover:border-accent/50 hover:bg-surface-2 active:scale-[0.98] disabled:opacity-60"
                     >
-                      <span className="text-2xl leading-none" aria-hidden>
-                        {busy === t.id ? <Loader2 className="h-6 w-6 animate-spin text-accent" /> : (t.emoji ?? routineEmoji({ name: t.name }))}
+                      <span className="grid h-9 w-9 shrink-0 place-items-center" aria-hidden>
+                        {busy === t.id ? <Loader2 className="h-6 w-6 animate-spin text-accent" /> : <Pic e={t.emoji ?? routineEmoji({ name: t.name })} className="h-8 w-8" />}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2 font-semibold text-fg">
@@ -83,8 +84,10 @@ export function AddRoutineSheet({
                         </span>
                         {t.description && <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-fg-muted">{t.description}</span>}
                         {t.steps.length > 0 && (
-                          <span className="mt-1.5 block truncate text-base tracking-wide" aria-label={`${t.steps.length} steps`}>
-                            {t.steps.map((s) => s.icon ?? "•").join(" ")}
+                          <span className="mt-1.5 flex items-center gap-1 overflow-hidden" role="img" aria-label={`${t.steps.length} steps`}>
+                            {t.steps.slice(0, 9).map((s, i) => (
+                              <Pic key={i} e={s.icon} className="h-5 w-5" />
+                            ))}
                           </span>
                         )}
                       </span>
@@ -120,7 +123,7 @@ export function AddRoutineSheet({
                           onClick={() => go(r.id, () => copyRoutineToKid(r.id, kidId))}
                           className="tap inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-fg transition hover:border-accent/50 disabled:opacity-60"
                         >
-                          {busy === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <span aria-hidden>{r.emoji}</span>}
+                          {busy === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pic e={r.emoji} className="h-5 w-5" />}
                           {r.name}
                           <span className="font-normal text-fg-muted">· {r.steps} steps</span>
                         </button>

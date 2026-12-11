@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Sparkles, X, CalendarDays, ShoppingCart, ListTodo, Check } from "lucide-react";
 import { scanCapture, applyCapture } from "@/app/app/(parent)/hub-actions";
 import type { CaptureResult } from "@/lib/ai/capture";
+import { Pic } from "@/components/ui/Pic";
 
 /** Quick Capture (§9.2.7) — paste/snap a flyer, email, or list; the AI proposes
  *  events, groceries, and to-dos to add with one tap. Matches Skylight Sidekick's
@@ -138,7 +139,7 @@ function Modal({ onClose }: { onClose: () => void }) {
                 {result.events.map((e, i) => (
                   <Row key={`e${i}`} checked={sel.events[i]} onToggle={() => toggle("events", i)}>
                     <span className="font-medium text-fg">
-                      {e.emoji ? `${e.emoji} ` : ""}
+                      {e.emoji && <Pic e={e.emoji} className="mr-1.5 inline-block h-5 w-5 align-[-4px]" />}
                       {e.title}
                     </span>
                     <span className="text-fg-muted">

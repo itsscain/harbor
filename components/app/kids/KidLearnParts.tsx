@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useOptimistic, useState } from "react";
-import { Check, ChevronDown, ChevronRight, GraduationCap, Plus, Send, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, GraduationCap, Plus, Send, X, Target } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -14,7 +14,10 @@ import { saveLearnSettings, assignLesson, removeAssignment, restoreAssignment } 
 import { GRADES, gradeIndex, type GradeId, type LearnProfile, type SubjectId } from "@/lib/learn/types";
 import { COURSES, SUBJECT_LOOK, courseMap, lessonsForGrade } from "@/lib/learn/curriculum";
 import { missionLesson } from "@/lib/learn/parent";
+import { EmptyMark } from "@/components/ui/EmptyState";
+import { Stars } from "@/components/ui/Stars";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
 
 const SUBJECT_OPTIONS = [
   { value: "reading", label: "Reading", emoji: "📖" },
@@ -119,9 +122,7 @@ export function MissionsCard({ kidId, kidName, grade, missions, bestStars, shaky
       </div>
       {active.length === 0 && done.length === 0 ? (
         <button type="button" onClick={() => setOpen(true)} className="w-full rounded-2xl border border-dashed border-line-strong p-6 text-center transition hover:bg-surface">
-          <p className="text-2xl" aria-hidden>
-            🎯
-          </p>
+          <EmptyMark icon={Target} />
           <p className="mt-1 font-semibold text-fg">No missions yet</p>
           <p className="mt-0.5 text-sm text-fg-muted">Pick a level — or practice on what&rsquo;s tricky — and it&rsquo;s the first thing {kidName} sees on Learn.</p>
         </button>
@@ -131,9 +132,7 @@ export function MissionsCard({ kidId, kidName, grade, missions, bestStars, shaky
             const l = missionLesson(m.lessonId);
             return (
               <li key={m.id} className="flex min-h-16 items-center gap-3 px-4 py-3">
-                <span className="text-2xl leading-none" aria-hidden>
-                  {l?.emoji ?? "🗂️"}
-                </span>
+                <Pic e={l?.emoji ?? "🗂️"} className="h-8 w-8" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-fg">{l ? `${l.kind === "lesson" ? `${l.label} ` : ""}${l.title}` : "An older lesson"}</span>
                   <span className="mt-0.5 block truncate text-sm text-fg-muted">
@@ -155,11 +154,13 @@ export function MissionsCard({ kidId, kidName, grade, missions, bestStars, shaky
                   <Check className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-[15px] text-fg">
-                  {l.emoji} {l.kind === "lesson" ? `${l.label} ` : ""}
+                  <Pic e={l.emoji} className="mr-1.5 inline-block h-5 w-5 align-[-4px]" />
+                  {l.kind === "lesson" ? `${l.label} ` : ""}
                   {l.title}
                 </span>
-                <span className="shrink-0 text-sm text-fg-muted">
-                  {l.kind === "lesson" ? "⭐".repeat(Math.max(0, Math.min(3, bestStars[m.lessonId] ?? 0))) : ""} {m.when}
+                <span className="flex shrink-0 items-center gap-1.5 text-sm text-fg-muted">
+                  {l.kind === "lesson" && (bestStars[m.lessonId] ?? 0) > 0 && <Stars value={bestStars[m.lessonId] ?? 0} size={13} />}
+                  {m.when}
                 </span>
               </li>
             );
@@ -213,9 +214,7 @@ function AssignForm({ kidId, kidName, grade, bestStars, assignedIds, shaky }: { 
         aria-pressed={picked === practiceId}
         className={cn("flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition", picked === practiceId ? "border-accent bg-accent/15" : "border-line hover:bg-surface-2")}
       >
-        <span className="text-2xl" aria-hidden>
-          🏝️
-        </span>
+        <Pic e="🏝️" className="h-8 w-8" />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-fg">Practice Cove — what&rsquo;s tricky</span>
           <span className="block text-sm text-fg-muted">{tricky ? `Builds a level from the ${tricky} ${COURSES[subject].title.toLowerCase()} skill${tricky === 1 ? "" : "s"} ${kidName} is still working on.` : `Brings back skills that are due for review (nothing's shaky right now).`}</span>
@@ -236,9 +235,7 @@ function AssignForm({ kidId, kidName, grade, bestStars, assignedIds, shaky }: { 
           return (
             <div key={unit.id} className="border-b border-line last:border-b-0">
               <button type="button" onClick={() => setOpenUnit(isOpen ? "" : unit.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-surface-2" aria-expanded={isOpen}>
-                <span className="text-xl" aria-hidden>
-                  {unit.emoji}
-                </span>
+                <Pic e={unit.emoji} className="h-6 w-6" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-fg">
                     Island {unit.n}: {unit.title}
@@ -263,12 +260,10 @@ function AssignForm({ kidId, kidName, grade, bestStars, assignedIds, shaky }: { 
                           className={cn("mx-2 flex min-h-12 w-[calc(100%-1rem)] items-center gap-3 rounded-xl px-3 py-2 text-left transition", on ? "bg-accent/15 ring-1 ring-accent" : "hover:bg-surface-2")}
                         >
                           <span className="w-10 shrink-0 text-xs font-bold tabular-nums text-fg-muted">{label}</span>
-                          <span className="text-lg" aria-hidden>
-                            {l.kind === "boss" ? "🐙" : l.kind === "review" ? "🗺️" : l.emoji}
-                          </span>
+                          <Pic e={l.kind === "boss" ? "🐙" : l.kind === "review" ? "🗺️" : l.emoji} className="h-6 w-6" />
                           <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{l.title}</span>
                           {state === "done" ? (
-                            <span className="shrink-0 text-xs">{"⭐".repeat(Math.min(3, stars))}</span>
+                            <Stars value={stars} size={12} />
                           ) : state === "next" ? (
                             <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: `${look.to}22`, color: look.to }}>
                               Up next

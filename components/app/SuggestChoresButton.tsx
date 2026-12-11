@@ -13,7 +13,7 @@ export function SuggestChoresButton({ childId }: { childId: string }) {
     setMsg(null);
     start(async () => {
       const r = await suggestChores(childId);
-      if (r.ok) setMsg({ ok: true, text: `Added ${r.added} chore${r.added === 1 ? "" : "s"} — keep or remove any. ✨` });
+      if (r.ok) setMsg({ ok: true, text: `Added ${r.added} chore${r.added === 1 ? "" : "s"}. Keep or remove any.` });
       else setMsg({ ok: false, text: r.error ?? "Something went wrong — try again." });
     });
   }

@@ -2,7 +2,7 @@
 
 import { useOptimistic, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Bell, CalendarPlus, Check, ChevronRight, Plus, UtensilsCrossed } from "lucide-react";
+import { Bell, CalendarPlus, Check, ChevronRight, CircleSlash, Plus, UtensilsCrossed } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -29,6 +29,7 @@ import { eventsInRange } from "@/lib/calendar/expand";
 import { eventMembers, memberMap } from "@/lib/members";
 import { editorFromEvent } from "@/lib/calendar/editor";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
 
 type Editing = { kind: "event"; data: PlanEvent } | { kind: "reminder"; data: ReminderEdit } | { kind: "meal"; data: MealEdit } | null;
 
@@ -98,9 +99,7 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
         <button type="button" onClick={() => setEditing({ kind: "event", data: e })} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-surface-2">
           <span className="w-16 shrink-0 text-sm font-semibold tabular-nums text-fg-muted">{e.time}</span>
           <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: e.color }} aria-hidden />
-          <span className="text-xl leading-none" aria-hidden>
-            {e.edit.emoji ?? "📅"}
-          </span>
+          <Pic e={e.edit.emoji ?? "📅"} className="h-6 w-6" />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold text-fg">{e.edit.title}</span>
             {(e.who || e.repeatLabel || e.edit.location) && (
@@ -117,9 +116,7 @@ export function PlanAgenda({ model }: { model: PlanModel }) {
       <li key={m.key}>
         <button type="button" onClick={() => setEditing({ kind: "meal", data: m.edit })} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-surface-2">
           <span className="w-16 shrink-0 text-sm font-semibold text-fg-muted">{MEAL_LABEL[m.edit.mealType] ?? "Meal"}</span>
-          <span className="text-xl leading-none" aria-hidden>
-            {m.edit.emoji ?? "🍽️"}
-          </span>
+          <Pic e={m.edit.emoji ?? "🍽️"} className="h-6 w-6" />
           <span className="min-w-0 flex-1 truncate font-semibold text-fg">{m.edit.title}</span>
           <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
         </button>
@@ -228,7 +225,7 @@ function ReminderEditForm({ data, kids, tz, onDelete }: { data: ReminderEdit; ki
       </Field>
       {kids.length > 0 && (
         <Field label="About someone? (optional)">
-          <ChildChips name="child_id" kids={kids} everyone everyoneLabel="No one" everyoneEmoji="➖" defaultValue={data.childId ?? ""} />
+          <ChildChips name="child_id" kids={kids} everyone everyoneLabel="No one" everyoneIcon={CircleSlash} defaultValue={data.childId ?? ""} />
         </Field>
       )}
       <FormError />
@@ -286,7 +283,7 @@ function MealForm({ data, days, onDelete }: { data: MealEdit; days: { key: strin
               }}
               className="tap inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface-2/60 px-3 text-sm font-medium text-fg transition hover:border-accent/50"
             >
-              <span aria-hidden>{m.emoji}</span> {m.title}
+              <Pic e={m.emoji} className="h-5 w-5" /> {m.title}
             </button>
           ))}
         </div>

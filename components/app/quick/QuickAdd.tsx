@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { Bell, CalendarPlus, ClipboardCheck, ListChecks, MessageSquare, ShoppingBasket, Star, UserPlus } from "lucide-react";
+import { Bell, CalendarPlus, ClipboardCheck, ListChecks, MessageSquare, ShoppingBasket, Star, UserPlus, Plus, Minus, Zap, Pin } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -163,8 +163,8 @@ function StarsForm({ kids, defaultChild }: { kids: ChipChild[]; defaultChild?: s
         value={mode}
         onChange={(v) => setMode((v[0] as "give" | "take") ?? "give")}
         options={[
-          { value: "give", label: "Give", emoji: "⭐" },
-          { value: "take", label: "Take away", emoji: "➖" },
+          { value: "give", label: "Give", icon: Plus },
+          { value: "take", label: "Take away", icon: Minus },
         ]}
         ariaLabel="Give or take away"
       />
@@ -199,7 +199,7 @@ function NoteForm({ kids, defaultChild }: { kids: ChipChild[]; defaultChild?: st
   return (
     <ActionForm action={sendToWall} className="space-y-5">
       <Field label="Message" htmlFor="qa-note">
-        <Textarea id="qa-note" name="body" required autoFocus data-autofocus maxLength={200} placeholder="Dinner in 10 minutes! 🍝" className="min-h-20" />
+        <Textarea id="qa-note" name="body" required autoFocus data-autofocus maxLength={200} placeholder="Dinner in 10 minutes!" className="min-h-20" />
       </Field>
       <Field label="Who's it for?">
         <ChildChips name="child_id" kids={kids} everyone everyoneLabel="Everyone" defaultValue={defaultChild ?? ""} />
@@ -209,8 +209,8 @@ function NoteForm({ kids, defaultChild }: { kids: ChipChild[]; defaultChild?: st
           name="mode"
           defaultValue="pop"
           options={[
-            { value: "pop", label: "Pop up now", emoji: "⚡" },
-            { value: "pin", label: "Pin to the board", emoji: "📌" },
+            { value: "pop", label: "Pop up now", icon: Zap },
+            { value: "pin", label: "Pin to the board", icon: Pin },
           ]}
         />
       </Field>

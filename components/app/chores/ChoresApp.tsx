@@ -14,6 +14,7 @@ import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { saveFamilyChore, deleteFamilyChore, restoreFamilyChore, markFamilyChore } from "@/app/app/(parent)/chores/chore-actions";
 import type { Member } from "@/lib/members";
+import { Pic } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
 
 export type ChoreRow = {
@@ -153,8 +154,8 @@ export function ChoresApp({ chores, members, today }: { chores: ChoreRow[]; memb
               return (
                 <li key={c.id}>
                   <button type="button" onClick={() => setEditing(c)} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-xl" aria-hidden>
-                      {c.icon ?? "✅"}
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2" aria-hidden>
+                      <Pic e={c.icon ?? "✅"} className="h-7 w-7" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-fg">{c.title}</span>
@@ -240,9 +241,7 @@ function TodayRow({
         aria-label={`${chore.title}${done ? " — done (tap to undo)" : ""}`}
         className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-surface-2 disabled:opacity-60"
       >
-        <span className="text-xl leading-none" aria-hidden>
-          {chore.icon ?? "✅"}
-        </span>
+        <Pic e={chore.icon ?? "✅"} className="h-7 w-7" />
         <span className="min-w-0 flex-1">
           <span className={cn("block truncate text-[15px] font-medium", done ? "text-fg-muted line-through" : "text-fg")}>{chore.title}</span>
           {(note || (stars && chore.points > 0) || chore.requiresApproval) && (

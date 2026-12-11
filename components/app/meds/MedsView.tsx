@@ -17,6 +17,7 @@ import { markDoseGiven, undoDoseGiven } from "@/app/app/(parent)/quick-actions";
 import { saveMedication, deleteMedicationSoft, restoreMedication } from "@/app/app/(parent)/medication/med-actions";
 import type { MedKid, MedRow, MedLogDay, DoseToday } from "@/lib/meds";
 import { cn } from "@/lib/cn";
+import { Pic } from "@/components/ui/Pic";
 
 type Editing = { childId: string; childName: string; med: MedRow | null } | null;
 
@@ -80,9 +81,7 @@ export function MedsView({ kids, log }: { kids: MedKid[]; log: MedLogDay[] }) {
                   {meds.map((m) => (
                     <li key={m.id} className={cn("overflow-hidden rounded-2xl border border-line bg-surface", !m.active && "opacity-70")}>
                       <button type="button" onClick={() => setEditing({ childId: k.id, childName: k.name, med: m })} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2">
-                        <span className="text-2xl leading-none" aria-hidden>
-                          {m.icon ?? "💊"}
-                        </span>
+                        <Pic e={m.icon ?? "💊"} className="h-8 w-8" />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate font-semibold text-fg">{m.name}</span>
@@ -130,7 +129,8 @@ export function MedsView({ kids, log }: { kids: MedKid[]; log: MedLogDay[] }) {
                       <li key={e.id} className="flex items-baseline gap-2 text-sm">
                         <span className="w-[4.5rem] shrink-0 tabular-nums text-fg-muted">{e.at}</span>
                         <span className="min-w-0 text-fg">
-                          {e.icon ?? "💊"} {e.medName}
+                          <Pic e={e.icon ?? "💊"} className="mr-1.5 inline-block h-[18px] w-[18px] align-[-3px]" />
+                          {e.medName}
                           {kids.length > 1 && <span className="text-fg-muted"> · {e.kidName}</span>}
                           <span className="text-fg-muted">
                             {e.doseLabel && ` · ${e.doseLabel} dose`} · {e.by}

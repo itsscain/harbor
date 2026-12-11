@@ -24,6 +24,21 @@ device** (phone → wall editing is core, decided 2026-10); offline, the wall ke
 working from IndexedDB. Plus is extras only (insights, content, built-in AI later).
 AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in AI ships.
 
+## Design is locked — read `DESIGN.md` before any UI work
+Harbor has ONE look, written down in `DESIGN.md` (pictures, color, type, shape, motion, words).
+Build new screens from it; change the system there first, never per feature. The rule most often
+broken: **Harbor never shows the emoji font** — not in JSX, a toast, a notification or marketing
+copy. A family's picture is one of Harbor's drawings (`Pic` in `components/ui/Pic.tsx`, `StepPic`
+on the wall; the stored emoji is only a KEY), chosen with the picture picker
+(`components/ui/EmojiPicker.tsx` → `PicturePicker`, drawings + search, no emoji keyboard);
+Harbor's own interface uses lucide line icons; faces are a photo, a kid's drawn character, or a
+grown-up's initials (`Face`). Copy is plain and exact ("matter of fact"), with no emoji.
+**After touching pictures, presets, icons or copy run `node scripts/check-pictures.mjs`** (every
+picture key has a drawing; no emoji written into the interface). New drawings go in
+`components/kiosk/learn/art/pics/*` (everyday things: `everyday.ts`; close cousins:
+`STAND_INS` in `art/index.ts`), in the house style (`art/STYLE.md`); review with
+`node scripts/learn-art.mjs sheet <category>`.
+
 ## Key pieces
 - **Supabase** (`lib/supabase/{server,client,admin,middleware}.ts`). RLS on every
   table; helpers `is_admin()` / `*_is_mine()` are `SECURITY DEFINER`. Kids never
@@ -426,6 +441,29 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   routine past its time (`NeedItem kind: "overdue"`). Steps typed without a picture get one
   (`lib/step-icon.ts`). **After touching personDay.ts or the pull merge run
   `node scripts/check-person-day.mjs`.** Harbor is an organizer, not a medical device — never claim more.
+- **Rules of the day (2026-12 edge cases)** — each lives in ONE place:
+  **A grounded kid's earlier bedtime**: `children.settings.groundedBedtime` (phone: kid → About → "Bedtime
+  when grounded", needs a `bedtime`). While they're grounded `effectiveSchedule` (lib/kiosk/schedule.ts →
+  `groundedBedtimeShift`) opens AND ends the routine that IS bedtime (its window holds their usual bedtime)
+  that much sooner, and reports it as `earlier`; nothing else moves (not the late routine after a night
+  out, not mornings). Server callers pass `{ children, grounded: [ids] }` in the schedule context (the
+  family's day decides who's grounded); the wall passes its snapshot. **Days off school**
+  (`households.settings.days_off` = `[{from,to,label?,who?}]`, lib/kiosk/dayOff.ts): on a day off a
+  school-day routine (3+ weekdays, no weekend) rests, a weekend-only one runs, anything else keeps its own
+  days — `runsToday(days, tz, date, { list, childId })`. Phone: Today → "Days off school" (one switch for
+  today, a sheet for a break or one kid home; `setDayOffToday` / `addDaysOff` / `removeDaysOff`). The wall
+  says so on Today and at rest. Grown-ups' routines ignore days off. **Grounded = no pure play**: the
+  Arcade and free sailing in Learn rest (`LearnApp funPaused`), lessons stay open. **House modes do what
+  they say**: a mode with `hidesPlay` (Homework, Bedtime, Screen-free) rests the Arcade, free sailing, the
+  after-routine game and the store (`resting`); `pausesRewards` rests the store. The mode is named in the
+  wall's rail (`WallRail mode`) and a kid's top row (`ModePill`) — icons in `components/ui/mode-icons.ts`.
+  **Learn sleeps at night** (`settings.learnRestsAtNight`, default on): during the wall's quiet hours nobody
+  starts Learn (`ChildView learnAsleepUntil`). **A photo frame with no photos to show** (offline, never
+  fetched) becomes the harbor after 7s. **Birthdays** are said on Today, at rest and on the kid's own
+  screen. **After touching schedule.ts, dayOff.ts or `runsToday` run `node scripts/check-schedule.mjs`.**
+- **First run** (`PairingScreen` → `LightingMoment` → `PinSetup`) sits on `rest/NightHarbor` (the
+  `HarborScene` with `lamp` forced dark, then lit). `HouseRules` is a real page; a pop from a phone is
+  `.wall-pop` (line icon or the family's picture, never an emoji).
 - **Phone polish**: `Sheet` slides away on close (it keeps its last children for the 270ms) and can be
   pulled down by its handle on phones; the bottom nav has one gliding marker (`useGlide`); `Toggle`
   springs; `RealtimeRefresh` also refreshes when the app is looked at again (visibility/focus/online).
@@ -453,7 +491,8 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   `Stepper`, `DayPicker`, `TimeList`, `EmojiPicker`, `ColorPicker`, `DateChips`/`TimeChips`
   (all in `components/ui`). One-tap buttons use `useQuickAction` (toast + Undo + optimistic).
   Chrome (rows, tiles, menus, empty states) uses lucide icons in the `bg-surface-2 text-accent` square —
-  never emoji. Emoji appear only as family content the family chose (a routine's, event's or screen's icon).
+  never emoji. A family's own pictures (a routine's, event's or screen's icon) are drawn with `Pic`, never
+  printed as an emoji; empty states use `EmptyMark`; a score out of three is `Stars`.
 - Each `/app` area keeps its result-returning actions next to its page
   (`children/kid-actions.ts`, `plan/plan-actions.ts`, `medication/med-actions.ts`,
   `devices/device-actions.ts`, `settings/settings-actions.ts`, `quick-actions.ts` for Today and
@@ -464,7 +503,8 @@ AI helpers are hidden behind `FEATURES.ai` in `lib/features.ts` until built-in A
   (`&photos=1` a made-up album, `&empty=1` a new family, `&now=1` a routine open, `&eight=1` / `&kids=N` family
   size, `&grounded=1`, `&med=1`, `&corner=1`, `&done=1`, `&long=1` a long grocery list, `&solo=1` a grandparent's
   own wall, `&easy=1` their larger screen, `&at=HH:MM` + `&sky=clear|fair|cloudy|fog|rain|snow` for saver/sleep,
-  `&idle=N` rest after N seconds; phone mocks `/dev/today`, `/dev/settings?view=grownups|photos|chores|calendars`).
+  `&idle=N` rest after N seconds, `&off=1` no school, `&bday=1` a birthday, `&nap=1` quiet hours (Learn asleep),
+  `&pop=1` a note arrives from a phone, `&mode=homework|bedtime|quiet|screen_free`, first run `view=pair|light|pin`; phone mocks `/dev/today`, `/dev/settings?view=grownups|photos|chores|calendars`).
   The mock draws only in the browser, so give a screenshot a few seconds. Check the iPad sizes (1180×820,
   1080×810) AND 1280×720, day AND night, and a family of one, three and eight.
 - `/app` is auth-gated, so check UI with the dev-only mock pages (`/dev/today`, `/dev/kid`,
