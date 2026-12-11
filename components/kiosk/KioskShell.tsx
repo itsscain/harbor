@@ -315,6 +315,11 @@ export function KioskShell({
     setAsleep(false);
     setManualSleep(false);
   }, []);
+  // A note or a cheer from a phone is no use behind the photo frame: the wall wakes to show it.
+  const wakeForPop = useCallback(() => {
+    lastActivity.current = Date.now();
+    setAsleep(false);
+  }, []);
 
   if (!state || !snap) return null;
 
@@ -337,7 +342,7 @@ export function KioskShell({
       <IdentifyFlash at={kiosk.identifyAt} name={kiosk.deviceLabel} />
       {/* Parent Power — House Modes + live command pops from the phone. */}
       <HouseModeLayer settings={settings} />
-      <WallCommandLayer kiosk={kiosk} onStartCalm={() => setCalmOpen(true)} />
+      <WallCommandLayer kiosk={kiosk} onStartCalm={() => setCalmOpen(true)} onPop={wakeForPop} />
 
       <div className="relative z-10">
         {/* Clock-suspect flag (§1.2) — calm, parent-facing, never alarming. */}

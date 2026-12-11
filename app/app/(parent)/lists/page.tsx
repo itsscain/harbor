@@ -23,7 +23,7 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
       .order("created_at"),
     supabase
       .from("list_items")
-      .select("id, name, checked, list_id, list_kind, added_by_label, created_at")
+      .select("id, name, checked, list_id, list_kind, added_by_label, category, created_at")
       .eq("household_id", household.id)
       .is("deleted_at", null)
       .order("created_at"),
@@ -52,7 +52,7 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
           listId={current.id}
           kind={current.kind as "grocery" | "todo" | "custom"}
           icon={current.icon}
-          items={onList(current.id).map((r): ListItem => ({ id: r.id, name: r.name, checked: r.checked, addedBy: r.added_by_label }))}
+          items={onList(current.id).map((r): ListItem => ({ id: r.id, name: r.name, checked: r.checked, addedBy: r.added_by_label, category: r.category }))}
         />
       ) : (
         <p className="rounded-2xl border border-line bg-surface p-5 text-sm text-fg-muted">No lists yet — make one above.</p>

@@ -110,7 +110,7 @@ export function TodayPreview() {
               <TodayView m={MODEL} />
             </main>
           </AppTopBarProvider>
-          <ParentNav />
+          <ParentNav at="/app" />
         </QuickAddProvider>
       </ToastProvider>
     </div>

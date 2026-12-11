@@ -14,13 +14,30 @@ export function RealtimeRefresh({ householdId }: { householdId: string }) {
   useEffect(() => {
     if (!householdId) return;
     let t: number | undefined;
+    let last = Date.now();
     const refresh = () => {
       window.clearTimeout(t);
-      t = window.setTimeout(() => router.refresh(), 400);
+      t = window.setTimeout(() => {
+        last = Date.now();
+        router.refresh();
+      }, 400);
     };
     const unsub = subscribeHousehold(householdId, refresh);
+    // A phone that was asleep (or offline) missed whatever happened meanwhile: catch up the
+    // moment the app is looked at again, so it's never showing an hour-old day.
+    const back = () => {
+      if (document.visibilityState === "visible" && Date.now() - last > 4000) refresh();
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    window.addEventListener("online", back);
+    window.addEventListener("pageshow", back);
     return () => {
       window.clearTimeout(t);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+      window.removeEventListener("online", back);
+      window.removeEventListener("pageshow", back);
       unsub();
     };
   }, [householdId, router]);

@@ -859,7 +859,18 @@ h4,
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
-.animate-sheet-up { animation: sheet-up 520ms var(--spring-soft) both; }
+/* (`backwards`: once it's up, the sheet's own transform is free again — it can be dragged.) */
+.animate-sheet-up { animation: sheet-up 520ms var(--spring-soft) backwards; }
+/* Closing, a sheet goes back down from wherever it is (it may have been pulled part-way). */
+@keyframes sheet-down { to { transform: translateY(100%); } }
+@keyframes sheet-out { to { opacity: 0; transform: translateY(14px) scale(0.985); } }
+@keyframes fade-out { to { opacity: 0; } }
+.sheet-panel[data-leaving] { animation: sheet-down 260ms cubic-bezier(0.4, 0, 0.9, 0.6) both; }
+.sheet-scrim[data-leaving] { animation: fade-out 260ms var(--ease-tide) both; }
+.sheet-grab { touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (min-width: 640px) {
+  .sheet-panel[data-leaving] { animation: sheet-out 200ms var(--ease-tide) both; }
+}
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -873,6 +884,8 @@ html[data-sheet-open] .toast-host {
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
   .animate-fade-in { animation: none; }
+  .sheet-panel[data-leaving],
+  .sheet-scrim[data-leaving] { animation: none; opacity: 0; }
 }
 
 /* Native-feeling select: a neutral chevron that reads on both skins (appearance-none removes

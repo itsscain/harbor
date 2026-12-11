@@ -29,7 +29,7 @@ export function Toggle({
       aria-checked={checked}
       aria-label={compact ? label : undefined}
       onClick={() => onChange(!checked)}
-      className={cn("flex min-h-11 items-center justify-between gap-3 rounded-xl text-left", compact ? "w-auto" : "w-full", className)}
+      className={cn("group flex min-h-11 items-center justify-between gap-3 rounded-xl text-left", compact ? "w-auto" : "w-full", className)}
     >
       {!compact && (
         <span className="min-w-0">
@@ -37,11 +37,12 @@ export function Toggle({
           {hint && <span className="block text-sm text-fg-muted">{hint}</span>}
         </span>
       )}
-      <span className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", checked ? "bg-accent" : "bg-line-strong")}>
+      <span className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300", checked ? "bg-accent" : "bg-line-strong")}>
+        {/* The thumb springs across, and leans into a press. */}
         <span
           className={cn(
-            "absolute top-1 h-5 w-5 rounded-full bg-white shadow-card transition-transform duration-200",
-            checked ? "translate-x-6" : "translate-x-1",
+            "absolute left-0 top-1 h-5 w-5 rounded-full bg-white shadow-card transition-[transform,width] duration-[420ms] ease-[var(--spring-pop)] group-active:w-6",
+            checked ? "translate-x-6 group-active:translate-x-5" : "translate-x-1",
           )}
         />
       </span>

@@ -34,10 +34,13 @@ const CMD_STYLE: Record<string, { emoji: string; title: string; tint: string; fx
 export function WallCommandLayer({
   kiosk,
   onStartCalm,
+  onPop,
   tone = "dark",
 }: {
   kiosk: Kiosk;
   onStartCalm?: () => void;
+  /** Something just arrived from a phone: a resting wall wakes up to show it. */
+  onPop?: () => void;
   /** "light" for the Lantern's pale UI — a solid white card with dark text. */
   tone?: "dark" | "light";
 }) {
@@ -69,9 +72,10 @@ export function WallCommandLayer({
   const enqueue = useCallback(
     (t: Toast) => {
       queue.current.push(t);
+      onPop?.();
       if (!showing.current) pump();
     },
-    [pump],
+    [pump, onPop],
   );
 
   // Seed once so pre-existing rows (from the boot pull) never replay as fresh pops.

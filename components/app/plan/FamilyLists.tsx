@@ -6,9 +6,13 @@ import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { Button, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { addListItems, setListItemChecked, renameListItem, deleteListItems, restoreListItems } from "@/app/app/(parent)/plan/plan-actions";
+import { byAisle } from "@/lib/aisles";
 import { cn } from "@/lib/cn";
 
-export type ListItem = { id: string; name: string; checked: boolean; addedBy: string | null };
+export type ListItem = { id: string; name: string; checked: boolean; addedBy: string | null; category?: string | null };
+
+/** A grocery list this long sorts itself by aisle, in the order you walk the store (the wall does the same). */
+const AISLES_AT = 12;
 
 type Op = { t: "add"; items: ListItem[] } | { t: "check"; id: string; checked: boolean } | { t: "remove"; ids: string[] } | { t: "rename"; id: string; name: string };
 
@@ -44,6 +48,10 @@ export function FamilyList({
   });
   const open = list.filter((i) => !i.checked);
   const done = list.filter((i) => i.checked);
+  // Once it's sorted it stays sorted while you shop it down (nothing reshuffles under your thumb).
+  const [sorting, setSorting] = useState(false);
+  if (!sorting && kind === "grocery" && open.length >= AISLES_AT) setSorting(true);
+  const aisles = sorting && open.length > 0 ? byAisle(open) : null;
   const noun = kind === "todo" ? "to-do" : "item";
 
   const add = () => {
@@ -137,6 +145,18 @@ export function FamilyList({
           </p>
           <p className="mt-1 font-semibold text-fg">{done.length ? "All done!" : "Nothing on the list"}</p>
           <p className="mt-0.5 text-sm text-fg-muted">Add a few at once with commas. The wall shows it right away.</p>
+        </div>
+      ) : aisles ? (
+        <div className="space-y-4">
+          {aisles.map(({ aisle, items: here }) => (
+            <section key={aisle.key}>
+              <h2 className="mb-1.5 flex items-baseline gap-2 px-1 text-sm font-semibold text-fg-muted">
+                {aisle.name}
+                <span className="text-xs font-medium tabular-nums text-fg-subtle">{here.length}</span>
+              </h2>
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">{here.map(row)}</ul>
+            </section>
+          ))}
         </div>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">{open.map(row)}</ul>

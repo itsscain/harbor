@@ -45,6 +45,58 @@ export function Sheet({
   const titleId = useId();
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  // Closing, it slides away: it stays up a moment longer, showing what it last held (most
+  // callers drop the contents the instant they close it).
+  const [shown, setShown] = useState(open);
+  const [kept, setKept] = useState(children);
+  if (open && !shown) setShown(true);
+  if (open && kept !== children) setKept(children);
+  const leaving = !open && shown;
+  useEffect(() => {
+    if (!leaving) return;
+    const t = window.setTimeout(() => setShown(false), 270);
+    return () => window.clearTimeout(t);
+  }, [leaving]);
+  // On a phone the sheet can be pulled down by its handle (or its title) to put it away.
+  const drag = useRef<{ id: number; y0: number; y: number; t: number; v: number } | null>(null);
+  const onGrab = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (window.matchMedia("(min-width: 640px)").matches) return; // a centered dialog stays put
+    if ((e.target as Element).closest("button, a, input, textarea, select")) return;
+    drag.current = { id: e.pointerId, y0: e.clientY, y: e.clientY, t: e.timeStamp, v: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onGrabMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const panel = panelRef.current;
+    if (!d || d.id !== e.pointerId || !panel) return;
+    d.v = (e.clientY - d.y) / Math.max(1, e.timeStamp - d.t);
+    d.y = e.clientY;
+    d.t = e.timeStamp;
+    const dy = Math.max(0, d.y - d.y0);
+    panel.style.transition = "none";
+    panel.style.transform = `translate3d(0, ${dy}px, 0)`;
+    if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0.3, 1 - dy / 520));
+  };
+  const onGrabEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const panel = panelRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    if (!panel) return;
+    const dy = Math.max(0, d.y - d.y0);
+    if (dy > 120 || (dy > 28 && d.v > 0.7)) {
+      onClose(); // it carries on down from where the finger left it
+      return;
+    }
+    panel.style.transition = "transform 420ms var(--spring-soft)";
+    panel.style.transform = "";
+    if (scrimRef.current) {
+      scrimRef.current.style.transition = "opacity 300ms";
+      scrimRef.current.style.opacity = "";
+    }
+  };
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -107,24 +159,26 @@ export function Sheet({
     };
   }, [open]);
 
-  if (!open || !mounted) return null;
+  if (!shown || !mounted) return null;
   const host = document.querySelector("[data-app-theme-root]") ?? document.body;
 
   return createPortal(
     <SheetCloseContext.Provider value={onClose}>
-      <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6">
-        <div className="animate-fade-in absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div className={cn("fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6", leaving && "pointer-events-none")}>
+        <div ref={scrimRef} data-leaving={leaving || undefined} className="sheet-scrim animate-fade-in absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
         <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={description ? descId : undefined}
+          data-leaving={leaving || undefined}
           className={cn(
-            "animate-sheet-up relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] border border-line bg-surface text-fg shadow-pop sm:rounded-3xl",
+            "sheet-panel animate-sheet-up relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] border border-line bg-surface text-fg shadow-pop sm:rounded-3xl",
             size === "md" ? "sm:max-w-lg" : "sm:max-w-2xl",
           )}
         >
+          <div className="sheet-grab" onPointerDown={onGrab} onPointerMove={onGrabMove} onPointerUp={onGrabEnd} onPointerCancel={onGrabEnd}>
           <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden>
             <span className="h-1.5 w-10 rounded-full bg-line-strong" />
           </div>
@@ -148,8 +202,9 @@ export function Sheet({
               <X className="h-5 w-5" />
             </button>
           </header>
+          </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-1">
-            {children}
+            {leaving ? kept : children}
           </div>
         </div>
       </div>

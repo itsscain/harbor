@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
 import { PRIMARY_TABS } from "@/lib/app-nav";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
+import { useGlide } from "@/components/kiosk/fx/useGlide";
 import { cn } from "@/lib/cn";
 
 type NavTab = (typeof PRIMARY_TABS)[number] & { active: boolean };
@@ -17,12 +18,7 @@ function Tab({ t, unread }: { t: NavTab; unread: number }) {
       aria-current={t.active ? "page" : undefined}
       className="group flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-semibold transition active:scale-90"
     >
-      <span
-        className={cn(
-          "relative flex h-9 w-14 items-center justify-center rounded-2xl transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-          t.active ? "scale-105 bg-accent/15" : "group-hover:bg-surface-2",
-        )}
-      >
+      <span data-glide={t.href} className={cn("relative flex h-9 w-14 items-center justify-center rounded-2xl transition-colors duration-300", !t.active && "group-hover:bg-surface-2")}>
         <Icon key={t.active ? "on" : "off"} className={cn("h-[22px] w-[22px] transition-colors", t.active ? "nav-pop text-accent" : "text-fg-muted")} />
         {t.badge && unread > 0 && <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-beacon ring-2 ring-surface" aria-hidden />}
       </span>
@@ -33,8 +29,9 @@ function Tab({ t, unread }: { t: NavTab; unread: number }) {
 
 /** Mobile bottom bar — Today · Calendar · (+) · Family · More. The center "+" adds or sends anything
  *  from anywhere (stars, a note to the wall, an event, a to-do, groceries, a chore…). */
-export function ParentNav({ unread = 0 }: { unread?: number }) {
-  const pathname = usePathname();
+export function ParentNav({ unread = 0, at }: { unread?: number; /** Dev mocks only: the page to show as current. */ at?: string }) {
+  const here = usePathname();
+  const pathname = at ?? here;
   const { open } = useQuickAdd();
   const tabs = PRIMARY_TABS.map((t) => {
     const active = t.exact
@@ -42,10 +39,13 @@ export function ParentNav({ unread = 0 }: { unread?: number }) {
       : (t.match ?? [t.href]).some((r) => pathname === r || pathname.startsWith(r + "/") || pathname === t.href);
     return { ...t, active };
   });
+  // One marker for the tab you're on: it glides across when you change tabs.
+  const { host, pill } = useGlide<HTMLDivElement>(tabs.find((t) => t.active)?.href ?? null);
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg">
-      <div className="mx-auto flex max-w-2xl items-stretch justify-around">
+      <div ref={host} className="relative mx-auto flex max-w-2xl items-stretch justify-around">
+        <span ref={pill} aria-hidden className="glide rounded-2xl bg-accent/15" />
         <Tab t={tabs[0]} unread={unread} />
         <Tab t={tabs[1]} unread={unread} />
         <div className="flex flex-1 items-center justify-center">
