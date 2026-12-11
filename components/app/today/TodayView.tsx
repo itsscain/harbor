@@ -3,6 +3,7 @@ import { CalendarPlus, ChevronRight } from "lucide-react";
 import type { AgendaItem, TodayModel } from "@/lib/today";
 import { NeedsYou } from "./NeedsYou";
 import { KidNow } from "./KidNow";
+import { GrownupNow } from "./GrownupNow";
 import { HouseModeBar } from "./HouseModeBar";
 import { SetupCard } from "./SetupCard";
 import { QuickAddButton } from "@/components/app/quick/QuickAddButton";
@@ -25,15 +26,27 @@ export function TodayView({ m }: { m: TodayModel }) {
         <NeedsYou items={m.needs} />
       </Section>
 
-      <Section title="Kids">
-        {/* grid-cols-1 (= minmax(0,1fr)) stops a long one-line status from blowing the column past
-            the screen edge — an implicit `auto` track grows to the text's full width. */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {m.kids.map((k) => (
-            <KidNow key={k.id} kid={k} />
-          ))}
-        </div>
-      </Section>
+      {m.kids.length > 0 && (
+        <Section title="Kids">
+          {/* grid-cols-1 (= minmax(0,1fr)) stops a long one-line status from blowing the column past
+              the screen edge — an implicit `auto` track grows to the text's full width. */}
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {m.kids.map((k) => (
+              <KidNow key={k.id} kid={k} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {m.grownups.length > 0 && (
+        <Section title="Grown-ups">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {m.grownups.map((g) => (
+              <GrownupNow key={g.id} person={g} />
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section title="Today & tonight">
         <Agenda today={m.today} tomorrow={m.tomorrow} dinner={m.dinner} />

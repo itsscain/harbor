@@ -465,6 +465,9 @@ export type KioskSnapshot = {
   completions?: { child_id: string; ref: string; kind: string; at: string }[];
   /** Harbor 3 (0089): who checked off which chore on which family day (≈ the last 10 days). */
   chore_completions?: KioskChoreMark[];
+  /** 0096: a grown-up's routine check-offs from every device — always the COMPLETE last two
+   *  days (never a delta), so one un-marked on a phone comes off the wall too. */
+  person_completions?: { person_id: string; step_id: string; at: string }[];
   /** Hard-deletion tombstones since the cursor — the wall removes these ids. */
   deletions?: { entity: string; entity_id: string }[];
   server_time: string;
@@ -552,6 +555,9 @@ export type KioskState = {
   resetAt?: Record<string, number>;
   /** Per-person (parent/caregiver) completion for the current day — NO points. */
   personProgress?: Record<string, DayProgress>;
+  /** When a grown-up's things were checked off today: "<memberId>:<step or chore id>" → ISO time
+   *  (lib/kiosk/personDay.ts). Someone who needs the record sees "Done 8:12 AM", not just a tick. */
+  doneAt?: { day: string; at: Record<string, string> };
   /** Doses taken today, per child: childId → { date, completed: ["<medId>:<time>"] }. */
   medProgress?: Record<string, DayProgress>;
   /** Skill independence (§4.4), keyed "<childId>:<stepId>" → streak + earned level. */

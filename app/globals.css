@@ -2204,6 +2204,27 @@ html[data-vt="zoom"]::view-transition-new(zoom-photo) { width: 100%; height: 100
 .bubble-pop__pic { position: absolute; width: calc(var(--size) * 0.52); height: calc(var(--size) * 0.52); margin: calc(var(--size) * -0.26); font-size: 54px; line-height: 1; animation: pop-pic 1000ms var(--ease-tide) both; }
 @keyframes pop-pic { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, -84px, 0) scale(1.18); } }
 
+/* ── A grown-up's day (ParentView) ───────────────────────────────────────────────────
+   The one thing that's next sits on top with one button; `data-easy` (a person's "larger,
+   simpler screen") makes all of it bigger. */
+.pday__name { font-size: 30px; }
+.pday__sub { font-size: 16px; }
+.pday[data-easy] .pday__name { font-size: 36px; }
+.pday[data-easy] .pday__sub { font-size: 21px; }
+.pday-next { display: flex; flex-direction: column; gap: 12px; border-radius: 26px; padding: 16px 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 15%, var(--k-panel)), color-mix(in srgb, var(--tone) 6%, var(--k-panel))); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 28%, var(--k-line-soft)), var(--k-shadow); }
+.pday-next__body { display: flex; min-height: 76px; align-items: center; gap: 18px; }
+.pday-next__pic { display: grid; width: 76px; height: 76px; flex: none; place-items: center; border-radius: 9999px; background: color-mix(in srgb, var(--tone) 18%, var(--k-panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 30%, transparent); }
+.pday-next__eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; color: var(--tone-ink); }
+.pday-next__eyebrow [data-late] { color: var(--k-warn); }
+.pday-next__title { display: -webkit-box; overflow: hidden; margin-top: 3px; font-family: var(--font-display); font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -0.015em; color: var(--k-text); text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pday-next__go { display: inline-flex; min-height: 68px; flex: none; align-items: center; gap: 10px; border-radius: 22px; padding: 0 30px; background: var(--tone); font-size: 22px; font-weight: 800; color: var(--on-tone); box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--tone) 85%, #000); }
+.pday-next__just { display: flex; min-height: 48px; align-items: center; gap: 12px; border-radius: 18px; padding: 6px 8px 6px 10px; background: color-mix(in srgb, var(--k-panel) 72%, transparent); font-size: 17px; color: var(--k-text); }
+.pday[data-easy] .pday-next__pic { width: 92px; height: 92px; }
+.pday[data-easy] .pday-next__eyebrow { font-size: 18px; }
+.pday[data-easy] .pday-next__title { font-size: 38px; }
+.pday[data-easy] .pday-next__go { min-height: 84px; border-radius: 26px; padding: 0 38px; font-size: 27px; }
+.pday[data-easy] .pday-next__just { font-size: 20px; }
+
 /* ── The wall at rest (components/kiosk/rest) ─────────────────────────────────────────
    What the wall shows when nobody's using it: the family's photos, or the harbor under the sky
    that's really outside; and at night, almost nothing. It comes up slowly and goes at a touch. */

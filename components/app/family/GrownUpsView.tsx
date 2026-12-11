@@ -25,13 +25,15 @@ import {
   deletePersonStepSoft,
   restorePersonStep,
   setPersonIsMe,
+  setPersonEasy,
 } from "@/app/app/(parent)/family/family-actions";
 import { MemberPhotoField } from "@/components/app/MemberPhotoField";
+import { formatClock } from "@/lib/kiosk/calendar";
 import { cn } from "@/lib/cn";
 
 export type AppMember = { profileId: string; email: string; isOwner: boolean };
 export type PersonStep = { id: string; label: string; icon: string | null };
-export type PersonRoutine = { id: string; name: string; active: boolean; withChildId: string | null; days: number[] | null; steps: PersonStep[] };
+export type PersonRoutine = { id: string; name: string; active: boolean; withChildId: string | null; days: number[] | null; start: string | null; end: string | null; steps: PersonStep[] };
 export type Person = {
   id: string;
   name: string;
@@ -40,10 +42,12 @@ export type Person = {
   color: string | null;
   photo_url: string | null;
   profile_id?: string | null;
+  /** Their page on the wall is larger and simpler. */
+  easy: boolean;
   routines: PersonRoutine[];
 };
 
-const ROLE_LABEL: Record<string, string> = { parent: "Parent", caregiver: "Caregiver", sibling: "Older sibling" };
+const ROLE_LABEL: Record<string, string> = { parent: "Parent", grandparent: "Grandparent", caregiver: "Caregiver", sibling: "Older sibling" };
 
 export function GrownUpsView({
   members,
@@ -197,6 +201,7 @@ function PersonPanel({
   const [routine, setRoutine] = useState<PersonRoutine | "new" | null>(null);
   const [goneR, hideR] = useOptimistic<string[], string>([], (cur, id) => [...cur, id]);
   const [isMe, setIsMe] = useState(!!meId && person?.profile_id === meId);
+  const [easy, setEasy] = useState(!!person?.easy);
 
   return (
     <div className="space-y-6 pb-1">
@@ -216,6 +221,7 @@ function PersonPanel({
             defaultValue={person?.role ?? "parent"}
             options={[
               { value: "parent", label: "Parent" },
+              { value: "grandparent", label: "Grandparent" },
               { value: "caregiver", label: "Caregiver" },
               { value: "sibling", label: "Older sibling" },
             ]}
@@ -230,17 +236,28 @@ function PersonPanel({
         </SubmitButton>
       </ActionForm>
 
-      {person && meId && (
-        <div className="rounded-xl border border-line px-3.5">
+      {person && (
+        <div className="divide-y divide-line rounded-xl border border-line px-3.5">
           <Toggle
-            checked={isMe}
+            checked={easy}
             onChange={(on) => {
-              setIsMe(on);
-              run(() => setPersonIsMe(person.id, on));
+              setEasy(on);
+              run(() => setPersonEasy(person.id, on));
             }}
-            label="This is me"
-            hint="Links this wall profile to your sign-in"
+            label="Larger, simpler screen"
+            hint="Bigger words and one thing at a time on the wall. Good for a grandparent."
           />
+          {meId && (
+            <Toggle
+              checked={isMe}
+              onChange={(on) => {
+                setIsMe(on);
+                run(() => setPersonIsMe(person.id, on));
+              }}
+              label="This is me"
+              hint="Links this wall profile to your sign-in"
+            />
+          )}
         </div>
       )}
 
@@ -265,6 +282,7 @@ function PersonPanel({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold text-fg">{r.name}</span>
                           <span className="block truncate text-sm text-fg-muted">
+                            {r.start && `${formatClock(r.start)}${r.end ? ` – ${formatClock(r.end)}` : ""} · `}
                             {r.steps.length} {r.steps.length === 1 ? "step" : "steps"}
                             {r.withChildId && ` · together with ${kids.find((k) => k.id === r.withChildId)?.name ?? "a kid"}`}
                           </span>
@@ -318,6 +336,12 @@ function PersonRoutinePanel({ personId, routine, kids, onDelete }: { personId: s
         )}
         <Field label="Days">
           <DayPicker name="days" defaultValue={routine?.days ?? null} />
+        </Field>
+        <Field label="Time of day (optional)" hint="With a time, the wall rings softly when it starts and shows what's running late.">
+          <div className="grid grid-cols-2 gap-3">
+            <Input name="start_time" type="time" defaultValue={routine?.start ?? ""} aria-label="Starts" />
+            <Input name="end_time" type="time" defaultValue={routine?.end ?? ""} aria-label="Ends" />
+          </div>
         </Field>
         {routine && (
           <div className="rounded-xl border border-line px-3.5">

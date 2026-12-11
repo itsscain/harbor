@@ -159,7 +159,8 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
               { profileId: "p2", email: "partner@example.com", isOwner: false },
             ]}
             people={[
-              { id: "pp1", name: "Dad", avatar: "🧔", role: "parent", color: "#7C6CF0", photo_url: null, routines: [{ id: "pr1", name: "Wind-down", active: true, withChildId: KIDS[0].id, days: null, steps: [{ id: "st1", label: "Phone away", icon: "📵" }, { id: "st2", label: "Read together", icon: "📖" }] }] },
+              { id: "pp2", name: "Grandma June", avatar: "👵", role: "grandparent", color: "#2F8F86", photo_url: null, easy: true, routines: [{ id: "pr2", name: "Morning", active: true, withChildId: null, days: null, start: "07:00", end: "10:30", steps: [{ id: "st3", label: "Morning pills", icon: "💊" }, { id: "st4", label: "Breakfast", icon: "🥣" }, { id: "st5", label: "Feed the cat", icon: "🐈" }] }] },
+              { id: "pp1", name: "Dad", avatar: "🧔", role: "parent", color: "#7C6CF0", photo_url: null, easy: false, routines: [{ id: "pr1", name: "Wind-down", active: true, withChildId: KIDS[0].id, days: null, start: "20:00", end: null, steps: [{ id: "st1", label: "Phone away", icon: "📵" }, { id: "st2", label: "Read together", icon: "📖" }] }] },
             ]}
           />
         </>

@@ -4,6 +4,7 @@ import { tzFromSettings, dayKeyInTz } from "@/lib/tz";
 import type { Json } from "@/lib/database.types";
 import type { LearnSnapshot } from "@/lib/learn/progress";
 import type { KioskSnapshot, KioskState, Mutation } from "./types";
+import { withStamp, withoutStamp } from "./personDay";
 
 type Identified = { id: string; deleted_at?: string | null };
 
@@ -205,7 +206,7 @@ function buildPayload(outbox: Mutation[]): Json {
   return { check_ins, completions, chore_dones, chore_marks, person_completions, med_logs, skill_progress, redemptions, list_ops, requests };
 }
 
-function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): KioskState {
+export function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): KioskState {
   if (!snap || typeof snap !== "object") return state;
   // Delta pulls MERGE (additive + tombstones). A full refresh (replace=true, from
   // a since=null pull that returns the complete set) REPLACES server-authored
@@ -332,18 +333,51 @@ function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): Kio
       const personProgress = { ...(next.personProgress ?? {}) };
       for (const mark of snap.chore_completions) {
         if (!mark?.member_id || !mark?.chore_id || mark.day !== today) continue;
-        const book = kids.has(mark.member_id) ? progress : personProgress;
+        const grownUp = !kids.has(mark.member_id);
+        const book = grownUp ? personProgress : progress;
         const cur = book[mark.member_id]?.date === today ? book[mark.member_id] : { date: today, completed: [] as string[] };
         const has = cur.completed.includes(mark.chore_id);
         if (mark.deleted_at) {
           if (has && !pending.has(`${mark.member_id}:${mark.chore_id}`)) {
             book[mark.member_id] = { date: today, completed: cur.completed.filter((id) => id !== mark.chore_id) };
+            next.doneAt = withoutStamp(next.doneAt, mark.member_id, mark.chore_id);
           }
-        } else if (!has) {
-          book[mark.member_id] = { date: today, completed: [...cur.completed, mark.chore_id] };
+        } else {
+          if (!has) book[mark.member_id] = { date: today, completed: [...cur.completed, mark.chore_id] };
+          // (When a grown-up did it — they get the record, kids get the stars.)
+          if (grownUp) next.doneAt = withStamp(next.doneAt, today, mark.member_id, mark.chore_id, mark.created_at, true);
         }
       }
       next.progress = progress;
+      next.personProgress = personProgress;
+    }
+  }
+
+  // A grown-up's routine check-offs from every device (0096). The server sends the complete
+  // recent list, so today's are exactly: what the server has + what this wall hasn't sent yet.
+  // One un-marked on a phone comes off here too, and every device shows the same times.
+  if (Array.isArray(snap.person_completions)) {
+    const tz = tzFromSettings(next.snapshot.household.settings as Record<string, unknown> | null);
+    const today = snap.server_time ? dayKeyInTz(new Date(snap.server_time), tz) : null;
+    if (today) {
+      const stepIds = new Set(next.snapshot.steps.map((x) => x.id));
+      const unsent = new Set(next.outbox.flatMap((m) => (m.kind === "person_completion" && m.op_id.endsWith(`:${today}`) ? [`${m.person_id}:${m.step_id}`] : [])));
+      const server = new Map<string, Map<string, string>>();
+      for (const pc of snap.person_completions) {
+        if (!pc?.person_id || !pc?.step_id || !pc.at || dayKeyInTz(new Date(pc.at), tz) !== today) continue;
+        if (!server.has(pc.person_id)) server.set(pc.person_id, new Map());
+        server.get(pc.person_id)!.set(pc.step_id, pc.at);
+      }
+      const personProgress = { ...(next.personProgress ?? {}) };
+      for (const pid of new Set([...server.keys(), ...Object.keys(personProgress)])) {
+        const cur = personProgress[pid]?.date === today ? personProgress[pid] : { date: today, completed: [] as string[] };
+        const have = server.get(pid) ?? new Map<string, string>();
+        const kept = cur.completed.filter((id) => !stepIds.has(id) || have.has(id) || unsent.has(`${pid}:${id}`));
+        for (const id of cur.completed) if (!kept.includes(id)) next.doneAt = withoutStamp(next.doneAt, pid, id);
+        const added = [...have.keys()].filter((id) => !kept.includes(id));
+        if (kept.length !== cur.completed.length || added.length) personProgress[pid] = { date: today, completed: [...kept, ...added] };
+        for (const [id, at] of have) next.doneAt = withStamp(next.doneAt, today, pid, id, at, true);
+      }
       next.personProgress = personProgress;
     }
   }

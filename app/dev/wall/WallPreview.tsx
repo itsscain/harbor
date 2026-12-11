@@ -9,6 +9,7 @@ import type { WallTab } from "@/components/kiosk/wall/WallRail";
 import { MEDIA_CACHE } from "@/lib/kiosk/media";
 import type { SkyWeather } from "@/lib/kiosk/sky";
 import type { KioskEvent, KioskPhoto, KioskSnapshot, KioskState } from "@/lib/kiosk/types";
+import { withStamp } from "@/lib/kiosk/personDay";
 import { memberMap, toMembers } from "@/lib/members";
 import { dayKeyInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 
@@ -23,6 +24,7 @@ const MARCUS = "00000000-0000-0000-0000-00000000a002";
 const AVA = "00000000-0000-0000-0000-00000000c001";
 const CADE = "00000000-0000-0000-0000-00000000c002";
 const LEO = "00000000-0000-0000-0000-00000000c003";
+const JUNE = "00000000-0000-0000-0000-00000000a009";
 
 function dayKey(offset: number) {
   return dayKeyInTz(Date.now() + offset * 86_400_000, TZ);
@@ -275,6 +277,55 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
 }
 
 /** ?now=1 — every kid's routine is open right now (real-looking steps of every kind). */
+/** ?solo=1 — a grandparent's own wall: one grown-up, no kids. Her pills, her meals, her visitors;
+ *  a note from her daughter. Two things already done this morning (with their times). */
+function asSolo(s: KioskState): KioskState {
+  const now = s.snapshot.server_time;
+  const st = (id: string, routine_id: string, order_index: number, label: string, icon: string) => ({ id, routine_id, order_index, label, icon, photo_url: null, step_type: "task" as const, reward_points: 0, start_time: null, duration_min: null });
+  const rt = (id: string, name: string, start: string, end: string, n: number) => ({ id, child_id: null, person_id: JUNE, name, type: "schedule" as const, active: true, sort_order: n, start_time: start, end_time: end, days_of_week: null });
+  return {
+    ...s,
+    points: {},
+    progress: {},
+    streaks: {},
+    personProgress: { [JUNE]: { date: dayKey(0), completed: ["n1", "n2"] } },
+    doneAt: { day: dayKey(0), at: { [`${JUNE}:n1`]: at(0, "08:12"), [`${JUNE}:n2`]: at(0, "08:40") } },
+    snapshot: {
+      ...s.snapshot,
+      household: { ...s.snapshot.household, name: "June's home", settings: { ...(s.snapshot.household.settings as Record<string, unknown>), family_goal: undefined } },
+      people: [{ id: JUNE, name: "June", avatar: null, photo_url: null, color: "#2F8F86", role: "caregiver", settings: null, sort_order: 0 }],
+      children: [],
+      routines: [rt("rn1", "Morning", "07:00", "10:30", 0), rt("rn2", "Afternoon", "13:00", "15:00", 1), rt("rn3", "Evening", "18:00", "21:00", 2)],
+      steps: [
+        st("n1", "rn1", 0, "Morning pills", "💊"),
+        st("n2", "rn1", 1, "Breakfast", "🥣"),
+        st("n3", "rn1", 2, "Feed the cat", "🐈"),
+        st("n4", "rn1", 3, "Water the plants", "🪴"),
+        st("n5", "rn2", 0, "Lunch", "🥪"),
+        st("n6", "rn2", 1, "Afternoon pills", "💊"),
+        st("n7", "rn2", 2, "A short walk", "👟"),
+        st("n8", "rn3", 0, "Dinner", "🍽️"),
+        st("n9", "rn3", 1, "Evening pills", "💊"),
+        st("n10", "rn3", 2, "Lock the front door", "🔑"),
+      ],
+      chores: [],
+      chore_completions: [],
+      store_items: [],
+      house_rules: [],
+      events: [
+        ev("ne1", "Dr. Patel", at(0, "14:30"), at(0, "15:15"), { location: "Elm Street Clinic" }),
+        ev("ne2", "Sarah visits", at(0, "17:00"), at(0, "18:00")),
+        ev("ne3", "Hair appointment", at(1, "10:00"), at(1, "11:00")),
+        ev("ne4", "Church lunch", at(2, "12:00"), at(2, "13:30"), { is_countdown: true }),
+      ],
+      wall_messages: [{ id: "w1", child_id: null, body: "Love you, Mom! See you at 5.", emoji: null, author_label: "Sarah", pinned: true, expires_at: null, created_at: now }],
+      reminders: [],
+      meals: [{ id: "m1", date: dayKey(0), meal_type: "dinner", title: "Chicken soup", emoji: "🍲", notes: null, sort_order: 0 }],
+      recipes: [],
+    },
+  };
+}
+
 function withOpenRoutine(s: KioskState): KioskState {
   const clock = (min: number) => {
     const v = utcMsToWallInTz(Date.now() + min * 60_000, TZ).slice(11, 16);
@@ -356,7 +407,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null }: { med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false }: { solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -371,6 +422,9 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (kidCount) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.slice(0, kidCount) } };
     if (nowOpen) s = withOpenRoutine(s);
     if (long) s = withLongList(s);
+    if (solo) s = asSolo(s);
+    // ?easy=1 — the grown-up's "larger, simpler screen".
+    if (easy) s = { ...s, snapshot: { ...s.snapshot, people: (s.snapshot.people ?? []).map((p, i) => (i === 0 ? { ...p, settings: { ...(p.settings ?? {}), easy: true } } : p)) } };
     if (done) s = { ...s, progress: { ...s.progress, [CADE]: { date: dayKey(0), completed: [...s.snapshot.steps.map((x) => x.id), ...(s.snapshot.chores ?? []).map((x) => x.id)] } } };
     if (med) s = { ...s, snapshot: { ...s.snapshot, medications: [{ id: "md1", child_id: CADE, name: "Allergy syrup", dose: "1 teaspoon", icon: null, helps_note: "It helps your nose feel clear.", schedule_times: ["00:05"], days_of_week: null, with_food: true, parent_administered: grounded, active: true, sort_order: 0 }] } };
     if (corner) s = { ...s, snapshot: { ...s.snapshot, corners: [{ id: "cr1", child_id: CADE, reason: null, feeling: null, duration_minutes: 5, started_at: new Date(Date.now() - 70_000).toISOString(), ended_at: null, status: "active", plan: { steps: ["Sit somewhere cozy", "Take five slow breaths", "Think of one thing to try next time"], encouragement: "You can always start again.", reminder: "Feelings come and go, like waves." }, report: null }] } };
@@ -425,7 +479,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           const kid = s.snapshot.children.some((c) => c.id === memberId);
           if (!kid) {
             const day = s.personProgress?.[memberId]?.completed ?? [];
-            return { ...s, personProgress: { ...(s.personProgress ?? {}), [memberId]: { date: dayKey(0), completed: [...day, chore.id] } } };
+            return { ...s, personProgress: { ...(s.personProgress ?? {}), [memberId]: { date: dayKey(0), completed: [...day, chore.id] } }, doneAt: withStamp(s.doneAt, dayKey(0), memberId, chore.id, new Date().toISOString()) };
           }
           const day = s.progress[memberId]?.completed ?? [];
           return {
@@ -456,7 +510,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
         setState((s) => {
           const pp = s.personProgress ?? {};
           const day = pp[personId]?.completed ?? [];
-          return { ...s, personProgress: { ...pp, [personId]: { date: dayKey(0), completed: [...day, st.id] } } };
+          return { ...s, personProgress: { ...pp, [personId]: { date: dayKey(0), completed: [...day, st.id] } }, doneAt: withStamp(s.doneAt, dayKey(0), personId, st.id, new Date().toISOString()) };
         }),
       redeemStoreItem: (childId: string, item: { cost_points: number }) =>
         setState((s) => ({ ...s, points: { ...s.points, [childId]: (s.points[childId] ?? 0) - item.cost_points } })),
@@ -491,7 +545,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
 
   const members = useMemo(() => toMembers(state.snapshot), [state.snapshot]);
   const initial: WallView =
-    view === "child" ? { k: "child", id: CADE } : view === "parent" ? { k: "parent", id: JESS } : { k: "wall", tab: (TABS.has(view) ? view : "today") as WallTab };
+    view === "child" ? { k: "child", id: CADE } : view === "parent" ? { k: "parent", id: solo ? JUNE : JESS } : { k: "wall", tab: (TABS.has(view) ? view : "today") as WallTab };
 
   return (
     <div className="fixed inset-0 overflow-hidden overscroll-none select-none">

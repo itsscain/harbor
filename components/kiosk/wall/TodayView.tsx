@@ -317,7 +317,7 @@ function Schedule({
                 r.kind === "event" ? (
                   <AgendaRow key={r.key} item={r.item} phase={r.phase} tz={tz} nowMin={nowMin} i={i} />
                 ) : (
-                  <RoutineRow key={r.key} block={r.block} phase={r.phase} byId={byId} nowMin={nowMin} i={i} onNow={onNow} />
+                  <RoutineRow key={r.key} block={r.block} phase={r.phase} byId={byId} nowMin={nowMin} i={i} onNow={onNow} onOpenMember={onOpenMember} />
                 ),
               )}
               {ahead.length === 0 && (
@@ -518,6 +518,7 @@ function RoutineRow({
   nowMin,
   i,
   onNow,
+  onOpenMember,
 }: {
   block: RoutineBlock;
   phase: Phase;
@@ -525,12 +526,15 @@ function RoutineRow({
   nowMin: number;
   i: number;
   onNow: (() => void) | null;
+  onOpenMember: (m: Member) => void;
 }) {
   const clock = (min: number) => formatClock(`${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`);
   const kids = block.kids.map((k) => ({ ...k, m: byId.get(k.childId) })).filter((k) => !!k.m);
   const ready = kids.filter((k) => k.finished).length;
   const all = kids.length > 0 && ready === kids.length;
   const names = kids.map((k) => firstName(k.m!.name)).join(", ");
+  // A grown-up's own routine opens their page (any time of day); the kids' opens the board.
+  const grownUp = kids.length > 0 && kids.every((k) => k.grownUp) ? kids[0].m! : null;
   return (
     <DayLine
       phase={phase}
@@ -546,7 +550,7 @@ function RoutineRow({
       tint="var(--k-water)"
       title={block.name}
       pill={all ? <Check className="h-5 w-5 shrink-0 text-kgood" strokeWidth={3} aria-label="Everyone's done" /> : <NextPill phase={phase} start={block.start} nowMin={nowMin} />}
-      sub={<span className="truncate">{all ? "Everyone's done" : ready > 0 ? `${ready} of ${kids.length} ready` : names}</span>}
+      sub={<span className="truncate">{all ? (kids.length === 1 ? `${names} is done` : "Everyone's done") : ready > 0 ? `${ready} of ${kids.length} ready` : names}</span>}
       right={
         <span className="flex shrink-0 items-center gap-1">
           {kids.slice(0, 6).map((k) => (
@@ -554,7 +558,7 @@ function RoutineRow({
           ))}
         </span>
       }
-      onClick={phase === "now" ? onNow : null}
+      onClick={grownUp ? () => onOpenMember(grownUp) : phase === "now" ? onNow : null}
       i={i}
     />
   );
@@ -597,7 +601,7 @@ function MemberRow({
   } else if (ps) {
     if (ps.state === "done") line = { text: "All done today", tone: "good" };
     else if (ps.state === "active") line = { text: ps.nextLabel ? `Next: ${ps.nextLabel}` : `${done} of ${total}`, tone: "plain" };
-    else line = { text: member.role === "caregiver" ? "Caregiver" : member.role === "sibling" ? "Big sibling" : "Grown-up", tone: "mute" };
+    else line = { text: member.role === "caregiver" ? "Caregiver" : member.role === "sibling" ? "Big sibling" : member.role === "grandparent" ? "Grandparent" : "Grown-up", tone: "mute" };
   }
   const event = next?.kind === "event" ? next.item : null;
   const StatusIcon: LucideIcon | null = line.tone === "good" ? Check : line.tone === "calm" ? Heart : line.tone === "warn" ? Sprout : null;
@@ -657,7 +661,7 @@ function MemberRow({
 
 /* ── House tiles: dinner, lists, countdown, notes ─────────────────────────── */
 
-function HouseTiles({
+export function HouseTiles({
   state,
   today,
   tz,

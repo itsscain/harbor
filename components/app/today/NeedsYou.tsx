@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic } from "react";
-import { Check, Clock, Pill, Bell } from "lucide-react";
+import { Check, Clock, Hourglass, Pill, Bell } from "lucide-react";
 import { Button } from "@/components/ui/primitives";
 import { MiniAvatar } from "@/components/ui/Chips";
 import { useQuickAction } from "@/components/ui/useQuickAction";
@@ -12,6 +12,7 @@ import {
   completeReminder,
   reopenReminder,
   snoozeReminder,
+  markPersonStep,
 } from "@/app/app/(parent)/quick-actions";
 import type { NeedItem } from "@/lib/today";
 import { cn } from "@/lib/cn";
@@ -45,6 +46,36 @@ export function NeedsYou({ items }: { items: NeedItem[] }) {
     <ul className="space-y-2.5">
       {visible.map((item) => (
         <li key={item.key} className="rounded-2xl border border-line bg-surface p-4">
+          {item.kind === "overdue" && (
+            <>
+              <div className="flex items-start gap-3">
+                <MiniAvatar kid={{ id: item.personId, name: item.personName, avatar: item.personAvatar, photo_url: item.personPhoto, color: item.personColor }} size={40} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] leading-snug text-fg">
+                    <span className="font-semibold">{item.personName}</span> hasn&apos;t checked off <span className="font-semibold">{item.label}</span>
+                    {item.more > 0 && ` and ${item.more} more`}.
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-beacon">
+                    <Hourglass className="h-3.5 w-3.5" aria-hidden /> {item.dueLabel}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3">
+                <Button
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() =>
+                    run(() => markPersonStep({ personId: item.personId, stepId: item.stepId, done: true }), {
+                      optimistic: () => hide(item.key),
+                      undo: () => markPersonStep({ personId: item.personId, stepId: item.stepId, done: false }),
+                    })
+                  }
+                >
+                  <Check className="h-4 w-4" /> It&apos;s done — mark it
+                </Button>
+              </div>
+            </>
+          )}
           {item.kind === "request" && item.requestKind === "grounded_done" && (
             <>
               <div className="flex items-start gap-3">

@@ -14,6 +14,7 @@ import { fetchDeviceState, nukeAndReload, wipeEverythingAndReload } from "@/lib/
 import { captureError } from "@/lib/observability";
 import { nextStreak } from "@/lib/kiosk/streak";
 import { serviceDay, clockJumpedBack, trustedNow } from "@/lib/kiosk/time";
+import { withStamp } from "@/lib/kiosk/personDay";
 import { SKILL_THRESHOLD } from "@/lib/kiosk/skill";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -436,7 +437,7 @@ export function useKiosk() {
           ...s,
           ...(isKid
             ? { progress: nextBook, points: { ...s.points, [memberId]: (s.points[memberId] ?? 0) + Math.max(0, chore.points) } }
-            : { personProgress: nextBook }),
+            : { personProgress: nextBook, doneAt: withStamp(s.doneAt, today, memberId, chore.id, new Date().toISOString()) }),
           outbox: [
             ...s.outbox,
             {
@@ -472,6 +473,7 @@ export function useKiosk() {
         return {
           ...s,
           personProgress: { ...pp, [personId]: { date: today, completed } },
+          doneAt: withStamp(s.doneAt, today, personId, step.id, new Date().toISOString()),
           outbox: [
             ...s.outbox,
             {

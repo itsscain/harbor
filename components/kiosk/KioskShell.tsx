@@ -26,7 +26,7 @@ import { useLinger } from "./rest/useLinger";
 import { WallRail, type WallTab } from "./wall/WallRail";
 import { WallSky } from "./wall/WallSky";
 import { WallTopBar } from "./wall/WallTopBar";
-import { TodayView, type TodayMode } from "./wall/TodayView";
+import { HouseTiles, TodayView, type TodayMode } from "./wall/TodayView";
 import { KidsView } from "./wall/KidsView";
 import { KidTimers, RailTimers } from "./wall/KidTimers";
 import { useNow } from "./wall/useNow";
@@ -34,6 +34,7 @@ import { childColor } from "@/lib/kiosk/colors";
 import { intensityOf } from "@/lib/kiosk/motion";
 import { feedback, setFxDefaults } from "@/lib/kiosk/feedback";
 import { nowBoard } from "@/lib/kiosk/routineDay";
+import { openPersonRoutines } from "@/lib/kiosk/personDay";
 import { serviceDay, tzOf } from "@/lib/kiosk/time";
 import { setWallPrefs, useWallPrefs, type WallMotion } from "@/lib/kiosk/wallPrefs";
 import { effectiveAppearance, wallThemeAt, type WallTheme } from "@/lib/kiosk/appearance";
@@ -208,7 +209,8 @@ export function KioskShell({
   const boardLive = !!board?.live;
   const dayKey = state ? serviceDay(state) : "";
   const unfinished = board ? board.kids.filter((k) => !k.finished) : [];
-  const openIds = unfinished.map((k) => `${dayKey}:${k.child.id}:${k.routine.id}`).join("|");
+  // (A grown-up's routine opening wakes the wall and rings the same soft bell.)
+  const openIds = [...unfinished.map((k) => `${k.child.id}:${k.routine.id}`), ...(state ? openPersonRoutines(state, now) : [])].map((x) => `${dayKey}:${x}`).join("|");
   // Ten minutes left, then two: one soft bell each, however many kids are still going.
   const soonest = [...unfinished].sort((a, b) => a.closesIn - b.closesIn)[0];
   const lastCall = soonest && soonest.closesIn <= 10 ? `${dayKey}:${soonest.closesAt}:${soonest.closesIn <= 2 ? 2 : 10}` : null;
@@ -317,6 +319,8 @@ export function KioskShell({
   if (!state || !snap) return null;
 
   const children = snap.children;
+  // A household of one grown-up (a grandparent's own wall): Today IS their day.
+  const solo = children.length === 0 && members.length === 1 && members[0].kind === "person" ? members[0] : null;
   // Resolve a child for calm-corner check-ins (the active child, else the first).
   const activeChildId = view.k === "child" ? view.id : children[0]?.id ?? "";
   const activeChild = view.k === "child" ? children.find((c) => c.id === view.id) : null;
@@ -349,6 +353,7 @@ export function KioskShell({
               current={tab}
               onSelect={goTab}
               badges={{ lists: groceriesLeft }}
+              hidden={children.length === 0 ? ["kids"] : undefined}
               onSleep={() => setManualSleep(true)}
               onParent={() => setGate(true)}
             >
@@ -362,13 +367,26 @@ export function KioskShell({
                 members={members}
                 filter={filter}
                 onFilter={setFilter}
-                showFilter={tab === "today" || tab === "calendar" || tab === "chores"}
+                showFilter={!solo && (tab === "today" || tab === "calendar" || tab === "chores")}
                 greeting={greeting}
                 online={kiosk.online}
                 syncStatus={kiosk.syncStatus}
               />
               <main key={tab} className="tab-in relative min-h-0 flex-1">
-                {tab === "today" && (
+                {tab === "today" && solo && (
+                  <ParentView
+                    kiosk={kiosk}
+                    personId={solo.id}
+                    onHome={() => {}}
+                    embedded
+                    footer={
+                      <div className="shrink-0">
+                        <HouseTiles state={state} today={dayKey} tz={tz} now={now} onOpenLists={() => goTab("lists")} onOpenMeals={() => goTab("meals")} />
+                      </div>
+                    }
+                  />
+                )}
+                {tab === "today" && !solo && (
                   <TodayView
                     kiosk={kiosk}
                     now={now}

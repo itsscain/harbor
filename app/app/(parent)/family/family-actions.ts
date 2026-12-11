@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { getMyHousehold } from "@/lib/household";
 import { pickColor } from "@/lib/kiosk/colors";
+import { guessStepIcon } from "@/lib/step-icon";
 import { inviteCoParent } from "@/app/app/(parent)/hub-actions";
 
 // Grown-ups: who can use the app (co-parents) and who shows up on the wall (people + their
@@ -13,7 +14,7 @@ import { inviteCoParent } from "@/app/app/(parent)/hub-actions";
 
 export type FamilyResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 
-const ROLES = ["parent", "caregiver", "sibling"];
+const ROLES = ["parent", "grandparent", "caregiver", "sibling"];
 const clip = (v: unknown, max: number): string | null => {
   const s = typeof v === "string" ? v.trim() : "";
   return s ? s.slice(0, max) : null;
@@ -100,6 +101,18 @@ export async function savePersonPhoto(id: string, url: string | null): Promise<F
   return { ok: true, message: url ? "Photo saved" : "Photo removed" };
 }
 
+/** "Larger, simpler screen": this grown-up's page on the wall gets bigger words and fewer things. */
+export async function setPersonEasy(id: string, on: boolean): Promise<FamilyResult> {
+  const { household, supabase } = await ctx();
+  const { data: row } = await supabase.from("people").select("settings").eq("id", id).eq("household_id", household.id).maybeSingle();
+  if (!row) return { ok: false, error: "That person isn't on your wall." };
+  const settings = { ...((row.settings as Record<string, unknown> | null) ?? {}), easy: on };
+  const { error } = await supabase.from("people").update({ settings }).eq("id", id).eq("household_id", household.id);
+  if (error) return { ok: false, error: "Couldn't update that." };
+  touch();
+  return { ok: true, message: on ? "Their screen is larger and simpler now" : "Back to the regular screen" };
+}
+
 /** "This is me" — link a wall profile to the signed-in grown-up (one per person per family). */
 export async function setPersonIsMe(id: string, on: boolean): Promise<FamilyResult> {
   const { profile, household, supabase } = await ctx();
@@ -152,8 +165,18 @@ export async function savePersonRoutine(id: string | null, personId: string, for
     with_child_id = data?.id ?? null;
   }
   const days = Array.from(new Set(formData.getAll("days").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))).sort();
+  // A time of day is optional: with one, the wall rings softly when it starts and says what's late.
+  const time = (key: string) => {
+    const v = clip(formData.get(key), 5);
+    return v && /^\d{2}:\d{2}$/.test(v) ? v : null;
+  };
+  const start_time = time("start_time");
+  const end_time = start_time ? time("end_time") : null;
+  if (start_time && end_time && end_time <= start_time) return { ok: false, error: "The end needs to be later than the start." };
   const fields = {
     name,
+    start_time,
+    end_time,
     together: !!with_child_id,
     with_child_id,
     days_of_week: days.length === 0 || days.length === 7 ? null : days,
@@ -201,7 +224,7 @@ export async function addPersonStepQuick(routineId: string, label: string, icon:
   const { data: last } = await supabase.from("routine_steps").select("order_index").eq("routine_id", routineId).is("deleted_at", null).order("order_index", { ascending: false }).limit(1);
   const { data, error } = await supabase
     .from("routine_steps")
-    .insert({ routine_id: routineId, label: l, icon: clip(icon, 8), step_type: "task", reward_points: 0, order_index: ((last?.[0]?.order_index as number) ?? -1) + 1 })
+    .insert({ routine_id: routineId, label: l, icon: clip(icon, 8) ?? guessStepIcon(l), step_type: "task", reward_points: 0, order_index: ((last?.[0]?.order_index as number) ?? -1) + 1 })
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: "Couldn't add that step." };

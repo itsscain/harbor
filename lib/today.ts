@@ -78,9 +78,52 @@ export type NeedItem =
       overdue: boolean;
       parentGives: boolean;
     }
-  | { kind: "reminder"; key: string; id: string; title: string; overdue: boolean; dueLabel: string };
+  | { kind: "reminder"; key: string; id: string; title: string; overdue: boolean; dueLabel: string }
+  | {
+      /** A grown-up's routine whose time has passed with something not checked off. */
+      kind: "overdue";
+      key: string;
+      personId: string;
+      personName: string;
+      personAvatar: string | null;
+      personPhoto: string | null;
+      personColor: string | null;
+      stepId: string;
+      label: string;
+      /** "Morning · was due by 10:30 AM" */
+      dueLabel: string;
+      /** How many more things in that routine are still open. */
+      more: number;
+    };
 
 export type AgendaItem = { id: string; title: string; emoji: string | null; time: string; past: boolean; color: string | null };
+
+/** One thing on a grown-up's list today, and when it was checked off ("8:12 AM"). */
+export type GrownupItem = { id: string; kind: "step" | "chore"; label: string; icon: string | null; done: boolean; time: string | null };
+export type GrownupGroup = {
+  key: string;
+  title: string;
+  /** now: its time is open · late: its time has passed with things left · any: no set time · later. */
+  phase: "now" | "late" | "any" | "later";
+  /** "until 9:00 AM" · "was due by 9:00 AM" · "starts at 2:00 PM" */
+  hint: string | null;
+  items: GrownupItem[];
+};
+/** A grown-up's day, for whoever is looking after them (or themselves): what's done and when,
+ *  what's next, what's late. The same order of things as their page on the wall
+ *  (lib/kiosk/personDay.ts). */
+export type TodayGrownup = {
+  id: string;
+  name: string;
+  avatar: string | null;
+  photo_url: string | null;
+  color: string | null;
+  done: number;
+  total: number;
+  next: { label: string; hint: string | null; late: boolean } | null;
+  last: { label: string; time: string } | null;
+  groups: GrownupGroup[];
+};
 
 export type TodayModel = {
   greeting: string;
@@ -89,6 +132,8 @@ export type TodayModel = {
   tz: string;
   needs: NeedItem[];
   kids: TodayKid[];
+  /** Grown-ups with something of their own today (a routine or a chore). */
+  grownups: TodayGrownup[];
   today: AgendaItem[];
   tomorrow: AgendaItem[];
   dinner: { title: string; emoji: string | null } | null;
@@ -147,7 +192,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     supabase
       .from("routines")
       .select(
-        "id, child_id, person_id, name, type, active, start_time, end_time, days_of_week, scope, assigned_child_ids, schedule_template_id, sort_order, routine_steps(id, deleted_at, is_fun)",
+        "id, child_id, person_id, name, type, active, start_time, end_time, days_of_week, scope, assigned_child_ids, schedule_template_id, sort_order, routine_steps(id, deleted_at, is_fun, label, icon, order_index)",
       )
       .eq("household_id", household.id)
       .is("deleted_at", null),
@@ -227,8 +272,84 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
   // Grounded kids' fun steps are paused on the wall, so they don't count here either.
   const funPausedKids = new Set(activeGroundings.filter((g) => g.pause_fun !== false).map((g) => g.child_id));
   // Whose turn a shared chore is depends on everyone it rotates through — grown-ups too.
-  const { data: grownUpIds } = await supabase.from("people").select("id").eq("household_id", household.id).is("deleted_at", null);
-  const validIds = new Set([...kidIds, ...(grownUpIds ?? []).map((p) => p.id)]);
+  const { data: peopleRows } = await supabase
+    .from("people")
+    .select("id, name, avatar, photo_url, color")
+    .eq("household_id", household.id)
+    .is("deleted_at", null)
+    .order("sort_order");
+  const people = peopleRows ?? [];
+  const validIds = new Set([...kidIds, ...people.map((p) => p.id)]);
+
+  // ── Grown-ups now ─────────────────────────────────────────────────────────
+  // What each one has checked off today, and when (their routine steps and their chores).
+  const [{ data: personDone }, { data: personChores }] = people.length
+    ? await Promise.all([
+        supabase.from("person_completions").select("person_id, step_id, created_at").eq("household_id", household.id).gte("created_at", startOfDayIso),
+        supabase
+          .from("chore_completions")
+          .select("chore_id, member_id, created_at")
+          .eq("household_id", household.id)
+          .eq("day", todayKey)
+          .is("deleted_at", null)
+          .in("member_id", people.map((p) => p.id)),
+      ])
+    : [{ data: [] as { person_id: string; step_id: string | null; created_at: string }[] }, { data: [] as { chore_id: string; member_id: string; created_at: string }[] }];
+  const grownups: TodayGrownup[] = people
+    .map((p): TodayGrownup => {
+      const at = new Map<string, string>();
+      for (const d of personDone ?? []) if (d.person_id === p.id && d.step_id) at.set(d.step_id, d.created_at);
+      for (const m of personChores ?? []) if (m.member_id === p.id) at.set(m.chore_id, m.created_at);
+      const item = (id: string, kind: GrownupItem["kind"], label: string, icon: string | null): GrownupItem => ({
+        id,
+        kind,
+        label,
+        icon,
+        done: at.has(id),
+        time: at.has(id) ? formatTimeInTz(new Date(at.get(id)!), tz) : null,
+      });
+      const groups: (GrownupGroup & { start: number | null })[] = (routines ?? [])
+        .filter((r) => r.active && r.person_id === p.id && runsToday(r.days_of_week as number[] | null, tz, now))
+        .map((r) => {
+          const steps = ((r.routine_steps ?? []) as { id: string; deleted_at: string | null; label: string; icon: string | null; order_index: number }[])
+            .filter((s) => !s.deleted_at)
+            .sort((a, b) => a.order_index - b.order_index);
+          const start = r.start_time ? toMin(r.start_time) : null;
+          const end = r.end_time ? toMin(r.end_time) : null;
+          const timed = start != null && end != null && end > start;
+          const phase: GrownupGroup["phase"] = !timed ? (start != null && curMin < start ? "later" : "any") : curMin < start! ? "later" : curMin < end! ? "now" : "late";
+          const items = steps.map((s) => item(s.id, "step", s.label, s.icon));
+          const open = items.some((i) => !i.done);
+          const hint =
+            phase === "later" ? `starts at ${formatClock(r.start_time!)}` : !timed || !open ? null : phase === "now" ? `until ${formatClock(r.end_time!)}` : `was due by ${formatClock(r.end_time!)}`;
+          return { key: r.id, title: r.name, phase, hint, items, start };
+        })
+        .filter((g) => g.items.length > 0)
+        .sort((a, b) => (a.start ?? 1e6) - (b.start ?? 1e6));
+      const mine = ((chores ?? []) as unknown as KioskChore[]).filter((c) => choreRunsToday(c, tz, now) && choreIsFor(c, p.id, validIds, todayKey));
+      if (mine.length) groups.push({ key: "chores", title: "Chores", phase: "any", hint: null, start: null, items: mine.map((c) => item(c.id, "chore", c.title, c.icon ?? null)) });
+
+      const all = groups.flatMap((g) => g.items);
+      let next: TodayGrownup["next"] = null;
+      for (const phase of ["now", "late", "any", "later"] as const) {
+        const g = groups.find((x) => x.phase === phase && x.items.some((i) => !i.done));
+        if (g) {
+          next = { label: g.items.find((i) => !i.done)!.label, hint: g.hint, late: phase === "late" };
+          break;
+        }
+      }
+      const lastId = [...at.entries()].filter(([id]) => all.some((i) => i.id === id)).sort((a, b) => (a[1] < b[1] ? 1 : -1))[0]?.[0];
+      const lastItem = all.find((i) => i.id === lastId);
+      return {
+        ...p,
+        done: all.filter((i) => i.done).length,
+        total: all.length,
+        next,
+        last: lastItem?.time ? { label: lastItem.label, time: lastItem.time } : null,
+        groups: groups.map((g) => ({ key: g.key, title: g.title, phase: g.phase, hint: g.hint, items: g.items })),
+      };
+    })
+    .filter((g) => g.total > 0);
 
   // ── Kids now ──────────────────────────────────────────────────────────────
   const todayKids: TodayKid[] = kids.map((k) => {
@@ -290,6 +411,27 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
 
   // ── Needs you ─────────────────────────────────────────────────────────────
   const needs: NeedItem[] = [];
+  // A grown-up's routine that's run past its time comes first: it's the one a caregiver came for.
+  for (const g of grownups) {
+    for (const group of g.groups) {
+      if (group.phase !== "late") continue;
+      const open = group.items.filter((i) => !i.done && i.kind === "step");
+      if (!open.length) continue;
+      needs.push({
+        kind: "overdue",
+        key: `late:${g.id}:${open[0].id}`,
+        personId: g.id,
+        personName: g.name,
+        personAvatar: g.avatar,
+        personPhoto: g.photo_url,
+        personColor: g.color,
+        stepId: open[0].id,
+        label: open[0].label,
+        dueLabel: `${group.title} · ${group.hint ?? "running late"}`,
+        more: open.length - 1,
+      });
+    }
+  }
   for (const r of requests ?? []) {
     const kid = kidById.get(r.child_id);
     needs.push({
@@ -361,15 +503,19 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
   const dinnerRow = (meals ?? []).find((m) => m.date === todayKey) ?? null;
 
   // ── Setup ─────────────────────────────────────────────────────────────────
+  // A home without kids (a grandparent's wall, a couple) sets up its grown-ups instead.
+  const noKids = kids.length === 0 && people.length > 0;
   const steps = [
-    { label: "Add your kids", hint: "Name, picture, and color", done: kids.length > 0, href: "/app/children" },
+    noKids
+      ? { label: "Add who lives here", hint: "Name, picture, and color", done: true, href: "/app/family" }
+      : { label: "Add your family", hint: "Kids, or a grown-up who wants a routine", done: kids.length > 0, href: "/app/children" },
     {
       label: "Give them a routine",
-      hint: "Start from a ready-made one",
-      done: (routines ?? []).some((r) => !r.person_id),
-      href: kids[0] ? `/app/children/${kids[0].id}` : "/app/children",
+      hint: noKids ? "Morning, pills, meals — with a time of day" : "Start from a ready-made one",
+      done: (routines ?? []).some((r) => (noKids ? !!r.person_id : !r.person_id)),
+      href: noKids ? "/app/family" : kids[0] ? `/app/children/${kids[0].id}` : "/app/children",
     },
-    { label: "Add a reward", hint: "Something to spend stars on", done: (storeCount ?? 0) > 0, href: "/app/store" },
+    ...(noKids ? [] : [{ label: "Add a reward", hint: "Something to spend stars on", done: (storeCount ?? 0) > 0, href: "/app/store" }]),
     { label: "Set a wall PIN", hint: "Keeps little hands out of settings", done: !!household.parent_pin_hash, href: "/app/settings?open=pin" },
     { label: "Connect your wall", hint: "Show your family on the tablet", done: (pairings ?? []).some((p) => p.status === "paired"), href: "/app/devices?add=1" },
   ];
@@ -385,6 +531,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     tz,
     needs,
     kids: todayKids,
+    grownups,
     today: eventsForDay(evts, now, tz).map((e) => toAgenda(e, true)),
     tomorrow: eventsForDay(evts, tomorrow, tz)
       .slice(0, 3)

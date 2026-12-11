@@ -39,6 +39,42 @@ function touchToday(extra?: string) {
   if (extra) revalidatePath(extra);
 }
 
+// ── A grown-up's day ─────────────────────────────────────────────────────────
+/** Mark (or un-mark) one of a grown-up's routine steps for today, from the phone: "yes, she took
+ *  them — I was there". The wall shows it within a second, with the time. The key is the same one
+ *  the wall writes, so the two can never count it twice. */
+export async function markPersonStep(input: { personId: string; stepId: string; done: boolean }): Promise<QuickResult> {
+  const { household, supabase, tz } = await ctx();
+  const { data: person } = await supabase.from("people").select("name").eq("id", input.personId).eq("household_id", household.id).is("deleted_at", null).maybeSingle();
+  if (!person) return { ok: false, error: "That person isn't on your wall." };
+  const { data: step } = await supabase
+    .from("routine_steps")
+    .select("id, label, routines!inner(person_id)")
+    .eq("id", input.stepId)
+    .eq("routines.person_id", input.personId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!step) return { ok: false, error: "That step isn't on their list anymore." };
+  const day = dayKeyInTz(new Date(), tz);
+  if (input.done) {
+    const { error } = await supabase
+      .from("person_completions")
+      .upsert({ household_id: household.id, person_id: input.personId, step_id: input.stepId, client_op_id: `person:${input.personId}:step:${input.stepId}:${day}` }, { onConflict: "client_op_id", ignoreDuplicates: true });
+    if (error) return { ok: false, error: "Couldn't mark that. Try again." };
+  } else {
+    const { error } = await supabase
+      .from("person_completions")
+      .delete()
+      .eq("household_id", household.id)
+      .eq("person_id", input.personId)
+      .eq("step_id", input.stepId)
+      .gte("created_at", new Date(wallTimeToUtcMs(`${day}T00:00`, tz)).toISOString());
+    if (error) return { ok: false, error: "Couldn't un-mark that. Try again." };
+  }
+  touchToday();
+  return { ok: true, message: input.done ? `Marked “${step.label}” done for ${person.name}` : `“${step.label}” is open again` };
+}
+
 // ── Stars ────────────────────────────────────────────────────────────────────
 export async function giveStars(input: {
   childId: string;

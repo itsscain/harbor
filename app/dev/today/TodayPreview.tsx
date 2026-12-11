@@ -20,6 +20,7 @@ const MODEL: TodayModel = {
   dateLabel: "Friday, October 3",
   tz: "America/New_York",
   needs: [
+    { kind: "overdue", key: "late1", personId: "00000000-0000-0000-0000-0000000000a9", personName: "Grandma June", personAvatar: "👵", personPhoto: null, personColor: "#2F8F86", stepId: "n6", label: "Afternoon pills", dueLabel: "Afternoon · was due by 3:00 PM", more: 1 },
     { kind: "request", key: "r0", id: "r0", requestKind: "grounded_done", childName: "Sam", childAvatar: "🐸", childColor: "#5FCB8E", emoji: "🌱", summary: "to be ungrounded — every routine is done today", at: new Date(Date.now() - 2 * 60000).toISOString() },
     { kind: "request", key: "r1", id: "r1", requestKind: "screen_time", childName: "Leo", childAvatar: "🦊", childColor: "#36C6D6", emoji: "📺", summary: "30 min of screen time", at: new Date(Date.now() - 4 * 60000).toISOString() },
     { kind: "med", key: "m1", medicationId: "m1", childId: KIDS[1].id, childName: "Mia", name: "Melatonin", dose: "1 mg", time: "20:00", timeLabel: "8:00 PM", overdue: false, parentGives: true },
@@ -29,6 +30,52 @@ const MODEL: TodayModel = {
     { ...KIDS[0], stars: 42, status: null, grounded: false, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false },
     { ...KIDS[1], stars: 17, status: null, grounded: false, routine: null, routinesToday: 2, routinesDone: 2, chores: { done: 2, total: 2 }, allDone: true },
     { ...KIDS[2], stars: 8, status: "calm", grounded: true, routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
+  ],
+  grownups: [
+    {
+      id: "00000000-0000-0000-0000-0000000000a9",
+      name: "Grandma June",
+      avatar: "👵",
+      photo_url: null,
+      color: "#2F8F86",
+      done: 3,
+      total: 7,
+      next: { label: "Afternoon pills", hint: "was due by 3:00 PM", late: true },
+      last: { label: "Lunch", time: "12:40 PM" },
+      groups: [
+        {
+          key: "g1",
+          title: "Morning",
+          phase: "late",
+          hint: null,
+          items: [
+            { id: "n1", kind: "step", label: "Morning pills", icon: "💊", done: true, time: "8:12 AM" },
+            { id: "n2", kind: "step", label: "Breakfast", icon: "🥣", done: true, time: "8:40 AM" },
+          ],
+        },
+        {
+          key: "g2",
+          title: "Afternoon",
+          phase: "late",
+          hint: "was due by 3:00 PM",
+          items: [
+            { id: "n5", kind: "step", label: "Lunch", icon: "🥪", done: true, time: "12:40 PM" },
+            { id: "n6", kind: "step", label: "Afternoon pills", icon: "💊", done: false, time: null },
+            { id: "n7", kind: "step", label: "A short walk", icon: "👟", done: false, time: null },
+          ],
+        },
+        {
+          key: "g3",
+          title: "Evening",
+          phase: "now",
+          hint: "until 9:00 PM",
+          items: [
+            { id: "n8", kind: "step", label: "Dinner", icon: "🍽️", done: false, time: null },
+            { id: "n9", kind: "step", label: "Evening pills", icon: "💊", done: false, time: null },
+          ],
+        },
+      ],
+    },
   ],
   today: [
     { id: "e1", title: "Soccer practice", emoji: "⚽", time: "3:30 PM", past: true, color: "#36C6D6" },

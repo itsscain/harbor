@@ -7,6 +7,7 @@ import { effectiveSchedule } from "./schedule";
 import { formatClock, windowCountdown, withinWindow } from "./calendar";
 import { activeGroundingFor, funPausedFor, stepPaused, stepsToFinish } from "./grounding";
 import { trustedNow, tzOf } from "./time";
+import { personRoutineTimes } from "./personDay";
 
 /** A window longer than this isn't a "right now" (an all-day routine never takes over Today). */
 const MAX_WINDOW_MIN = 240;
@@ -128,13 +129,14 @@ export function afterStep(state: KioskState, childId: string, routine: KioskRout
   return { routineDone: stepPlan(kidSteps(state, childId, routine), done).finished, dayDone };
 }
 
-/** One routine's time on today's schedule, for every kid who has it then. */
+/** One routine's time on today's schedule, for everyone who has it then (`kids` holds grown-ups
+ *  too: `childId` is their member id, and `grownUp` says so). */
 export type RoutineBlock = {
   key: string;
   name: string;
   start: number;
   end: number;
-  kids: { childId: string; done: number; total: number; finished: boolean }[];
+  kids: { childId: string; done: number; total: number; finished: boolean; grownUp?: boolean }[];
 };
 
 /** Today's routines as blocks of time ("School morning 6:30–8:00 · Ava, Leo"), in order. */
@@ -157,6 +159,14 @@ export function routineBlocks(state: KioskState): RoutineBlock[] {
       b.kids.push({ childId: child.id, done: steps.filter((s) => done.includes(s.id)).length, total: steps.length, finished: stepPlan(steps, done).finished });
       blocks.set(key, b);
     }
+  }
+  // A grown-up's own routine with a set time is part of the day too.
+  for (const t of personRoutineTimes(state)) {
+    const key = `${t.name.toLowerCase()}|${t.start}`;
+    const b = blocks.get(key) ?? { key, name: t.name, start: t.start, end: t.end, kids: [] };
+    b.end = Math.max(b.end, t.end);
+    b.kids.push({ childId: t.personId, done: t.done, total: t.total, finished: t.done >= t.total, grownUp: true });
+    blocks.set(key, b);
   }
   return [...blocks.values()].sort((a, b) => a.start - b.start || a.end - b.end);
 }

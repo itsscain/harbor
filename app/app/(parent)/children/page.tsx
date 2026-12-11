@@ -13,7 +13,7 @@ import { pickColor } from "@/lib/kiosk/colors";
 export const metadata = { title: "Family" };
 export const dynamic = "force-dynamic";
 
-const ROLE: Record<string, string> = { parent: "Parent", caregiver: "Caregiver", sibling: "Big sibling" };
+const ROLE: Record<string, string> = { parent: "Parent", grandparent: "Grandparent", caregiver: "Caregiver", sibling: "Big sibling" };
 
 // Family (Harbor 3) — everyone in the home: each kid's day at a glance (one tap into their page),
 // and the grown-ups who share the wall, each with their own color and photo.

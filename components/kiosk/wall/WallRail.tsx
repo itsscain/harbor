@@ -27,6 +27,7 @@ export function WallRail({
   current,
   onSelect,
   badges,
+  hidden,
   onSleep,
   onParent,
   children,
@@ -34,6 +35,8 @@ export function WallRail({
   current: WallTab;
   onSelect: (t: WallTab) => void;
   badges?: Partial<Record<WallTab, number>>;
+  /** Tabs this household has no use for (Kids, in a home without any). */
+  hidden?: WallTab[];
   onSleep?: (() => void) | null;
   onParent: () => void;
   /** Small things that live in the rail's empty middle (running timers). */
@@ -48,7 +51,7 @@ export function WallRail({
     >
       <span ref={pill} aria-hidden className="glide rounded-[20px] bg-kwater/14" />
       <LighthouseMark className="mb-2 h-8 w-8 shrink-0 text-kwater" />
-      {WALL_TABS.map((t) => (
+      {WALL_TABS.filter((t) => !hidden?.includes(t.key)).map((t) => (
         <RailButton key={t.key} id={t.key} icon={t.icon} label={t.label} active={current === t.key} badge={badges?.[t.key]} onClick={() => onSelect(t.key)} />
       ))}
       <div className="rail-middle">{children}</div>
