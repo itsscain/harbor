@@ -15,6 +15,16 @@ export function cronAuthorized(req: Request): boolean {
   return req.headers.get("authorization") === `Bearer ${secret}`;
 }
 
+/** Claim a one-time dispatch slot (notification_dispatch_log); true if THIS call won it, so
+ *  whatever it guards is sent exactly once however often the job runs. */
+export async function claimOnce(admin: SupabaseClient, householdId: string, kind: string, entityId: string, doseKey: string): Promise<boolean> {
+  const { data } = await admin
+    .from("notification_dispatch_log")
+    .upsert({ household_id: householdId, kind, entity_id: entityId, dose_key: doseKey }, { onConflict: "household_id,kind,entity_id,dose_key", ignoreDuplicates: true })
+    .select("id");
+  return !!(data && data.length);
+}
+
 /** Household-level idempotency: has a notification of this category been created for the
  *  household within the last `hours`? Cron can retry, and we never want a double-send. */
 export async function sentWithin(

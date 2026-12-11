@@ -1,9 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { tzFromSettings, minutesIntoDayInTz, dayKeyInTz, weekdayInTz, formatTimeInTz } from "@/lib/tz";
 import { eventsForDay } from "@/lib/kiosk/calendar";
 import type { KioskEvent } from "@/lib/kiosk/types";
 import { notify } from "@/lib/notifications/dispatch";
+import { claimOnce as claim } from "@/lib/notifications/cron";
+import { sendLateRoutineAlerts } from "@/lib/notifications/late";
 import { purgeRemovedPhotos } from "@/lib/photos/purge";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,8 @@ export const maxDuration = 60;
 
 // The pulse — the frequent (every ~15 min via Supabase pg_cron) notification engine.
 // It fires time-based nudges that a once-daily Vercel-Hobby cron can't: event reminders,
-// due reminders, and medication doses coming up. Each is deduped via notification_dispatch_log
+// due reminders, medication doses coming up, and a grown-up's routine that has run past its
+// time (lib/notifications/late.ts). Each is deduped via notification_dispatch_log
 // so it sends exactly once, and carries a SPECIFIC route so tapping the phone notification
 // deep-links to the right screen. Delivery still honors each parent's prefs inside notify().
 
@@ -20,24 +22,6 @@ function authorized(req: Request): boolean {
   if (!secret) return true; // local dev
   const h = req.headers.get("authorization");
   return h === `Bearer ${secret}`;
-}
-
-/** Claim a one-time dispatch slot; returns true if THIS call won it (i.e. not sent before). */
-async function claim(
-  admin: SupabaseClient,
-  householdId: string,
-  kind: string,
-  entityId: string,
-  doseKey: string,
-): Promise<boolean> {
-  const { data } = await admin
-    .from("notification_dispatch_log")
-    .upsert(
-      { household_id: householdId, kind, entity_id: entityId, dose_key: doseKey },
-      { onConflict: "household_id,kind,entity_id,dose_key", ignoreDuplicates: true },
-    )
-    .select("id");
-  return !!(data && data.length);
 }
 
 const toMin = (hm: string): number => {
@@ -131,6 +115,16 @@ async function handle(req: Request) {
     }
   }
 
+  // 4) A GROWN-UP'S ROUTINE past its time, for whoever looks after them (and "…is done" when it
+  //    gets finished). Never allowed to get in the way of the reminders above.
+  let late: { late: number; done: number } | undefined;
+  try {
+    const r = await sendLateRoutineAlerts(admin, now);
+    late = { late: r.late, done: r.done };
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+  }
+
   // Housekeeping on the :00 pulse (hourly): the files of photos removed 30+ days ago and of
   // uploads that never finished. Never allowed to get in the way of the reminders above.
   let photos: { files: number; rows: number } | undefined;
@@ -142,7 +136,7 @@ async function handle(req: Request) {
     }
   }
 
-  return Response.json({ ok: true, households: (households ?? []).length, events, reminders, meds, ...(photos ? { photos } : {}) });
+  return Response.json({ ok: true, households: (households ?? []).length, events, reminders, meds, ...(late ? { late: late.late, lateDone: late.done } : {}), ...(photos ? { photos } : {}) });
 }
 
 // Supabase pg_cron calls this via net.http_post (POST); a manual/browser check uses GET.

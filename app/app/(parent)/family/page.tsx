@@ -54,6 +54,7 @@ export default async function FamilyPage() {
   const list: Person[] = (people ?? []).map(({ settings, ...p }) => ({
     ...p,
     easy: (settings as Record<string, unknown> | null)?.easy === true,
+    lateAlert: typeof (settings as Record<string, unknown> | null)?.lateAlert === "boolean" ? ((settings as Record<string, unknown>).lateAlert as boolean) : null,
     routines: (routines ?? [])
       .filter((r) => r.person_id === p.id)
       .map((r) => ({

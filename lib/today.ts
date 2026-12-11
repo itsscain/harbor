@@ -15,6 +15,7 @@ import { routineForChild, effectiveSchedule } from "@/lib/kiosk/schedule";
 import { runsToday, withinWindow, formatClock, eventsForDay } from "@/lib/kiosk/calendar";
 import { choreIsFor, choreRunsToday } from "@/lib/kiosk/chores";
 import { dayOffOn, dayOffSpan, daysOffFrom, tidyDaysOff } from "@/lib/kiosk/dayOff";
+import { routinePhase } from "@/lib/kiosk/personDay";
 import { readHouseMode, requestSummary, requestKindMeta, type HouseModeState } from "@/lib/command";
 import { routineEmoji } from "@/lib/routine-emoji";
 import type { KioskChore, KioskEvent, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
@@ -328,7 +329,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
           const start = r.start_time ? toMin(r.start_time) : null;
           const end = r.end_time ? toMin(r.end_time) : null;
           const timed = start != null && end != null && end > start;
-          const phase: GrownupGroup["phase"] = !timed ? (start != null && curMin < start ? "later" : "any") : curMin < start! ? "later" : curMin < end! ? "now" : "late";
+          const phase = routinePhase(start, end, curMin);
           const items = steps.map((s) => item(s.id, "step", s.label, s.icon));
           const open = items.some((i) => !i.done);
           const hint =

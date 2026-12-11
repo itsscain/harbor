@@ -26,10 +26,12 @@ import {
   restorePersonStep,
   setPersonIsMe,
   setPersonEasy,
+  setPersonLateAlert,
 } from "@/app/app/(parent)/family/family-actions";
 import { MemberPhotoField } from "@/components/app/MemberPhotoField";
 import { formatClock } from "@/lib/kiosk/calendar";
 import { cn } from "@/lib/cn";
+import { lateAlertOn } from "@/lib/late";
 
 export type AppMember = { profileId: string; email: string; isOwner: boolean };
 export type PersonStep = { id: string; label: string; icon: string | null };
@@ -44,6 +46,9 @@ export type Person = {
   profile_id?: string | null;
   /** Their page on the wall is larger and simpler. */
   easy: boolean;
+  /** "Tell us when a routine runs late": what a grown-up chose, or null if nobody has (then it
+   *  follows who they are — lateAlertOn in lib/late.ts). */
+  lateAlert?: boolean | null;
   routines: PersonRoutine[];
 };
 
@@ -202,6 +207,9 @@ function PersonPanel({
   const [goneR, hideR] = useOptimistic<string[], string>([], (cur, id) => [...cur, id]);
   const [isMe, setIsMe] = useState(!!meId && person?.profile_id === meId);
   const [easy, setEasy] = useState(!!person?.easy);
+  const [lateChoice, setLateChoice] = useState<boolean | null>(person?.lateAlert ?? null);
+  const late = lateAlertOn({ role: person?.role, settings: { easy, ...(lateChoice != null ? { lateAlert: lateChoice } : {}) } });
+  const hasTimed = !!person?.routines.some((r) => r.active && r.start && r.end);
 
   return (
     <div className="space-y-6 pb-1">
@@ -244,6 +252,21 @@ function PersonPanel({
             }}
             label="Larger, simpler screen"
             hint="Bigger words and one thing at a time on the wall. Good for a grandparent."
+            className="rounded-none py-2.5"
+          />
+          <Toggle
+            checked={late}
+            onChange={(on) => {
+              setLateChoice(on);
+              run(() => setPersonLateAlert(person.id, on));
+            }}
+            label="Tell us when a routine runs late"
+            hint={
+              hasTimed
+                ? "A notification on the grown-ups' phones when one of their routines passes its time with steps left."
+                : "For a routine with a time of day. None of theirs has one yet."
+            }
+            className="rounded-none py-2.5"
           />
           {meId && (
             <Toggle
@@ -254,6 +277,7 @@ function PersonPanel({
               }}
               label="This is me"
               hint="Links this wall profile to your sign-in"
+              className="rounded-none py-2.5"
             />
           )}
         </div>

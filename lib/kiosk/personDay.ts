@@ -72,6 +72,14 @@ export type PersonDay = {
   last: DayItem | null;
 };
 
+/** Where a routine's time stands right now. The ONE rule — the wall, the phone's Today and the
+ *  "running late" alert (lib/late.ts) all ask this, so they can never disagree. */
+export function routinePhase(start: number | null, end: number | null, nowMin: number): DayPhase {
+  const timed = start != null && end != null && end > start;
+  if (!timed) return start != null && nowMin < start ? "later" : "any";
+  return nowMin < start ? "later" : nowMin < end ? "now" : "late";
+}
+
 /** A grown-up's routines for today, in the order of the day. */
 function routinesOf(s: KioskState, personId: string) {
   const tz = tzOf(s);
@@ -92,7 +100,7 @@ export function personDay(s: KioskState, personId: string, nowMs: number): Perso
     const items = steps.map((x) => item(x.id, x.label, x.icon, { step: x }));
     const open = items.some((i) => !i.done);
     const timed = start != null && end != null && end > start;
-    const phase: DayPhase = !timed ? (start != null && nowMin < start ? "later" : "any") : nowMin < start ? "later" : nowMin < end ? "now" : "late";
+    const phase = routinePhase(start, end, nowMin);
     const hint =
       phase === "later" ? `starts at ${formatClock(r.start_time!)}` : !timed || !open ? null : phase === "now" ? `until ${formatClock(r.end_time!)}` : `was due by ${formatClock(r.end_time!)}`;
     return { key: r.id, title: r.name, routine: r, start, end, phase, hint, items };

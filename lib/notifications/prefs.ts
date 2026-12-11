@@ -8,6 +8,7 @@
 export type NotifCategory =
   | "distress" // tier 1 — a child needs you (SOS / calm corner); always on
   | "approvals" // tier 2 — a chore/reward is waiting for your OK
+  | "grownups" // tier 2 — a grown-up you look after has a routine past its time
   | "routines" // tier 3 — a routine finished, or was missed
   | "moments" // tier 3 — celebrations & milestones
   | "learning" // tier 3 — Harbor Learn: missions done, daily goal, units, streaks
@@ -28,6 +29,7 @@ export type NotifPrefs = {
 export const CATEGORY_TIER: Record<NotifCategory, number> = {
   distress: 1,
   approvals: 2,
+  grownups: 2,
   routines: 3,
   moments: 3,
   learning: 3,
@@ -41,6 +43,7 @@ export const CATEGORY_TIER: Record<NotifCategory, number> = {
 export const CATEGORY_LABEL: Record<NotifCategory, string> = {
   distress: "When your child needs you",
   approvals: "Approvals & requests",
+  grownups: "A grown-up's routine runs late",
   routines: "Routines — finished or missed",
   moments: "Moments & celebrations",
   learning: "Learning — missions & milestones",
@@ -55,6 +58,7 @@ export const CATEGORY_LABEL: Record<NotifCategory, string> = {
 export const CATEGORY_DESC: Record<NotifCategory, string> = {
   distress: "SOS and calm-corner alerts. Always on.",
   approvals: "A chore or reward is waiting for your OK.",
+  grownups: "Someone you look after is past a routine's time with steps left. Also when they finish it.",
   routines: "When a child finishes their day — or a window closes unfinished.",
   moments: "Streaks, big wins, and points milestones.",
   learning: "A lesson you assigned is done, the daily goal is hit, or a unit is finished.",
@@ -69,6 +73,7 @@ export const CATEGORY_DESC: Record<NotifCategory, string> = {
 export const CATEGORY_ORDER: NotifCategory[] = [
   "distress",
   "approvals",
+  "grownups",
   "routines",
   "medication",
   "messages",
@@ -86,7 +91,7 @@ export const VISIBLE_CATEGORIES: NotifCategory[] = CATEGORY_ORDER.filter((c) => 
 /** The three simple choices in Settings; anything else shows as "Custom". */
 export const NOTIF_PRESETS: { key: "all" | "important" | "urgent"; label: string; on: NotifCategory[] }[] = [
   { key: "all", label: "Everything", on: VISIBLE_CATEGORIES },
-  { key: "important", label: "The important stuff", on: ["distress", "approvals", "medication", "events"] },
+  { key: "important", label: "The important stuff", on: ["distress", "approvals", "grownups", "medication", "events"] },
   { key: "urgent", label: "Only when a child needs you", on: ["distress"] },
 ];
 
@@ -95,6 +100,7 @@ export const DEFAULT_PREFS: NotifPrefs = {
   categories: {
     distress: true,
     approvals: true,
+    grownups: true,
     routines: true,
     moments: true,
     learning: true,
@@ -114,7 +120,15 @@ const CATS: NotifCategory[] = CATEGORY_ORDER;
 export function mergePrefs(raw: unknown): NotifPrefs {
   const r = (raw ?? {}) as Partial<NotifPrefs> & { categories?: Partial<Record<NotifCategory, boolean>>; quietHours?: Partial<NotifPrefs["quietHours"]> };
   const categories = { ...DEFAULT_PREFS.categories };
-  for (const c of CATS) if (typeof r.categories?.[c] === "boolean") categories[c] = r.categories[c] as boolean;
+  // A kind of notification added after someone saved their choices is on by default — unless they
+  // had switched everything else off ("Only when a child needs you"): they asked for quiet.
+  // (Judged by the kinds Settings offers; the hidden ones are saved as "on" whatever was picked.)
+  const stored = VISIBLE_CATEGORIES.filter((c) => c !== "distress" && typeof r.categories?.[c] === "boolean");
+  const quiet = stored.length > 0 && stored.every((c) => r.categories![c] === false);
+  for (const c of CATS) {
+    if (typeof r.categories?.[c] === "boolean") categories[c] = r.categories[c] as boolean;
+    else if (quiet && c !== "distress") categories[c] = false;
+  }
   const qh: Partial<NotifPrefs["quietHours"]> = r.quietHours ?? {};
   const detail: DetailLevel = r.detailLevel === "names" || r.detailLevel === "discreet" ? r.detailLevel : "full";
   return {

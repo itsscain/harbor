@@ -441,8 +441,18 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   (`components/app/today/GrownupNow.tsx`; `TodayModel.grownups`), a sheet to mark/un-mark for them
   (`markPersonStep` in quick-actions — same `client_op_id` the wall writes), and "Needs you" raises a
   routine past its time (`NeedItem kind: "overdue"`). Steps typed without a picture get one
-  (`lib/step-icon.ts`). **After touching personDay.ts or the pull merge run
-  `node scripts/check-person-day.mjs`.** Harbor is an organizer, not a medical device — never claim more.
+  (`lib/step-icon.ts`). **Running late → a push to whoever looks after them**: `lib/late.ts` (pure: `lateAlertOn`
+  = a grown-up's choice per person, `people.settings.lateAlert`, else on for a grandparent or the larger
+  screen; `routineStanding` over the ONE phase rule `routinePhase` in personDay.ts; news from 5 minutes to
+  2 hours past; the words) and `lib/notifications/late.ts` (run by the pulse every 15 minutes: once per
+  person, routine and day via `notification_dispatch_log` kind `late`; then `late_done` = "…is done" when
+  it's finished the same day, replacing the alert on the phone through `notify`'s `tagKey`; the person's
+  own login gets it in their own words; a wall that hasn't checked in for 10 minutes is said). Notification
+  kind `grownups` ("A grown-up's routine runs late"); the switch is Family → the person →
+  "Tell us when a routine runs late" (`setPersonLateAlert`). A new notification kind is on by default,
+  except for someone who switched everything else off (`mergePrefs`). **After touching personDay.ts,
+  lib/late.ts or the pull merge run `node scripts/check-person-day.mjs`.** Harbor is an organizer, not a
+  medical device — never claim more.
 - **Rules of the day (2026-12 edge cases)** — each lives in ONE place:
   **A grounded kid's earlier bedtime**: `children.settings.groundedBedtime` (phone: kid → About → "Bedtime
   when grounded", needs a `bedtime`). While they're grounded `effectiveSchedule` (lib/kiosk/schedule.ts →

@@ -16,6 +16,11 @@ export type NotifyInput = {
   tier?: number;
   /** Limit delivery to these parent profile ids; default = every parent in the household. */
   parentIds?: string[];
+  /** …or everyone but these. */
+  exceptParentIds?: string[];
+  /** Which notifications replace each other on a phone: ones with the same category and key
+   *  (default: the child). Give a later message the key of an earlier one to take its place. */
+  tagKey?: string;
   /** A "send test" — bypass category/quiet-hours gating so it always exercises push end-to-end. */
   test?: boolean;
 };
@@ -48,6 +53,7 @@ export async function notify(input: NotifyInput): Promise<void> {
     for (const m of members ?? []) if (m.profile_id) parentSet.add(m.profile_id);
     let parents = [...parentSet];
     if (input.parentIds?.length) parents = parents.filter((p) => input.parentIds!.includes(p));
+    if (input.exceptParentIds?.length) parents = parents.filter((p) => !input.exceptParentIds!.includes(p));
     if (parents.length === 0) return;
 
     const tier = input.tier ?? CATEGORY_TIER[input.category];
@@ -94,7 +100,7 @@ export async function notify(input: NotifyInput): Promise<void> {
         for (const s of subs ?? []) {
           const res = await sendPush(
             { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            { title: shown.title, body: shown.body, route, tier, id: rec?.id, tag: `${input.category}:${input.childId ?? ""}` },
+            { title: shown.title, body: shown.body, route, tier, id: rec?.id, tag: `${input.category}:${input.tagKey ?? input.childId ?? ""}` },
           );
           if (res.ok) {
             await admin.from("push_subscriptions").update({ last_success_at: new Date().toISOString() }).eq("id", s.id);

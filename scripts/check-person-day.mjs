@@ -5,6 +5,8 @@
 // 1. The order of the day: what's open now comes first, then what's overdue, then anything, then later.
 // 2. The merge: the server's list + what this wall hasn't sent yet. One un-marked on a phone comes
 //    off; chores and other days are never touched; every device shows the server's times.
+// 3. Running late (lib/late.ts): whose routines Harbor tells the grown-ups about, when a routine
+//    counts, when it's news, and the words.
 
 import { createJiti } from "jiti";
 import { dirname, join } from "node:path";
@@ -17,6 +19,7 @@ const jiti = createJiti(import.meta.url, { alias: { "@/": ROOT + "/" } });
 const P = await jiti.import(pathToFileURL(ROOT + "/lib/kiosk/personDay.ts").href);
 const S = await jiti.import(pathToFileURL(ROOT + "/lib/kiosk/sync.ts").href);
 const T = await jiti.import(pathToFileURL(ROOT + "/lib/tz.ts").href);
+const L = await jiti.import(pathToFileURL(ROOT + "/lib/late.ts").href);
 
 let fails = 0;
 let passes = 0;
@@ -147,6 +150,50 @@ const pull = (s, person_completions, more = {}) => S.applyPull(s, { ...s.snapsho
   const s = state();
   const next = pull(s, [], { chore_completions: [{ id: "cc1", chore_id: "c1", member_id: JUNE, day, points: 0, created_at: at("09:05") }] });
   eq("a grown-up's chore: done, with its time", [next.personProgress[JUNE].completed, P.doneTime(next, JUNE, "c1")], [["c1"], at("09:05")]);
+}
+
+// ── 3. Running late ────────────────────────────────────────────────────────────────────────
+{
+  eq("one rule for where a routine's time stands", [P.routinePhase(420, 540, 400), P.routinePhase(420, 540, 420), P.routinePhase(420, 540, 539), P.routinePhase(420, 540, 540), P.routinePhase(null, null, 600), P.routinePhase(600, null, 500), P.routinePhase(600, 600, 700)], ["later", "now", "now", "late", "any", "later", "any"]);
+
+  // Who is watched: a grown-up's choice first; otherwise a grandparent or the simpler screen.
+  eq("a grandparent: on until someone says otherwise", L.lateAlertOn({ role: "grandparent", settings: null }), true);
+  eq("the larger, simpler screen: on", L.lateAlertOn({ role: "parent", settings: { easy: true } }), true);
+  eq("a parent: off", L.lateAlertOn({ role: "parent", settings: {} }), false);
+  eq("a caregiver or an older sibling: off", [L.lateAlertOn({ role: "caregiver", settings: {} }), L.lateAlertOn({ role: "sibling" })], [false, false]);
+  eq("switched off for a grandparent: off", L.lateAlertOn({ role: "grandparent", settings: { lateAlert: false, easy: true } }), false);
+  eq("switched on for a parent: on", L.lateAlertOn({ role: "parent", settings: { lateAlert: true } }), true);
+
+  const pills = { id: "r1", name: "Morning pills", start_time: "07:00:00", end_time: "09:00:00", steps: [{ id: "s2", label: "Breakfast", order_index: 1 }, { id: "s1", label: "Take pills", order_index: 0 }, { id: "s3", label: "Water", order_index: 2 }] };
+  const walk = { id: "r2", name: "Walk", start_time: null, end_time: null, steps: [{ id: "w1", label: "Around the block", order_index: 0 }] };
+  const evening = { id: "r3", name: "Evening", start_time: "20:00", end_time: "23:50", steps: [{ id: "e1", label: "Lock the door", order_index: 0 }] };
+  const none = new Set();
+  const st = (routines, done, hhmm) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    return L.routineStanding(routines, done, h * 60 + m);
+  };
+  eq("its time is still open: not late", st([pills], none, "08:59").late, []);
+  eq("the minute its time passes: late, by 0", st([pills], none, "09:00").late.map((f) => [f.routineName, f.due, f.lateMin, f.total]), [["Morning pills", "09:00", 0, 3]]);
+  eq("…but not news yet (they may be finishing)", st([pills], none, "09:04").late.map(L.lateIsNews), [false]);
+  eq("five minutes on: news", st([pills], none, "09:05").late.map(L.lateIsNews), [true]);
+  eq("still news just under two hours on", st([pills], none, "10:59").late.map(L.lateIsNews), [true]);
+  eq("two hours on: no longer news", st([pills], none, "11:00").late.map(L.lateIsNews), [false]);
+  eq("what's still to do, in the routine's order", st([pills], new Set(["s2"]), "09:15").late[0].open.map((s) => s.label), ["Take pills", "Water"]);
+  eq("every step done: finished, never late", st([pills], new Set(["s1", "s2", "s3"]), "09:15"), { late: [], finished: ["r1"] });
+  eq("a routine with no set time is never late", st([walk], none, "23:00"), { late: [], finished: [] });
+  eq("…though it can be finished", st([walk], new Set(["w1"]), "09:00").finished, ["r2"]);
+  eq("a routine with no steps is nothing at all", st([{ ...pills, steps: [] }], none, "12:00"), { late: [], finished: [] });
+  // 12:10 AM, asked about yesterday: 20 minutes past an 11:50 PM routine.
+  eq("just after midnight, yesterday's late-night routine still counts", L.routineStanding([evening], none, 1440 + 10).late.map((f) => [f.lateMin, L.lateIsNews(f)]), [[20, true]]);
+
+  const three = st([pills], none, "09:15").late[0];
+  eq("the words, to whoever looks after them", L.lateWords("June", three), { title: "June: Morning pills is past its time", body: "Due by 9:00 AM. Still to do: Take pills, Breakfast and 1 more." });
+  eq("two left", L.lateWords("June", st([pills], new Set(["s1"]), "09:15").late[0]).body, "Due by 9:00 AM. Still to do: Breakfast and Water.");
+  eq("one left, on their own phone", L.lateWords(null, st([pills], new Set(["s1", "s2"]), "09:15").late[0]), { title: "Morning pills is past its time", body: "Due by 9:00 AM. Still to do: Water." });
+  eq("a wall that has gone quiet is said", L.lateWords("June", st([pills], new Set(["s1", "s2"]), "09:15").late[0], "at 7:42 AM").body, "Due by 9:00 AM. Still to do: Water. The wall last checked in at 7:42 AM, so a check-off there may not have reached Harbor yet.");
+  eq("…and when it gets done", [L.doneWords("June", "Morning pills", "9:42 AM"), L.doneWords(null, "Morning pills", null)], [{ title: "June: Morning pills is done", body: "Finished at 9:42 AM." }, { title: "Morning pills is done", body: "Every step is checked off." }]);
+  const said = JSON.stringify([L.lateWords("June", three, "at 7:42 AM"), L.doneWords("June", "Morning pills", "9:42 AM")]);
+  eq("no emoji in any of it", /\p{Extended_Pictographic}/u.test(said), false);
 }
 
 console.log(fails ? `\n${fails} failed, ${passes} passed.` : `\nAll good — ${passes} checks passed.`);
