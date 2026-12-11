@@ -27,8 +27,9 @@ function KioskScreens() {
 
   if (kiosk.status === "loading") {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-kbg">
-        <LighthouseMark className="h-16 w-16 animate-beacon text-beacon" />
+      <div className="fixed inset-0 grid place-items-center bg-[#060d1d]">
+        <span aria-hidden className="absolute h-[70vmin] w-[70vmin] rounded-full" style={{ background: "radial-gradient(circle, rgba(246,178,61,0.14), transparent 62%)" }} />
+        <LighthouseMark className="relative h-20 w-20 animate-beacon text-beacon" />
       </div>
     );
   }

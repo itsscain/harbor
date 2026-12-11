@@ -53,6 +53,7 @@ export function HarborScene({
   weather,
   boats,
   onBoat,
+  lamp: lampSet,
 }: {
   now: number;
   /** Minutes into the family's day. */
@@ -61,6 +62,8 @@ export function HarborScene({
   weather: SkyWeather;
   boats: SceneBoat[];
   onBoat: (id: string) => void;
+  /** Say whether the lighthouse is lit (0–1), whatever the hour (a wall's first run). */
+  lamp?: number;
 }) {
   const clear = paletteAt(min, sun);
   const orb = orbAt(min, sun);
@@ -71,7 +74,7 @@ export function HarborScene({
   const p = sky.grey
     ? { ...clear, sky: clear.sky.map((c) => dull(c)) as typeof clear.sky, hills: clear.hills.map((c) => dull(c, 0.7)) as typeof clear.hills, sea: clear.sea.map((c) => dull(c, 0.62)) as typeof clear.sea }
     : clear;
-  const lamp = Math.max(0, Math.min(1, (p.dark - 0.18) / 0.45));
+  const lamp = lampSet ?? Math.max(0, Math.min(1, (p.dark - 0.18) / 0.45));
   // The sea at this depth: 0 at the horizon, 1 at our feet.
   const sea = (d: number) => (d < 0.4 ? mixHex(p.sea[0], p.sea[1], d / 0.4) : mixHex(p.sea[1], p.sea[2], Math.min(1, (d - 0.4) / 0.6)));
   // Three lanes of water, near to far; the crew takes them in turn.

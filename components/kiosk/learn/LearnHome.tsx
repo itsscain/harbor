@@ -49,6 +49,7 @@ export function LearnHome({
   greet = true,
   onGreeted,
   funPaused = false,
+  funNote,
 }: {
   name: string;
   view: KidLearnView;
@@ -65,8 +66,9 @@ export function LearnHome({
   onOpenTreasures: () => void;
   onOpenShop: () => void;
   onOpenGym: () => void;
-  /** Grounded: the Arcade rests (and says so). */
+  /** Grounded, or a house mode that rests games: the Arcade rests (and says so). */
   funPaused?: boolean;
+  funNote?: string;
   /** Music: the Studio (shown when Music is on). */
   onOpenStudio?: () => void;
   onOpenChest: () => void;
@@ -213,10 +215,10 @@ export function LearnHome({
 
       {funPaused && (
         <div className="l-rise flex items-center gap-4 rounded-[28px] bg-white px-5 py-4 shadow-[0_6px_0_var(--l-line)]">
-          <Glyph e="🌱" size={56} />
+          <Glyph e={funNote ? "🌙" : "🌱"} size={56} />
           <div>
-            <p className="font-display text-xl font-extrabold text-[var(--l-ink)]">The Arcade and free sailing are resting while you&rsquo;re grounded.</p>
-            <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">Lessons are open. Every one you finish shows you&rsquo;re ready.</p>
+            <p className="font-display text-xl font-extrabold text-[var(--l-ink)]">{funNote ?? "The Arcade and free sailing are resting while you’re grounded."}</p>
+            <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">{funNote ? "Lessons are open." : "Lessons are open. Every one you finish shows you’re ready."}</p>
           </div>
         </div>
       )}

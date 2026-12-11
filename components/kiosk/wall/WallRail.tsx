@@ -2,7 +2,7 @@
 
 import { CalendarDays, ClipboardCheck, House, Images, ListChecks, Lock, Moon, Smile, UtensilsCrossed } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { LighthouseMark } from "@/components/brand/Logo";
 import { Pressable } from "../Pressable";
 import { useGlide } from "../fx/useGlide";
@@ -28,6 +28,7 @@ export function WallRail({
   onSelect,
   badges,
   hidden,
+  mode,
   onSleep,
   onParent,
   children,
@@ -37,6 +38,8 @@ export function WallRail({
   badges?: Partial<Record<WallTab, number>>;
   /** Tabs this household has no use for (Kids, in a home without any). */
   hidden?: WallTab[];
+  /** A house mode a grown-up switched on (Homework, Quiet…): named here, out of everyone's way. */
+  mode?: { label: string; line: string; tint: string; icon: LucideIcon } | null;
   onSleep?: (() => void) | null;
   onParent: () => void;
   /** Small things that live in the rail's empty middle (running timers). */
@@ -55,6 +58,12 @@ export function WallRail({
         <RailButton key={t.key} id={t.key} icon={t.icon} label={t.label} active={current === t.key} badge={badges?.[t.key]} onClick={() => onSelect(t.key)} />
       ))}
       <div className="rail-middle">{children}</div>
+      {mode && (
+        <div key={mode.label} className="rail-mode tide-fade" style={{ "--tone": mode.tint } as CSSProperties} role="status" aria-label={mode.line}>
+          <mode.icon className="h-[22px] w-[22px]" strokeWidth={2.2} />
+          <span>{mode.label}</span>
+        </div>
+      )}
       {onSleep && <RailButton icon={Moon} label="Sleep" onClick={onSleep} quiet />}
       <RailButton icon={Lock} label="Parents" onClick={onParent} quiet />
     </nav>

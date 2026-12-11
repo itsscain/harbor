@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { KioskShell, type WallView } from "@/components/kiosk/KioskShell";
 import { RestLayer, RestScreen } from "@/components/kiosk/rest/RestScreen";
 import { SleepScreen } from "@/components/kiosk/rest/SleepScreen";
+import { PairingScreen } from "@/components/kiosk/PairingScreen";
+import { LightingMoment } from "@/components/kiosk/LightingMoment";
+import { PinSetup } from "@/components/kiosk/PinSetup";
 import type { useKiosk } from "@/components/kiosk/useKiosk";
 import type { WallTab } from "@/components/kiosk/wall/WallRail";
 import { MEDIA_CACHE } from "@/lib/kiosk/media";
@@ -407,7 +410,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false }: { off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null }: { pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -425,6 +428,8 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (solo) s = asSolo(s);
     // ?off=1 — no school today (a snow day) · ?bday=1 — it's Ava's birthday.
     if (off) s = { ...s, snapshot: { ...s.snapshot, household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), days_off: [{ from: dayKey(0), to: dayKey(0), label: "Snow day" }] } } } };
+    // ?mode=homework|bedtime|quiet|screen_free — a house mode a grown-up switched on from their phone.
+    if (mode) s = { ...s, snapshot: { ...s.snapshot, household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), house_mode: { mode, until: null, except: [], set_at: new Date().toISOString() } } } } };
     if (bday) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.map((c) => (c.id === AVA ? { ...c, birthday: `2016-${dayKey(0).slice(5)}` } : c)) } };
     // ?easy=1 — the grown-up's "larger, simpler screen".
     if (easy) s = { ...s, snapshot: { ...s.snapshot, people: (s.snapshot.people ?? []).map((p, i) => (i === 0 ? { ...p, settings: { ...(p.settings ?? {}), easy: true } } : p)) } };
@@ -558,6 +563,16 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
   }, [state, idle, nap]);
 
   const members = useMemo(() => toMembers(state.snapshot), [state.snapshot]);
+  // ?pop=1 — two seconds in, a note and a cheer arrive from a grown-up's phone.
+  useEffect(() => {
+    if (!pop) return;
+    const t = window.setTimeout(() => {
+      const until = new Date(Date.now() + 60_000).toISOString();
+      const cmd = (id: string, kind: string, body: string | null) => ({ id, kind, body, emoji: null, child_id: null, created_at: new Date().toISOString(), expires_at: until });
+      setState((s) => ({ ...s, snapshot: { ...s.snapshot, wall_commands: [cmd("wc1", "note", "Dinner's in ten minutes. Wash hands!"), cmd("wc2", "praise", "Ava, thank you for helping your brother.")] as never } }));
+    }, 2500);
+    return () => window.clearTimeout(t);
+  }, [pop]);
   const initial: WallView =
     view === "child" ? { k: "child", id: CADE } : view === "parent" ? { k: "parent", id: solo ? JUNE : JESS } : { k: "wall", tab: (TABS.has(view) ? view : "today") as WallTab };
 
@@ -568,6 +583,12 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           <RestLayer>
             <RestScreen kiosk={kiosk} now={clock} members={members} byId={memberMap(members)} photoIds={(state.snapshot.photos ?? []).map((p) => p.id)} links={[]} sky={sky as SkyWeather | undefined} onWake={() => {}} onOpenKid={() => {}} />
           </RestLayer>
+        ) : view === "pair" ? (
+          <PairingScreen onPair={() => new Promise((_, no) => window.setTimeout(() => no(new Error("That code didn't match. Check it and try again.")), 900))} />
+        ) : view === "light" ? (
+          <LightingMoment familyName="Rivera" onDone={() => {}} />
+        ) : view === "pin" ? (
+          <PinSetup onDone={async () => {}} />
         ) : view === "sleep" ? (
           <RestLayer>
             <SleepScreen now={clock} tz={TZ} wakesAt="06:30" onWake={() => {}} />

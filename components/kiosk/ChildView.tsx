@@ -37,6 +37,8 @@ import { accentVars } from "@/lib/kiosk/accent";
 import { daypartFor } from "@/lib/kiosk/daypart";
 import { activeGroundingFor, funPausedFor, stepPaused, stepsToFinish } from "@/lib/kiosk/grounding";
 import { daysOffFrom } from "@/lib/kiosk/dayOff";
+import { effectiveHouseMode, houseModeMeta, readHouseMode } from "@/lib/command";
+import { HOUSE_MODE_ICON } from "./HouseModeLayer";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { speak, cheer, greetLine, feedback } from "@/lib/kiosk/feedback";
 import { ageBand, GROUNDED_FRUSTRATED, GROUNDED_OPEN, GROUNDED_PAUSED } from "@/lib/kiosk/coach";
@@ -115,6 +117,7 @@ export function ChildView({
   startIn = "day",
   hideHome = false,
   learnAsleepUntil = null,
+  ownRibbon = false,
 }: {
   kiosk: Kiosk;
   childId: string;
@@ -130,6 +133,8 @@ export function ChildView({
   startIn?: WallMode;
   /** It's the wall's quiet hours and Learn rests with it: when it wakes ("06:30"). */
   learnAsleepUntil?: string | null;
+  /** The screen around this one already names the house mode along its top (a room device). */
+  ownRibbon?: boolean;
   /** A kid's own room device: there's no family Home to go to, so that button is the
    *  grown-ups' lock instead (it still calls onHome). */
   hideHome?: boolean;
@@ -360,6 +365,10 @@ export function ChildView({
   const funOff = funPausedFor(state.snapshot.groundings, child.id);
   const band = ageBand(child.birthday, today);
   const tone = grounded ? GROUNDED_COLOR : childColor(child);
+  // A house mode a grown-up switched on (Homework, Bedtime, Screen-free) rests the games and the
+  // store, the way its switch on the phone says it does. Lessons and routines carry on.
+  const houseMode = houseModeMeta(effectiveHouseMode(readHouseMode(state.snapshot.household.settings as Record<string, unknown> | null), child.id).mode);
+  const playResting = houseMode.hidesPlay;
   // Their birthday gets said, all day.
   const birthday = nextBirthday(child.birthday)?.daysUntil === 0;
   // Grounded, with a "bedtime when grounded": tonight's bedtime, said plainly on their banner —
@@ -660,7 +669,7 @@ export function ChildView({
     return (
       <div style={rootStyle} {...swipeHandlers}>
         {learn ? (
-          <learn.LearnApp kiosk={kiosk} child={child} accent={tone} reduced={still} sound={settings.sound} intensity={intensity} header={learnTopRow} onBusy={setLearnBusy} funPaused={funOff} />
+          <learn.LearnApp kiosk={kiosk} child={child} accent={tone} reduced={still} sound={settings.sound} intensity={intensity} header={learnTopRow} onBusy={setLearnBusy} funPaused={funOff || playResting} funNote={funOff ? undefined : `The Arcade and free sailing are resting during ${houseMode.label.toLowerCase()} time.`} />
         ) : (
           <div className="learn-root relative min-h-dvh">
             {learnTopRow}
@@ -744,7 +753,7 @@ export function ChildView({
       chores={choresLeft}
       encouragement={encouragement}
       onTreat={() => plan.treat && doStep(plan.treat)}
-      onPlay={dayComplete && !gamePlayed && !funOff ? openPlay : null}
+      onPlay={dayComplete && !gamePlayed && !funOff && !playResting ? openPlay : null}
       onChore={(c) => setFocus({ k: "chore", id: c.id })}
     />
   );
@@ -810,6 +819,7 @@ export function ChildView({
             </KSheet>
           )}
           <div className="flex flex-1 items-center justify-end gap-2.5">
+            {houseMode.mode !== "normal" && !ownRibbon && <ModePill mode={houseMode} />}
             {birthday && (
               <span className="kid-pill tide-fade !w-12 justify-center !bg-kbeacon/16 !px-0 !text-kbeacon" role="img" aria-label={`Happy birthday, ${name}!`}>
                 <Cake className="h-[22px] w-[22px]" strokeWidth={2.3} />
@@ -1054,7 +1064,7 @@ export function ChildView({
 
       {arrived && <KidArrived key={arrived.n} child={child} title={arrived.title} stars={points} tone={tone} count={scaleCount(52, intensity)} still={still} onClose={closeArrived} />}
 
-      {storeOpen && <StoreView kiosk={kiosk} childId={child.id} tone={tone} settings={settings} onClose={() => setStoreOpen(false)} />}
+      {storeOpen && <StoreView kiosk={kiosk} childId={child.id} tone={tone} settings={settings} resting={playResting || houseMode.pausesRewards ? houseMode.label : null} onClose={() => setStoreOpen(false)} />}
       {(timerOpen || timerOver) && (
         <TransitionTimer
           kid={child.id}
@@ -1072,6 +1082,17 @@ export function ChildView({
 }
 
 /** A quiet, big-enough button along the bottom of a kid's screen. */
+/** The house mode a grown-up switched on, in the kid's top row. */
+function ModePill({ mode }: { mode: ReturnType<typeof houseModeMeta> }) {
+  const Icon = HOUSE_MODE_ICON[mode.mode];
+  return (
+    <span className="kid-pill tide-fade" role="status" aria-label={mode.wallLine} style={{ background: `color-mix(in srgb, ${mode.tint} 22%, transparent)`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${mode.tint} 46%, transparent)` }}>
+      <Icon className="h-5 w-5" strokeWidth={2.3} />
+      <span className="kid-home">{mode.label}</span>
+    </span>
+  );
+}
+
 function DockButton({ icon: Icon, primary = false, children, ...press }: { icon: LucideIcon; primary?: boolean; children: ReactNode; haptics: boolean; sound: boolean; fx?: "break"; onClick: () => void }) {
   return (
     <Pressable {...press} className={cn("kid-dock__btn", primary && "kid-dock__btn--primary")}>

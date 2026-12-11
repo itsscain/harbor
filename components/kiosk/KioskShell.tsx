@@ -4,7 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Bell, RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Wrench } from "lucide-react";
 import { VoiceDebug } from "./VoiceDebug";
 import { IdentifyFlash } from "./IdentifyFlash";
-import { HouseModeLayer } from "./HouseModeLayer";
+import { HouseModeLayer, HOUSE_MODE_ICON } from "./HouseModeLayer";
+import { houseModeMeta, readHouseMode } from "@/lib/command";
 import { WallCommandLayer } from "./WallCommandLayer";
 import type { useKiosk } from "./useKiosk";
 import { ChildView } from "./ChildView";
@@ -324,6 +325,8 @@ export function KioskShell({
   if (!state || !snap) return null;
 
   const children = snap.children;
+  // (Re-read each time the clock ticks, so a mode that was set "for an hour" ends on its own.)
+  const houseMode = houseModeMeta(readHouseMode(settings, new Date(now)).mode);
   // A household of one grown-up (a grandparent's own wall): Today IS their day.
   const solo = children.length === 0 && members.length === 1 && members[0].kind === "person" ? members[0] : null;
   // Resolve a child for calm-corner check-ins (the active child, else the first).
@@ -341,7 +344,7 @@ export function KioskShell({
       {!kidWorld && <WallSky now={now} tz={tz} theme={scheduled} />}
       <IdentifyFlash at={kiosk.identifyAt} name={kiosk.deviceLabel} />
       {/* Parent Power — House Modes + live command pops from the phone. */}
-      <HouseModeLayer settings={settings} />
+      <HouseModeLayer settings={settings} ribbon={false} />
       <WallCommandLayer kiosk={kiosk} onStartCalm={() => setCalmOpen(true)} onPop={wakeForPop} />
 
       <div className="relative z-10">
@@ -359,6 +362,7 @@ export function KioskShell({
               onSelect={goTab}
               badges={{ lists: groceriesLeft }}
               hidden={children.length === 0 ? ["kids"] : undefined}
+              mode={houseMode.mode === "normal" ? null : { label: houseMode.label, line: houseMode.wallLine, tint: houseMode.tint, icon: HOUSE_MODE_ICON[houseMode.mode] }}
               onSleep={() => setManualSleep(true)}
               onParent={() => setGate(true)}
             >

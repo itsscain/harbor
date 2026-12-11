@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Hand, Heart, MessageCircle, PartyPopper, Star, Wind, type LucideIcon } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
+import { StepPic } from "./StepPic";
 import { feedback } from "@/lib/kiosk/feedback";
 import { requestSummary } from "@/lib/command";
 
@@ -9,18 +11,21 @@ type Kiosk = ReturnType<typeof useKiosk>;
 
 type Toast = {
   key: string;
-  emoji: string;
+  /** What it is (picks its icon), and the picture a grown-up chose for it, if they did. */
+  kind: string;
+  emoji?: string | null;
   title: string;
   body?: string | null;
   tint: string;
 };
 
-const CMD_STYLE: Record<string, { emoji: string; title: string; tint: string; fx: Parameters<typeof feedback>[0] }> = {
-  attention: { emoji: "👋", title: "Look up!", tint: "#f6b23d", fx: "tab-switch" },
-  praise: { emoji: "⭐", title: "Great job!", tint: "#37d39b", fx: "reward" },
-  note: { emoji: "💬", title: "A note for you", tint: "#56c7e0", fx: "navigate-in" },
-  calm: { emoji: "🌬️", title: "Let's take a calm breath", tint: "#7c6cf0", fx: "break" },
+const CMD_STYLE: Record<string, { title: string; tint: string; fx: Parameters<typeof feedback>[0] }> = {
+  attention: { title: "Look up!", tint: "#f6b23d", fx: "tab-switch" },
+  praise: { title: "Great job!", tint: "#37d39b", fx: "reward" },
+  note: { title: "A note for you", tint: "#56c7e0", fx: "navigate-in" },
+  calm: { title: "Let's take a calm breath", tint: "#7c6cf0", fx: "break" },
 };
+const ICON: Record<string, LucideIcon> = { attention: Hand, praise: Star, note: MessageCircle, calm: Wind, yes: PartyPopper, later: Heart };
 
 /**
  * Parent Power on the wall — shows the live "pops" a parent fires from their phone
@@ -66,7 +71,8 @@ export function WallCommandLayer({
     showing.current = true;
     setToast(next);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(pump, 4200);
+    // (Long enough to read it from across the room.)
+    timer.current = window.setTimeout(pump, next.body ? 6800 : 4400);
   }, []);
 
   const enqueue = useCallback(
@@ -94,7 +100,7 @@ export function WallCommandLayer({
       if (new Date(c.expires_at).getTime() <= now) continue; // stale
       const st = CMD_STYLE[c.kind] ?? CMD_STYLE.note;
       feedback(st.fx);
-      enqueue({ key: c.id, emoji: c.emoji || st.emoji, title: st.title, body: c.body, tint: st.tint });
+      enqueue({ key: c.id, kind: c.kind in CMD_STYLE ? c.kind : "note", emoji: c.emoji || null, title: st.title, body: c.body, tint: st.tint });
       if (c.kind === "calm") onStartCalm?.();
     }
     // Kid request → decided.
@@ -115,7 +121,7 @@ export function WallCommandLayer({
         feedback(yes ? "reward" : "break");
         enqueue({
           key: `${r.id}:${r.status}`,
-          emoji: yes ? "🎉" : "💛",
+          kind: yes ? "yes" : "later",
           title: yes ? "A grown-up said yes!" : "Maybe later",
           body: requestSummary(r.kind, r.amount, r.body),
           tint: yes ? "#37d39b" : "#56c7e0",
@@ -128,25 +134,14 @@ export function WallCommandLayer({
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   if (!toast) return null;
+  const Icon = ICON[toast.kind] ?? MessageCircle;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-28 z-[46] flex justify-center px-4">
-      <div
-        key={toast.key}
-        className="animate-sheet-up flex max-w-md items-center gap-3 rounded-2xl px-5 py-3.5 text-left shadow-k-pop backdrop-blur"
-        style={
-          tone === "light"
-            ? { background: "#ffffff", boxShadow: `0 10px 34px -10px ${toast.tint}`, border: `2px solid ${toast.tint}` }
-            : { background: `${toast.tint}1f`, boxShadow: `0 0 34px -10px ${toast.tint}`, border: `1px solid ${toast.tint}66` }
-        }
-      >
-        <span className="text-3xl leading-none">{toast.emoji}</span>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[max(8vh,56px)] z-[46] flex justify-center px-6" role="status" aria-live="polite">
+      <div key={toast.key} className="wall-pop" data-light={tone === "light" || undefined} style={{ "--tone": toast.tint } as CSSProperties}>
+        <span className="wall-pop__icon">{toast.emoji ? <StepPic e={toast.emoji} className="h-9 w-9 text-[30px]" /> : <Icon className="h-7 w-7" strokeWidth={2.2} />}</span>
         <div className="min-w-0">
-          <p className={tone === "light" ? "font-display text-lg font-bold text-harbor" : "font-display text-lg font-bold text-ktext"}>
-            {toast.title}
-          </p>
-          {toast.body && (
-            <p className={tone === "light" ? "truncate text-sm text-muted" : "truncate text-sm text-kmute"}>{toast.body}</p>
-          )}
+          <p className="wall-pop__title">{toast.title}</p>
+          {toast.body && <p className="wall-pop__body">{toast.body}</p>}
         </div>
       </div>
     </div>

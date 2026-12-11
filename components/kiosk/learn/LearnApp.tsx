@@ -73,6 +73,7 @@ export function LearnApp({
   onBusy,
   startWith,
   funPaused = false,
+  funNote,
 }: {
   kiosk: Kiosk;
   child: KioskChild;
@@ -84,8 +85,10 @@ export function LearnApp({
   header: ReactNode;
   /** True while a level (or its finish) is open — the wall stays awake longer. */
   onBusy?: (busy: boolean) => void;
-  /** Grounded: the pure-play parts (the Arcade, free sailing) rest. Lessons stay open. */
+  /** Grounded (or a house mode that rests games): the pure-play parts — the Arcade, free sailing
+   *  — rest. Lessons stay open. `funNote` says why, when it isn't a grounding. */
   funPaused?: boolean;
+  funNote?: string;
   /** Open straight into this level (previews): "<lesson id>", or "<lesson id>#<activity kind>" for
    *  just that level's activities of one kind. */
   startWith?: string | null;
@@ -302,6 +305,7 @@ export function LearnApp({
         onOpenShop={() => setScreen({ s: "shop" })}
         onOpenGym={() => !funPaused && setScreen({ s: "gym" })}
         funPaused={funPaused}
+        funNote={funNote}
         onOpenStudio={() => setScreen({ s: "studio" })}
         onOpenChest={() => setChestOpen(true)}
         onPractice={(s) => practice(s, { s: "home" })}

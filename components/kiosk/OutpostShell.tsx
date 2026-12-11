@@ -61,6 +61,7 @@ export function OutpostShell({
       <WallCommandLayer kiosk={kiosk} onStartCalm={() => setCalmOpen(true)} />
       <div className="relative z-10">
         <ChildView
+          ownRibbon
           kiosk={kiosk}
           childId={childId}
           hideHome

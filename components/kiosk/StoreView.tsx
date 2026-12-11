@@ -21,7 +21,7 @@ const stars = (n: number) => `${n} ${n === 1 ? "star" : "stars"}`;
 
 /** The reward store. Spending takes a second look on purpose: the first tap shows what's left
  *  after, the second one spends. (Waiting a beat is the hard part — so the app does it too.) */
-export function StoreView({ kiosk, childId, tone, settings, onClose }: { kiosk: Kiosk; childId: string; tone: string; settings: Settings; onClose: () => void }) {
+export function StoreView({ kiosk, childId, tone, settings, resting = null, onClose }: { kiosk: Kiosk; childId: string; tone: string; settings: Settings; /** A house mode that rests the store ("Homework"). */ resting?: string | null; onClose: () => void }) {
   const { state } = kiosk;
   const [asking, setAsking] = useState<KioskStoreItem | null>(null);
   const [got, setGot] = useState<KioskStoreItem | null>(null);
@@ -80,7 +80,15 @@ export function StoreView({ kiosk, childId, tone, settings, onClose }: { kiosk: 
         </span>
       }
     >
-      {paused && reset ? (
+      {resting && !(paused && reset) ? (
+        <div className="tide-in mx-auto flex max-w-md flex-col items-center text-center">
+          <span className="flex h-32 w-32 items-center justify-center rounded-full bg-kwater/14 text-kwater">
+            <Gift className="h-14 w-14" strokeWidth={1.7} />
+          </span>
+          <p className="mt-7 text-balance font-display text-[32px] font-extrabold leading-tight text-ktext">The store is resting during {resting.toLowerCase()} time</p>
+          <p className="mt-3 text-balance text-[19px] text-kmute">Your stars are safe. It opens again when a grown-up switches back.</p>
+        </div>
+      ) : paused && reset ? (
         <div className="tide-in mx-auto flex max-w-md flex-col items-center text-center">
           <span className="flex h-32 w-32 items-center justify-center rounded-full bg-amber-400/15 text-kwarn">
             <Sprout className="h-16 w-16" strokeWidth={1.7} />

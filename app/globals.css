@@ -2045,6 +2045,8 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 
 /* The rail's empty middle: running timers. Whatever doesn't fit wraps out of sight. */
 .rail-middle { display: flex; min-height: 0; width: 100%; flex: 1 1 0; flex-direction: column; flex-wrap: wrap; align-content: flex-start; align-items: center; justify-content: flex-end; overflow: hidden; padding: 6px 0; }
+/* A house mode a grown-up switched on, named in the rail (above Sleep). */
+.rail-mode { display: flex; width: 76px; flex: none; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 6px; border-radius: 20px; padding: 9px 2px 8px; text-align: center; font-size: 11.5px; font-weight: 700; line-height: 1.1; background: color-mix(in srgb, var(--tone) 18%, transparent); color: color-mix(in srgb, var(--tone) 62%, var(--k-text)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 40%, transparent); }
 /* A card that settles down from the top. */
 .drop-in { animation: drop-in 820ms var(--spring-soft) backwards; }
 @keyframes drop-in { from { opacity: 0; transform: translate3d(0, -130%, 0) scale(0.94); } to { opacity: 1; transform: none; } }
@@ -2312,6 +2314,51 @@ html[data-vt="zoom"]::view-transition-new(zoom-photo) { width: 100%; height: 100
 .harbor__snow { opacity: 0.8; }
 .harbor__snow > span + span { --tile: 340px; opacity: 0.6; animation-duration: 30s; }
 @keyframes harbor-snow { to { transform: translate3d(0, var(--tile), 0); } }
+
+/* ── House rules (HouseRules.tsx) ── */
+.rules-row { display: flex; width: 100%; min-height: 78px; align-items: center; gap: 16px; border-radius: 22px; background: var(--k-panel); padding: 12px 18px 12px 14px; text-align: left; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-line) 55%, transparent), var(--k-shadow); }
+.rules-row__pic { display: grid; width: 54px; height: 54px; flex: none; place-items: center; border-radius: 18px; background: var(--k-raise); }
+.rules-row__step { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 9999px; background: color-mix(in srgb, var(--k-warn) 16%, transparent); font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--k-warn); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-warn) 34%, transparent); }
+.rules-ladder { position: relative; display: flex; flex-direction: column; gap: 10px; }
+/* The steps are joined: one leads to the next. */
+.rules-ladder::before { content: ""; position: absolute; left: 35px; top: 40px; bottom: 40px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--k-warn) 28%, transparent); }
+.rules-ladder > li { position: relative; }
+
+/* ── Something from a grown-up's phone (WallCommandLayer): big enough to read from the table ── */
+@keyframes wall-pop-in { from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes wall-pop-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tone) 46%, transparent); } 100% { box-shadow: 0 0 0 22px transparent; } }
+.wall-pop { position: relative; display: flex; min-width: min(84vw, 400px); max-width: min(92vw, 700px); align-items: center; gap: 18px; border-radius: 30px; background: var(--k-panel); padding: 16px 28px 16px 16px; color: var(--k-text); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 52%, transparent), 0 34px 70px -30px color-mix(in srgb, var(--tone) 70%, #000), var(--k-shadow); animation: wall-pop-in 640ms var(--spring-soft) backwards; }
+.wall-pop::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: wall-pop-ring 1600ms var(--ease-tide) 300ms 2 backwards; }
+.wall-pop__icon { display: grid; width: 62px; height: 62px; flex: none; place-items: center; border-radius: 9999px; background: color-mix(in srgb, var(--tone) 20%, var(--k-panel)); color: color-mix(in srgb, var(--tone) 74%, var(--k-text)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 34%, transparent); }
+.wall-pop__title { font-family: var(--font-display); font-size: 25px; font-weight: 800; line-height: 1.12; letter-spacing: -0.01em; }
+.wall-pop__body { display: -webkit-box; overflow: hidden; margin-top: 3px; font-size: 19px; font-weight: 500; line-height: 1.3; color: var(--k-mute); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.wall-pop[data-light] { background: #fff; color: #0c3b47; }
+.wall-pop[data-light] .wall-pop__icon { background: color-mix(in srgb, var(--tone) 16%, #fff); }
+.wall-pop[data-light] .wall-pop__body { color: #5b6b73; }
+/* The house mode, said quietly along the top. */
+.mode-ribbon { display: inline-flex; min-height: 40px; align-items: center; gap: 9px; border-radius: 9999px; padding: 0 18px 0 14px; font-size: 16px; font-weight: 700; color: #fff; background: color-mix(in srgb, var(--tone) 86%, #0b1622); box-shadow: 0 10px 30px -14px var(--tone), inset 0 0 0 1px rgba(255, 255, 255, 0.16); animation: tide-fade 900ms var(--ease-tide) backwards; }
+
+/* ── A wall's first minutes (PairingScreen → LightingMoment → PinSetup) ──────────────────
+   All three sit on the same night harbor (rest/NightHarbor): words on the left, the lighthouse
+   on the right — dark until the wall is connected. */
+.first-run { position: fixed; inset: 0; overflow: hidden; background: #060d1d; color: #fff; }
+.first-run__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(4, 10, 20, 0.66), rgba(4, 10, 20, 0.34) 46%, transparent 70%); }
+.first-run__content { position: absolute; inset: 0; display: flex; align-items: center; padding: clamp(20px, 5vmin, 56px) clamp(22px, 7vw, 96px); overflow-y: auto; }
+.first-run__panel { display: flex; width: min(100%, 540px); flex-direction: column; }
+.first-run__panel--card { width: min(100%, 420px); border-radius: 32px; padding: 28px 28px 30px; background: rgba(8, 18, 34, 0.74); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 40px 80px -40px #000; }
+.first-run__code { width: 100%; border-radius: 22px; background: rgba(255, 255, 255, 0.08); padding: 16px 18px; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(30px, 5vmin, 42px); font-weight: 700; letter-spacing: 0.26em; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16); outline: none; transition: box-shadow 300ms var(--ease-tide), background-color 300ms var(--ease-tide); }
+.first-run__code::placeholder { color: rgba(255, 255, 255, 0.28); }
+.first-run__code:focus { background: rgba(255, 255, 255, 0.11); box-shadow: inset 0 0 0 2px var(--color-beacon), 0 0 0 6px color-mix(in srgb, var(--color-beacon) 18%, transparent); }
+/* The lamp coming on is the moment: the windows warm, the glow blooms, the beam reaches out. */
+.harbor__isle svg * { transition: fill 2400ms var(--ease-tide), opacity 2400ms var(--ease-tide); }
+.harbor__beam, .harbor__flare { transition: opacity 2800ms var(--ease-tide); }
+.first-run[data-lit] .harbor__flare { animation: vg-breathe 8s var(--ease-drift) infinite, first-light 3200ms var(--ease-tide) backwards; }
+@keyframes first-light { 0% { transform: scale(0.3); } 55% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@media (orientation: portrait) {
+  .first-run .harbor__orb { display: none; } /* (it would sit behind the words) */
+  .first-run__content { align-items: flex-start; }
+  .first-run__shade { background: linear-gradient(180deg, rgba(4, 10, 20, 0.7), rgba(4, 10, 20, 0.3) 52%, transparent 74%); }
+}
 
 /* Asleep: nearly dark, the lighthouse keeping its light on, and a slow dawn before it's time. */
 .asleep { background: #03060b; }
