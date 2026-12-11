@@ -45,6 +45,16 @@ eq("the morning doesn't move", win(routine("School morning", "06:30", "08:00"), 
 eq("after school doesn't move", win(routine("After school", "14:15", "17:30"), ctx(usual)), ["14:15", "17:30", 0]);
 eq("a routine that ends a little before lights-out is still bedtime", win(routine("Bedtime", "19:00", "19:45"), ctx(usual)), ["18:00", "18:45", 60]);
 eq("a bedtime that starts right at their bedtime moves too", win(routine("Bedtime", "20:00", "20:45"), ctx(usual)), ["19:00", "19:45", 60]);
+eq("an early-evening routine that ends half an hour before bedtime doesn't move", win(routine("Club night", "16:45", "19:30"), ctx(usual)), ["16:45", "19:30", 0]);
+eq("dinner that ends right at bedtime doesn't move", win(routine("Dinner", "19:00", "20:00"), ctx(usual)), ["19:00", "20:00", 0]);
+eq("a wind-down that ends right at bedtime does", win(routine("Wind-down", "19:15", "20:00"), ctx(usual)), ["18:15", "19:00", 60]);
+{
+  // A little one whose "bedtime" is when the routine starts (6:30), grounded bedtime 6:00.
+  const little = ctx({ bedtime: "18:30", groundedBedtime: "18:00" });
+  eq("bedtime that starts at their bedtime: half an hour sooner", win(routine("Bedtime", "18:30", "20:00"), little), ["18:00", "19:30", 30]);
+  eq("…and the club night before it stays put", win(routine("Club night", "16:45", "18:00"), little), ["16:45", "18:00", 0]);
+  eq("…and the late bedtime after a night out stays put", win(routine("Wednesday bedtime", "20:15", "21:30"), little), ["20:15", "21:30", 0]);
+}
 eq("no grounded bedtime set: nothing moves", win(routine("Bedtime", "19:00", "20:30"), ctx({ bedtime: "20:00" })), ["19:00", "20:30", 0]);
 eq("a grounded bedtime that isn't earlier is ignored", win(routine("Bedtime", "19:00", "20:30"), ctx({ bedtime: "20:00", groundedBedtime: "20:30" })), ["19:00", "20:30", 0]);
 eq("no usual bedtime: nothing to measure from", win(routine("Bedtime", "19:00", "20:30"), ctx({ groundedBedtime: "19:00" })), ["19:00", "20:30", 0]);

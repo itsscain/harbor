@@ -444,8 +444,8 @@ picture key has a drawing; no emoji written into the interface). New drawings go
 - **Rules of the day (2026-12 edge cases)** — each lives in ONE place:
   **A grounded kid's earlier bedtime**: `children.settings.groundedBedtime` (phone: kid → About → "Bedtime
   when grounded", needs a `bedtime`). While they're grounded `effectiveSchedule` (lib/kiosk/schedule.ts →
-  `groundedBedtimeShift`) opens AND ends the routine that IS bedtime (its window holds their usual bedtime)
-  that much sooner, and reports it as `earlier`; nothing else moves (not the late routine after a night
+  `groundedBedtimeShift`) opens AND ends the routine that IS bedtime (its window holds their usual bedtime, or it's a
+  bedtime routine by name ending within 45 minutes before it) that much sooner, and reports it as `earlier`; nothing else moves (not the late routine after a night
   out, not mornings). Server callers pass `{ children, grounded: [ids] }` in the schedule context (the
   family's day decides who's grounded); the wall passes its snapshot. **Days off school**
   (`households.settings.days_off` = `[{from,to,label?,who?}]`, lib/kiosk/dayOff.ts): on a day off a

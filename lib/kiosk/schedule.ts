@@ -33,11 +33,15 @@ const clockMin = (t: unknown): number | null => {
   return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null;
 };
 
+/** Reads as a going-to-bed routine ("Bedtime", "Wind-down", "Lights out"). Not "Awana night". */
+const BEDTIME_NAME = /bed|sleep|wind.?down|lights.?out|pajama/i;
+
 /** A grounded child goes to bed sooner — if a grown-up gave them a "bedtime when grounded". How
  *  many minutes sooner THIS routine opens: (their bedtime) − (their grounded bedtime), and only for
- *  a routine that IS bedtime (its time holds their usual bedtime). So the late routine after a
- *  night out doesn't move, and neither does the morning. */
-export function groundedBedtimeShift(ctx: ScheduleContext, childId: string, start: string | null, end: string | null): number {
+ *  the routine that IS bedtime: its time holds their usual bedtime, or it's a bedtime routine by
+ *  name that finishes just before it. So an early-evening routine that happens to end near bedtime
+ *  doesn't move, nor the late routine after a night out, nor the morning. */
+export function groundedBedtimeShift(ctx: ScheduleContext, childId: string, start: string | null, end: string | null, name = ""): number {
   if (!start || !end) return 0;
   const s = (ctx.children?.find((c) => c.id === childId)?.settings ?? {}) as Record<string, unknown>;
   const bed = clockMin(s.bedtime);
@@ -47,7 +51,10 @@ export function groundedBedtimeShift(ctx: ScheduleContext, childId: string, star
   if (!grounded) return 0;
   const a = clockMin(start)!;
   const b = clockMin(end)!;
-  if (b <= a || bed < a || bed > b + 45) return 0;
+  if (b <= a) return 0;
+  const holdsIt = a <= bed && bed < b;
+  const endsJustBefore = b <= bed && bed <= b + 45 && BEDTIME_NAME.test(name);
+  if (!holdsIt && !endsJustBefore) return 0;
   return Math.min(bed - early, a);
 }
 
@@ -86,7 +93,7 @@ export function effectiveSchedule(
     if (start) start = shiftClock(start, ov.time_offset_min);
     if (end) end = shiftClock(end, ov.time_offset_min);
   }
-  const earlier = childId ? groundedBedtimeShift(snap, childId, start ?? null, end ?? null) : 0;
+  const earlier = childId ? groundedBedtimeShift(snap, childId, start ?? null, end ?? null, r.name) : 0;
   if (earlier) {
     start = shiftClock(start!, -earlier);
     end = shiftClock(end!, -earlier);
