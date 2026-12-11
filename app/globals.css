@@ -922,20 +922,6 @@ html[data-sheet-open] .toast-host {
 }
 .k-glow { animation: k-glow 3.4s ease-in-out infinite; }
 
-/* ── Screensaver: info panels that surface slowly + a slow ambient drift ────── */
-@keyframes panel-surface {
-  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
-  to { opacity: 1; transform: none; }
-}
-.animate-panel { animation: panel-surface 1300ms var(--ease-tide) both; }
-
-@keyframes ambient-drift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(2%, -1.5%, 0) scale(1.06); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-.animate-drift { animation: ambient-drift 26s ease-in-out infinite; }
-
 /* ── Finishing something: soft lights bloom out of the moment and drift upward ──
    (components/kiosk/Confetti.tsx). The reward an ADHD brain wants, right away — without the
    bang: nothing spins, nothing snaps, and it fades before the next thing starts. */
@@ -1625,24 +1611,6 @@ html[data-sheet-open] .toast-host {
   display: none;
 }
 
-/* The photo frame's slow drift (Ken Burns) on the photo that's showing. */
-@keyframes frame-drift {
-  from {
-    transform: scale(1.02) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.09) translate3d(-1.2%, -0.8%, 0);
-  }
-}
-.frame-drift {
-  animation: frame-drift 14s linear both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .frame-drift {
-    animation: none;
-  }
-}
-
 /* ════════════════════════════════════════════════════════════════════════════
    TIDE — how Harbor moves (the wall and the phone).
    Everything eases like water: it starts softly and arrives softly. The rules:
@@ -2236,9 +2204,103 @@ html[data-vt="zoom"]::view-transition-new(zoom-photo) { width: 100%; height: 100
 .bubble-pop__pic { position: absolute; width: calc(var(--size) * 0.52); height: calc(var(--size) * 0.52); margin: calc(var(--size) * -0.26); font-size: 54px; line-height: 1; animation: pop-pic 1000ms var(--ease-tide) both; }
 @keyframes pop-pic { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, -84px, 0) scale(1.18); } }
 
+/* ── The wall at rest (components/kiosk/rest) ─────────────────────────────────────────
+   What the wall shows when nobody's using it: the family's photos, or the harbor under the sky
+   that's really outside; and at night, almost nothing. It comes up slowly and goes at a touch. */
+.rest { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #05080c; color: #fff; animation: tide-fade 1800ms var(--ease-tide) backwards; }
+.rest[data-leaving] { animation: rest-out 620ms var(--ease-tide) forwards; }
+@keyframes rest-out { to { opacity: 0; } }
+.rest__in { position: absolute; inset: 0; overflow: hidden; animation: tide-fade 1400ms var(--ease-tide) backwards; }
+.rest__wake { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rest__photos { position: absolute; inset: 0; pointer-events: none; }
+.rest__dim { position: absolute; inset: 0; background: #04070d; transition: opacity 60s linear; }
+.rest__shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(4, 10, 18, 0.52), transparent 32%), linear-gradient(0deg, rgba(4, 10, 18, 0.78), rgba(4, 10, 18, 0.3) 24%, transparent 44%); }
+.rest__in[data-look="harbor"] > .rest__shade { background: radial-gradient(64% 50% at 0% 0%, rgba(6, 18, 30, 0.4), transparent 74%), linear-gradient(0deg, rgba(4, 12, 22, 0.62), rgba(4, 12, 22, 0.2) 20%, transparent 34%); }
+/* (The words wander a hair's width over ten minutes, so nothing sits on the same pixels all day.) */
+@keyframes rest-wander { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(1.1vmin, 0.7vmin, 0); } }
+.rest__words { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(22px, 4.4vmin, 46px) clamp(26px, 5.2vmin, 58px) clamp(24px, 4.8vmin, 50px); pointer-events: none; animation: rest-wander 600s var(--ease-drift) infinite alternate; }
+.rest__clock { font-family: var(--font-display); font-size: clamp(76px, 16vmin, 176px); font-weight: 700; line-height: 0.9; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 34px rgba(0, 0, 0, 0.3); }
+.rest__clock small { margin-left: 0.16em; font-size: 0.3em; font-weight: 600; letter-spacing: 0; opacity: 0.8; }
+.rest__date { display: flex; align-items: center; gap: 1.7vmin; margin-top: 1.7vmin; font-size: clamp(19px, 3.1vmin, 31px); font-weight: 600; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 16px rgba(0, 0, 0, 0.4); }
+.rest__date > span { display: inline-flex; align-items: center; gap: 0.3em; padding-left: 1.7vmin; border-left: 1.5px solid rgba(255, 255, 255, 0.36); font-variant-numeric: tabular-nums; }
+.rest__day { display: flex; max-width: min(100%, 900px); flex-direction: column; gap: 1.9vmin; }
+.rest__next { display: flex; min-width: 0; align-items: center; gap: 2vmin; animation: tide-fade 1600ms var(--ease-tide) backwards; }
+.rest__next > i { width: 6px; flex: none; align-self: stretch; border-radius: 9999px; box-shadow: 0 0 22px -4px rgba(255, 255, 255, 0.5); }
+.rest__next p { overflow: hidden; font-family: var(--font-display); font-size: clamp(27px, 4.9vmin, 50px); font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 22px rgba(0, 0, 0, 0.4); }
+.rest__next div > span { display: block; margin-top: 0.22em; font-size: clamp(17px, 2.7vmin, 26px); font-weight: 600; color: rgba(255, 255, 255, 0.84); font-variant-numeric: tabular-nums; text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45); }
+.rest__line { display: grid; }
+.rest__line > p { grid-area: 1 / 1; display: flex; min-width: 0; align-items: flex-start; align-self: end; gap: 0.55em; font-size: clamp(17px, 2.8vmin, 27px); font-weight: 500; line-height: 1.3; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5); opacity: 0; transform: translate3d(0, 8px, 0); transition: opacity 1500ms var(--ease-tide), transform 1500ms var(--ease-tide); }
+.rest__line > p[data-on] { opacity: 1; transform: none; transition-delay: 700ms; }
+.rest__line > p > svg { width: 1.15em; height: 1.3em; flex: none; opacity: 0.82; }
+.rest__line > p > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@keyframes rest-hint { 0% { opacity: 0; } 14%, 72% { opacity: 0.78; } 100% { opacity: 0; } }
+.rest__hint { position: absolute; right: clamp(26px, 5.2vmin, 58px); bottom: clamp(24px, 4.8vmin, 50px); font-size: clamp(14px, 2vmin, 18px); font-weight: 600; letter-spacing: 0.01em; pointer-events: none; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5); opacity: 0; animation: rest-hint 9s var(--ease-tide) 1.2s both; }
+
+/* The harbor: sky, hills, lighthouse and the kids' boats. Sized from its own box (cq units). */
+.harbor { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; background: linear-gradient(180deg, var(--s0) 0%, var(--s1) 27%, var(--s2) 50%, var(--w0) 50%); }
+.harbor > * { position: absolute; }
+.harbor__stars { inset: 0 0 46% 0; opacity: calc(var(--dark) * 1.5 - 0.5); }
+.harbor__stars > span { position: absolute; inset: 0; background-image: var(--wall-stars); background-size: 700px 460px; -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent); mask-image: linear-gradient(180deg, #000 52%, transparent); animation: sky-stars 11s var(--ease-drift) infinite alternate; }
+.harbor__orb { left: 0; top: 0; width: 0; height: 0; opacity: var(--orb, 1); transform: translate3d(calc(12cqw + var(--across) * 76cqw), calc(50cqh - var(--up) * 28cqh), 0); transition: transform 60s linear; }
+.harbor__orb > * { position: absolute; }
+.harbor__halo { left: -34vmin; top: -34vmin; width: 68vmin; height: 68vmin; border-radius: 9999px; background: radial-gradient(circle, color-mix(in srgb, var(--glow) 56%, transparent), color-mix(in srgb, var(--glow) 17%, transparent) 30%, transparent 68%); animation: vg-breathe 12s var(--ease-drift) infinite; }
+.harbor__sun { left: -5.5vmin; top: -5.5vmin; width: 11vmin; height: 11vmin; border-radius: 9999px; background: radial-gradient(circle at 44% 42%, #fffef6, color-mix(in srgb, var(--glow) 55%, #fff) 78%); box-shadow: 0 0 7vmin 1.5vmin color-mix(in srgb, var(--glow) 55%, transparent); }
+.harbor__moon { left: -6vmin; top: -6vmin; width: 12vmin; height: 12vmin; filter: drop-shadow(0 0 2.6vmin rgba(207, 224, 255, 0.42)); }
+.harbor__cloud { left: 0; opacity: var(--cloud); animation: harbor-cloud linear infinite; will-change: transform; }
+.harbor__cloud svg { display: block; width: 100%; height: auto; fill: color-mix(in srgb, #fff 74%, var(--glow)); }
+@keyframes harbor-cloud { from { transform: translate3d(-46vmax, 0, 0); } to { transform: translate3d(100cqw, 0, 0); } }
+.harbor__hills { left: 0; width: 100%; }
+.harbor__hills--far { bottom: 49.4cqh; height: 15cqh; }
+.harbor__hills--mid { bottom: 49cqh; height: 11cqh; }
+.harbor__sea { inset: 50% 0 0 0; background: linear-gradient(180deg, var(--w0), var(--w1) 42%, var(--w2)); }
+.harbor__mist { left: 0; right: 0; top: 39cqh; height: 21cqh; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--s2) 70%, #fff) 52%, transparent); opacity: var(--mist); }
+.harbor__shine { left: 0; top: 0; width: 0; height: 0; transform: translate3d(calc(12cqw + var(--across) * 76cqw), 52cqh, 0); transition: transform 60s linear; opacity: calc((0.2 + var(--up) * 0.65) * var(--orb, 1)); }
+.harbor__shine > span { position: absolute; left: 0; height: 0.5vmin; border-radius: 9999px; background: var(--glow); animation: vg-glint 5.6s var(--ease-drift) infinite; }
+.harbor__isle { position: absolute; aspect-ratio: 400 / 430; }
+.harbor > .harbor__isle { right: 3cqw; bottom: 44.4cqh; width: min(31cqh, 27cqw); }
+.harbor__isle > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.harbor__beam { position: absolute; left: 53.5%; top: 23%; width: 130vmin; height: 26vmin; margin-top: -13vmin; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(255, 238, 178, 0.5), rgba(255, 228, 156, 0.13) 42%, transparent 80%); -webkit-clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%); clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%); transform: rotate(184deg); animation: harbor-beam 26s var(--ease-drift) infinite; }
+@keyframes harbor-beam { 0%, 100% { transform: rotate(171deg); } 50% { transform: rotate(197deg); } }
+.harbor__flare { position: absolute; left: 53.5%; top: 23%; width: 36vmin; height: 36vmin; margin: -18vmin; border-radius: 9999px; background: radial-gradient(circle, rgba(255, 242, 196, 0.92), rgba(255, 217, 138, 0.4) 17%, rgba(255, 207, 112, 0.12) 42%, transparent 66%); animation: vg-breathe 8s var(--ease-drift) infinite; }
+.harbor__wave { position: absolute; left: 0; top: calc(50cqh + var(--depth) * 50cqh - 1.3cqh); display: block; width: 200%; height: 26cqh; animation: wall-swell linear infinite; will-change: transform; }
+.harbor__lane { left: 0; right: 0; top: calc(50cqh + var(--depth) * 50cqh); height: 0; }
+.harbor__lane > .harbor__wave { top: -1.3cqh; }
+.harbor__boat { --size: calc(14.5vmin * var(--scale)); position: absolute; bottom: calc(var(--size) * -0.15); width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); pointer-events: auto; transition: left 5s var(--ease-drift); -webkit-tap-highlight-color: transparent; }
+.harbor__bob { position: absolute; inset: 0; transform-origin: 50% 84%; animation: vg-bob 7s var(--ease-drift) infinite; }
+.harbor__hull { position: absolute; inset: 0; }
+.harbor__hull > span, .harbor__hull > span > svg, .harbor__hull > svg { display: block; width: 100% !important; height: 100% !important; overflow: visible; }
+.harbor__name { top: calc(50cqh + var(--depth) * 50cqh + 2.3cqh); padding: 1px 10px; border-radius: 9999px; background: rgba(6, 18, 30, 0.46); font-size: clamp(13px, 1.9vmin, 17px); font-weight: 700; white-space: nowrap; color: rgba(255, 255, 255, 0.9); transform: translateX(-50%); transition: left 5s var(--ease-drift); }
+.harbor__rain, .harbor__snow { inset: 0; overflow: hidden; }
+.harbor__rain { opacity: 0.3; }
+.harbor__rain > span { position: absolute; inset: -240px -120px 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 240' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M90 10l-12 24M30 70l-12 24M70 130l-12 24M108 190l-12 24'/%3E%3C/svg%3E") 0 0 / 120px 240px; animation: harbor-rain 1.15s linear infinite; }
+@keyframes harbor-rain { to { transform: translate3d(-120px, 240px, 0); } }
+.harbor__snow > span { --tile: 220px; position: absolute; inset: calc(var(--tile) * -1) 0 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220' fill='%23fff'%3E%3Ccircle cx='24' cy='30' r='2.6' opacity='.85'/%3E%3Ccircle cx='96' cy='12' r='1.8' opacity='.7'/%3E%3Ccircle cx='170' cy='58' r='3' opacity='.8'/%3E%3Ccircle cx='60' cy='104' r='2' opacity='.65'/%3E%3Ccircle cx='132' cy='128' r='2.6' opacity='.85'/%3E%3Ccircle cx='200' cy='160' r='1.8' opacity='.7'/%3E%3Ccircle cx='30' cy='178' r='2.8' opacity='.8'/%3E%3Ccircle cx='104' cy='200' r='2' opacity='.6'/%3E%3C/svg%3E") 0 0 / var(--tile) var(--tile); animation: harbor-snow 18s linear infinite; }
+.harbor__snow { opacity: 0.8; }
+.harbor__snow > span + span { --tile: 340px; opacity: 0.6; animation-duration: 30s; }
+@keyframes harbor-snow { to { transform: translate3d(0, var(--tile), 0); } }
+
+/* Asleep: nearly dark, the lighthouse keeping its light on, and a slow dawn before it's time. */
+.asleep { background: #03060b; }
+.asleep > * { position: absolute; }
+.asleep__stars { inset: 0 0 38% 0; background-image: var(--wall-stars); background-size: 700px 460px; -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent); mask-image: linear-gradient(180deg, #000 40%, transparent); opacity: 0.4; animation: sky-stars 13s var(--ease-drift) infinite alternate; pointer-events: none; }
+.asleep__dawn { inset: 0; background: radial-gradient(130% 78% at 50% 104%, rgba(255, 196, 136, 0.92), rgba(214, 122, 112, 0.5) 34%, rgba(84, 74, 134, 0.26) 60%, transparent 82%); opacity: var(--dawn); transition: opacity 60s linear; pointer-events: none; }
+.asleep__isle { right: 7%; bottom: -3.4vmin; width: min(27vmin, 32%); aspect-ratio: 400 / 430; opacity: calc(0.5 + var(--dawn) * 0.4); pointer-events: none; }
+.asleep__isle > .harbor__isle { inset: 0; }
+.asleep__isle .harbor__flare { width: 46vmin; height: 46vmin; margin: -23vmin; opacity: 0.5 !important; }
+@keyframes asleep-drift { from { transform: translate3d(-5vw, -4vh, 0); } to { transform: translate3d(5vw, 3vh, 0); } }
+.asleep__words { inset: 0 0 8% 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: rgb(255, 228, 186); pointer-events: none; animation: asleep-drift 300s var(--ease-drift) infinite alternate; }
+.asleep__clock { font-family: var(--font-display); font-size: clamp(72px, 19vmin, 190px); font-weight: 700; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; opacity: calc(0.34 + var(--dawn) * 0.5); transition: opacity 60s linear; }
+.asleep__line { margin-top: 1.6vmin; font-size: clamp(17px, 2.9vmin, 28px); font-weight: 600; letter-spacing: 0.02em; opacity: calc(0.3 + var(--dawn) * 0.5); }
+.asleep__morning { margin-top: 0.7vmin; font-size: clamp(15px, 2.3vmin, 22px); font-weight: 500; opacity: calc(0.22 + var(--dawn) * 0.5); }
+.asleep__foot { left: 0; right: 0; bottom: clamp(20px, 5vmin, 46px); display: flex; justify-content: center; pointer-events: none; }
+.asleep__sound { display: inline-flex; min-height: 50px; align-items: center; gap: 9px; border-radius: 9999px; background: rgba(255, 255, 255, 0.05); padding: 0 22px; font-size: 16px; font-weight: 600; color: rgba(255, 228, 186, 0.46); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); pointer-events: auto; transition: color 700ms var(--ease-tide), background-color 700ms var(--ease-tide); }
+.asleep__sound[data-on] { background: rgba(255, 228, 186, 0.1); color: rgba(255, 228, 186, 0.78); }
+.asleep__sound > svg { width: 18px; height: 18px; }
+
 /* Stillness on request (Parent menu → Movement): "gentle" stops everything that moves by
    itself; "still" stops everything. */
-html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg *, .kid-dot--now::after, .calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars, .kid-dial__glow, .bubbles__rays, .door__wave, .photo-stage__drift) { animation: none !important; }
+html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg *, .kid-dot--now::after, .calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars, .kid-dial__glow, .bubbles__rays, .door__wave, .photo-stage__drift, .harbor__wave, .harbor__cloud, .harbor__bob, .harbor__halo, .harbor__beam, .harbor__flare, .harbor__stars > span, .harbor__shine > span, .asleep__stars, .asleep__words) { animation: none !important; }
+html[data-motion] :is(.harbor__rain, .harbor__snow) { display: none; }
 html[data-motion="still"] *,
 html[data-motion="still"] *::before,
 html[data-motion="still"] *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }

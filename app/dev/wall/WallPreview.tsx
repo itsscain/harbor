@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { KioskShell, type WallView } from "@/components/kiosk/KioskShell";
-import { Screensaver, SleepMode } from "@/components/kiosk/Screensaver";
+import { RestLayer, RestScreen } from "@/components/kiosk/rest/RestScreen";
+import { SleepScreen } from "@/components/kiosk/rest/SleepScreen";
 import type { useKiosk } from "@/components/kiosk/useKiosk";
 import type { WallTab } from "@/components/kiosk/wall/WallRail";
 import { MEDIA_CACHE } from "@/lib/kiosk/media";
+import type { SkyWeather } from "@/lib/kiosk/sky";
 import type { KioskEvent, KioskPhoto, KioskSnapshot, KioskState } from "@/lib/kiosk/types";
+import { memberMap, toMembers } from "@/lib/members";
 import { dayKeyInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 
 // Development-only mock wall for Harbor 3: the real KioskShell over an in-memory family —
@@ -353,11 +356,14 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false }: { med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null }) {
-  const [stocked, setStocked] = useState(!photos);
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null }: { med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+  // ?at=HH:MM — the resting wall at that time today.
+  const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
+  // The mock only ever draws in the browser (its clock and its made-up photos live there).
+  const [stocked, setStocked] = useState(false);
   useEffect(() => {
-    if (!stocked) void stockAlbum().finally(() => setStocked(true));
-  }, [stocked]);
+    if (!stocked) void (photos ? stockAlbum() : Promise.resolve()).finally(() => setStocked(true));
+  }, [stocked, photos]);
   const [state, setState] = useState<KioskState>(() => {
     let s = makeState(empty, photos, grounded);
     if (photos) s = { ...s, deviceSecret: s.deviceSecret || "dev", snapshot: { ...s.snapshot, photos: album() } };
@@ -411,7 +417,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
       identifyAt: null,
       deviceLabel: null,
       paused: false,
-      deviceSettings: null,
+      deviceSettings: idle ? { idleSeconds: idle } : null,
       verifyPin: async () => true,
       syncNow: async () => {},
       markChore: (memberId: string, chore: { id: string; points: number }) =>
@@ -481,8 +487,9 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
         })),
     } as Record<string, unknown>;
     return new Proxy(base, { get: (t, k: string) => (k in t ? t[k] : () => undefined) }) as unknown as Kiosk;
-  }, [state]);
+  }, [state, idle]);
 
+  const members = useMemo(() => toMembers(state.snapshot), [state.snapshot]);
   const initial: WallView =
     view === "child" ? { k: "child", id: CADE } : view === "parent" ? { k: "parent", id: JESS } : { k: "wall", tab: (TABS.has(view) ? view : "today") as WallTab };
 
@@ -490,9 +497,13 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     <div className="fixed inset-0 overflow-hidden overscroll-none select-none">
       <div className="kiosk-root h-full w-full overflow-y-auto bg-kbg text-ktext" data-wall={theme === "day" ? "day" : undefined}>
         {!stocked ? null : view === "saver" ? (
-          <Screensaver kiosk={kiosk} photos={[]} familyPhotoIds={photos ? album().map((p) => p.id) : []} deviceSecret="dev" onWake={() => {}} onSelectChild={() => {}} />
+          <RestLayer>
+            <RestScreen kiosk={kiosk} now={clock} members={members} byId={memberMap(members)} photoIds={(state.snapshot.photos ?? []).map((p) => p.id)} links={[]} sky={sky as SkyWeather | undefined} onWake={() => {}} onOpenKid={() => {}} />
+          </RestLayer>
         ) : view === "sleep" ? (
-          <SleepMode tz={TZ} onWake={() => {}} />
+          <RestLayer>
+            <SleepScreen now={clock} tz={TZ} wakesAt="06:30" onWake={() => {}} />
+          </RestLayer>
         ) : (
           <KioskShell kiosk={kiosk} initialView={initial} forceTheme={theme} />
         )}

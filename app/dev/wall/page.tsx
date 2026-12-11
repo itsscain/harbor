@@ -10,11 +10,13 @@ import { WallPreview } from "./WallPreview";
 //          &med=1 · &corner=1 · &done=1 (Cade has medicine due / is in calm time / has finished everything)
 //          &long=1           (a grocery list long enough to lay itself out by aisle)
 //          &eight=1          (a family of eight: two grown-ups, six kids) · &kids=N  (only the first N kids)
+//          &at=HH:MM · &sky=clear|fair|cloudy|fog|rain|snow  (view=saver|sleep at that time, in that weather)
+//          &idle=N           (the wall rests after N seconds, to try waking it)
 export const dynamic = "force-dynamic";
 
 export default async function DevWallPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   const theme = sp.theme === "day" || sp.theme === "night" ? sp.theme : undefined;
-  return <WallPreview view={sp.view ?? "today"} theme={theme} photos={sp.photos === "1"} empty={sp.empty === "1"} grounded={sp.grounded === "1"} nowOpen={sp.now === "1"} eight={sp.eight === "1"} kidCount={sp.kids ? Number(sp.kids) : null} med={sp.med === "1"} corner={sp.corner === "1"} done={sp.done === "1"} long={sp.long === "1"} />;
+  return <WallPreview view={sp.view ?? "today"} theme={theme} photos={sp.photos === "1"} empty={sp.empty === "1"} grounded={sp.grounded === "1"} nowOpen={sp.now === "1"} eight={sp.eight === "1"} kidCount={sp.kids ? Number(sp.kids) : null} med={sp.med === "1"} corner={sp.corner === "1"} done={sp.done === "1"} long={sp.long === "1"} at={sp.at ?? null} sky={sp.sky ?? null} idle={sp.idle ? Number(sp.idle) : null} />;
 }

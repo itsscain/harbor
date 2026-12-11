@@ -55,23 +55,6 @@ export function useWeather(lat: number | null | undefined, lon: number | null | 
   return w;
 }
 
-/** Glanceable current weather. Hides itself entirely until there's something to show. */
-export function WeatherWidget({ lat, lon, label }: { lat: number; lon: number; label?: string }) {
-  const w = useWeather(lat, lon);
-  if (!w) return null;
-  return (
-    <div
-      className="flex items-center gap-2 rounded-xl bg-kpanel px-3 py-2 ring-1 ring-kline/55"
-      role="img"
-      aria-label={`${weatherLabel(w.code)}, ${w.tempF}°${label ? ` in ${label}` : ""}`}
-      title={`${weatherLabel(w.code)}${label ? ` · ${label}` : ""}`}
-    >
-      <WeatherGlyph code={w.code} isDay={w.isDay} className="h-7 w-7 text-ktext/85" />
-      <span className="font-display text-xl font-bold text-ktext">{w.tempF}°</span>
-    </div>
-  );
-}
-
 /** The wall's top-bar weather: glyph, now, and today's high/low. */
 export function WeatherChip({ lat, lon, label }: { lat: number; lon: number; label?: string }) {
   const w = useWeather(lat, lon);

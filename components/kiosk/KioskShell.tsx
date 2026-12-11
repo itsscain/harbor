@@ -16,11 +16,13 @@ import { PhotosView } from "./PhotosView";
 import { ChoresView } from "./ChoresBoard";
 import { CalmCorner } from "./CalmCorner";
 import { ParentGate } from "./ParentGate";
-import { Screensaver, SleepMode } from "./Screensaver";
 import { VoiceButton } from "./VoiceButton";
 import { HouseRules } from "./HouseRules";
 import { KButton, KSegmented, KSheet } from "./ui";
 import { moveScreens } from "./fx/transition";
+import { RestLayer, RestScreen } from "./rest/RestScreen";
+import { SleepScreen } from "./rest/SleepScreen";
+import { useLinger } from "./rest/useLinger";
 import { WallRail, type WallTab } from "./wall/WallRail";
 import { WallSky } from "./wall/WallSky";
 import { WallTopBar } from "./wall/WallTopBar";
@@ -249,9 +251,10 @@ export function KioskShell({
   useEffect(() => {
     if (!sleepEnabled && !boardLive) return;
     if (!lastActivity.current) lastActivity.current = Date.now();
-    const onActivity = () => {
+    const onActivity = (e: Event) => {
       lastActivity.current = Date.now();
-      if (asleep) setAsleep(false);
+      // (The sleep screen's own button, ocean sounds, doesn't wake the wall.)
+      if (asleep && !(e.target instanceof Element && e.target.closest("[data-stay-resting]"))) setAsleep(false);
     };
     window.addEventListener("pointerdown", onActivity);
     window.addEventListener("keydown", onActivity);
@@ -303,6 +306,14 @@ export function KioskShell({
     }
   }, []);
 
+  // At rest: asleep in quiet hours (or when someone pressed Sleep), otherwise photos or the harbor.
+  // It lingers a moment as it fades, so the touch that wakes the wall can't land on what's under it.
+  const rest = useLinger<"sleep" | "rest">(manualSleep || (asleep && quietNow) ? "sleep" : asleep && screensaverOn ? "rest" : null, 650);
+  const wake = useCallback(() => {
+    setAsleep(false);
+    setManualSleep(false);
+  }, []);
+
   if (!state || !snap) return null;
 
   const children = snap.children;
@@ -313,8 +324,6 @@ export function KioskShell({
   const groceriesLeft = (snap.list_items ?? []).filter((i) => i.list_kind === "grocery" && !i.checked).length;
   const hour = Math.floor(minutesIntoDayInTz(now, tz) / 60);
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const showSleep = manualSleep || (asleep && quietNow);
-  const showSaver = !showSleep && asleep && screensaverOn;
   const tab = view.k === "wall" ? view.tab : null;
 
   return (
@@ -479,27 +488,28 @@ export function KioskShell({
           />
         )}
 
-        {showSleep ? (
-          <SleepMode
-            tz={tz}
-            onWake={() => {
-              setAsleep(false);
-              setManualSleep(false);
-            }}
-          />
-        ) : showSaver ? (
-          <Screensaver
-            kiosk={kiosk}
-            photos={photos}
-            onWake={() => setAsleep(false)}
-            onSelectChild={(id) => {
-              setAsleep(false);
-              setView({ k: "child", id });
-            }}
-            deviceSecret={state.deviceSecret}
-            familyPhotoIds={framePhotoIds}
-          />
-        ) : null}
+        {rest.shown && (
+          <RestLayer leaving={rest.leaving}>
+            {rest.shown === "sleep" ? (
+              <SleepScreen key="sleep" now={now} tz={tz} wakesAt={quietNow ? (quietEnd ?? null) : null} onWake={wake} />
+            ) : (
+              <RestScreen
+                key="rest"
+                kiosk={kiosk}
+                now={now}
+                members={members}
+                byId={byId}
+                photoIds={framePhotoIds}
+                links={photos}
+                onWake={wake}
+                onOpenKid={(id) => {
+                  wake();
+                  setView({ k: "child", id });
+                }}
+              />
+            )}
+          </RestLayer>
+        )}
       </div>
     </div>
   );
