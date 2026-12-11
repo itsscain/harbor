@@ -826,6 +826,10 @@ h4,
   animation: app-route 460ms var(--ease-tide) both;
 }
 
+/* Switches stacked in one card are divided by straight hairlines (each switch's own rounded
+   corners used to bend the ends of the line above it). */
+.divide-y > button[role="switch"] { border-radius: 0; }
+
 /* A tab's content inside a page (a kid's Today · Routines · Chores…): a shorter drift than a
    whole page. And a row that has just landed somewhere (ticked off a list, it settles into
    "done" instead of jumping there). */
