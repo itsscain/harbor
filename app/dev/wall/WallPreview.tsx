@@ -153,7 +153,14 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
           { id: "cc6", chore_id: "ch8", member_id: AVA, day: dayKey(0), points: 2, created_at: at(0, "07:10") },
         ],
     rewards: [],
-    calm_tools: [],
+    calm_tools: empty
+      ? []
+      : [
+          { id: "ct1", child_id: null, tool_type: "breathing", config: { pattern: "4-4-6", rounds: 3 }, enabled: true, sort_order: 0 },
+          { id: "ct2", child_id: null, tool_type: "feelings", config: { options: ["happy", "calm", "sad", "angry", "worried", "tired", "silly", "excited"] }, enabled: true, sort_order: 1 },
+          { id: "ct3", child_id: null, tool_type: "break", config: { minutes: 3 }, enabled: true, sort_order: 2 },
+          { id: "ct4", child_id: null, tool_type: "social_story", config: { title: "When plans change", pages: ["Sometimes plans change. That can feel hard.", "I can take a slow breath and say, \"That's different.\"", "Then I can ask, \"What are we doing now?\""] }, enabled: true, sort_order: 3 },
+        ],
     house_rules: empty ? [] : [{ id: "hr1", kind: "rule", title: "Kind words only", detail: null, emoji: "💬", sort_order: 0 }],
     events: empty
       ? []
@@ -178,7 +185,15 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
           ev("e14", "Doctor", at(2, "11:00"), at(2, "12:00"), { assignee_ids: [MARCUS], is_private: true, location: "Clinic" }),
           ev("e15", "Work trip", at(2, "06:00"), at(4, "20:00"), { assignee_ids: [JESS], location: "Chicago" }),
         ],
-    store_items: [],
+    store_items: empty
+      ? []
+      : [
+          { id: "si1", child_id: null, label: "30 minutes of screen time", emoji: "📺", image_url: null, cost_points: 10, kind: "reward", sort_order: 0, enabled: true },
+          { id: "si2", child_id: null, label: "Pick the movie", emoji: "🍿", image_url: null, cost_points: 15, kind: "reward", sort_order: 1, enabled: true },
+          { id: "si3", child_id: null, label: "Ice cream trip", emoji: "🍦", image_url: null, cost_points: 25, kind: "reward", sort_order: 2, enabled: true },
+          { id: "si4", child_id: null, label: "Stay up 15 minutes late", emoji: "🌙", image_url: null, cost_points: 12, kind: "reward", sort_order: 3, enabled: true },
+          { id: "si5", child_id: CADE, label: "New dinosaur", emoji: "🦕", image_url: null, cost_points: 60, kind: "goal", sort_order: 4, enabled: true },
+        ],
     lists: empty
       ? []
       : [
@@ -292,12 +307,15 @@ function withEight(s: KioskState): KioskState {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null }: { view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false }: { med?: boolean; corner?: boolean; done?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null }) {
   const [state, setState] = useState<KioskState>(() => {
     let s = makeState(empty, photos, grounded);
     if (eight || (kidCount ?? 0) > 3) s = withEight(s);
     if (kidCount) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.slice(0, kidCount) } };
     if (nowOpen) s = withOpenRoutine(s);
+    if (done) s = { ...s, progress: { ...s.progress, [CADE]: { date: dayKey(0), completed: [...s.snapshot.steps.map((x) => x.id), ...(s.snapshot.chores ?? []).map((x) => x.id)] } } };
+    if (med) s = { ...s, snapshot: { ...s.snapshot, medications: [{ id: "md1", child_id: CADE, name: "Allergy syrup", dose: "1 teaspoon", icon: null, helps_note: "It helps your nose feel clear.", schedule_times: ["00:05"], days_of_week: null, with_food: true, parent_administered: grounded, active: true, sort_order: 0 }] } };
+    if (corner) s = { ...s, snapshot: { ...s.snapshot, corners: [{ id: "cr1", child_id: CADE, reason: null, feeling: null, duration_minutes: 5, started_at: new Date(Date.now() - 70_000).toISOString(), ended_at: null, status: "active", plan: { steps: ["Sit somewhere cozy", "Take five slow breaths", "Think of one thing to try next time"], encouragement: "You can always start again.", reminder: "Feelings come and go, like waves." }, report: null }] } };
     if (!grounded) return s;
     // ?grounded=1 — Cade is grounded by the switch (no end date): fun, rewards and screens paused.
     const d = new Date();
@@ -381,6 +399,13 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           const pp = s.personProgress ?? {};
           const day = pp[personId]?.completed ?? [];
           return { ...s, personProgress: { ...pp, [personId]: { date: dayKey(0), completed: [...day, st.id] } } };
+        }),
+      redeemStoreItem: (childId: string, item: { cost_points: number }) =>
+        setState((s) => ({ ...s, points: { ...s.points, [childId]: (s.points[childId] ?? 0) - item.cost_points } })),
+      takeMedication: (childId: string, m: { id: string }, time: string) =>
+        setState((s) => {
+          const day = s.medProgress?.[childId]?.completed ?? [];
+          return { ...s, medProgress: { ...(s.medProgress ?? {}), [childId]: { date: dayKey(0), completed: [...day, `${m.id}:${time}`] } } };
         }),
       addListItem: (name: string, opts?: { list_kind?: string; list_id?: string | null }) =>
         setState((s) => ({

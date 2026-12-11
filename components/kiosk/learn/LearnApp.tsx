@@ -30,8 +30,10 @@ import { Studio, studioTabFor, type StudioTab } from "./music/studio/Studio";
 import { studioPowers } from "@/lib/learn/mus/powers";
 import type { StudioSong } from "@/lib/learn/mus/song";
 
-// Loaded lazily by the wall (see lazy.ts), so it also carries the view-model the badge needs.
+// Loaded lazily by the wall (see lazy.ts), so it also carries the view-model the badge needs and
+// the kid's boat (it sails the Voyage on My Day).
 export { kidLearnView };
+export { SideBoat } from "./boat/Boat";
 
 // Harbor Learn on the wall — the bright second screen a child flips to from "My Day".
 // Home → a subject's voyage map → a level → the treasure-chest finish → the next level (or a

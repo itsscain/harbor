@@ -65,7 +65,7 @@ export function wallTitle(e: KioskEvent): string {
   return e.is_private ? "Busy" : e.title;
 }
 
-function buildAgenda(events: KioskEvent[], dayKey: string, tz: string, nowMin: number | null, members: Member[], byId: Map<string, Member>) {
+export function buildAgenda(events: KioskEvent[], dayKey: string, tz: string, nowMin: number | null, members: Member[], byId: Map<string, Member>) {
   const items: AgendaItem[] = eventsInRange(events, dayKey, dayKey, tz).map((o) => {
     const span = spanOnDay(o, dayKey, tz);
     return {
@@ -389,7 +389,7 @@ function colorOf(it: AgendaItem): string {
   return it.e.color || "var(--k-water)";
 }
 
-function AllDayChip({ item }: { item: AgendaItem }) {
+export function AllDayChip({ item }: { item: AgendaItem }) {
   const c = colorOf(item);
   return (
     <span
@@ -477,7 +477,7 @@ function DayLine({
   );
 }
 
-function AgendaRow({ item, phase, tz, nowMin, i }: { item: AgendaItem; phase: Phase; tz: string; nowMin: number; i: number }) {
+export function AgendaRow({ item, phase, tz, nowMin, i }: { item: AgendaItem; phase: Phase; tz: string; nowMin: number; i: number }) {
   const { o, e, who, span } = item;
   const c = colorOf(item);
   const whoText = who.length ? who.map((m) => firstName(m.name)).join(", ") : e.person_label || "Everyone";

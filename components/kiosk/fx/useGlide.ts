@@ -32,9 +32,11 @@ export function useGlide<H extends HTMLElement = HTMLDivElement>(active: string 
       }
       placed.current = true;
     };
+    const glided = placed.current ? performance.now() : 0;
     place(!placed.current);
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => place(true));
+    // Rows that grow or shrink as the choice moves: follow them instead of jumping there.
+    const ro = new ResizeObserver(() => place(performance.now() - glided > 900));
     ro.observe(h);
     return () => ro.disconnect();
   }, [active]);

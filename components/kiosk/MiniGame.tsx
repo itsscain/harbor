@@ -1,115 +1,129 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { X } from "lucide-react";
-import { chime, haptic } from "@/lib/kiosk/feedback";
+import { play, haptic, HAPTIC } from "@/lib/kiosk/feedback";
+import { Confetti } from "./Confetti";
+import { Pressable } from "./Pressable";
+import { StepPic } from "./StepPic";
+import { Rolling } from "./fx/Rolling";
+import { wantsStillness } from "./fx/transition";
 
-const TREATS = ["⭐", "🌟", "✨", "🎈", "🫧", "🍪", "🦄", "🌈", "🍭", "🎉", "🐢", "🦊"];
-const DURATION = 35; // capped fun — 35s, then it's done
+const INSIDE = ["⭐", "🐢", "🦊", "🐠", "🌈", "🍪", "🎈", "🐙", "🦄", "🐬", "🌟", "🍓"];
+const SECONDS = 45;
+const LANES = 7;
 
-type Bubble = { id: number; emoji: string; x: number; y: number; size: number };
+type Bubble = { id: number; pic: string; lane: number; size: number; secs: number; sway: number; y: number };
+type Pop = { id: number; x: number; y: number; size: number; pic: string };
 
-/** A short reward minigame ("Star Catch") kids unlock by finishing everything.
- *  Tap the floating treats for 35 seconds. Self-contained; no real points so it
- *  can't be farmed — it's pure celebration. */
-export function MiniGame({ childName, onClose }: { childName: string; onClose: () => void }) {
-  const [time, setTime] = useState(DURATION);
-  const [score, setScore] = useState(0);
+/** Play time — the treat for finishing everything: bubbles drift up from the deep, and each one
+ *  plays a soft note when it pops (they climb a scale, so popping makes a tune). No points, no
+ *  losing, nothing to farm; it ends by itself. */
+export function MiniGame({ childName, sound = true, haptics = true, onClose }: { childName: string; sound?: boolean; haptics?: boolean; onClose: () => void }) {
+  const [popped, setPopped] = useState(0);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
-  const [done, setDone] = useState(false);
-  const idRef = useRef(0);
-  const timers = useRef<number[]>([]);
+  const [pops, setPops] = useState<Pop[]>([]);
+  const [over, setOver] = useState(false);
+  const [still] = useState(wantsStillness);
+  const next = useRef(0);
+  const lane = useRef(0);
 
-  // Countdown.
   useEffect(() => {
-    if (done) return;
-    if (time <= 0) {
-      setDone(true);
-      return;
-    }
-    const t = setTimeout(() => setTime((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [time, done]);
+    const t = window.setTimeout(() => setOver(true), SECONDS * 1000);
+    return () => window.clearTimeout(t);
+  }, []);
 
-  // Spawn treats; each removes itself after its life (works under reduced-motion).
+  // A new bubble every little while, each in the next lane over, so they never pile up.
   useEffect(() => {
-    if (done) return;
-    const spawn = setInterval(() => {
-      idRef.current += 1;
-      const id = idRef.current;
+    if (over) return;
+    const timers: number[] = [];
+    const blow = () => {
+      const id = next.current++;
+      lane.current = (lane.current + 2 + Math.floor(Math.random() * 3)) % LANES;
       const b: Bubble = {
         id,
-        emoji: TREATS[Math.floor(Math.random() * TREATS.length)],
-        x: 8 + Math.random() * 84,
-        y: 16 + Math.random() * 70,
-        size: 46 + Math.round(Math.random() * 40),
+        pic: INSIDE[Math.floor(Math.random() * INSIDE.length)],
+        lane: lane.current,
+        size: 96 + Math.round(Math.random() * 50),
+        secs: 9 + Math.random() * 4,
+        sway: 3.4 + Math.random() * 2.2,
+        y: 18 + Math.random() * 56,
       };
-      setBubbles((bs) => [...bs.slice(-9), b]);
-      const t = window.setTimeout(() => setBubbles((bs) => bs.filter((x) => x.id !== id)), 3200);
-      timers.current.push(t);
-    }, 600);
-    return () => {
-      clearInterval(spawn);
-      timers.current.forEach(clearTimeout);
-      timers.current = [];
+      setBubbles((all) => [...all, b]);
+      timers.push(window.setTimeout(() => setBubbles((all) => all.filter((x) => x.id !== id)), (still ? 5 : b.secs) * 1000));
     };
-  }, [done]);
+    blow();
+    const id = window.setInterval(blow, 780);
+    return () => {
+      window.clearInterval(id);
+      timers.forEach(clearTimeout);
+    };
+  }, [over, still]);
 
-  function pop(b: Bubble) {
-    setScore((s) => s + 1);
-    setBubbles((bs) => bs.filter((x) => x.id !== b.id));
-    chime(true);
-    haptic(15, true);
+  function pop(b: Bubble, el: HTMLElement) {
+    const box = el.getBoundingClientRect();
+    setBubbles((all) => all.filter((x) => x.id !== b.id));
+    setPops((all) => [...all.slice(-8), { id: b.id, x: box.x + box.width / 2, y: box.y + box.height / 2, size: b.size, pic: b.pic }]);
+    window.setTimeout(() => setPops((all) => all.filter((x) => x.id !== b.id)), 1100);
+    setPopped((n) => n + 1);
+    play("pop", sound, 1, (popped % 8) / 7);
+    haptic(HAPTIC.tapMedium, haptics);
   }
 
   return (
-    <div
-      onPointerDown={(e) => e.stopPropagation()}
-      onTouchStart={(e) => e.stopPropagation()}
-      className="fixed inset-0 z-[70] overflow-hidden bg-gradient-to-b from-[#0b1320] via-[#10202a] to-[#0c1014] text-white"
-    >
-      <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
-        <span className="rounded-full bg-white/12 px-4 py-2 font-display text-xl font-bold tabular-nums">⏱ {time}s</span>
-        <span className="rounded-full bg-beacon/20 px-4 py-2 font-display text-xl font-bold text-beacon tabular-nums">⭐ {score}</span>
-        <button onClick={onClose} aria-label="Close game" className="kiosk-tap rounded-full bg-white/12 p-2 active:scale-95">
-          <X className="h-6 w-6" />
-        </button>
-      </div>
-
-      {!done ? (
+    <div onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} className="bubbles" data-wall="night" data-still={still || undefined} role="dialog" aria-modal="true" aria-label="Play time">
+      <span className="bubbles__rays" aria-hidden />
+      {!over ? (
         <>
-          {time === DURATION && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <p className="animate-pop font-display text-3xl font-bold text-white/90">Catch the stars! ✨</p>
-            </div>
-          )}
+          <p className="calm-word bubbles__hello" aria-hidden>
+            Pop the bubbles
+          </p>
           {bubbles.map((b) => (
             <button
               key={b.id}
-              onClick={() => pop(b)}
-              aria-label="treat"
-              className="animate-bubble absolute select-none leading-none active:scale-90"
-              style={{ left: `${b.x}%`, top: `${b.y}%`, fontSize: b.size }}
+              type="button"
+              aria-label="Pop"
+              className="bubble"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                pop(b, e.currentTarget);
+              }}
+              style={{ left: `${((b.lane + 0.5) / LANES) * 100}%`, width: b.size, height: b.size, marginLeft: -b.size / 2, "--secs": `${b.secs}s`, "--y": `${b.y}%` } as CSSProperties}
             >
-              {b.emoji}
+              <span className="bubble__skin" style={{ "--sway": `${b.sway}s` } as CSSProperties}>
+                <StepPic e={b.pic} />
+              </span>
             </button>
           ))}
+          {pops.map((p) => (
+            <span key={p.id} className="bubble-pop" style={{ left: p.x, top: p.y, "--size": `${p.size}px` } as CSSProperties} aria-hidden>
+              <span className="bubble-pop__ring" />
+              <span className="bubble-pop__ring bubble-pop__ring--b" />
+              <StepPic e={p.pic} className="bubble-pop__pic" />
+            </span>
+          ))}
+          <div className="bubbles__time" aria-hidden>
+            <span style={{ animationDuration: `${SECONDS}s` }} />
+          </div>
+          <span className="bubbles__count kid-pill" aria-label={`${popped} popped`}>
+            <Rolling value={popped} className="font-display text-[26px] font-bold" />
+          </span>
         </>
       ) : (
-        <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-          <span className="animate-pop text-8xl">🎉</span>
-          <p className="font-display text-4xl font-bold">Nice one, {childName}!</p>
-          <p className="text-2xl text-seafoam">
-            You caught {score} {score === 1 ? "star" : "stars"}!
+        <div className="calm-mid">
+          {!still && <Confetti count={44} spread={460} accent="#8fd8ee" />}
+          <h2 className="calm-title calm-title--big tide-in relative">Nice popping, {childName}!</h2>
+          <p className="calm-line tide-in relative" style={{ "--i": 3 } as CSSProperties}>
+            You popped {popped} {popped === 1 ? "bubble" : "bubbles"}.
           </p>
-          <button
-            onClick={onClose}
-            className="kiosk-tap mt-4 rounded-full bg-kwater px-10 py-4 font-display text-lg font-bold text-harbor transition active:scale-95"
-          >
-            Done
-          </button>
+          <Pressable haptics={haptics} onClick={onClose} className="calm-btn tide-in relative" style={{ "--i": 6 } as CSSProperties}>
+            All done
+          </Pressable>
         </div>
       )}
+      <button type="button" onClick={onClose} aria-label="Close" className="calm-x kiosk-tap">
+        <X className="h-6 w-6" />
+      </button>
     </div>
   );
 }

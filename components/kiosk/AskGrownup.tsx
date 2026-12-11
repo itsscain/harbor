@@ -1,139 +1,106 @@
 "use client";
 
-import { useState } from "react";
-import { HandHeart, X, Check } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { ChevronLeft, HandHeart, Smartphone } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
-import { KCard } from "./ui";
+import { KSheet } from "./ui";
 import { Pressable } from "./Pressable";
+import { StepPic } from "./StepPic";
+import { DrawCheck } from "./fx/DrawCheck";
 import { REQUEST_KINDS, type RequestKind } from "@/lib/command";
 import { feedback } from "@/lib/kiosk/feedback";
-import { cn } from "@/lib/cn";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 const SCREEN_MINUTES = [15, 30, 60];
 
-/**
- * Command §3 — the kid's side of requests. A calm "Ask a grown-up" button that, when
- * tapped, offers a few simple asks (screen time, a treat, help, going outside…). Sending
- * queues a points-free request that fires a push to the parents' phones; they answer from
- * the Harbor app and the wall shows the outcome (WallCommandLayer).
- */
-export function AskGrownup({
-  kiosk,
-  childId,
-  childName,
-  haptics = true,
-  sound = true,
-}: {
-  kiosk: Kiosk;
-  childId: string;
-  childName: string;
-  haptics?: boolean;
-  sound?: boolean;
-}) {
+/** "Ask" — a kid's way to ask for something without shouting across the house. It goes to the
+ *  grown-ups' phones; the wall shows their answer (WallCommandLayer). */
+export function AskGrownup({ kiosk, childId, childName, haptics = true, sound = true }: { kiosk: Kiosk; childId: string; childName: string; haptics?: boolean; sound?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [pickAmount, setPickAmount] = useState<RequestKind | null>(null);
+  const [minutes, setMinutes] = useState(false);
   const [sent, setSent] = useState(false);
+  const fx = { sound, haptics };
 
   const close = () => {
     setOpen(false);
-    setPickAmount(null);
+    setMinutes(false);
     setSent(false);
   };
-
   const send = (kind: RequestKind, amount?: number) => {
     kiosk.requestSomething(childId, kind, { amount: amount ?? null });
-    feedback("select", { sound, haptics });
+    feedback("select", fx);
     setSent(true);
-    window.setTimeout(close, 1900);
+    window.setTimeout(close, 2400);
   };
-
-  const choose = (kind: RequestKind) => {
-    feedback("tap", { sound, haptics });
-    if (kind === "screen_time") setPickAmount(kind);
-    else send(kind);
-  };
+  const tile = "kiosk-tap flex min-h-[76px] items-center gap-3.5 rounded-[20px] bg-kraise px-4 text-left text-[17px] font-bold leading-tight text-ktext";
 
   return (
     <>
-      <Pressable
-        haptics={haptics}
-        sound={sound}
-        fx="tap"
-        onClick={() => {
-          feedback("navigate-in", { sound, haptics });
-          setOpen(true);
-        }}
-        className="kiosk-tap inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3.5 py-2 text-sm font-semibold text-ktext ring-1 ring-white/10"
-      >
-        <HandHeart className="h-4 w-4" /> Ask
+      <Pressable haptics={haptics} sound={sound} fx="navigate-in" onClick={() => setOpen(true)} className="kid-pill">
+        <HandHeart className="h-5 w-5" /> Ask
       </Pressable>
 
       {open && (
-        <div className="fixed inset-0 z-[48] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-          <KCard className="w-full max-w-md rounded-b-none rounded-t-2xl p-6 shadow-k-pop sm:rounded-2xl">
-            {sent ? (
-              <div className="flex flex-col items-center gap-3 py-6 text-center">
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-400/15 text-3xl">✅</span>
-                <h2 className="font-display text-2xl font-bold text-ktext">Sent!</h2>
-                <p className="text-kmute">A grown-up will get your message and answer soon.</p>
-              </div>
-            ) : (
-              <>
-                <div className="mb-4 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-kmute">{childName}</p>
-                    <h2 className="font-display text-2xl font-bold text-ktext">
-                      {pickAmount ? "How much time?" : "Ask a grown-up"}
-                    </h2>
-                  </div>
-                  <Pressable
-                    haptics={haptics}
-                    fx="back"
-                    onClick={pickAmount ? () => setPickAmount(null) : close}
-                    aria-label="Close"
-                    className="kiosk-tap flex h-11 w-11 items-center justify-center rounded-full bg-kraise text-kmute ring-1 ring-kline/55"
-                  >
-                    <X className="h-5 w-5" />
-                  </Pressable>
+        <KSheet
+          onClose={close}
+          size="lg"
+          title={
+            sent ? null : (
+              <div className="flex items-center gap-2">
+                {minutes && (
+                  <button type="button" onClick={() => setMinutes(false)} aria-label="Back" className="kiosk-tap -ml-2 flex h-11 w-11 items-center justify-center rounded-full text-kmute">
+                    <ChevronLeft className="h-6 w-6" />
+                  </button>
+                )}
+                <div>
+                  <p className="text-[15px] font-semibold text-kmute">{childName}</p>
+                  <h2 className="font-display text-[26px] font-bold leading-tight">{minutes ? "How much time?" : "Ask a grown-up"}</h2>
                 </div>
-
-                {pickAmount ? (
-                  <div className="grid grid-cols-3 gap-3">
-                    {SCREEN_MINUTES.map((m) => (
-                      <button
-                        key={m}
-                        onClick={() => send("screen_time", m)}
-                        className="kiosk-tap flex flex-col items-center gap-1 rounded-2xl bg-kraise py-6 font-semibold text-ktext ring-1 ring-kline/55 active:scale-95"
-                      >
-                        <span className="font-display text-3xl font-bold text-kwater">{m}</span>
-                        <span className="text-sm text-kmute">min</span>
+              </div>
+            )
+          }
+        >
+          {sent ? (
+            <div className="tide-in flex flex-col items-center px-8 py-12 text-center">
+              <span className="flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500/15 text-kgood">
+                <DrawCheck className="h-12 w-12" />
+              </span>
+              <h2 className="mt-5 font-display text-[28px] font-bold">Sent!</h2>
+              <p className="mt-1.5 text-[17px] text-kmute">A grown-up will see it and answer you soon.</p>
+            </div>
+          ) : (
+            <div className="px-5 pb-6 pt-1">
+              <div key={String(minutes)} className={minutes ? "grid grid-cols-3 gap-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3"}>
+                {minutes
+                  ? SCREEN_MINUTES.map((m, i) => (
+                      <button key={m} type="button" onClick={() => send("screen_time", m)} className="kiosk-tap tide-in flex flex-col items-center rounded-[20px] bg-kraise py-7" style={{ "--i": i } as CSSProperties}>
+                        <span className="font-display text-[40px] font-extrabold leading-none text-kwater">{m}</span>
+                        <span className="mt-1.5 text-[15px] font-semibold text-kmute">minutes</span>
                       </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    {REQUEST_KINDS.map((k) => (
+                    ))
+                  : REQUEST_KINDS.map((k, i) => (
                       <button
                         key={k.kind}
-                        onClick={() => choose(k.kind)}
-                        className={cn(
-                          "kiosk-tap flex items-center gap-3 rounded-2xl bg-kraise px-4 py-4 text-left font-semibold text-ktext ring-1 ring-kline/55 active:scale-95",
-                        )}
+                        type="button"
+                        onClick={() => {
+                          if (k.kind !== "screen_time") return send(k.kind);
+                          feedback("tap", fx);
+                          setMinutes(true);
+                        }}
+                        className={`${tile} tide-in`}
+                        style={{ "--i": i } as CSSProperties}
                       >
-                        <span className="text-2xl leading-none">{k.emoji}</span>
+                        <StepPic e={k.emoji} className="h-10 w-10 text-[30px]" />
                         <span>{k.label}</span>
                       </button>
                     ))}
-                  </div>
-                )}
-                <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-kmute">
-                  <Check className="h-3.5 w-3.5" /> A grown-up sees this on their phone
-                </p>
-              </>
-            )}
-          </KCard>
-        </div>
+              </div>
+              <p className="mt-5 flex items-center justify-center gap-2 text-[15px] font-medium text-kmute">
+                <Smartphone className="h-4 w-4" /> A grown-up gets this on their phone
+              </p>
+            </div>
+          )}
+        </KSheet>
       )}
     </>
   );

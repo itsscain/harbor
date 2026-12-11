@@ -2,6 +2,7 @@
 
 import { CalendarDays, ClipboardCheck, House, Images, ListChecks, Lock, Moon, Smile, UtensilsCrossed } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { LighthouseMark } from "@/components/brand/Logo";
 import { Pressable } from "../Pressable";
 import { useGlide } from "../fx/useGlide";
@@ -28,12 +29,15 @@ export function WallRail({
   badges,
   onSleep,
   onParent,
+  children,
 }: {
   current: WallTab;
   onSelect: (t: WallTab) => void;
   badges?: Partial<Record<WallTab, number>>;
   onSleep?: (() => void) | null;
   onParent: () => void;
+  /** Small things that live in the rail's empty middle (running timers). */
+  children?: ReactNode;
 }) {
   const { host, pill } = useGlide<HTMLElement>(current);
   return (
@@ -47,7 +51,7 @@ export function WallRail({
       {WALL_TABS.map((t) => (
         <RailButton key={t.key} id={t.key} icon={t.icon} label={t.label} active={current === t.key} badge={badges?.[t.key]} onClick={() => onSelect(t.key)} />
       ))}
-      <div className="flex-1" />
+      <div className="rail-middle">{children}</div>
       {onSleep && <RailButton icon={Moon} label="Sleep" onClick={onSleep} quiet />}
       <RailButton icon={Lock} label="Parents" onClick={onParent} quiet />
     </nav>

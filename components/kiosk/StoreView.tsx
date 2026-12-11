@@ -1,193 +1,185 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Star, X, Check } from "lucide-react";
+import { useRef, useState, type CSSProperties } from "react";
+import { Gift, Sprout, Star } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskStoreItem } from "@/lib/kiosk/types";
 import { activeGroundingFor } from "@/lib/kiosk/grounding";
-import { haptic, speak, play, HAPTIC } from "@/lib/kiosk/feedback";
+import { feedback, haptic, speak, play, HAPTIC } from "@/lib/kiosk/feedback";
 import { cn } from "@/lib/cn";
-import { FillVessel } from "./FillVessel";
-import { KCard, KIconButton, KPill } from "./ui";
+import { Confetti } from "./Confetti";
+import { Pressable } from "./Pressable";
+import { StepPic } from "./StepPic";
+import { Ring } from "./fx/Ring";
+import { Rolling } from "./fx/Rolling";
+import { KidScreen } from "./child/KidScreen";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type Settings = { sound: boolean; haptics: boolean; readAloud: boolean };
 
-export function StoreView({
-  kiosk,
-  childId,
-  settings,
-  onClose,
-}: {
-  kiosk: Kiosk;
-  childId: string;
-  settings: Settings;
-  onClose: () => void;
-}) {
+const stars = (n: number) => `${n} ${n === 1 ? "star" : "stars"}`;
+
+/** The reward store. Spending takes a second look on purpose: the first tap shows what's left
+ *  after, the second one spends. (Waiting a beat is the hard part — so the app does it too.) */
+export function StoreView({ kiosk, childId, tone, settings, onClose }: { kiosk: Kiosk; childId: string; tone: string; settings: Settings; onClose: () => void }) {
   const { state } = kiosk;
-  const [bought, setBought] = useState<string | null>(null);
-  const [redeemed, setRedeemed] = useState<KioskStoreItem | null>(null);
-  const redeeming = useRef<Set<string>>(new Set());
+  const [asking, setAsking] = useState<KioskStoreItem | null>(null);
+  const [got, setGot] = useState<KioskStoreItem | null>(null);
+  const spending = useRef(false);
   if (!state) return null;
 
   const points = state.points[childId] ?? 0;
   const reset = activeGroundingFor(state.snapshot.groundings, childId);
-  const storePaused = !!reset?.g.pause_rewards;
-  const items = (state.snapshot.store_items ?? [])
-    .filter((s) => s.enabled && (s.child_id === null || s.child_id === childId))
-    .sort((a, b) => a.sort_order - b.sort_order);
+  const paused = !!reset?.g.pause_rewards;
+  const items = (state.snapshot.store_items ?? []).filter((s) => s.enabled && (s.child_id === null || s.child_id === childId)).sort((a, b) => a.sort_order - b.sort_order);
 
-  function buy(item: KioskStoreItem) {
-    if (item.kind === "goal") return;
-    if (bought === item.id) return;
-    // No silent no-op (§5): tapping a reward you can't afford yet still answers back —
-    // a soft cue + exactly how many more stars are needed — never a dead, unresponsive button.
-    if (item.cost_points > points) {
+  function tap(item: KioskStoreItem) {
+    const need = item.cost_points - points;
+    if (item.kind === "goal") {
+      if (need <= 0) {
+        feedback("reward", settings);
+        speak("Goal reached! Ask a grown-up to help you get it.", settings.readAloud);
+      } else {
+        feedback("tap", settings);
+        speak(`${need} more ${need === 1 ? "star" : "stars"} to reach your goal!`, settings.readAloud);
+      }
+      return;
+    }
+    // Never a dead button: it says how many more it takes.
+    if (need > 0) {
       play("error", settings.sound);
       haptic(HAPTIC.errorSoft, settings.haptics);
-      const need = item.cost_points - points;
       speak(`${need} more ${need === 1 ? "star" : "stars"} and it's yours!`, settings.readAloud);
       return;
     }
-    if (redeeming.current.has(item.id)) return; // double-tap guard — never spend twice
-    redeeming.current.add(item.id);
-    setTimeout(() => redeeming.current.delete(item.id), 2200);
-    kiosk.redeemStoreItem(childId, item);
-    play("reward", settings.sound);
-    haptic(HAPTIC.rewardRedeem, settings.haptics);
-    speak("You did it", settings.readAloud);
-    setBought(item.id);
-    setTimeout(() => setBought(null), 1600);
-    setRedeemed(item);
-    setTimeout(() => setRedeemed(null), 2200);
+    feedback("navigate-in", settings);
+    setAsking(item);
   }
 
-  // No silent no-op (§5): a goal tile isn't redeemable, but tapping it still answers back —
-  // celebrate when reached, otherwise a soft cue + how many stars remain.
-  function tapGoal(item: KioskStoreItem) {
-    if (points >= item.cost_points) {
-      play("reward", settings.sound);
-      haptic(HAPTIC.rewardRedeem, settings.haptics);
-      speak("Goal reached! Ask a grown-up to help you get it.", settings.readAloud);
-      return;
-    }
-    play("error", settings.sound);
-    haptic(HAPTIC.errorSoft, settings.haptics);
-    const need = item.cost_points - points;
-    speak(`${need} more ${need === 1 ? "star" : "stars"} to reach your goal!`, settings.readAloud);
+  function spend(item: KioskStoreItem) {
+    if (spending.current || item.cost_points > points) return; // one tap, one spend
+    spending.current = true;
+    window.setTimeout(() => (spending.current = false), 2600);
+    kiosk.redeemStoreItem(childId, item);
+    feedback("reward", settings);
+    speak("You did it", settings.readAloud);
+    setAsking(null);
+    setGot(item);
+    window.setTimeout(() => setGot(null), 3200);
   }
 
   return (
-    <div className="animate-enter fixed inset-0 z-40 flex flex-col bg-kbg text-ktext">
-      <div className="flex items-center justify-between border-b border-kline/50 bg-kbg2/90 p-5 backdrop-blur-md">
-        <span className="font-display text-xl font-bold text-ktext">Reward Store</span>
-        <div className="flex items-center gap-3">
-          <KPill tone="beacon" className="px-4 py-2 text-lg">
-            <Star className="h-5 w-5 fill-beacon text-beacon" />
-            <span className="font-display font-bold tabular-nums">{points}</span>
-          </KPill>
-          <KIconButton onClick={onClose} className="kiosk-tap rounded-full" aria-label="Close store">
-            <X className="h-5 w-5" />
-          </KIconButton>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-5">
-        {storePaused && reset ? (
-          <KCard className="mx-auto mt-10 max-w-md bg-amber-400/10 p-5 text-center ring-amber-400/30">
-            <span className="text-5xl">🌱</span>
-            <p className="mt-4 font-display text-2xl font-bold text-amber-200">The store is taking a short break</p>
-            <p className="mt-2 text-kmute">
-              {reset.lastDay
-                ? "Back tomorrow — you're almost done!"
-                : `Back in ${reset.daysLeft} days. Finish your routines — you've got this.`}
-            </p>
-          </KCard>
-        ) : items.length === 0 ? (
-          <p className="mt-10 text-center text-kmute">
-            No rewards yet. A grown-up can add some in the Harbor app.
+    <KidScreen
+      title="Reward store"
+      tone={tone}
+      onClose={onClose}
+      right={
+        <span className="kid-pill !min-h-14 !px-6" aria-label={stars(points)}>
+          <Star className="h-6 w-6 fill-current text-kbeacon" />
+          <Rolling value={points} className="font-display text-[24px] font-bold" />
+        </span>
+      }
+    >
+      {paused && reset ? (
+        <div className="tide-in mx-auto flex max-w-md flex-col items-center text-center">
+          <span className="flex h-32 w-32 items-center justify-center rounded-full bg-amber-400/15 text-kwarn">
+            <Sprout className="h-16 w-16" strokeWidth={1.7} />
+          </span>
+          <p className="mt-7 text-balance font-display text-[32px] font-extrabold leading-tight text-ktext">The store is taking a short break</p>
+          <p className="mt-3 text-balance text-[19px] text-kmute">
+            {reset.openEnded || reset.daysLeft == null ? "Finish your routines and show you're ready. It'll be back." : reset.lastDay ? "Back tomorrow. You're almost there!" : `Back in ${reset.daysLeft} days. Your stars are safe.`}
           </p>
-        ) : (
-          <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
-            {items.map((item) => {
-              const affordable = points >= item.cost_points;
-              const isGoal = item.kind === "goal";
-              const pct = Math.min(100, item.cost_points ? (points / item.cost_points) * 100 : 100);
-              return (
-                <KCard key={item.id} className="p-5">
-                  <div className="flex items-center gap-4">
-                    <span className="text-5xl">{item.emoji ?? "🎁"}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-display text-xl font-bold text-ktext">{item.label}</p>
-                      <p className="flex items-center gap-1 text-kmute">
-                        <Star className="h-4 w-4 fill-beacon text-beacon" /> {item.cost_points}
-                        {isGoal && <span className="ml-1">goal</span>}
-                      </p>
-                    </div>
-                  </div>
-                  {isGoal ? (
-                    <button
-                      onClick={() => tapGoal(item)}
-                      aria-disabled={!affordable}
-                      className="kiosk-tap mt-4 flex w-full flex-col items-center rounded-xl transition active:scale-[0.98]"
-                    >
-                      <FillVessel pct={pct} reached={affordable} />
-                    </button>
-                  ) : (
-                    <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-kraise">
-                      <div className="h-full rounded-full bg-beacon transition-all" style={{ width: `${pct}%` }} />
-                    </div>
-                  )}
-                  {!isGoal && (
-                    <button
-                      onClick={() => buy(item)}
-                      disabled={bought === item.id}
-                      aria-disabled={!affordable}
-                      className={cn(
-                        "kiosk-tap mt-4 w-full rounded-xl py-3.5 text-lg font-bold transition active:scale-[0.98]",
-                        bought === item.id
-                          ? "bg-emerald-500 text-white shadow-k"
-                          : affordable
-                            ? "bg-beacon text-harbor shadow-k hover:brightness-105 active:brightness-95"
-                            : "bg-kraise text-kmute ring-1 ring-kline/55",
-                      )}
-                    >
-                      {bought === item.id ? (
-                        <span className="inline-flex items-center gap-2">
-                          <Check className="h-5 w-5" /> Enjoy!
-                        </span>
-                      ) : affordable ? (
-                        "Get it"
-                      ) : (
-                        `${item.cost_points - points} more stars`
-                      )}
-                    </button>
-                  )}
-                  {isGoal && (
-                    <p className="mt-3 text-center text-sm text-kmute">
-                      {affordable ? "Goal reached! 🎉" : `${item.cost_points - points} stars to go`}
-                    </p>
-                  )}
-                </KCard>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="tide-in mx-auto flex max-w-md flex-col items-center text-center">
+          <span className="flex h-32 w-32 items-center justify-center rounded-full bg-kraise text-kmute">
+            <Gift className="h-14 w-14" strokeWidth={1.7} />
+          </span>
+          <p className="mt-7 font-display text-[30px] font-extrabold text-ktext">Nothing here yet</p>
+          <p className="mt-2 text-[19px] text-kmute">A grown-up can add rewards in the Harbor app.</p>
+        </div>
+      ) : (
+        <div className="store-grid">
+          {items.map((item, i) => (
+            <Reward key={item.id} item={item} points={points} i={i} haptics={settings.haptics} onTap={() => tap(item)} />
+          ))}
+        </div>
+      )}
 
-      {redeemed && (
-        <button
-          onClick={() => setRedeemed(null)}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-kbg2/97 px-6 text-center backdrop-blur-sm"
-          aria-label="Continue"
-        >
-          <span className="absolute inset-x-0 top-1/4 mx-auto h-72 w-72 beacon-ring" aria-hidden />
-          <span className="animate-pop relative text-8xl">{redeemed.emoji ?? "🎁"}</span>
-          <p className="relative mt-4 font-display text-3xl font-bold">You got it!</p>
-          <p className="relative mt-2 text-xl text-kmute">{redeemed.label}</p>
-          <p className="relative mt-10 text-sm text-kmute/70">Tap to keep going</p>
+      {asking && (
+        <div className="store-ask tide-fade" onClick={() => setAsking(null)}>
+          <div className="store-ask__card step-in" role="dialog" aria-modal="true" aria-label={`Get ${asking.label}?`} onClick={(e) => e.stopPropagation()}>
+            <span className="store-pic store-pic--big">
+              <StepPic e={asking.emoji ?? "🎁"} />
+            </span>
+            <h3 className="mt-5 text-balance font-display text-[30px] font-extrabold leading-tight text-ktext">{asking.label}?</h3>
+            <p className="mt-3 flex items-center justify-center gap-2 text-[19px] font-medium text-kmute">
+              <Star className="h-5 w-5 fill-current text-kbeacon" />
+              {points} now, {points - asking.cost_points} after
+            </p>
+            <div className="mt-7 grid w-full grid-cols-2 gap-3.5">
+              <button type="button" onClick={() => setAsking(null)} className="kiosk-tap min-h-[68px] rounded-[22px] bg-kraise font-display text-[20px] font-bold text-ktext">
+                Not yet
+              </button>
+              <Pressable haptics={settings.haptics} onClick={() => spend(asking)} className="store-go min-h-[68px] rounded-[22px] font-display text-[20px] font-extrabold">
+                Yes, get it
+              </Pressable>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {got && (
+        <button type="button" onClick={() => setGot(null)} className="arrived fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden px-6 text-center" style={{ "--tone": "#f3c064" } as CSSProperties} aria-label="Keep going">
+          <span className="arrived__light" aria-hidden />
+          <Confetti count={40} spread={460} accent="#f3c064" />
+          <span className="store-pic store-pic--huge tide-in relative" style={{ "--i": 1 } as CSSProperties}>
+            <StepPic e={got.emoji ?? "🎁"} />
+          </span>
+          <p className="tide-in relative mt-8 font-display text-[clamp(40px,5vw,58px)] font-extrabold leading-none tracking-tight text-white" style={{ "--i": 4 } as CSSProperties}>
+            It&apos;s yours!
+          </p>
+          <p className="tide-in relative mt-3 text-[22px] font-medium text-white/75" style={{ "--i": 6 } as CSSProperties}>
+            {got.label}. Show a grown-up.
+          </p>
         </button>
       )}
-    </div>
+    </KidScreen>
+  );
+}
+
+function Reward({ item, points, i, haptics, onTap }: { item: KioskStoreItem; points: number; i: number; haptics: boolean; onTap: () => void }) {
+  const need = Math.max(0, item.cost_points - points);
+  const ready = need === 0;
+  const pct = item.cost_points ? Math.min(1, points / item.cost_points) : 1;
+  const goal = item.kind === "goal";
+  return (
+    <Pressable haptics={haptics} onClick={onTap} className="store-card tide-in" data-ready={ready || undefined} style={{ "--i": i + 1 } as CSSProperties} aria-label={`${item.label}, ${stars(item.cost_points)}${ready ? "" : `, ${need} more to go`}`}>
+      <span className="store-pic">
+        {goal ? (
+          <Ring value={pct} size={112} stroke={7} color="#f3c064" track="rgba(255,255,255,.1)" className="store-pic__ring">
+            <StepPic e={item.emoji ?? "🎁"} />
+          </Ring>
+        ) : (
+          <StepPic e={item.emoji ?? "🎁"} />
+        )}
+      </span>
+      <span className="flex min-h-[52px] w-full items-center justify-center">
+        <span className="line-clamp-2 text-balance font-display text-[20px] font-bold leading-tight text-ktext">{item.label}</span>
+      </span>
+      <span className="flex items-center gap-1.5 text-[17px] font-bold tabular-nums text-kbeacon">
+        <Star className="h-[18px] w-[18px] fill-current" /> {item.cost_points}
+        {goal && <span className="font-semibold text-kmute">goal</span>}
+      </span>
+      {/* How close they are, until it's theirs. */}
+      {ready ? (
+        <span className={cn("store-go flex min-h-[54px] w-full items-center justify-center rounded-[18px] font-display text-[19px] font-extrabold")}>{goal ? "You reached it!" : "Get it"}</span>
+      ) : (
+        <span className="relative flex min-h-[54px] w-full items-center justify-center overflow-hidden rounded-[18px] bg-kraise text-[16px] font-bold text-ktext">
+          <span className="fill-tide absolute inset-0 origin-left bg-beacon/25" style={{ transform: `scaleX(${pct})` }} aria-hidden />
+          <span className="relative">{need} more to go</span>
+        </span>
+      )}
+    </Pressable>
   );
 }

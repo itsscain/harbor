@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, ty
 import { usePress } from "./Pressable";
 import { useGlide } from "./fx/useGlide";
 import { wantsStillness } from "./fx/transition";
+import { WallPortal } from "./fx/WallPortal";
 import { feedback } from "@/lib/kiosk/feedback";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -372,6 +373,7 @@ export function KSheet({
   }, []);
   const width = size === "sm" ? "max-w-sm" : size === "lg" ? "max-w-2xl" : "max-w-md";
   return (
+    <WallPortal>
     <div
       data-closing={closing || undefined}
       className="ksheet-scrim fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
@@ -403,5 +405,6 @@ export function KSheet({
         {footer && <div className="flex gap-2 border-t border-kline/60 p-4">{footer}</div>}
       </div>
     </div>
+    </WallPortal>
   );
 }

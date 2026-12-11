@@ -19,8 +19,6 @@ import { ParentGate } from "./ParentGate";
 import { Screensaver, SleepMode } from "./Screensaver";
 import { VoiceButton } from "./VoiceButton";
 import { HouseRules } from "./HouseRules";
-import { LivingAmbient } from "./LivingAmbient";
-import { BeaconLight } from "./BeaconLight";
 import { KButton, KSegmented, KSheet } from "./ui";
 import { moveScreens } from "./fx/transition";
 import { WallRail, type WallTab } from "./wall/WallRail";
@@ -28,6 +26,7 @@ import { WallSky } from "./wall/WallSky";
 import { WallTopBar } from "./wall/WallTopBar";
 import { TodayView, type TodayMode } from "./wall/TodayView";
 import { KidsView } from "./wall/KidsView";
+import { KidTimers, RailTimers } from "./wall/KidTimers";
 import { useNow } from "./wall/useNow";
 import { childColor } from "@/lib/kiosk/colors";
 import { intensityOf } from "@/lib/kiosk/motion";
@@ -159,7 +158,8 @@ export function KioskShell({
   // deep-water design); the organizer follows the family's schedule (or this wall's pin).
   const appearance = effectiveAppearance(settings, kiosk.deviceSettings);
   const scheduled: WallTheme = forceTheme ?? (look !== "auto" ? look : wallThemeAt(appearance, now, tz));
-  const kidWorld = view.k !== "wall";
+  // A kid's world is always the harbor at night; everything else follows the house's day and night.
+  const kidWorld = view.k === "child";
   const theme: WallTheme = kidWorld ? "night" : scheduled;
   // Before paint, so moving into a kid's world never shows a frame of the wrong colors.
   useLayoutEffect(() => {
@@ -291,6 +291,7 @@ export function KioskShell({
   const openMember = useCallback((m: Member) => {
     moveScreens("open", () => setView(m.kind === "child" ? { k: "child", id: m.id } : { k: "parent", id: m.id }));
   }, []);
+  const openKid = useCallback((id: string) => moveScreens("open", () => setView({ k: "child", id })), []);
   const chooseLook = useCallback((l: Look) => {
     setLook(l);
     try {
@@ -306,13 +307,7 @@ export function KioskShell({
   const children = snap.children;
   // Resolve a child for calm-corner check-ins (the active child, else the first).
   const activeChildId = view.k === "child" ? view.id : children[0]?.id ?? "";
-  // The Beacon tints to the active child's accent while their screen is open.
   const activeChild = view.k === "child" ? children.find((c) => c.id === view.id) : null;
-  const activeAccent = activeChild ? childColor(activeChild) : null;
-  // Adaptive Sensory Intensity (§14) — the ambient dials down for a calm child and
-  // freezes for one with reducedMotion. No active child → standard.
-  const ambIntensity = intensityOf(activeChild?.settings?.sensory);
-  const ambReduced = activeChild?.settings?.reducedMotion === true;
   const weather = settings.weather as { lat?: number; lon?: number; label?: string } | undefined;
   const groceriesLeft = (snap.list_items ?? []).filter((i) => i.list_kind === "grocery" && !i.checked).length;
   const hour = Math.floor(minutesIntoDayInTz(now, tz) / 60);
@@ -329,21 +324,6 @@ export function KioskShell({
       {/* Parent Power — House Modes + live command pops from the phone. */}
       <HouseModeLayer settings={settings} />
       <WallCommandLayer kiosk={kiosk} onStartCalm={() => setCalmOpen(true)} />
-      {/* Harbor Depth — the deep-water layers behind a child's world (§3); the organizer has the
-          sky (WallSky) instead. Duck during Anchor (§9.1). */}
-      {kidWorld && (
-        <div className={cn("transition-opacity duration-700 ease-[var(--ease-harbor-calm)]", anchorActive && "opacity-30")}>
-          <LivingAmbient intensity={ambIntensity} reduced={ambReduced} />
-          <div
-            className="lumen-caustics"
-            aria-hidden
-            style={{ opacity: 0.06 * ambIntensity, ...(ambReduced ? { animationPlayState: "paused" } : null) }}
-          />
-          <BeaconLight accent={activeAccent} active={view.k === "child"} intensity={ambIntensity} reduced={ambReduced} />
-          <div className="grain-overlay" aria-hidden style={{ opacity: 0.025 * ambIntensity }} />
-          <div className="lumen-vignette" aria-hidden />
-        </div>
-      )}
 
       <div className="relative z-10">
         {/* Clock-suspect flag (§1.2) — calm, parent-facing, never alarming. */}
@@ -361,7 +341,9 @@ export function KioskShell({
               badges={{ lists: groceriesLeft }}
               onSleep={() => setManualSleep(true)}
               onParent={() => setGate(true)}
-            />
+            >
+              <RailTimers kids={children} onOpen={openKid} />
+            </WallRail>
             <div className="flex min-w-0 flex-1 flex-col">
               <WallTopBar
                 now={now}
@@ -433,6 +415,15 @@ export function KioskShell({
           />
         )}
 
+        <KidTimers
+          kids={children}
+          hide={view.k === "child" ? view.id : null}
+          onRing={() => {
+            lastActivity.current = Date.now();
+            setAsleep(false);
+          }}
+        />
+
         {calmOpen && (
           // Calm tools are a child's moment — always the deep-water night look.
           <div data-wall="night">
@@ -440,6 +431,9 @@ export function KioskShell({
               tools={snap.calm_tools}
               onCheckIn={(f) => activeChildId && kiosk.checkIn(activeChildId, f)}
               onClose={() => setCalmOpen(false)}
+              sound={fxSound}
+              haptics={fxHaptics}
+              voice={fxSound}
             />
           </div>
         )}

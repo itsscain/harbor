@@ -1,24 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronRight, ListChecks, ShieldCheck, Sprout, Star, Timer, Undo2, Users, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ChevronRight, ListChecks, Sprout, Star } from "lucide-react";
 import type { useKiosk } from "../useKiosk";
 import type { KioskState, KioskStep } from "@/lib/kiosk/types";
-import { afterStep, stepPlan, type KidNow, type NowBoard } from "@/lib/kiosk/routineDay";
-import { reportGroundedDayDone } from "@/lib/kiosk/groundedDone";
-import { spoken, stepMinutes, stepOptions } from "@/lib/kiosk/steps";
+import { stepPlan, type KidNow, type NowBoard } from "@/lib/kiosk/routineDay";
+import { spoken, stepOptions } from "@/lib/kiosk/steps";
 import { setSubTicks, tickKey, useSubTicks } from "@/lib/kiosk/subTicks";
-import { ageBand, GROUNDED_DAY_DONE, GROUNDED_ROUTINE_DONE, GROUNDED_STEP, pickLine } from "@/lib/kiosk/coach";
-import { cheer, doneLine, feedback, play, speak } from "@/lib/kiosk/feedback";
+import { feedback, speak } from "@/lib/kiosk/feedback";
 import { childColor, memberInk, memberTint, onColor } from "@/lib/kiosk/colors";
 import { intensityOf, scaleCount } from "@/lib/kiosk/motion";
 import { serviceDay } from "@/lib/kiosk/time";
 import { childToMember, firstName } from "@/lib/members";
-import { Confetti } from "../Confetti";
 import { MemberAvatar } from "../Member";
 import { ParentGate } from "../ParentGate";
 import { Pressable } from "../Pressable";
 import { StepPic } from "../StepPic";
+import { solidFill, StepLeaving, StepStage, UndoPill } from "../step/StepStage";
+import { REST_MS, useStepBook, type Pending } from "../step/useStepBook";
 import { DrawCheck } from "../fx/DrawCheck";
 import { Rolling } from "../fx/Rolling";
 import { WallPortal } from "../fx/WallPortal";
@@ -41,13 +40,6 @@ type Kiosk = ReturnType<typeof useKiosk>;
 
 /** A grounded kid's card is this warm amber, so they can see today is different. */
 const GROUNDED = "#E0A33B";
-/** How long a finished step can be taken back. */
-const UNDO_MS = 5000;
-/** A card rests this long after a step (the check drawing itself), so mashing doesn't win. */
-const REST_MS = 1300;
-
-type Pending = { childId: string; step: KioskStep; done: string[]; routineDone: boolean; dayDone: boolean; grounded: boolean; line: string };
-
 const stamp = () => Date.now();
 
 export function RightNow({
@@ -67,104 +59,14 @@ export function RightNow({
 }) {
   const state = kiosk.state as KioskState;
   const today = serviceDay(state);
-  const [pending, setPending] = useState<Record<string, Pending>>({});
-  // A finished step waits a few seconds before it's saved, so a wrong tap can be taken back.
-  // The map is the truth (timers outlive renders); the state above is what's on screen.
-  const book = useRef(new Map<string, { p: Pending; t: number }>());
-  const live = useRef(kiosk);
-  useEffect(() => {
-    live.current = kiosk;
-  }, [kiosk]);
-
-  const save = useCallback((p: Pending) => {
-    const k = live.current;
-    k.completeStep(p.childId, p.step);
-    if (p.routineDone) k.bumpStreak(p.childId);
-    if (p.grounded && p.dayDone) reportGroundedDayDone(k, p.childId);
-  }, []);
-  const drop = useCallback((childId: string) => {
-    const e = book.current.get(childId);
-    if (e) window.clearTimeout(e.t);
-    book.current.delete(childId);
-    setPending((m) => {
-      if (!m[childId]) return m;
-      const next = { ...m };
-      delete next[childId];
-      return next;
-    });
-    return e?.p ?? null;
-  }, []);
-  const commit = useCallback(
-    (childId: string) => {
-      const p = drop(childId);
-      if (p) save(p);
-    },
-    [drop, save],
-  );
-  // Leaving the board — or the wall itself going to the background — saves whatever is waiting.
-  useEffect(() => {
-    const b = book.current;
-    const settle = () => {
-      if (document.visibilityState === "hidden") for (const id of [...b.keys()]) commit(id);
-    };
-    document.addEventListener("visibilitychange", settle);
-    return () => {
-      document.removeEventListener("visibilitychange", settle);
-      for (const { p, t } of b.values()) {
-        window.clearTimeout(t);
-        save(p);
-      }
-      b.clear();
-    };
-  }, [save, commit]);
-
-  const finish = useCallback(
-    (kid: KidNow, step: KioskStep, already: string[]) => {
-      const childId = kid.child.id;
-      commit(childId); // the one before it is settled now
-      const s = live.current.state;
-      if (!s) return null;
-      const done = [...already, step.id];
-      const after = afterStep(s, childId, kid.routine, done);
-      const line = !kid.grounded
-        ? after.routineDone
-          ? doneLine()
-          : cheer()
-        : after.dayDone
-          ? GROUNDED_DAY_DONE
-          : after.routineDone
-            ? pickLine(GROUNDED_ROUTINE_DONE)
-            : pickLine(GROUNDED_STEP[ageBand(kid.child.birthday, serviceDay(s))]);
-      const p: Pending = { childId, step, done, ...after, grounded: kid.grounded, line };
-      const t = window.setTimeout(() => commit(childId), UNDO_MS);
-      book.current.set(childId, { p, t });
-      setPending((m) => ({ ...m, [childId]: p }));
-      return p;
-    },
-    [commit],
-  );
-  const undo = useCallback(
-    (childId: string) => {
-      drop(childId);
-      feedback("undo");
-    },
-    [drop],
-  );
-  /** A grown-up's OK'd step is saved right away — no take-backs on a PIN. */
-  const finishNow = useCallback(
-    (kid: KidNow, step: KioskStep, already: string[]) => {
-      const p = finish(kid, step, already);
-      if (p) commit(kid.child.id);
-      return p;
-    },
-    [finish, commit],
-  );
+  const book = useStepBook(kiosk);
+  const { pending } = book;
 
   const kids = filter && board.kids.some((k) => k.child.id === filter) ? board.kids.filter((k) => k.child.id === filter) : board.kids;
   const rows = kids.map((kid) => {
     const p = pending[kid.child.id] ?? null;
     const saved = state.progress[kid.child.id]?.date === today ? state.progress[kid.child.id].completed : [];
-    const done = p && !saved.includes(p.step.id) ? [...saved, p.step.id] : saved;
+    const done = p && !saved.includes(p.id) ? [...saved, p.id] : saved;
     return { kid, done, saved, pending: p, plan: stepPlan(kid.steps, done) };
   });
   const allReady = rows.every((r) => r.plan.finished);
@@ -217,9 +119,8 @@ export function RightNow({
             kiosk={kiosk}
             today={today}
             row={r}
-            onFinish={(step) => finish(r.kid, step, r.done)}
-            onFinishNow={(step) => finishNow(r.kid, step, r.done)}
-            onUndo={() => undo(r.kid.child.id)}
+            onFinish={(step, ok) => book.finishStep(r.kid, step, r.done, ok)}
+            onUndo={() => book.undo(r.kid.child.id)}
             onOpen={() => onOpenChild(r.kid.child.id)}
           />
         ))}
@@ -307,7 +208,6 @@ function KidCard({
   today,
   row,
   onFinish,
-  onFinishNow,
   onUndo,
   onOpen,
 }: {
@@ -319,8 +219,8 @@ function KidCard({
   kiosk: Kiosk;
   today: string;
   row: Row;
-  onFinish: (step: KioskStep) => Pending | null;
-  onFinishNow: (step: KioskStep) => Pending | null;
+  /** `ok`: a grown-up's PIN said yes, so it's saved at once — no take-backs. */
+  onFinish: (step: KioskStep, ok: boolean) => Pending | null;
   onUndo: () => void;
   onOpen: () => void;
 }) {
@@ -352,7 +252,7 @@ function KidCard({
   const counted = kid.steps.filter((s) => !(plan.finished && s.id === plan.treat?.id));
   const doneCount = counted.filter((s) => done.includes(s.id)).length;
   const total = counted.length;
-  const points = (state.points[child.id] ?? 0) + (pending && !saved.includes(pending.step.id) ? pending.step.reward_points : 0);
+  const points = (state.points[child.id] ?? 0) + (pending && !saved.includes(pending.id) ? pending.points : 0);
 
   function complete(step: KioskStep, approved = false) {
     const now = stamp();
@@ -363,7 +263,7 @@ function KidCard({
       return;
     }
     resting.current = now + REST_MS;
-    const p = approved ? onFinishNow(step) : onFinish(step);
+    const p = onFinish(step, approved);
     if (!p) return;
     feedback(p.routineDone ? "arrival" : "step-complete", { ...fx, progress: (doneCount + 1) / Math.max(1, total), say: set.readAloud ? p.line : undefined });
     setLeaving({ step, n: now });
@@ -386,7 +286,7 @@ function KidCard({
 
   function undoLast() {
     if (!pending) return;
-    if (pending.step.kind === "substep") setSubTicks(today, child.id, pending.step.id, []);
+    if (pending.step?.kind === "substep") setSubTicks(today, child.id, pending.id, []);
     setLeaving(null);
     resting.current = 0;
     onUndo();
@@ -426,13 +326,12 @@ function KidCard({
         ) : plan.finished ? (
           <Finished key={plan.treat?.id ?? "done"} kid={kid} treat={plan.treat} tone={tone} delay={leaving ? 900 : 0} onTreat={() => plan.treat && complete(plan.treat)} onOpen={onOpen} />
         ) : plan.now ? (
-          <Stage
+          <StepStage
             key={plan.now.id}
             step={plan.now}
             tone={tone}
-            today={today}
-            childId={child.id}
-            first={kid.routine.type === "first_then"}
+            timerId={`${today}:${child.id}:${plan.now.id}`}
+            eyebrow={kid.routine.type === "first_then" && plan.now.step_type === "first" ? "First" : null}
             delay={leaving ? 860 : 0}
             ticks={allTicks[tickKey(child.id, plan.now.id)] ?? []}
             dense={dense}
@@ -446,29 +345,7 @@ function KidCard({
 
         {/* the step just finished lifts away */}
         {leaving && !set.still && (
-          <div key={leaving.n} className="step-out pointer-events-none absolute inset-0 z-10" aria-hidden>
-            <div className="now-step">
-              <div className="now-words">
-                <span className="now-picbtn">
-                  <span className="now-pic" style={{ background: memberTint(tone, 26) }}>
-                    <span className="now-pic-face opacity-25">
-                      <StepPic e={leaving.step.icon} />
-                    </span>
-                    <DrawCheck className="now-check absolute inset-[20%]" strokeWidth={2.8} />
-                    <span className="absolute inset-0">
-                      <Confetti count={scaleCount(dense ? 12 : 22, set.intensity)} spread={dense ? 110 : 180} accent={tone} />
-                    </span>
-                  </span>
-                </span>
-                <div className="now-text">
-                  <p className="now-label font-display font-extrabold tracking-tight text-ktext">{leaving.step.label}</p>
-                </div>
-              </div>
-              <div className="now-ctl">
-                <div className="now-go" />
-              </div>
-            </div>
-          </div>
+          <StepLeaving key={leaving.n} icon={leaving.step.icon} label={leaving.step.label} tone={tone} count={scaleCount(dense ? 12 : 22, set.intensity)} spread={dense ? 110 : 180} />
         )}
       </div>
 
@@ -487,12 +364,7 @@ function KidCard({
           ) : (
             <span />
           )}
-          {pending ? (
-            <button type="button" onClick={undoLast} className="tide-fade relative flex min-h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-kraise px-3.5 text-[14px] font-bold text-ktext">
-              <Undo2 className="h-4 w-4" /> Undo
-              <span key={pending.step.id} className="undo-drain absolute inset-x-0 bottom-0 h-[3px]" style={{ background: tone, "--undo-ms": `${UNDO_MS}ms` } as CSSProperties} />
-            </button>
-          ) : null}
+          {pending ? <UndoPill id={pending.id} tone={tone} onClick={undoLast} /> : null}
         </div>
         {!plan.finished && (
           <button
@@ -532,250 +404,6 @@ function KidCard({
         </WallPortal>
       )}
     </article>
-  );
-}
-
-/** The step: its picture, its words, and the one button (or the choices, or the little parts). */
-function Stage({
-  step,
-  tone,
-  today,
-  childId,
-  first,
-  delay,
-  ticks,
-  dense,
-  narrow,
-  sound,
-  onDone,
-  onTick,
-  onSpeak,
-}: {
-  step: KioskStep;
-  tone: string;
-  today: string;
-  childId: string;
-  first: boolean;
-  delay: number;
-  ticks: number[];
-  dense: boolean;
-  narrow: boolean;
-  sound: boolean;
-  onDone: () => void;
-  onTick: (i: number) => void;
-  onSpeak: () => void;
-}) {
-  const choices = step.kind === "choice" ? stepOptions(step.choice_options) : [];
-  const all = step.kind === "substep" ? stepOptions(step.substeps) : [];
-  // Every part ticked but the step itself isn't (the wall reloaded at just the wrong moment, or
-  // a grown-up took the step back): the one big button finishes it.
-  const parts = all.every((_, i) => ticks.includes(i)) ? [] : all;
-  const minutes = stepMinutes(step);
-  return (
-    <div className="step-in now-step" style={{ animationDelay: `${delay}ms` }}>
-      <div className="now-words">
-        <StepPicture step={step} tone={tone} id={`${today}:${childId}:${step.id}`} minutes={minutes} sound={sound} small={parts.length > 2 && !narrow} dense={dense} onSpeak={onSpeak} />
-        <div className="now-text">
-          {step.kind === "together" && (
-            <p className="mb-1 inline-flex items-center gap-1.5 text-[14px] font-bold text-kmute">
-              <Users className="h-4 w-4" /> With a grown-up
-            </p>
-          )}
-          {first && step.step_type === "first" && <p className="mb-1 text-[14px] font-bold text-kmute">First</p>}
-          <h2 className="now-label font-display font-extrabold tracking-tight text-ktext">{step.label}</h2>
-          {step.hint && <p className="now-hint font-medium text-kmute">{step.hint}</p>}
-        </div>
-      </div>
-
-      <div className="now-ctl">
-      {choices.length > 0 ? (
-        <div className={cn("grid gap-2.5", choices.length === 1 ? "grid-cols-1" : choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
-          {choices.map((o, i) => (
-            <Pressable
-              key={i}
-              haptics
-              onClick={onDone}
-              className={cn("now-choice flex items-center justify-center rounded-2xl px-2 font-display font-bold text-ktext", "flex-col", dense ? "gap-0.5" : "gap-1")}
-              style={{ background: memberTint(tone, 18), boxShadow: `inset 0 0 0 2px ${memberTint(tone, 50)}` }}
-            >
-              {o.icon && <StepPic e={o.icon} className={dense ? "h-6 w-6 text-[19px]" : "h-10 w-10 text-[30px]"} />}
-              <span className="leading-tight">{o.label}</span>
-            </Pressable>
-          ))}
-        </div>
-      ) : parts.length > 0 && narrow ? (
-        // A small card shows one little part at a time, in the one big button.
-        <Pressable haptics onClick={() => onTick(Math.max(0, parts.findIndex((_, i) => !ticks.includes(i))))} className="now-go flex w-full flex-col items-center justify-center gap-1.5 rounded-[20px] font-display font-extrabold" style={solidFill(tone)}>
-          <span key={ticks.length} className="tide-fade leading-none">
-            {parts.find((_, i) => !ticks.includes(i))?.label ?? "I did it!"}
-          </span>
-          <span className="flex gap-1.5" aria-hidden>
-            {parts.map((_, i) => (
-              <span key={i} className="h-[6px] w-[6px] rounded-full bg-current transition-opacity duration-500" style={{ opacity: ticks.includes(i) ? 1 : 0.35 }} />
-            ))}
-          </span>
-        </Pressable>
-      ) : parts.length > 0 ? (
-        <div className={cn("now-parts", parts.length > 2 && "grid-cols-2")}>
-          {parts.map((o, i) => {
-            const on = ticks.includes(i);
-            return (
-              <Pressable
-                key={i}
-                haptics
-                onClick={() => onTick(i)}
-                aria-pressed={on}
-                className="now-part flex items-center gap-2.5 rounded-2xl px-3 text-left font-display font-bold text-ktext"
-                style={{ background: memberTint(tone, on ? 30 : 13), boxShadow: `inset 0 0 0 1.5px ${memberTint(tone, on ? 80 : 32)}` }}
-              >
-                <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                  style={on ? { background: tone, color: onColor(tone) } : { boxShadow: `inset 0 0 0 2px ${memberTint(tone, 60)}` }}
-                >
-                  {on && <DrawCheck className="h-4 w-4" strokeWidth={3.6} />}
-                </span>
-                <span className={cn("min-w-0 leading-tight transition-opacity", on && "opacity-60")}>{o.label}</span>
-              </Pressable>
-            );
-          })}
-        </div>
-      ) : (
-        <Pressable haptics onClick={onDone} className="now-go flex w-full items-center justify-center gap-2.5 rounded-[22px] font-display font-extrabold" style={solidFill(tone)}>
-          {step.kind === "approval" ? (
-            <>
-              <ShieldCheck className="h-[1.1em] w-[1.1em]" strokeWidth={2.4} /> Ask a grown-up
-            </>
-          ) : (
-            "I did it!"
-          )}
-        </Pressable>
-      )}
-      </div>
-    </div>
-  );
-}
-
-/** The big button: the kid's own color, lit from above. */
-function solidFill(tone: string): CSSProperties {
-  return {
-    color: onColor(tone),
-    background: `linear-gradient(180deg, color-mix(in srgb, ${tone} 88%, #fff), ${tone} 48%, color-mix(in srgb, ${tone} 91%, #000))`,
-    boxShadow: `0 14px 28px -16px ${memberTint(tone, 85)}, inset 0 1.5px 0 rgba(255,255,255,.4)`,
-  };
-}
-
-/* ── The picture, and a timer you can see ─────────────────────────────────── */
-
-/** Timers that are running, by step — they keep going if the board is closed and opened. */
-const running = new Map<string, { start: number; ms: number }>();
-
-function StepPicture({
-  step,
-  tone,
-  id,
-  minutes,
-  sound,
-  small,
-  dense,
-  onSpeak,
-}: {
-  step: KioskStep;
-  tone: string;
-  id: string;
-  minutes: number | null;
-  sound: boolean;
-  small: boolean;
-  dense: boolean;
-  onSpeak: () => void;
-}) {
-  const [t, setT] = useState<{ start: number; ms: number } | null>(() => running.get(id) ?? null);
-  const [left, setLeft] = useState<number | null>(null);
-  const [over, setOver] = useState(false);
-  const [img, setImg] = useState(true);
-  useEffect(() => {
-    if (!t) return;
-    const beat = () => {
-      const l = t.start + t.ms - Date.now();
-      if (l <= 0) {
-        running.delete(id);
-        setT(null);
-        setLeft(null);
-        setOver(true);
-        if (l > -4000) play("bell", sound, 0.9);
-      } else setLeft(Math.ceil(l / 1000));
-    };
-    beat();
-    const iv = window.setInterval(beat, 500);
-    return () => window.clearInterval(iv);
-  }, [t, id, sound]);
-  const start = () => {
-    const v = { start: stamp(), ms: (minutes ?? 1) * 60_000 };
-    running.set(id, v);
-    setOver(false);
-    setT(v);
-    feedback("select", { sound });
-  };
-  const photo = step.photo_url && img ? step.photo_url : null;
-  return (
-    <div className="now-picbtn relative inline-flex flex-col items-center">
-      <button
-        type="button"
-        onClick={onSpeak}
-        aria-label={`Hear: ${step.label}`}
-        className={cn("now-pic step-float", small && "now-pic--small")}
-        style={{ background: `radial-gradient(circle at 50% 34%, ${memberTint(tone, 14)}, ${memberTint(tone, 26)})` }}
-      >
-        {t && (
-          <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
-            <circle cx="50" cy="50" r="47" fill="none" stroke={memberTint(tone, 30)} strokeWidth="5" />
-            <circle
-              cx="50"
-              cy="50"
-              r="47"
-              fill="none"
-              stroke={tone}
-              strokeWidth="5"
-              strokeLinecap="round"
-              pathLength={1}
-              strokeDasharray="1"
-              style={{ strokeDashoffset: left == null ? 0 : 1 - left / (t.ms / 1000), transition: "stroke-dashoffset 1s linear" }}
-            />
-          </svg>
-        )}
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" draggable={false} onError={() => setImg(false)} className="h-[86%] w-[86%] rounded-full object-cover" />
-        ) : (
-          <span className="now-pic-face">
-            <StepPic e={step.icon} />
-          </span>
-        )}
-        <span className="now-hear" aria-hidden>
-          <Volume2 className="h-[46%] w-[46%]" strokeWidth={2.4} />
-        </span>
-      </button>
-      {minutes != null && (
-        <button
-          type="button"
-          onClick={() => {
-            if (!t) start();
-          }}
-          className="now-timer"
-          style={{ color: memberInk(tone, 55), boxShadow: `inset 0 0 0 1.5px ${memberTint(tone, 45)}, 0 6px 16px -10px ${memberTint(tone, 80)}` }}
-        >
-          <Timer className="h-4 w-4" strokeWidth={2.4} />
-          {left != null ? (
-            <span className="tabular-nums">{left >= 600 ? `${Math.ceil(left / 60)} min left` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
-          ) : over ? (
-            dense ? "Time!" : "Time! Nice job"
-          ) : dense ? (
-            `${minutes} min`
-          ) : (
-            `Start ${minutes} min`
-          )}
-        </button>
-      )}
-    </div>
   );
 }
 

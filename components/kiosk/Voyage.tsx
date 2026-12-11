@@ -1,246 +1,258 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
-import type { KioskStep } from "@/lib/kiosk/types";
-import { accentVars, type AccentRamp } from "@/lib/kiosk/accent";
-import { scaleCount } from "@/lib/kiosk/motion";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Daypart } from "@/lib/kiosk/daypart";
 
-/** The Voyage (Kiosk Rework §5.3) — the day as a boat sailing a living, luminous
- *  harbor toward a glowing lighthouse (home). A hybrid scene: soft atmospherics (sky,
- *  water, bloom, caustics, reflection) are GPU-cheap CSS gradient planes; the precise
- *  pieces (track, buoys, boat, lighthouse, beam) are one SVG overlay sharing the boat's
- *  x-math. Daypart-lit, accent-suffused, and fully degradable (reduced-motion / calm /
- *  weak device). All motion is transform/opacity only → 60fps on a cheap tablet. */
+/** The Voyage — a routine as a trip home. A window onto the harbor at the top of a kid's card:
+ *  the sky of the hour, hills, three slow swells, and the kid's own boat, which sails one buoy
+ *  closer to the lighthouse with every step they finish (whichever order they do them in). The
+ *  sea runs on down into the card, so the step they're on sits in calm, deep water.
+ *
+ *  Drawn on a 1120×270 board. Everything that moves by itself moves by transform or opacity
+ *  alone, slower than a breath. Positions in CSS use `--u`: one unit of the board. */
 
-type Body = "sun" | "moon";
-// 7 daypart palettes — the single source feeding both the CSS planes and the SVG disc.
-const DAYPARTS: Record<
-  Daypart,
-  { skyTop: string; skyBot: string; seaTop: string; seaBot: string; shore: string; body: Body; bodyX: number; bodyY: number; bodyCore: string; bodyGlow: string; stars: number }
-> = {
-  dawn:      { skyTop: "#2a3550", skyBot: "#6b5a6e", seaTop: "#26404f", seaBot: "#142634", shore: "#3a4258", body: "sun",  bodyX: 200, bodyY: 96, bodyCore: "#ffdcb0", bodyGlow: "#ff9e6b", stars: 6 },
-  morning:   { skyTop: "#1f4a66", skyBot: "#2e6f86", seaTop: "#1b566e", seaBot: "#0e2f44", shore: "#34536a", body: "sun",  bodyX: 300, bodyY: 70, bodyCore: "#fff0cf", bodyGlow: "#ffd27a", stars: 0 },
-  midday:    { skyTop: "#1f4a66", skyBot: "#123049", seaTop: "#17475f", seaBot: "#0e2a3e", shore: "#2c4a5e", body: "sun",  bodyX: 560, bodyY: 56, bodyCore: "#ffffff", bodyGlow: "#ffe7ad", stars: 0 },
-  afternoon: { skyTop: "#1d4660", skyBot: "#1a3a52", seaTop: "#164257", seaBot: "#0d2738", shore: "#2c4257", body: "sun",  bodyX: 780, bodyY: 78, bodyCore: "#ffe9c2", bodyGlow: "#ffc987", stars: 0 },
-  golden:    { skyTop: "#3a2d4a", skyBot: "#7a4a52", seaTop: "#2a3a4a", seaBot: "#12202c", shore: "#4a3848", body: "sun",  bodyX: 900, bodyY: 92, bodyCore: "#ffd27a", bodyGlow: "#ff8d4d", stars: 0 },
-  dusk:      { skyTop: "#2a2440", skyBot: "#3a2c44", seaTop: "#1e2c3e", seaBot: "#0c1726", shore: "#2e2a44", body: "moon", bodyX: 170, bodyY: 80, bodyCore: "#fdf3da", bodyGlow: "#cdb8ff", stars: 14 },
-  night:     { skyTop: "#16223e", skyBot: "#0c1426", seaTop: "#123049", seaBot: "#0a1a2c", shore: "#1a2740", body: "moon", bodyX: 150, bodyY: 74, bodyCore: "#fdf3da", bodyGlow: "#ffe9b8", stars: 22 },
+const W = 1120;
+const H = 270;
+const START = 118;
+const DOCK = 872;
+
+type Sky = {
+  sky: [string, string];
+  /** At the horizon · under the boat · deep (the card takes this on down). */
+  sea: [string, string, string];
+  hills: [string, string];
+  body: "sun" | "moon";
+  x: number;
+  y: number;
+  core: string;
+  glow: string;
+  /** How strongly the light spreads. */
+  halo: number;
+  clouds: number;
+  stars: number;
+};
+const SKIES: Record<Daypart, Sky> = {
+  dawn: { sky: ["#3a4a74", "#eeb08f"], sea: ["#8b8798", "#456b80", "#122b3c"], hills: ["#8a7389", "#5e5f7d"], body: "sun", x: 560, y: 122, core: "#fff0d6", glow: "#ffbd8a", halo: 0.75, clouds: 0.22, stars: 0 },
+  morning: { sky: ["#2a6b95", "#bfe0df"], sea: ["#7cb9c5", "#2f7a90", "#10344a"], hills: ["#86b4bf", "#4f8c9d"], body: "sun", x: 590, y: 72, core: "#fffaf0", glow: "#fff0c4", halo: 0.7, clouds: 0.34, stars: 0 },
+  midday: { sky: ["#2a78a8", "#c4e5e8"], sea: ["#74bccc", "#2b7892", "#103449"], hills: ["#8abac4", "#5699a8"], body: "sun", x: 560, y: 56, core: "#fffdf6", glow: "#fff3cf", halo: 0.6, clouds: 0.4, stars: 0 },
+  afternoon: { sky: ["#2f7097", "#dfe3c9"], sea: ["#86b5b4", "#317386", "#113241"], hills: ["#94b3a8", "#628f92"], body: "sun", x: 690, y: 84, core: "#fff6df", glow: "#ffe0a3", halo: 0.75, clouds: 0.3, stars: 0 },
+  golden: { sky: ["#4a416e", "#f5b079"], sea: ["#c48f7d", "#5c5f7a", "#182839"], hills: ["#a1707a", "#6a5471"], body: "sun", x: 700, y: 122, core: "#ffe9b8", glow: "#ffab66", halo: 0.85, clouds: 0.2, stars: 0 },
+  dusk: { sky: ["#24264a", "#96718f"], sea: ["#6f6788", "#384564", "#131f33"], hills: ["#67567a", "#484369"], body: "moon", x: 580, y: 78, core: "#fdf3da", glow: "#d9c6ff", halo: 0.55, clouds: 0.1, stars: 14 },
+  night: { sky: ["#0d1731", "#2d4a72"], sea: ["#34557a", "#1d3d5e", "#0c1d30"], hills: ["#26406a", "#1b2f52"], body: "moon", x: 560, y: 74, core: "#fdf3da", glow: "#cfe0ff", halo: 0.5, clouds: 0, stars: 24 },
 };
 
-// Deterministic faint stars (no Math.random → no hydration drift); sliced by intensity.
-const STARS = Array.from({ length: 28 }, (_, i) => ({ x: ((i * 53 + 17) % 1100) + 10, y: ((i * 31 + 9) % 104) + 6 }));
+// Fixed (never random), so the picture is the same on every screen.
+const STARS = Array.from({ length: 24 }, (_, i) => ({ x: ((i * 197 + 61) % 1080) + 20, y: ((i * 47 + 13) % 112) + 8, r: 0.8 + ((i * 7) % 5) * 0.22 }));
 
-function titleFor(d: Daypart): string {
-  if (d === "dawn" || d === "morning") return "This morning's voyage";
-  if (d === "golden" || d === "dusk" || d === "night") return "Tonight's voyage";
-  return "Today's voyage";
+/** The color of the deep water at the bottom of the scene — the card it sits on carries it down. */
+export function voyageSea(d: Daypart): string {
+  return SKIES[d].sea[2];
 }
 
 export function Voyage({
-  steps,
-  doneIds,
-  ramp,
+  total,
+  done,
+  tone,
   daypart,
-  reducedMotion = false,
-  intensity = 1,
-  arrivalSignal,
   uid,
+  still = false,
+  title,
+  boat,
 }: {
-  steps: KioskStep[];
-  doneIds: Set<string>;
-  ramp: AccentRamp;
+  total: number;
+  done: number;
+  /** The kid's color. */
+  tone: string;
   daypart: Daypart;
-  reducedMotion?: boolean;
-  intensity?: number;
-  arrivalSignal?: number;
   uid: string;
+  /** This kid has movement turned off. */
+  still?: boolean;
+  /** Written on the sky, top left. */
+  title?: ReactNode;
+  /** The kid's own boat from Learn, once it has loaded (a little sailboat waits in for it). */
+  boat?: ReactNode;
 }) {
-  const N = steps.length;
-  const doneCount = steps.filter((s) => doneIds.has(s.id)).length;
-  const allDone = N > 0 && doneCount === N;
+  const s = SKIES[daypart];
+  const home = total > 0 && done >= total;
+  const at = (n: number) => START + ((DOCK - START) * n) / Math.max(1, total);
+  const boatX = at(Math.min(done, total));
+  const along = total > 0 ? done / total : 0;
 
-  // Arrival flare — fires exactly once when the routine completes (a one-shot decoration
-  // that never owns the boat's position; position is always derived from doneIds).
-  const prevAllDone = useRef(false);
-  const [flareKey, setFlareKey] = useState(0);
+  // The lamp flares once, when the last step brings the boat home (not when it opened that way).
+  const wasHome = useRef(home);
+  const [flare, setFlare] = useState(0);
   useEffect(() => {
-    if (allDone && !prevAllDone.current && !reducedMotion) setFlareKey((k) => k + 1);
-    prevAllDone.current = allDone;
-  }, [allDone, reducedMotion]);
+    if (home && !wasHome.current) setFlare((k) => k + 1);
+    wasHome.current = home;
+  }, [home]);
 
-  // Boat surge — a brief forward-lean overshoot when a step is completed (§6 "momentum on
-  // advance"). Driven by arrivalSignal (a tap timestamp) so a passive re-render doesn't
-  // trigger it; purely decorative — the boat's target x stays derived from doneIds.
-  const prevSig = useRef(arrivalSignal);
-  const [surgeKey, setSurgeKey] = useState(0);
-  useEffect(() => {
-    if (arrivalSignal != null && arrivalSignal !== prevSig.current && !reducedMotion) setSurgeKey((k) => k + 1);
-    prevSig.current = arrivalSignal;
-  }, [arrivalSignal, reducedMotion]);
-
-  if (N < 2) return null;
-
-  const currentIdx = steps.findIndex((s) => !doneIds.has(s.id));
-  const xStart = 150;
-  const xEnd = 1010;
-  const xFor = (i: number) => xStart + (xEnd - xStart) * ((i + 0.5) / N);
-  // Boat sits at the first not-done node, or the dock when done; clamped short of the
-  // lighthouse so it never collides on small step counts.
-  const boatX = allDone ? xEnd : Math.min(xFor(currentIdx < 0 ? 0 : currentIdx), 980);
-  const proximity = doneCount / N; // 0→1 drives lighthouse + beam brightness (continuous)
-  const litFrac = Math.max(0, (boatX - 70) / 940); // scaleX of the lit journey track
-  const D = DAYPARTS[daypart];
-  const glide: CSSProperties | undefined = reducedMotion ? undefined : { transition: "transform 0.6s var(--ease-harbor-out)" };
-  const fade: CSSProperties | undefined = reducedMotion ? undefined : { transition: "opacity 0.6s var(--ease-harbor-calm)" };
-  const lhBright = 0.4 + 0.55 * proximity;
-  const beamOp = 0.12 + 0.5 * proximity;
-
-  const starCount = Math.max(0, scaleCount(D.stars, intensity));
-  const starBg =
-    D.stars > 0 && starCount > 0
-      ? STARS.slice(0, starCount)
-          .map((s) => `radial-gradient(1.5px 1.5px at ${((s.x / 1120) * 100).toFixed(1)}% ${((s.y / 138) * 100).toFixed(1)}%, rgba(223,230,255,.9), transparent)`)
-          .join(",")
-      : "none";
-
-  const rootStyle = {
-    ...accentVars(ramp.accent),
-    "--sky-top": D.skyTop,
-    "--sky-bot": D.skyBot,
-    "--sea-top": D.seaTop,
-    "--sea-bot": D.seaBot,
-    "--shore": D.shore,
-    "--body-core": D.bodyCore,
-    "--body-glow": D.bodyGlow,
-    "--body-x": `${((D.bodyX / 1120) * 100).toFixed(2)}%`,
-    "--body-y": `${((D.bodyY / 250) * 100).toFixed(2)}%`,
-    "--vg-intensity": String(intensity),
-    aspectRatio: "1120 / 250",
-    boxShadow: `inset 0 1px 0 rgba(255,255,255,.04), 0 20px 50px -30px #000, 0 0 0 1px ${ramp.glow}`,
-  } as CSSProperties;
+  const id = (n: string) => `vg-${n}-${uid}`;
+  const url = (n: string) => `url(#${id(n)})`;
+  const rock = `color-mix(in srgb, ${s.hills[1]} 46%, #0b1b29)`;
+  const dark = s.body === "moon";
 
   return (
-    <div className="vg-root relative mb-4 overflow-hidden rounded-[24px]" data-rm={reducedMotion ? "" : undefined} style={rootStyle}>
-      {/* atmospheric planes (CSS gradients; composite for free) */}
-      <div className="vg-sky" />
-      {D.stars > 0 && <div className="vg-stars" style={{ backgroundImage: starBg }} />}
-      <div className="vg-bloom" />
-      <div className="vg-shore" />
-      <div className="vg-water" />
-      <div className="vg-reflect" />
-      <div className="vg-caustics" />
-      <div className="vg-waterline" />
-
-      <span className="pointer-events-none absolute left-4 top-3 z-10 text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: ramp.text }}>
-        {titleFor(daypart)}
-      </span>
-      <span className="pointer-events-none absolute right-4 top-3 z-10 text-xs font-semibold tabular-nums" style={{ color: ramp.text }}>
-        {allDone ? "Home! 🎉" : `${doneCount} of ${N}`}
-      </span>
-
-      <svg viewBox="0 0 1120 250" preserveAspectRatio="xMidYMid meet" className="vg-svg absolute inset-0 h-full w-full">
+    <div
+      className="vg"
+      data-still={still || undefined}
+      data-home={home || undefined}
+      style={{ "--tone": tone, "--sky-a": s.sky[0], "--sky-b": s.sky[1], "--sea-a": s.sea[0], "--sea-b": s.sea[1], "--sea-c": s.sea[2], "--glow": s.glow } as CSSProperties}
+    >
+      {/* Sky, sun or moon, clouds, far hills */}
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" className="vg-layer" aria-hidden>
         <defs>
-          <radialGradient id={`vg-bodyglow-${uid}`}>
-            <stop offset="0" stopColor={D.bodyGlow} stopOpacity="0.85" />
-            <stop offset="45%" stopColor={D.bodyGlow} stopOpacity="0.25" />
-            <stop offset="100%" stopColor={D.bodyGlow} stopOpacity="0" />
+          <radialGradient id={id("halo")}>
+            <stop offset="0" stopColor={s.glow} stopOpacity="0.95" />
+            <stop offset="0.2" stopColor={s.glow} stopOpacity="0.5" />
+            <stop offset="0.55" stopColor={s.glow} stopOpacity="0.14" />
+            <stop offset="1" stopColor={s.glow} stopOpacity="0" />
           </radialGradient>
-          <radialGradient id={`vg-buoy-${uid}`}>
-            <stop offset="0" stopColor={ramp.bright} stopOpacity="0.9" />
-            <stop offset="100%" stopColor={ramp.bright} stopOpacity="0" />
+        </defs>
+        {STARS.slice(0, s.stars).map((p, i) => (
+          <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="#e8f0ff" opacity={0.35 + (i % 4) * 0.14} className={i % 3 === 0 ? "vg-star" : undefined} style={{ animationDelay: `${(i % 5) * -1.7}s` }} />
+        ))}
+        <circle cx={s.x} cy={s.y} r="190" fill={url("halo")} opacity={s.halo} className="vg-halo" />
+        <circle cx={s.x} cy={s.y} r="27" fill={s.core} />
+        {dark && (
+          <g fill="#b9a98a" opacity="0.28">
+            <circle cx={s.x - 8} cy={s.y - 6} r="6" />
+            <circle cx={s.x + 9} cy={s.y + 5} r="4.4" />
+            <circle cx={s.x - 3} cy={s.y + 12} r="3" />
+          </g>
+        )}
+        {s.clouds > 0 && (
+          <g fill="#fff" opacity={s.clouds}>
+            <g className="vg-cloud">
+              <path d="M392 74c0-11 10-18 20-16 4-11 17-17 29-12 7-9 24-10 32 1 11-4 24 3 25 14 8 1 13 6 13 13z" />
+            </g>
+            <g className="vg-cloud vg-cloud--b">
+              <path d="M772 52c0-8 8-14 16-12 4-8 14-12 23-8 6-7 18-7 24 1 9-3 18 2 19 10 6 1 10 4 10 9z" opacity="0.8" />
+            </g>
+          </g>
+        )}
+        <path d="M60 156C200 128 330 112 470 128 590 142 690 138 800 124c110-13 220-6 330 12v22H60z" fill={s.hills[0]} opacity="0.62" />
+        <path d="M-10 158C60 118 150 104 236 128c62 18 120 4 196 12 66 7 108 14 176 18z" fill={s.hills[1]} opacity="0.85" />
+      </svg>
+
+      <div className="vg-water" />
+      <div className="vg-wave vg-wave--far" />
+      <div className="vg-wave vg-wave--mid" />
+
+      {/* Light on the water, the way home, the island */}
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" className="vg-layer" aria-hidden>
+        <defs>
+          <radialGradient id={id("buoy")}>
+            <stop offset="0" stopColor={`color-mix(in srgb, ${tone} 70%, #fff)`} stopOpacity="0.85" />
+            <stop offset="1" stopColor={tone} stopOpacity="0" />
           </radialGradient>
-          <radialGradient id={`vg-lh-${uid}`}>
-            <stop offset="0" stopColor="#ffe1a0" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#ffd27a" stopOpacity="0" />
+          <radialGradient id={id("lamp")}>
+            <stop offset="0" stopColor="#fff3c9" stopOpacity="1" />
+            <stop offset="0.35" stopColor="#ffd98a" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#ffcf70" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id={`vg-beam-${uid}`} x1="1" y1="0" x2="0" y2="0">
-            <stop offset="0" stopColor="#ffd27a" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#ffd27a" stopOpacity="0" />
+          <linearGradient id={id("beam")} x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0" stopColor="#ffeebb" stopOpacity="0.75" />
+            <stop offset="1" stopColor="#ffe29a" stopOpacity="0" />
           </linearGradient>
-          <linearGradient id={`vg-tower-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f4f7fc" />
-            <stop offset="1" stopColor="#aab4c8" />
+          <linearGradient id={id("tower")} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#fbf8f1" />
+            <stop offset="0.55" stopColor="#ece6da" />
+            <stop offset="1" stopColor="#bdb9b4" />
           </linearGradient>
-          <linearGradient id={`vg-hull-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#eef1fb" />
-            <stop offset="1" stopColor="#b7bed6" />
+          <linearGradient id={id("band")} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#e0705c" />
+            <stop offset="1" stopColor="#a8463c" />
           </linearGradient>
         </defs>
 
-        {/* celestial body — a tight edge-glow (the wide soft bloom is the CSS plane) + crisp disc */}
-        <circle cx={D.bodyX} cy={D.bodyY} r="44" fill={`url(#vg-bodyglow-${uid})`} />
-        <circle cx={D.bodyX} cy={D.bodyY} r="28" fill={D.bodyCore} />
-        {D.body === "moon" && <circle cx={D.bodyX + 12} cy={D.bodyY - 6} r="28" fill={D.skyTop} />}
-
-        {/* journey track — dashed base + lit segment grown via scaleX (transform, not the d attr) */}
-        <path d="M70 178 H1010" stroke="#23304a" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
-        <g style={{ transform: `scaleX(${litFrac})`, transformOrigin: "70px 178px", ...glide }}>
-          <path d="M70 178 H1010" stroke={ramp.glow} strokeWidth="10" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.5" />
-          <path d="M70 178 H1010" stroke={ramp.deep} strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.95" />
+        <g fill={s.glow}>
+          {[62, 50, 42, 30, 22].map((w, i) => (
+            <ellipse key={w} cx={s.x + (i % 2 ? 5 : -5)} cy={162 + i * 9} rx={w / 1.6} ry="1.9" className="vg-glint" style={{ animationDelay: `${i * -1.3}s` }} />
+          ))}
         </g>
 
-        {/* buoys — done = lit + reflection; current = boat (nothing); upcoming = dim */}
-        {steps.map((s, i) => {
-          const done = doneIds.has(s.id);
-          const isCurrent = i === currentIdx && !allDone;
-          if (isCurrent) return null;
-          const x = xFor(i);
-          if (!done) {
-            return (
-              <g key={s.id}>
-                <circle cx={x} cy="178" r="7" fill="#2c3a55" />
-                <circle cx={x} cy="178" r="7" fill="none" stroke="#3c4a66" strokeWidth="2" />
-              </g>
-            );
-          }
+        {/* The beam sweeps once there's some light to it */}
+        <g className="vg-beam" style={{ opacity: home ? 0.85 : along * 0.3 }}>
+          <g className="vg-sweep">
+            <path d="M1030 82 560 18v128l470-54z" fill={url("beam")} />
+          </g>
+        </g>
+
+        {/* The island: home */}
+        <path d="M900 214c14-20 34-36 62-42 34-8 88-10 122 0 18 5 30 12 40 20v34H900z" fill={rock} />
+        <path d="M930 184c22-13 60-18 100-18 34 0 66 4 86 14-30-5-60-8-92-8-34 0-64 4-94 12z" fill={s.hills[1]} opacity="0.9" />
+        <g fill={rock}>
+          <path d="m1078 170 9-30 9 30z" />
+          <path d="m1092 173 7-23 7 23z" />
+          <path d="m946 178 6-20 6 20z" />
+        </g>
+        <path d="M968 172v-21h34v21z" fill="#efe8da" />
+        <path d="M968 172v-21h9v21z" fill="#fff" opacity="0.35" />
+        <path d="m962 153 23-17 23 17z" fill="#9c4a40" />
+        <rect x="994" y="136" width="5" height="11" fill="#7c3b34" />
+        <rect x="981" y="156" width="9" height="9" rx="1.5" fill={home || dark ? "#ffd98a" : "#54697c"} style={{ transition: "fill 1.6s var(--ease-tide)" }} />
+        <path d="M1014 170 1020 98h20l6 72z" fill={url("tower")} />
+        <path d="m1016 152 1.2-15h25.6l1.2 15zM1018.600 122l1.100-13h20.600l1.100 13z" fill={url("band")} />
+        <rect x="1026" y="156" width="8" height="14" rx="4" fill="#4a4038" />
+        <rect x="1015" y="93" width="30" height="5" rx="2.5" fill="#35445a" />
+        <rect x="1021" y="78" width="18" height="15" rx="2" fill={home ? "#fff0bd" : "#2b3d55"} style={{ transition: "fill 1.6s var(--ease-tide)" }} />
+        <path d="M1027 78v15M1033 78v15" stroke="#35445a" strokeWidth="1.4" />
+        <path d="M1017 79q13-19 26 0z" fill="#b24a3e" />
+        <circle cx="1030" cy="67" r="2.4" fill="#b24a3e" />
+        <circle cx="1030" cy="86" r="74" fill={url("lamp")} style={{ opacity: home ? 1 : 0.18 + along * 0.4, transition: "opacity 2s var(--ease-tide)" }} />
+        <circle cx="1030" cy="86" r="4" fill="#ffe7a8" />
+        {flare > 0 && !still && <circle key={flare} cx="1030" cy="86" r="90" fill={url("lamp")} className="vg-flare" />}
+
+        {/* The way there: a buoy for every step, lit as each one's done */}
+        <path d={`M${START} 197H${DOCK}`} stroke="#fff" strokeOpacity="0.3" strokeWidth="3" strokeDasharray="0.1 13" strokeLinecap="round" />
+        <g style={{ transformOrigin: `${START}px 0`, transform: `scaleX(${Math.max(0.0001, (boatX - START) / (DOCK - START))})` }} className="vg-glide">
+          <path d={`M${START} 197H${DOCK}`} stroke={tone} strokeOpacity="0.28" strokeWidth="11" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <path d={`M${START} 197H${DOCK}`} stroke={`color-mix(in srgb, ${tone} 76%, #fff)`} strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </g>
+        {Array.from({ length: total + 1 }, (_, i) => {
+          const lit = i < done || (home && i <= done);
           return (
-            <g key={s.id}>
-              <circle cx={x} cy="178" r="28" fill={`url(#vg-buoy-${uid})`} opacity={Math.min(1, 0.9 * intensity)} />
-              <ellipse cx={x} cy="194" rx="4" ry="11" fill={ramp.bright} opacity="0.22" /> {/* reflection on the water */}
-              <circle cx={x} cy="178" r="9" fill={ramp.bright} />
-              <circle cx={x} cy="178" r="9" fill="none" stroke="#cfd6ff" strokeWidth="1.5" />
+            <g key={i} transform={`translate(${at(i)} 197)`}>
+              <g className="vg-buoy" style={{ animationDelay: `${(i % 4) * -1.6}s` }}>
+                <circle r="24" fill={url("buoy")} style={{ opacity: lit ? 1 : 0, transition: "opacity 1.4s var(--ease-tide)" }} />
+                <circle r={lit ? 7.5 : 5} fill={lit ? `color-mix(in srgb, ${tone} 46%, #fff)` : "rgba(255,255,255,.36)"} style={{ transition: "r 700ms var(--ease-tide), fill 1s var(--ease-tide)" }} />
+              </g>
             </g>
           );
         })}
-
-        {/* the boat — outer group advances (translateX, glides on completion); a middle group
-            holds the baseline position so the inner CSS bob transform doesn't clobber it */}
-        <g style={{ transform: `translateX(${boatX}px)`, ...glide }}>
-          <g transform="translate(0,178)">
-          <g key={surgeKey} className={!reducedMotion && surgeKey > 0 ? "vg-surge" : undefined} style={{ transformBox: "fill-box", transformOrigin: "center" }}>
-          <g className={reducedMotion ? undefined : "vg-bob"}>
-            <path d="M-26 10 L-78 2 L-78 20 Z" fill={ramp.glow} opacity="0.18" /> {/* wake */}
-            <circle cx="0" cy="0" r="42" fill={`url(#vg-buoy-${uid})`} opacity="0.7" /> {/* lit aura */}
-            <path d="M-18 24 L18 24 L14 36 L-14 36 Z" fill={ramp.deep} opacity="0.22" /> {/* reflection */}
-            <path d="M-26 6 L26 6 L20 22 L-20 22 Z" fill={`url(#vg-hull-${uid})`} />
-            <rect x="-1.5" y="-30" width="3" height="36" fill="#cdd4f0" />
-            <path d="M2 -29 L2 1 L30 1 Z" fill={ramp.accent} />
-            <path d="M-2 -24 L-2 -2 L-24 -2 Z" fill={ramp.bright} />
-          </g>
-          </g>
-          </g>
-        </g>
-
-        {/* the lighthouse — home; brightness ramps with proximity, beam sweeps + flares on arrival */}
-        <g transform="translate(1010,0)">
-          <circle cx="0" cy="120" r="78" fill={`url(#vg-lh-${uid})`} style={{ opacity: lhBright, ...fade }} />
-          <path d="M-46 178 Q-30 168 0 168 Q30 168 46 178 Z" fill="#0e2236" />
-          <path d="M-13 168 L-9 96 L9 96 L13 168 Z" fill={`url(#vg-tower-${uid})`} />
-          <path d="M-13 150 L13 150 M-11 130 L11 130 M-10 112 L10 112" stroke="#c2462f" strokeWidth="6" opacity="0.85" />
-          <rect x="-11" y="78" width="22" height="20" rx="3" fill="#1a2740" />
-          {/* the sweeping beam — pivots about the lamp (fill-box origin), brightens with proximity */}
-          <g className={reducedMotion ? undefined : "vg-beam"} style={{ opacity: beamOp, transformBox: "fill-box", transformOrigin: "100% 100%" }}>
-            <path d="M0 88 L-200 26 L-200 88 Z" fill={`url(#vg-beam-${uid})`} opacity="0.5" />
-            <path d="M0 88 L-165 48 L-165 84 Z" fill={`url(#vg-beam-${uid})`} />
-          </g>
-          <circle cx="0" cy="88" r="7" fill="#ffd27a" />
-          <circle cx="0" cy="88" r="16" fill={`url(#vg-lh-${uid})`} style={{ opacity: lhBright, ...fade }} />
-          <path d="M-9 74 L9 74 L5 66 L-5 66 Z" fill="#cdd4e6" />
-          {flareKey > 0 && !reducedMotion && <circle key={flareKey} className="vg-flare" cx="0" cy="88" r="26" fill={`url(#vg-lh-${uid})`} />}
-        </g>
       </svg>
+
+      <div className="vg-boat vg-glide" style={{ transform: `translate3d(calc(${Math.round(boatX * 10) / 10} * var(--u)), 0, 0)` }}>
+        <div className="vg-bob">
+          <div className="vg-hull" style={{ opacity: boat ? 0 : 1 }}>
+            <LittleBoat tone={tone} uid={uid} />
+          </div>
+          {boat && <div className="vg-hull tide-fade">{boat}</div>}
+        </div>
+      </div>
+
+      <div className="vg-wave vg-wave--near" />
+      <div className="vg-shade" />
+      {title && <div className="vg-title">{title}</div>}
     </div>
+  );
+}
+
+/** A plain little sailboat in the kid's color (until their own boat has loaded). */
+function LittleBoat({ tone, uid }: { tone: string; uid: string }) {
+  return (
+    <svg viewBox="0 0 140 140" aria-hidden>
+      <defs>
+        <linearGradient id={`lb-h-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={`color-mix(in srgb, ${tone} 78%, #fff)`} />
+          <stop offset="1" stopColor={`color-mix(in srgb, ${tone} 82%, #000)`} />
+        </linearGradient>
+      </defs>
+      <path d="M66 96V22" stroke="#7a5230" strokeWidth="5" strokeLinecap="round" />
+      <path d="M71 30q34 22 38 60H71z" fill="#fff" />
+      <path d="M61 40Q34 62 30 90h31z" fill="#fff" opacity="0.82" />
+      <path d="M20 98h102q-4 24-26 30H46Q26 122 20 98z" fill={`url(#lb-h-${uid})`} />
+      <path d="M22 102h98" stroke="#fff" strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" />
+    </svg>
   );
 }

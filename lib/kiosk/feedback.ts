@@ -146,7 +146,7 @@ const note = (i: number) => SCALE[Math.max(0, Math.min(SCALE.length - 1, Math.ro
 export type SoundName =
   | "step" | "routine" | "reward" | "arrive" | "transition" | "error" | "milestone"
   | "tap" | "navigate" | "back" | "tabswitch" | "break" | "listen" | "listenend" | "select"
-  | "bell" | "soon" | "undo";
+  | "bell" | "soon" | "undo" | "pop";
 
 // The lightest, most-repeated sounds are debounced so rapid taps never stack into
 // noise (§3.3 / Edge-Cases L3) — at most one of EACH light sound per ~45ms window
@@ -205,6 +205,10 @@ export function play(name: SoundName, enabled = true, gain = 1, progress = 0) {
       case "soon": // a little time left: one quiet bell
         bell(ctx, 523.25, 0, 2.4, 0.07);
         break;
+      case "pop": // a bubble: a round little note, wherever `progress` is up the scale
+        mallet(ctx, note(2 + Math.round(Math.max(0, Math.min(1, progress)) * 7)), 0, 0.8, 0.12);
+        drip(ctx, 659.25, 0.03);
+        break;
       case "undo": // a step back down
         mallet(ctx, 392, 0, 0.4, 0.09);
         mallet(ctx, 329.63, 0.1, 0.5, 0.08);
@@ -249,6 +253,73 @@ export function chime(enabled = true) {
   play("step", enabled, 1, 0.5);
 }
 
+/** Soft, low noise (the sound of far-off water), looped without a seam. */
+function softNoise(ctx: AudioContext): AudioBufferSourceNode {
+  const size = 4 * ctx.sampleRate;
+  const fade = Math.floor(ctx.sampleRate / 2); // the end blends into the start
+  const raw = new Float32Array(size + fade);
+  let last = 0;
+  for (let i = 0; i < raw.length; i++) {
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; // integrate → brown noise
+    raw[i] = last * 3.2;
+  }
+  const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < size; i++) {
+    const k = i < fade ? i / fade : 1;
+    data[i] = k < 1 ? raw[i] * Math.sqrt(k) + raw[size + i] * Math.sqrt(1 - k) : raw[i];
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  return src;
+}
+
+export type BreathSea = { breathe: (phase: "in" | "out", secs: number) => void; stop: () => void };
+
+/** The sea, breathing along: it swells and brightens as they breathe in, and draws all the way
+ *  back as they breathe out. Started from a tap; null where there's no Web Audio. */
+export function startBreathSea(): BreathSea | null {
+  const ctx = getAudioCtx();
+  if (!ctx) return null;
+  try {
+    if (ctx.state === "suspended") void ctx.resume();
+    const src = softNoise(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 280;
+    filter.Q.value = 0.4;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.0001;
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start();
+    const glide = (p: AudioParam, to: number, secs: number) => {
+      const t = ctx.currentTime;
+      p.cancelScheduledValues(t);
+      p.setValueAtTime(Math.max(0.0001, p.value), t);
+      p.exponentialRampToValueAtTime(to, t + secs);
+    };
+    const loud = 0.5 + 0.5 * (fxDefaults.quiet ? 0.2 : 1);
+    glide(gain.gain, 0.02 * loud, 2);
+    return {
+      breathe(phase, secs) {
+        glide(gain.gain, (phase === "in" ? 0.15 : 0.018) * loud, secs);
+        glide(filter.frequency, phase === "in" ? 980 : 240, secs);
+      },
+      stop() {
+        try {
+          glide(gain.gain, 0.0001, 1.4);
+          src.stop(ctx.currentTime + 1.5);
+        } catch {
+          /* already stopped */
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Sleep sound machine (HARBOR_V2 §9.2.17) — a gentle looping brown-noise "waves"
  *  bed for bedtime, matching Buddy's nightlight/sound-machine for free. Started on
  *  an explicit tap (autoplay-safe). Returns a stop() fn, or null if unavailable. */
@@ -257,18 +328,7 @@ export function startSoundMachine(): (() => void) | null {
   if (!ctx) return null;
   try {
     if (ctx.state === "suspended") void ctx.resume();
-    const size = 2 * ctx.sampleRate;
-    const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < size; i++) {
-      const white = Math.random() * 2 - 1;
-      last = (last + 0.02 * white) / 1.02; // integrate → brown noise (soft, low)
-      data[i] = last * 3.2;
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
+    const src = softNoise(ctx);
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.value = 550; // muffle into a calm "waves" wash

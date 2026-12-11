@@ -615,161 +615,57 @@ h4,
   }
 }
 
-/* ── The Voyage (Kiosk Rework §5.3) — a luminous, layered harbor scene ──────────────
-   Atmospheric planes are GPU-cheap CSS gradients reading the daypart + accent CSS vars
-   set inline; all motion is transform/opacity only. `data-rm` freezes everything for a
-   per-child reduced-motion setting; `data-lite` (reserved) drops the heaviest layers on
-   weak devices. The crisp pieces (track/buoys/boat/lighthouse/beam) live in the SVG. */
-.vg-svg {
-  z-index: 2;
+/* ── The Voyage (Voyage.tsx) — the harbor scene at the top of a kid's card ────────────
+   A 1120×270 board: `--u` is one unit of it (the card is the size container). Everything
+   that moves by itself is transform or opacity only, slower than a breath. */
+.vg {
+  --u: calc(100cqw / 1120);
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  height: min(calc(270 * var(--u)), 33cqh);
+  background: linear-gradient(180deg, var(--sky-a), var(--sky-b) calc(152 * var(--u)));
 }
-.vg-sky {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, var(--sky-top), var(--sky-bot));
-  transition: background 1.2s var(--ease-harbor-calm);
-}
-.vg-stars {
-  position: absolute;
-  inset: 0 0 45% 0;
-  background-repeat: no-repeat;
-  animation: vg-twinkle 7s var(--ease-harbor-calm) infinite;
-}
-.vg-bloom {
-  position: absolute;
-  left: var(--body-x);
-  top: var(--body-y);
-  width: 26%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle, var(--body-glow) 0%, transparent 62%);
-  opacity: 0.5;
-  mix-blend-mode: screen;
-  animation: vg-bloom-breathe 9s var(--ease-harbor-calm) infinite;
-}
-.vg-shore {
+.vg-layer { position: absolute; inset: auto 0 0 0; width: 100%; height: calc(270 * var(--u)); }
+.vg-water { position: absolute; inset: auto 0 0 0; height: calc(114 * var(--u)); background: linear-gradient(180deg, var(--sea-a), var(--sea-b) 46%, var(--sea-c)); }
+.vg-wave {
   position: absolute;
   left: 0;
-  right: 0;
-  top: 52%;
-  height: 12%;
-  background: linear-gradient(180deg, var(--shore), transparent);
-  opacity: 0.45;
-  filter: blur(2px);
-  -webkit-mask-image: linear-gradient(180deg, #000, transparent);
-  mask-image: linear-gradient(180deg, #000, transparent);
-}
-.vg-water {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 60%;
   bottom: 0;
-  background: linear-gradient(180deg, var(--sea-top), var(--sea-bot));
-  transition: background 1.2s var(--ease-harbor-calm);
-}
-.vg-reflect {
-  position: absolute;
-  top: 60%;
-  bottom: 0;
-  left: var(--body-x);
-  width: 7%;
-  transform: translateX(-50%);
-  background: linear-gradient(180deg, var(--body-glow), transparent 80%);
-  opacity: 0.22;
-  mix-blend-mode: screen;
-  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 3px, transparent 3px 7px);
-  mask-image: repeating-linear-gradient(180deg, #000 0 3px, transparent 3px 7px);
-  animation: vg-reflect 5s var(--ease-harbor-calm) infinite;
-}
-.vg-caustics {
-  position: absolute;
-  left: -22%;
-  right: -22%;
-  top: 60%;
-  bottom: -10%;
-  opacity: calc(0.08 * var(--vg-intensity, 1));
-  background:
-    radial-gradient(38% 30% at 30% 38%, var(--accent-glow), transparent 70%),
-    radial-gradient(32% 26% at 68% 60%, rgba(120, 200, 230, 0.4), transparent 70%),
-    radial-gradient(28% 22% at 50% 80%, var(--accent-soft), transparent 70%);
-  animation: lumen-caustics 46s var(--ease-harbor-calm) infinite alternate;
+  width: 200%;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 110' preserveAspectRatio='none'%3E%3Cpath d='M0 8C93 0 187 0 280 8S467 16 560 8 747 0 840 8s187 8 280 0V110H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 110' preserveAspectRatio='none'%3E%3Cpath d='M0 8C93 0 187 0 280 8S467 16 560 8 747 0 840 8s187 8 280 0V110H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x;
   will-change: transform;
 }
-.vg-waterline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 60%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--body-glow), transparent);
-  opacity: 0.4;
-  mix-blend-mode: screen;
-  animation: vg-shimmer 4s var(--ease-harbor-calm) infinite;
-}
-.vg-bob {
-  animation: vg-bob 6s var(--ease-harbor-calm) infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.vg-beam {
-  animation: vg-beam-sweep 12s var(--ease-harbor-calm) infinite;
-}
-.vg-flare {
-  animation: vg-flare 1.6s var(--ease-harbor-out) 1 both;
-}
-.vg-surge {
-  animation: vg-surge 0.6s var(--ease-harbor-emphasis) 1;
-}
-@keyframes vg-twinkle {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 0.9; }
-}
-@keyframes vg-bloom-breathe {
-  0%, 100% { transform: translate(-50%, -50%) scale(1); }
-  50% { transform: translate(-50%, -50%) scale(1.06); }
-}
-@keyframes vg-reflect {
-  0%, 100% { opacity: 0.18; transform: translateX(-50%) translateY(0); }
-  50% { opacity: 0.26; transform: translateX(-50%) translateY(2px); }
-}
-@keyframes vg-shimmer {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.55; }
-}
-@keyframes vg-bob {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-4px) rotate(1deg); }
-}
-@keyframes vg-beam-sweep {
-  0%, 100% { transform: rotate(-14deg); }
-  50% { transform: rotate(14deg); }
-}
-@keyframes vg-flare {
-  0% { opacity: 0; transform: scale(0.6); }
-  30% { opacity: 0.9; transform: scale(1.15); }
-  100% { opacity: 0; transform: scale(1.4); }
-}
-@keyframes vg-surge {
-  0% { transform: translateX(0); }
-  35% { transform: translateX(10px); }
-  100% { transform: translateX(0); }
-}
-/* Per-child reduced-motion (not just the OS query): freeze every Voyage motion, leaving
-   the correct lit end-state (boat at its node, buoys lit, lighthouse at its brightness). */
-.vg-root[data-rm] *,
-.vg-root[data-rm] *::before,
-.vg-root[data-rm] *::after {
-  animation: none !important;
-  transition: none !important;
-}
-/* Weak-device hook (reserved; never set in v1) — drop the heaviest atmospherics. */
-.vg-root[data-lite] .vg-caustics,
-.vg-root[data-lite] .vg-stars,
-.vg-root[data-lite] .vg-waterline,
-.vg-root[data-lite] .vg-shore {
-  display: none;
-}
+.vg-wave--far { height: calc(106 * var(--u)); background: linear-gradient(180deg, var(--sea-b), var(--sea-c)); opacity: 0.34; animation: wall-swell 72s linear infinite; }
+.vg-wave--mid { height: calc(86 * var(--u)); background: linear-gradient(180deg, color-mix(in srgb, var(--sea-b) 88%, #fff), var(--sea-c)); opacity: 0.5; animation: wall-swell 54s linear infinite reverse; }
+.vg-wave--near { height: calc(64 * var(--u)); background: linear-gradient(180deg, color-mix(in srgb, var(--sea-b) 62%, var(--sea-c)), var(--sea-c) 78%); animation: wall-swell 40s linear infinite; }
+.vg-boat { position: absolute; left: 0; bottom: calc(40 * var(--u)); width: calc(128 * var(--u)); height: calc(128 * var(--u)); margin-left: calc(-64 * var(--u)); }
+.vg-hull { position: absolute; inset: 0; transition: opacity 700ms var(--ease-tide); }
+.vg-hull > span, .vg-hull > span > svg, .vg-hull > svg { width: 100% !important; height: 100% !important; overflow: visible; }
+/* A finished step carries the boat to the next buoy — it sails there, it doesn't jump. */
+.vg-glide { transition: transform 2600ms var(--ease-drift); }
+.vg-shade { position: absolute; inset: 0; background: radial-gradient(58% 96% at 0% 0%, rgba(6, 18, 30, 0.52), transparent 78%); }
+.vg-title { position: absolute; left: 26px; top: 16px; max-width: 46%; color: #fff; }
+.vg-bob { position: absolute; inset: 0; transform-origin: 50% 82%; animation: vg-bob 6.4s var(--ease-drift) infinite; }
+.vg-buoy { animation: vg-buoy 6.4s var(--ease-drift) infinite; }
+.vg-halo { animation: vg-breathe 11s var(--ease-drift) infinite; transform-box: fill-box; transform-origin: center; }
+.vg-star { animation: vg-twinkle 7s var(--ease-drift) infinite; }
+.vg-cloud { animation: vg-cloud 70s var(--ease-drift) infinite alternate; }
+.vg-cloud--b { animation-duration: 96s; animation-direction: alternate-reverse; }
+.vg-glint { animation: vg-glint 5.6s var(--ease-drift) infinite; transform-box: fill-box; transform-origin: center; }
+.vg-beam { transition: opacity 2s var(--ease-tide); }
+.vg-sweep { animation: vg-sweep 16s var(--ease-drift) infinite; transform-origin: 1030px 86px; }
+.vg-flare { animation: vg-flare 2.6s var(--ease-tide) both; transform-box: fill-box; transform-origin: center; }
+@keyframes vg-bob { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.3deg); } 50% { transform: translate3d(0, -3.5%, 0) rotate(1.3deg); } }
+@keyframes vg-buoy { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes vg-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes vg-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.8; } }
+@keyframes vg-cloud { from { transform: translateX(-26px); } to { transform: translateX(34px); } }
+@keyframes vg-glint { 0%, 100% { opacity: 0.16; transform: scaleX(0.72); } 50% { opacity: 0.5; transform: scaleX(1); } }
+@keyframes vg-sweep { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(7deg); } }
+@keyframes vg-flare { 0% { opacity: 0; transform: scale(0.5); } 30% { opacity: 1; transform: scale(1.5); } 100% { opacity: 0; transform: scale(2.1); } }
+.vg[data-still] *, .vg[data-still] *::before { animation: none !important; transition: none !important; }
 
 /* ── Harbor Depth Layer 4 — Physical touch (the "feel" upgrade) ────────────────
    Anything tappable presses in under the finger and releases with a slight
@@ -802,15 +698,22 @@ h4,
 /* Kiosk tap targets. The base only guarantees an accessible 44px touch target +
    touch ergonomics — it must NOT bloat chrome/nav/parent controls (that read as
    childish). Use .kiosk-tap-xl ONLY for the child's big primary actions. */
+/* (In the components layer, so a taller min-h-* on the same button wins.) */
+@layer components {
+  .kiosk-tap {
+    min-height: 44px;
+  }
+  .kiosk-tap-xl {
+    min-height: 88px;
+  }
+}
 .kiosk-tap {
-  min-height: 44px;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 .kiosk-tap-xl {
-  min-height: 88px;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -1133,55 +1036,92 @@ html[data-sheet-open] .toast-host {
   .sheet:last-of-type { break-after: auto; }
 }
 
-/* ── Anchor wall transformation (Kiosk Overhaul §9.1) — the world recedes ──── */
-.anchor-world { transition: filter 0.85s var(--ease-harbor-calm); }
+/* ── Taking a break: the kid's world sinks away (its overlay, .calm, is a sibling) ──── */
+.anchor-world { transition: opacity 900ms var(--ease-tide), transform 1200ms var(--ease-tide), visibility 0s; }
 .anchor-world.is-receded {
-  filter: blur(8px) saturate(0.4) brightness(0.7);
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.965);
   pointer-events: none;
+  visibility: hidden;
+  transition-delay: 0s, 0s, 900ms;
 }
-@keyframes anchor-in { from { opacity: 0; } to { opacity: 1; } }
-.anchor-veil { animation: anchor-in 1.1s var(--ease-harbor-calm); } /* slower, cinematic dissolve (§5.7) */
+.anchor-world.is-receded *,
+.anchor-world.is-receded *::before,
+.anchor-world.is-receded *::after { animation-play-state: paused !important; }
 
-/* §5.7 — the deep water rises to fill the screen as the world dissolves away. Base state
-   is "filled" (no transform) so reduced/disabled motion shows the correct still water. */
-@keyframes anchor-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
-.anchor-water {
+/* ── The calm place (components/kiosk/calm) — a quiet night sea to breathe along with ────
+   The tide is one big layer that slides up and down; the lantern rides on it. */
+.calm { position: fixed; inset: 0; overflow: hidden; isolation: isolate; color: #eef6fb; background: #0b1a30; }
+.calm--in { animation: tide-fade 1000ms var(--ease-tide) backwards; }
+.calm-sea { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, #081229 0%, #10264a 38%, #1d4668 66%, #2a617d 100%); }
+.calm-sea > span { position: absolute; }
+.calm-sea__stars { inset: 0 0 30% 0; background-image: var(--wall-stars); background-size: 700px 460px; -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent); mask-image: linear-gradient(180deg, #000 40%, transparent); animation: sky-stars 11s var(--ease-drift) infinite alternate; }
+.calm-sea__moon { right: 15%; top: 12%; width: clamp(62px, 11vmin, 104px); aspect-ratio: 1; border-radius: 9999px; background: radial-gradient(circle at 38% 36%, #fffdf4, #f7edd2 58%, #e8d9b2); box-shadow: 0 0 50px 8px rgba(255, 244, 214, 0.26), 0 0 150px 60px rgba(170, 200, 255, 0.14); transition: transform 4s var(--ease-tide), opacity 2.4s var(--ease-tide); }
+.calm-sea__dawn { inset: 0; overflow: hidden; opacity: 0; background: linear-gradient(180deg, #2c3a68 0%, #7d6a94 28%, #de9f8b 50%, #f6cf9f 66%, #c98f78 100%); transition: opacity 3.4s var(--ease-tide); }
+.calm-sea__dawn::after { content: ""; position: absolute; left: 50%; top: 42%; width: 64vmin; height: 64vmin; margin-left: -32vmin; border-radius: 9999px; background: radial-gradient(circle, #fffaf0 0 17%, rgba(255, 232, 184, 0.8) 19%, rgba(255, 214, 150, 0.34) 38%, transparent 68%); transform: translate3d(0, 34vh, 0); transition: transform 5s var(--ease-tide); }
+.calm-sea[data-dawn] .calm-sea__dawn { opacity: 1; }
+.calm-sea[data-dawn] .calm-sea__dawn::after { transform: none; }
+.calm-sea[data-dawn] :is(.calm-sea__stars, .calm-sea__moon) { opacity: 0; animation: none; }
+.calm-sea[data-dawn] .calm-sea__moon { transform: translate3d(0, 18vh, 0); }
+.calm-sea__tide { position: absolute; inset: 0; transform: translate3d(0, calc(53% + (1 - var(--level)) * 29%), 0); transition: transform var(--secs) cubic-bezier(0.45, 0.05, 0.35, 1); will-change: transform; }
+.calm-sea__wave {
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(70% 50% at 50% 116%, rgba(60, 124, 148, 0.55), transparent 72%),
-    linear-gradient(180deg, transparent 30%, rgba(10, 30, 44, 0.55));
-  animation: anchor-rise 1.3s var(--ease-harbor-out) backwards;
+  left: 0;
+  width: 200%;
+  height: 112%;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 44' preserveAspectRatio='none'%3E%3Cpath d='M0 22C100 4 200 4 300 22S500 40 600 22 800 4 900 22 1100 40 1200 22V44H0Z'/%3E%3C/svg%3E") 0 0 / 50% 44px repeat-x, linear-gradient(#000 0 0) 0 43px / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 44' preserveAspectRatio='none'%3E%3Cpath d='M0 22C100 4 200 4 300 22S500 40 600 22 800 4 900 22 1100 40 1200 22V44H0Z'/%3E%3C/svg%3E") 0 0 / 50% 44px repeat-x, linear-gradient(#000 0 0) 0 43px / 100% 100% no-repeat;
+  will-change: transform;
 }
+.calm-sea__wave--far { top: -30px; background: linear-gradient(180deg, rgba(120, 190, 214, 0.5), rgba(38, 98, 126, 0.5) 160px); animation: wall-swell 46s linear infinite reverse; }
+.calm-sea__wave--near { top: -8px; background: linear-gradient(180deg, #4b98b2 0, #2b6f8d 46px, #1a4d6c 170px, #0d2c46 46%, #081d33 100%); animation: wall-swell 30s linear infinite; }
+.calm-sea__lantern { --size: clamp(98px, 16.5vmin, 150px); position: absolute; left: 50%; top: calc(var(--size) * -0.98); width: var(--size); height: calc(var(--size) * 1.25); margin-left: calc(var(--size) / -2); transition: opacity 1.4s var(--ease-tide); }
+.calm-sea__lantern[data-off], .calm-sea__shine[data-off] { opacity: 0; }
+.calm-sea__glow { position: absolute; left: 50%; top: 54%; width: 92vmin; height: 92vmin; margin: -46vmin; border-radius: 9999px; background: radial-gradient(circle, rgba(255, 222, 156, 0.72), rgba(255, 196, 118, 0.3) 22%, rgba(255, 186, 108, 0.1) 44%, transparent 66%); opacity: calc(0.2 + var(--light) * 0.8); transform: scale(calc(0.6 + var(--light) * 0.5)); transition: opacity var(--secs) var(--ease-drift), transform var(--secs) cubic-bezier(0.45, 0.05, 0.35, 1); }
+.calm-sea__bob { position: absolute; inset: 0; transform-origin: 50% 88%; animation: calm-bob 8s var(--ease-drift) infinite; }
+.calm-sea__flame { transform-box: fill-box; transform-origin: 50% 100%; animation: calm-flame 3.4s var(--ease-drift) infinite; }
+.calm-sea__shine { position: absolute; left: 50%; top: 10px; width: 44vmin; height: 56vh; margin-left: -22vmin; background: radial-gradient(50% 100% at 50% 0%, rgba(255, 222, 156, 0.6), rgba(255, 200, 120, 0.16) 46%, transparent 76%); opacity: calc(0.15 + var(--light) * 0.65); transition: opacity var(--secs) var(--ease-drift); }
+@keyframes calm-bob { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-2.2deg); } 50% { transform: translate3d(0, -4px, 0) rotate(2.2deg); } }
+@keyframes calm-flame { 0%, 100% { transform: scale(1); } 40% { transform: scale(0.94, 0.9); } 70% { transform: scale(1.03, 1.06); } }
+.calm-sea[data-still] :is(.calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars) { animation: none; }
 
-/* §5.7 — slow water ripples behind the breathing core: the living-water quality. */
-@keyframes anchor-ripple {
-  0% { transform: scale(0.55); opacity: 0; }
-  22% { opacity: 0.5; }
-  100% { transform: scale(2.3); opacity: 0; }
+.calm-top { position: absolute; left: 0; right: 0; top: clamp(34px, 8.5vh, 96px); padding: 0 24px; text-align: center; }
+@keyframes calm-words { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+.calm-words { animation: calm-words 1100ms var(--ease-tide) backwards; }
+.calm-word { font-family: var(--font-display); font-size: clamp(40px, 5.6vw, 70px); font-weight: 800; line-height: 1; letter-spacing: -0.025em; }
+.calm-line { font-size: clamp(17px, 1.75vw, 22px); font-weight: 500; line-height: 1.35; color: rgba(238, 246, 251, 0.74); }
+.calm-word + .calm-line { margin-top: 12px; }
+.calm-pearl { width: 14px; height: 14px; border-radius: 9999px; background: rgba(255, 255, 255, 0.2); transition: background-color 1400ms var(--ease-tide), box-shadow 1400ms var(--ease-tide), transform 1400ms var(--ease-tide); }
+.calm-pearl[data-on] { background: #ffe4b4; box-shadow: 0 0 20px 3px rgba(255, 216, 146, 0.5); transform: scale(1.12); }
+.calm-foot { position: absolute; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 20px; }
+.calm-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; overflow-y: auto; padding: 84px 28px 36px; text-align: center; scrollbar-width: none; }
+.calm-mid--high { justify-content: flex-start; padding-top: clamp(76px, 14vh, 150px); }
+.calm-title { font-family: var(--font-display); font-size: clamp(30px, 3.9vw, 48px); font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; }
+.calm-title--big { font-size: clamp(42px, 5.6vw, 70px); }
+.calm-btn { display: inline-flex; min-height: 66px; flex: none; align-items: center; justify-content: center; gap: 10px; border-radius: 9999px; background: linear-gradient(180deg, #fff6e3, #ffe3b3); padding: 0 42px; margin-top: 10px; font-family: var(--font-display); font-size: 22px; font-weight: 800; color: #3a2a0c; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+.calm-btn--quiet { min-height: 56px; background: rgba(255, 255, 255, 0.13); padding: 0 30px; font-family: inherit; font-size: 18px; font-weight: 700; color: #f3f9fd; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.calm-btn--round { width: 66px; min-height: 66px; margin: 0; padding: 0; }
+.calm-x { position: absolute; right: max(20px, env(safe-area-inset-right)); top: max(20px, env(safe-area-inset-top)); z-index: 2; display: flex; width: 56px; height: 56px; align-items: center; justify-content: center; border-radius: 9999px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.calm-x--back { right: auto; left: max(20px, env(safe-area-inset-left)); }
+.calm-pic { display: flex; width: clamp(150px, 25vmin, 226px); aspect-ratio: 1; flex: none; align-items: center; justify-content: center; border-radius: 9999px; background: radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.calm-pic .step-pic { width: 58%; height: 58%; font-size: 88px; line-height: 1; }
+.calm-faces { display: grid; width: min(660px, 100%); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 12px 0 8px; }
+.calm-faces[data-many] { width: min(860px, 100%); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.calm-face { display: flex; flex-direction: column; align-items: center; gap: 10px; border-radius: 28px; background: rgba(255, 255, 255, 0.1); padding: 18px 10px 16px; font-size: 18px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.calm-face__pic { width: clamp(66px, 11vmin, 98px); height: clamp(66px, 11vmin, 98px); font-size: 64px; line-height: 1; }
+.calm-tools { display: grid; width: min(800px, 100%); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 16px; }
+.calm-tool { display: flex; min-height: 124px; align-items: center; gap: 20px; border-radius: 30px; background: rgba(255, 255, 255, 0.1); padding: 20px 26px; text-align: left; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.calm-tool__icon { display: flex; width: 72px; height: 72px; flex: none; align-items: center; justify-content: center; border-radius: 9999px; background: color-mix(in srgb, var(--hue) 24%, transparent); color: var(--hue); }
+.calm-page { display: flex; width: 100%; min-height: clamp(190px, 34vh, 300px); align-items: center; justify-content: center; margin-top: 16px; border-radius: 32px; background: rgba(255, 255, 255, 0.1); padding: 30px 40px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+@media (max-width: 640px) {
+  .calm-tools { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .calm-tool { min-height: 96px; padding: 14px 18px; }
+  .calm-faces, .calm-faces[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .calm-face { padding: 12px 6px; font-size: 15px; }
 }
-.anchor-ripple {
-  position: absolute;
-  border-radius: 9999px;
-  border: 1.5px solid rgba(150, 200, 225, 0.55);
-  animation: anchor-ripple 7s var(--ease-harbor-calm) var(--rip-delay, 0s) infinite;
-}
-
-/* §5.7 — warmth flows back at re-entry ("welcome back"). */
-@keyframes anchor-warm { from { opacity: 0; } to { opacity: 1; } }
-.anchor-warm {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(60% 45% at 50% 45%, rgba(246, 178, 61, 0.16), transparent 70%);
-  animation: anchor-warm 1.2s var(--ease-harbor-out) backwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .anchor-ripple { display: none; }
+@media (max-height: 640px) {
+  .calm-mid { gap: 10px; padding-top: 72px; }
+  .calm-pic { width: 130px; }
 }
 
 /* ── ChildView now-card (Visual Spec §8) — the breathing "do this now" focal ─────
@@ -1848,8 +1788,9 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 .wall-sky[data-theme="night"][data-daypart="golden"] { --sky-1: #111a2c; --sky-2: #1a2135; --sky-3: #262634; --sky-sun: rgba(246, 180, 104, 0.2); --sky-sea: rgba(74, 120, 156, 0.22); }
 .wall-sky[data-theme="night"][data-daypart="dusk"] { --sky-1: #0e1628; --sky-2: #161d34; --sky-3: #171f35; --sky-sun: rgba(160, 150, 232, 0.17); --sky-sea: rgba(60, 112, 156, 0.22); }
 .wall-sky[data-theme="night"][data-daypart="dawn"] { --sky-1: #121c2d; --sky-2: #1b2638; --sky-3: #2c2f3a; --sky-sun: rgba(255, 194, 152, 0.17); --sky-sea: rgba(64, 126, 150, 0.22); }
+:root { --wall-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 700 460' fill='%23dce9ff'%3E%3Ccircle cx='424' cy='399' r='1.1' fill-opacity='0.79'/%3E%3Ccircle cx='623' cy='140' r='1.1' fill-opacity='0.72'/%3E%3Ccircle cx='489' cy='142' r='1.3' fill-opacity='0.51'/%3E%3Ccircle cx='345' cy='168' r='0.6' fill-opacity='0.51'/%3E%3Ccircle cx='173' cy='119' r='0.6' fill-opacity='0.32'/%3E%3Ccircle cx='21' cy='49' r='0.7' fill-opacity='0.56'/%3E%3Ccircle cx='588' cy='206' r='0.6' fill-opacity='0.69'/%3E%3Ccircle cx='173' cy='325' r='1.2' fill-opacity='0.46'/%3E%3Ccircle cx='461' cy='98' r='1.4' fill-opacity='0.56'/%3E%3Ccircle cx='328' cy='335' r='1.2' fill-opacity='0.73'/%3E%3Ccircle cx='48' cy='35' r='0.8' fill-opacity='0.62'/%3E%3Ccircle cx='194' cy='202' r='0.9' fill-opacity='0.25'/%3E%3Ccircle cx='553' cy='188' r='0.7' fill-opacity='0.80'/%3E%3Ccircle cx='226' cy='220' r='1.2' fill-opacity='0.73'/%3E%3Ccircle cx='122' cy='152' r='0.6' fill-opacity='0.64'/%3E%3Ccircle cx='59' cy='310' r='1.3' fill-opacity='0.42'/%3E%3Ccircle cx='421' cy='285' r='1.4' fill-opacity='0.40'/%3E%3Ccircle cx='488' cy='245' r='0.9' fill-opacity='0.58'/%3E%3Ccircle cx='26' cy='239' r='1.0' fill-opacity='0.59'/%3E%3Ccircle cx='181' cy='76' r='1.0' fill-opacity='0.47'/%3E%3Ccircle cx='208' cy='32' r='1.3' fill-opacity='0.65'/%3E%3Ccircle cx='528' cy='267' r='0.8' fill-opacity='0.51'/%3E%3Ccircle cx='36' cy='90' r='1.0' fill-opacity='0.76'/%3E%3Ccircle cx='203' cy='223' r='1.1' fill-opacity='0.78'/%3E%3Ccircle cx='544' cy='92' r='1.3' fill-opacity='0.48'/%3E%3Ccircle cx='52' cy='423' r='0.6' fill-opacity='0.83'/%3E%3Ccircle cx='628' cy='294' r='0.6' fill-opacity='0.56'/%3E%3Ccircle cx='165' cy='449' r='0.8' fill-opacity='0.78'/%3E%3Ccircle cx='133' cy='5' r='1.0' fill-opacity='0.47'/%3E%3Ccircle cx='645' cy='286' r='0.5' fill-opacity='0.27'/%3E%3Ccircle cx='12' cy='195' r='0.5' fill-opacity='0.71'/%3E%3Ccircle cx='538' cy='44' r='0.7' fill-opacity='0.45'/%3E%3Ccircle cx='263' cy='50' r='1.4' fill-opacity='0.72'/%3E%3Ccircle cx='553' cy='42' r='1.2' fill-opacity='0.81'/%3E%3C/svg%3E"); }
 .wall-sky__stars { display: none; }
-.wall-sky[data-theme="night"] .wall-sky__stars { display: block; position: absolute; inset: 0 0 34% 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 700 460' fill='%23dce9ff'%3E%3Ccircle cx='424' cy='399' r='1.1' fill-opacity='0.79'/%3E%3Ccircle cx='623' cy='140' r='1.1' fill-opacity='0.72'/%3E%3Ccircle cx='489' cy='142' r='1.3' fill-opacity='0.51'/%3E%3Ccircle cx='345' cy='168' r='0.6' fill-opacity='0.51'/%3E%3Ccircle cx='173' cy='119' r='0.6' fill-opacity='0.32'/%3E%3Ccircle cx='21' cy='49' r='0.7' fill-opacity='0.56'/%3E%3Ccircle cx='588' cy='206' r='0.6' fill-opacity='0.69'/%3E%3Ccircle cx='173' cy='325' r='1.2' fill-opacity='0.46'/%3E%3Ccircle cx='461' cy='98' r='1.4' fill-opacity='0.56'/%3E%3Ccircle cx='328' cy='335' r='1.2' fill-opacity='0.73'/%3E%3Ccircle cx='48' cy='35' r='0.8' fill-opacity='0.62'/%3E%3Ccircle cx='194' cy='202' r='0.9' fill-opacity='0.25'/%3E%3Ccircle cx='553' cy='188' r='0.7' fill-opacity='0.80'/%3E%3Ccircle cx='226' cy='220' r='1.2' fill-opacity='0.73'/%3E%3Ccircle cx='122' cy='152' r='0.6' fill-opacity='0.64'/%3E%3Ccircle cx='59' cy='310' r='1.3' fill-opacity='0.42'/%3E%3Ccircle cx='421' cy='285' r='1.4' fill-opacity='0.40'/%3E%3Ccircle cx='488' cy='245' r='0.9' fill-opacity='0.58'/%3E%3Ccircle cx='26' cy='239' r='1.0' fill-opacity='0.59'/%3E%3Ccircle cx='181' cy='76' r='1.0' fill-opacity='0.47'/%3E%3Ccircle cx='208' cy='32' r='1.3' fill-opacity='0.65'/%3E%3Ccircle cx='528' cy='267' r='0.8' fill-opacity='0.51'/%3E%3Ccircle cx='36' cy='90' r='1.0' fill-opacity='0.76'/%3E%3Ccircle cx='203' cy='223' r='1.1' fill-opacity='0.78'/%3E%3Ccircle cx='544' cy='92' r='1.3' fill-opacity='0.48'/%3E%3Ccircle cx='52' cy='423' r='0.6' fill-opacity='0.83'/%3E%3Ccircle cx='628' cy='294' r='0.6' fill-opacity='0.56'/%3E%3Ccircle cx='165' cy='449' r='0.8' fill-opacity='0.78'/%3E%3Ccircle cx='133' cy='5' r='1.0' fill-opacity='0.47'/%3E%3Ccircle cx='645' cy='286' r='0.5' fill-opacity='0.27'/%3E%3Ccircle cx='12' cy='195' r='0.5' fill-opacity='0.71'/%3E%3Ccircle cx='538' cy='44' r='0.7' fill-opacity='0.45'/%3E%3Ccircle cx='263' cy='50' r='1.4' fill-opacity='0.72'/%3E%3Ccircle cx='553' cy='42' r='1.2' fill-opacity='0.81'/%3E%3C/svg%3E"); background-size: 700px 460px; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); animation: sky-stars 11s var(--ease-drift) infinite alternate; }
+.wall-sky[data-theme="night"] .wall-sky__stars { display: block; position: absolute; inset: 0 0 34% 0; background-image: var(--wall-stars); background-size: 700px 460px; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); animation: sky-stars 11s var(--ease-drift) infinite alternate; }
 @keyframes sky-stars { from { opacity: 0.4; } to { opacity: 0.85; } }
 .wall-sky[data-theme="night"] .wall-swell--far { opacity: 0.2; }
 .wall-sky[data-theme="night"] .wall-swell--near { opacity: 0.26; }
@@ -1948,14 +1889,273 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 @keyframes sunrise { from { opacity: 0; transform: translate(-50%, 30%) scale(0.7); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 .sunrise { animation: sunrise 2200ms var(--ease-tide) both; }
 
+/* ── A kid's own screen (ChildView) ──────────────────────────────────────────────────
+   One card with the one thing to do, the boat that sails with every step above it, and the
+   whole day down the side. On the wall it fits without scrolling; small or upright, it stacks. */
+.kid-day { position: relative; min-height: 100dvh; color: var(--k-text); }
+.kid-frame {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  gap: 14px;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+.kid-frame > * { position: relative; z-index: 1; }
+.kid-frame > .wall-sky { position: fixed; z-index: 0; }
+/* The kid's own color, washing in from the corners like light through water. */
+.kid-frame > .kid-wash {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 80% at 0% 0%, color-mix(in srgb, var(--tone) 17%, transparent), transparent 62%),
+    radial-gradient(80% 80% at 100% 100%, color-mix(in srgb, var(--tone) 11%, transparent), transparent 64%);
+}
+.kid-top { display: flex; min-height: 56px; align-items: center; gap: 14px; }
+.kid-pill {
+  display: inline-flex;
+  min-height: 48px;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0 18px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--k-text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+.kid-body { display: grid; min-height: 0; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.kid-main { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 14px; }
+/* A slim band across the top of the card: grounded, medicine. */
+.kid-strip {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  gap: 14px;
+  border-radius: 22px;
+  padding: 9px 18px 9px 12px;
+  text-align: left;
+  background: color-mix(in srgb, var(--strip) 15%, var(--k-panel));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--strip) 36%, transparent);
+}
+.kid-strip__icon { display: flex; width: 46px; height: 46px; flex: none; align-items: center; justify-content: center; border-radius: 9999px; background: color-mix(in srgb, var(--strip) 24%, transparent); color: var(--strip); }
+.kid-card {
+  container: kid-card / size;
+  --tone-ink: color-mix(in srgb, var(--tone) 64%, var(--k-text));
+  position: relative;
+  display: flex;
+  min-height: 560px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 28px;
+  background: linear-gradient(180deg, var(--kid-sea), color-mix(in srgb, var(--kid-sea) 72%, #04080e));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 26%, transparent), 0 30px 60px -38px #000;
+}
+/* The card's edge sits over the scene too. */
+.kid-card::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 30%, rgba(255, 255, 255, 0.06)), inset 0 1.5px 0 rgba(255, 255, 255, 0.1); }
+.kid-stage {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 24px 10px;
+  background: radial-gradient(52% 50% at 27% 50%, color-mix(in srgb, var(--tone) 15%, transparent), transparent);
+}
+/* Time you can see: what's left of the routine. */
+.kid-time { display: block; width: min(190px, 100%); height: 6px; margin-top: 9px; overflow: hidden; border-radius: 9999px; background: rgba(255, 255, 255, 0.24); }
+.kid-time > span { display: block; height: 100%; border-radius: inherit; background: #fff; transform-origin: 0 50%; transition: transform 1.2s linear, background-color 1.2s linear; }
+.kid-foot { display: flex; min-height: 48px; flex: none; align-items: center; justify-content: space-between; gap: 12px; }
+.kid-dock { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kid-dock__btn {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--k-text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.kid-dock__btn--primary { background: color-mix(in srgb, var(--tone) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 46%, transparent); }
+/* The day, down the side. */
+.kid-list { min-width: 0; min-height: 0; overflow: hidden; border-radius: 28px; background: color-mix(in srgb, var(--k-panel) 74%, transparent); box-shadow: inset 0 0 0 1px var(--k-line-soft); }
+.kid-list__scroll { position: relative; padding: 12px 10px 14px; }
+.kid-head { display: flex; width: 100%; min-height: 64px; align-items: center; gap: 13px; border-radius: 20px; padding: 8px 12px; text-align: left; }
+.kid-row { position: relative; display: flex; width: 100%; height: 54px; align-items: center; gap: 12px; border-radius: 16px; padding: 0 12px 0 18px; text-align: left; transition: height 620ms var(--ease-tide); }
+.kid-row[data-done] { height: 38px; }
+.kid-row__pic { width: 32px; height: 32px; font-size: 24px; transition: transform 620ms var(--ease-tide), opacity 620ms; }
+.kid-row[data-done] .kid-row__pic { transform: scale(0.75); }
+.kid-row__label { font-size: 17px; transition: font-size 620ms var(--ease-tide), color 500ms; }
+.kid-row[data-done] .kid-row__label { font-size: 15px; }
+.kid-dot { position: relative; z-index: 1; display: flex; width: 28px; height: 28px; flex: none; align-items: center; justify-content: center; border-radius: 9999px; box-shadow: inset 0 0 0 2px var(--k-line); transition: background-color 500ms var(--ease-tide), box-shadow 500ms var(--ease-tide), transform 620ms var(--ease-tide); }
+.kid-dot--now::after { content: ""; width: 10px; height: 10px; border-radius: 9999px; background: var(--tone); }
+.kid-row[data-done] .kid-dot { transform: scale(0.8); }
+/* The path between the dots fills in as steps get done. */
+.kid-path::before,
+.kid-path::after { content: ""; position: absolute; left: 30.5px; width: 3px; background: var(--k-tide-track); transition: background-color 700ms var(--ease-tide); }
+.kid-path::before { top: 0; bottom: calc(50% + 12px); }
+.kid-path::after { top: calc(50% + 12px); bottom: 0; }
+.kid-path:not([data-done])::before { bottom: calc(50% + 16px); }
+.kid-path:not([data-done])::after { top: calc(50% + 16px); }
+.kid-path[data-up]::before,
+.kid-path[data-down]::after { background: color-mix(in srgb, var(--tone) 70%, transparent); }
+.kid-path[data-first]::before,
+.kid-path[data-last]::after { display: none; }
+/* Something that opens and closes like a tide (inert while it's shut). */
+.fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 620ms var(--ease-tide), opacity 420ms var(--ease-tide); }
+.fold[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.fold > div { min-height: 0; overflow: hidden; }
+@media (min-width: 700px) {
+  .kid-dock { grid-template-columns: 1.35fr 1fr 1fr 1fr; }
+}
+@media (max-width: 899px) {
+  .kid-home { display: none; }
+  .kid-pill:has(.kid-home) { width: 48px; justify-content: center; padding: 0; }
+}
+@media (max-width: 719px) {
+  .kid-streak { display: none; }
+}
+@media (max-width: 560px) {
+  .kid-frame { padding-left: 12px; padding-right: 12px; }
+  .kid-top { flex-wrap: wrap; gap: 10px; }
+  .kid-top > [role="tablist"] { order: 3; width: 100%; }
+  .kid-stage { padding: 14px 16px 8px; }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .kid-frame { height: 100dvh; min-height: 0; overflow: hidden; }
+  .kid-body { grid-template-columns: minmax(0, 1fr) clamp(300px, 30.5vw, 420px); }
+  .kid-card { min-height: 0; }
+  .kid-list__scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+}
+/* Less room (a short wall, or a grounded strip on top): the scene gives some up first. */
+@media (min-width: 900px) and (max-height: 760px) {
+  .kid-frame { gap: 12px; padding-top: 12px; padding-bottom: 14px; }
+  .kid-main { gap: 12px; }
+  .kid-dock__btn { min-height: 54px; }
+  .kid-stage { padding-top: 12px; }
+}
+.kid-day[data-still] *,
+.kid-day[data-still] *::before,
+.kid-day[data-still] *::after { animation: none !important; }
+
+/* Routine finished: a slow light coming up behind their face. */
+.arrived { background: radial-gradient(120% 110% at 50% 38%, color-mix(in srgb, var(--tone) 26%, #0a1523), #060c16 78%); animation: tide-fade 700ms var(--ease-tide) both; transition: opacity 600ms var(--ease-tide); }
+.arrived[data-out] { animation: none; opacity: 0; }
+.arrived__light { position: absolute; left: 50%; top: 42%; width: 130vmax; height: 130vmax; border-radius: 9999px; background: radial-gradient(circle, color-mix(in srgb, var(--tone) 46%, transparent), color-mix(in srgb, var(--tone) 14%, transparent) 34%, transparent 62%); animation: arrive-light 2600ms var(--ease-tide) both; }
+@keyframes arrive-light { from { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.arrived__ring { filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.45)); }
+
+/* The grounded coach's line: it rises, rests, and is gone. */
+@keyframes coach-in { from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
+.coach-line { animation: coach-in 620ms var(--spring-soft) both; }
+
+/* The rail's empty middle: running timers. Whatever doesn't fit wraps out of sight. */
+.rail-middle { display: flex; min-height: 0; width: 100%; flex: 1 1 0; flex-direction: column; flex-wrap: wrap; align-content: flex-start; align-items: center; justify-content: flex-end; overflow: hidden; padding: 6px 0; }
+/* A card that settles down from the top. */
+.drop-in { animation: drop-in 820ms var(--spring-soft) backwards; }
+@keyframes drop-in { from { opacity: 0; transform: translate3d(0, -130%, 0) scale(0.94); } to { opacity: 1; transform: none; } }
+/* The checkbox: a ring that fills with color while its check draws itself. */
+.check-dot { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 9999px; box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--k-mute) 46%, transparent); color: var(--ink); transition: box-shadow 420ms var(--ease-tide); }
+.check-dot::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c); transform: scale(0); transition: transform 560ms var(--spring-soft); }
+.check-dot > svg { position: relative; width: 74%; height: 74%; }
+.check-dot path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 200ms var(--ease-tide), opacity 120ms; }
+.check-dot[data-on] { box-shadow: inset 0 0 0 2.5px transparent; }
+.check-dot[data-on]::before { transform: scale(1); }
+.check-dot[data-on] path { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 460ms var(--ease-tide) 140ms, opacity 80ms linear 130ms; }
+/* Words a pen line slides through when they're done. */
+.strike { background: linear-gradient(currentColor, currentColor) 0 56% / 0% 2px no-repeat; transition: background-size 620ms var(--ease-tide), color 700ms var(--ease-tide); }
+.strike[data-on] { background-size: 100% 2px; }
+/* A page that rises over a kid's day: the timer, the reward store. */
+.kid-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--k-text);
+  background:
+    radial-gradient(90% 80% at 0% 0%, color-mix(in srgb, var(--tone) 24%, transparent), transparent 62%),
+    radial-gradient(80% 80% at 100% 100%, color-mix(in srgb, var(--tone) 15%, transparent), transparent 64%),
+    linear-gradient(180deg, #0b1626, #0a1c2b);
+  animation: kid-screen-in 560ms var(--ease-tide) backwards;
+  transition: opacity 320ms var(--ease-tide), transform 320ms var(--ease-tide);
+}
+@keyframes kid-screen-in { from { opacity: 0; transform: translate3d(0, 36px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
+.kid-screen[data-out] { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.985); }
+.kid-screen__top { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 20px; padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 8px max(28px, env(safe-area-inset-left)); }
+.kid-screen__body { position: relative; display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; padding: 12px 28px max(34px, env(safe-area-inset-bottom)); scrollbar-width: none; }
+.kid-screen__body::-webkit-scrollbar { display: none; }
+/* The timer's ring. */
+.kid-dial { position: relative; width: min(60vmin, 480px); aspect-ratio: 1; flex: none; }
+.kid-dial__glow { position: absolute; inset: -14%; border-radius: 9999px; background: radial-gradient(circle, color-mix(in srgb, var(--dial) 40%, transparent), transparent 66%); animation: tide-glow 6.5s var(--ease-drift) infinite; }
+.kid-dial > svg { transition: opacity 600ms var(--ease-tide); }
+.kid-dial[data-paused] > svg { opacity: 0.5; }
+.kid-dial[data-paused] .kid-dial__glow { animation: none; opacity: 0.2; }
+/* The reward store. */
+.store-grid { display: grid; width: 100%; max-width: 1080px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: auto; }
+.store-card { display: flex; flex-direction: column; align-items: center; gap: 10px; border-radius: 30px; background: rgba(255, 255, 255, 0.06); padding: 20px 18px 18px; text-align: center; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.store-card[data-ready] { background: linear-gradient(180deg, rgba(243, 192, 100, 0.17), rgba(243, 192, 100, 0.06)); box-shadow: inset 0 0 0 1.5px rgba(243, 192, 100, 0.36); }
+.store-pic { display: flex; width: 112px; aspect-ratio: 1; flex: none; align-items: center; justify-content: center; border-radius: 9999px; background: radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)); }
+.store-pic__ring .step-pic { width: 58%; height: 58%; }
+.store-pic .step-pic { width: 60%; height: 60%; font-size: 60px; line-height: 1; }
+.store-pic--big { width: 150px; }
+.store-pic--huge { width: 224px; background: radial-gradient(circle at 50% 34%, rgba(255, 244, 214, 0.34), rgba(255, 222, 156, 0.14)); }
+.store-go { background: linear-gradient(180deg, #ffdb92, #f0b03c); color: #33240a; box-shadow: 0 12px 26px -14px rgba(240, 176, 60, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.store-ask { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; background: rgba(4, 10, 18, 0.68); padding: 20px; }
+.store-ask__card { display: flex; width: min(470px, 100%); flex-direction: column; align-items: center; border-radius: 34px; background: var(--k-panel); padding: 30px 30px 28px; text-align: center; box-shadow: var(--k-shadow-pop, 0 30px 80px -20px #000), inset 0 0 0 1px var(--k-line-soft); }
+/* Calm time on the big card. */
+.corner { display: grid; min-height: 100%; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); align-items: center; gap: 28px; padding: 8px 10px; }
+.corner__ring { display: flex; flex-direction: column; align-items: center; }
+@container kid-card (max-width: 620px) {
+  .corner { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 22px; }
+  .corner__plan { text-align: center; }
+}
+/* Play time: bubbles in a sunlit sea. */
+.bubbles { position: fixed; inset: 0; z-index: 70; overflow: hidden; color: #fff; background: linear-gradient(180deg, #3795b4 0%, #1c6689 30%, #0f3d5f 66%, #082039 100%); animation: tide-fade 800ms var(--ease-tide) backwards; touch-action: manipulation; user-select: none; }
+.bubbles__rays { position: absolute; left: -20%; right: -20%; top: -30%; height: 110%; background: conic-gradient(from 150deg at 50% 0%, transparent 0deg, rgba(255, 255, 255, 0.1) 6deg, transparent 13deg, transparent 19deg, rgba(255, 255, 255, 0.08) 24deg, transparent 31deg, rgba(255, 255, 255, 0.11) 38deg, transparent 46deg, transparent 50deg, rgba(255, 255, 255, 0.07) 55deg, transparent 60deg); -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 92%); mask-image: linear-gradient(180deg, #000 10%, transparent 92%); transform-origin: 50% 0%; animation: bubbles-rays 22s var(--ease-drift) infinite alternate; }
+@keyframes bubbles-rays { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+.bubbles__hello { position: absolute; left: 0; right: 0; top: 38%; text-align: center; animation: bubbles-hello 3.6s var(--ease-drift) both; pointer-events: none; }
+@keyframes bubbles-hello { 0%, 100% { opacity: 0; transform: translate3d(0, 10px, 0); } 22%, 68% { opacity: 1; transform: none; } }
+.bubbles__time { position: absolute; left: 50%; top: 42px; width: min(340px, 40vw); height: 10px; overflow: hidden; border-radius: 9999px; background: rgba(255, 255, 255, 0.18); transform: translateX(-50%); }
+.bubbles__time > span { display: block; height: 100%; border-radius: inherit; background: #fff; transform-origin: 0 50%; animation: undo-drain linear both; }
+.bubbles__count { position: absolute !important; left: max(20px, env(safe-area-inset-left)); top: 20px; min-height: 56px; padding: 0 24px; }
+.bubble { position: absolute; top: 100%; border-radius: 9999px; animation: bubble-rise var(--secs) linear both; touch-action: none; }
+@keyframes bubble-rise { from { transform: translate3d(0, 10px, 0); } to { transform: translate3d(0, calc(-100vh - 190px), 0); } }
+.bubble__skin { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: inherit; background: radial-gradient(ellipse 13% 7.5% at 31% 20%, rgba(255, 255, 255, 0.92) 30%, transparent 100%), radial-gradient(circle at 72% 82%, rgba(255, 255, 255, 0.24), transparent 26%), radial-gradient(circle, rgba(255, 255, 255, 0.04) 56%, rgba(196, 238, 250, 0.3) 90%, rgba(255, 255, 255, 0.55) 100%); animation: bubble-sway var(--sway) var(--ease-drift) infinite alternate; }
+@keyframes bubble-sway { from { transform: translate3d(-16px, 0, 0) scale(1, 0.975); } to { transform: translate3d(16px, 0, 0) scale(0.975, 1); } }
+.bubble .step-pic { width: 52%; height: 52%; font-size: 54px; line-height: 1; }
+.bubbles[data-still] .bubble { top: var(--y); animation: tide-fade 700ms var(--ease-tide) backwards; }
+.bubble-pop { position: absolute; width: 0; height: 0; pointer-events: none; }
+.bubble-pop__ring { position: absolute; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); border: 2.5px solid rgba(255, 255, 255, 0.75); border-radius: 9999px; animation: pop-ring 800ms var(--ease-tide) both; }
+.bubble-pop__ring--b { animation-delay: 110ms; border-width: 1.5px; }
+@keyframes pop-ring { from { opacity: 0.9; transform: scale(0.72); } to { opacity: 0; transform: scale(1.75); } }
+.bubble-pop__pic { position: absolute; width: calc(var(--size) * 0.52); height: calc(var(--size) * 0.52); margin: calc(var(--size) * -0.26); font-size: 54px; line-height: 1; animation: pop-pic 1000ms var(--ease-tide) both; }
+@keyframes pop-pic { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, -84px, 0) scale(1.18); } }
+
 /* Stillness on request (Parent menu → Movement): "gentle" stops everything that moves by
    itself; "still" stops everything. */
-html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg-caustics, .vg-bob, .vg-beam, .vg-stars, .vg-waterline, .vg-reflect, .vg-bloom) { animation: none !important; }
+html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg *, .kid-dot--now::after, .calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars, .kid-dial__glow, .bubbles__rays) { animation: none !important; }
 html[data-motion="still"] *,
 html[data-motion="still"] *::before,
 html[data-motion="still"] *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+html[data-motion="still"] .calm-sea__tide { transform: translate3d(0, 66%, 0); }
 html[data-motion="still"] .touch-water,
 html[data-motion="still"] .confetti-bit { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .confetti-bit, .touch-water, .step-out { display: none; }
+  .calm-sea__tide { transform: translate3d(0, 66%, 0); }
 }

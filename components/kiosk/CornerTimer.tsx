@@ -1,45 +1,29 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Heart } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Lightbulb, Waves } from "lucide-react";
 import type { KioskCorner } from "@/lib/kiosk/types";
 import { speak } from "@/lib/kiosk/feedback";
+import { clockLeft, useClock } from "@/lib/kiosk/kidTimer";
 import { Confetti } from "./Confetti";
-import { cn } from "@/lib/cn";
+import { Pressable } from "./Pressable";
+import { Ring } from "./fx/Ring";
+import { DrawCheck } from "./fx/DrawCheck";
 
-/** The calm-corner view on the wall: a soothing countdown + the gentle plan,
- *  read aloud once. When the timer ends, a warm "welcome back". Never shaming. */
-export function CornerTimer({
-  corner,
-  childName,
-  readAloud,
-  reducedMotion = false,
-  onBreathe,
-}: {
-  corner: KioskCorner;
-  childName: string;
-  readAloud: boolean;
-  reducedMotion?: boolean;
-  onBreathe?: () => void;
-}) {
-  const startMs = useMemo(() => new Date(corner.started_at).getTime(), [corner.started_at]);
-  const totalMs = Math.max(60_000, corner.duration_minutes * 60_000);
-  const [now, setNow] = useState(() => startMs); // SSR-stable; ticks on mount
+const CALM = "#8fc7e8";
+
+/** Calm time, on a kid's big card: a ring that empties slowly, and the gentle plan a grown-up
+ *  sent, read aloud once. When it's over, a warm "welcome back". Never shaming. */
+export function CornerTimer({ corner, childName, readAloud, reducedMotion = false, onBreathe }: { corner: KioskCorner; childName: string; readAloud: boolean; reducedMotion?: boolean; onBreathe?: () => void }) {
+  const total = Math.max(60, corner.duration_minutes * 60);
+  const now = useClock(true, 1000);
+  const [began] = useState(() => new Date(corner.started_at).getTime());
+  const left = Math.max(0, (began + total * 1000 - now) / 1000);
+  const done = left <= 0;
+  const plan = corner.plan;
+
+  // Say the plan once, when the card first appears.
   const spoken = useRef(false);
-
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-
-  const msLeft = Math.max(0, startMs + totalMs - now);
-  const done = msLeft <= 0;
-  const mm = Math.floor(msLeft / 60_000);
-  const ss = Math.floor((msLeft % 60_000) / 1000);
-  const pct = Math.min(100, Math.max(0, Math.round((1 - msLeft / totalMs) * 100)));
-
-  // Speak the plan once when the calm corner first appears.
   useEffect(() => {
     if (spoken.current || !readAloud || !corner.plan) return;
     spoken.current = true;
@@ -48,69 +32,60 @@ export function CornerTimer({
     if (parts.length) speak(parts.join(" "), readAloud);
   }, [readAloud, corner.plan]);
 
-  const plan = corner.plan;
+  if (done) {
+    return (
+      <div className="relative flex h-full flex-col items-center justify-center px-6 text-center">
+        {!reducedMotion && <Confetti count={26} accent={CALM} />}
+        <span className="tide-in flex h-32 w-32 items-center justify-center rounded-full" style={{ background: `${CALM}2b`, color: CALM }}>
+          <DrawCheck className="h-16 w-16" strokeWidth={2.6} />
+        </span>
+        <p className="tide-in mt-6 font-display text-[40px] font-extrabold leading-tight text-ktext" style={{ "--i": 2 } as CSSProperties}>
+          Welcome back, {childName}
+        </p>
+        <p className="tide-in mt-2 max-w-md text-balance text-[19px] text-kmute" style={{ "--i": 4 } as CSSProperties}>
+          {plan?.encouragement || "A fresh start."}
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div
-      className={cn(
-        "relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1b1733] to-[#141a24] p-6 text-center shadow-k ring-1 ring-violet-400/25 sm:p-8",
-        !reducedMotion && "animate-enter",
-      )}
-    >
-      <div className="mb-1 flex items-center justify-center gap-2 text-violet-300">
-        <Heart className="h-5 w-5" />
-        <span className="font-display text-sm font-semibold uppercase tracking-wide">Anchor</span>
+    <div className="corner">
+      <div className="corner__ring tide-in">
+        <Ring value={left / total} size={220} stroke={14} color={CALM} track="rgba(255,255,255,.1)" className="corner__dial">
+          <span className="font-display text-[54px] font-extrabold leading-none tabular-nums text-ktext">{clockLeft(left)}</span>
+        </Ring>
+        {onBreathe && (
+          <Pressable haptics fx="break" onClick={onBreathe} className="mt-6 inline-flex min-h-[58px] items-center gap-2.5 rounded-full px-7 text-[18px] font-bold text-ktext" style={{ background: `${CALM}2e`, boxShadow: `inset 0 0 0 1.5px ${CALM}55` }}>
+            <Waves className="h-5 w-5" style={{ color: CALM }} /> Breathe with me
+          </Pressable>
+        )}
       </div>
-
-      {done ? (
-        <>
-          {!reducedMotion && <Confetti count={28} />}
-          <p className="mt-2 font-display text-4xl font-bold text-ktext">All done 💚</p>
-          <p className="mt-1 text-lg text-violet-200">Welcome back, {childName}. Fresh start!</p>
-          {plan?.encouragement && <p className="mt-4 text-pretty text-base text-kmute">{plan.encouragement}</p>}
-        </>
-      ) : (
-        <>
-          <p className="mt-1 text-base text-kmute">
-            Take your time, {childName}. Calm body, calm mind.
+      <div className="corner__plan">
+        <p className="tide-in font-display text-[32px] font-extrabold leading-tight tracking-tight text-ktext" style={{ "--i": 1 } as CSSProperties}>
+          Calm time
+        </p>
+        <p className="tide-in mt-1 text-[18px] text-kmute" style={{ "--i": 2 } as CSSProperties}>
+          Take your time, {childName}. I&apos;m right here.
+        </p>
+        {plan?.steps && plan.steps.length > 0 && (
+          <ol className="mt-5 space-y-2.5">
+            {plan.steps.map((s, i) => (
+              <li key={i} className="tide-in flex items-start gap-3.5 rounded-[18px] bg-white/[.06] px-4 py-3" style={{ "--i": i + 3 } as CSSProperties}>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[16px] font-bold" style={{ background: `${CALM}2e`, color: CALM }}>
+                  {i + 1}
+                </span>
+                <span className="pt-0.5 text-[18px] font-medium leading-snug text-ktext">{s}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {plan?.reminder && (
+          <p className="tide-in mt-3.5 flex items-start gap-2.5 text-[17px] leading-snug text-kmute" style={{ "--i": 7 } as CSSProperties}>
+            <Lightbulb className="mt-0.5 h-5 w-5 shrink-0" style={{ color: CALM }} /> {plan.reminder}
           </p>
-          <p className="my-3 font-display text-6xl font-bold tabular-nums text-ktext">
-            {mm}:{String(ss).padStart(2, "0")}
-          </p>
-          <div className="mx-auto mb-4 h-2.5 max-w-xs overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-violet-400 transition-all" style={{ width: `${pct}%` }} />
-          </div>
-
-          {plan?.steps && plan.steps.length > 0 && (
-            <ul className="mx-auto max-w-md space-y-2 text-left">
-              {plan.steps.map((s, i) => (
-                <li key={i} className="flex items-start gap-2.5 rounded-xl bg-white/5 px-3.5 py-2.5 text-ktext">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-400/20 text-sm font-bold text-violet-200">
-                    {i + 1}
-                  </span>
-                  <span className="text-pretty text-base">{s}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {plan?.reminder && (
-            <p className="mx-auto mt-3 max-w-md text-pretty rounded-xl bg-violet-400/10 px-4 py-2.5 text-base text-violet-100">
-              💡 {plan.reminder}
-            </p>
-          )}
-          {plan?.encouragement && <p className="mt-3 text-pretty text-base italic text-kmute">{plan.encouragement}</p>}
-
-          {onBreathe && (
-            <button
-              onClick={onBreathe}
-              className="kiosk-tap mx-auto mt-5 flex items-center gap-2 rounded-full bg-violet-400/20 px-6 py-2.5 font-semibold text-violet-100 ring-1 ring-violet-400/30 active:scale-95"
-            >
-              🫧 Breathe with me
-            </button>
-          )}
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
 }

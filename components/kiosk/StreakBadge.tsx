@@ -1,3 +1,4 @@
+import { Flame } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /** A small earned-achievement badge for a child's completion streak. Hidden below
@@ -17,15 +18,15 @@ export function StreakBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-beacon/15 font-bold text-beacon ring-1 ring-beacon/25",
+        "inline-flex items-center gap-1 rounded-full bg-beacon/15 font-bold tabular-nums text-kbeacon ring-1 ring-beacon/25",
         compact ? "px-2 py-0.5 text-sm" : "px-2.5 py-1 text-sm",
         className,
       )}
       title={`${count}-day streak`}
     >
-      <span aria-hidden>🔥</span>
+      <Flame className="h-[1.1em] w-[1.1em] fill-current" strokeWidth={2} aria-hidden />
       {count}
-      {!compact && <span className="font-medium text-beacon/80">day{count === 1 ? "" : "s"}</span>}
+      {!compact && <span className="font-medium opacity-80">day{count === 1 ? "" : "s"}</span>}
     </span>
   );
 }
