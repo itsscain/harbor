@@ -2078,6 +2078,96 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 /* Words a pen line slides through when they're done. */
 .strike { background: linear-gradient(currentColor, currentColor) 0 56% / 0% 2px no-repeat; transition: background-size 620ms var(--ease-tide), color 700ms var(--ease-tide); }
 .strike[data-on] { background-size: 100% 2px; }
+/* ── The calendar's day: what's on, and the tide of time that's gone ── */
+.cal-event { position: absolute; overflow: hidden; border-radius: 12px; padding: 5px 8px 5px 14px; text-align: left; background: color-mix(in srgb, var(--tone) 18%, var(--k-panel)); transition: opacity 600ms var(--ease-tide), transform 260ms var(--ease-tide); }
+.cal-event::before { content: ""; position: absolute; left: 5px; top: 5px; bottom: 5px; width: 4px; border-radius: 9999px; background: var(--tone); }
+.cal-event:active { transform: scale(0.98); }
+.cal-event--low { padding: 2px 8px 2px 14px; }
+.cal-event--past { opacity: 0.55; }
+.cal-bar { overflow: hidden; padding: 0 10px 0 16px; text-align: left; font-weight: 600; color: var(--k-text); white-space: nowrap; text-overflow: ellipsis; background: color-mix(in srgb, var(--tone) 22%, var(--k-panel)); }
+.cal-bar::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 4px; border-radius: 9999px; background: var(--tone); }
+.cal-bar--fine::before { top: 4px; bottom: 4px; }
+.cal-bar--on { padding-left: 10px; }
+.cal-bar--on::before { display: none; }
+.cal-tide { position: absolute; inset: 0 0 auto; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--k-water) 13%, transparent)); transition: height 1.2s linear; }
+/* ── The Kids tab: a door into each kid's world ── */
+.doors { display: flex; min-height: 100%; flex-wrap: wrap; align-content: stretch; justify-content: center; gap: 14px; --cols: var(--wide); }
+@media (orientation: portrait) { .doors { --cols: var(--tall); } }
+.door { position: relative; flex: 0 1 calc((100% - (var(--cols) - 1) * 14px) / var(--cols) - 0.1px); min-height: 226px; container: door / size; border-radius: 28px; background: var(--k-panel); box-shadow: var(--k-shadow), inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent); }
+.door__open { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: inherit; background: radial-gradient(100% 70% at 50% 0%, color-mix(in srgb, var(--tone) 24%, transparent), transparent); }
+.door__who { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 3.4cqh, 20px); padding: 18px 16px 150px; text-align: center; }
+.door__words { display: flex; min-width: 0; max-width: 100%; flex-direction: column; }
+.door__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: clamp(22px, 8.4cqh, 36px); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: var(--k-text); }
+.door__note { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--k-mute); }
+.door__note.text-kgood { color: var(--k-good); }
+.door__next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--k-text); }
+.door__sea { position: absolute; inset: auto 0 0; height: 128px; pointer-events: none; }
+.door__wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 400%;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 110' preserveAspectRatio='none'%3E%3Cpath d='M0 8C93 0 187 0 280 8S467 16 560 8 747 0 840 8s187 8 280 0V110H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 110' preserveAspectRatio='none'%3E%3Cpath d='M0 8C93 0 187 0 280 8S467 16 560 8 747 0 840 8s187 8 280 0V110H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x;
+  will-change: transform;
+}
+.door__wave--far { height: 118px; background: color-mix(in srgb, var(--tone) 18%, var(--k-panel)); animation: wall-swell 88s linear infinite reverse; }
+.door__wave--near { height: 98px; background: color-mix(in srgb, var(--tone) 32%, var(--k-panel)); animation: wall-swell 64s linear infinite; }
+.door__boat { position: absolute; bottom: 84px; left: calc(16px + var(--at) * (100% - 32px - 76px)); width: 76px; height: 76px; transition: left 2.6s var(--ease-drift); }
+.door__boat > span { position: absolute; inset: 0; display: block; transform-origin: 50% 84%; }
+.door__boat svg, .door__boat span > span { width: 100% !important; height: 100% !important; overflow: visible; }
+[data-wall="day"] .door .lb-sail { fill: color-mix(in srgb, var(--tone) 14%, #fff); stroke: color-mix(in srgb, var(--tone) 70%, #34505c); stroke-width: 4; stroke-linejoin: round; opacity: 1; }
+/* The two ways in: the whole door is My day; Learn is its own button. */
+.door__day, .door__learn { position: absolute; bottom: 16px; display: flex; height: 54px; width: calc(50% - 21px); align-items: center; justify-content: center; gap: 8px; border-radius: 18px; font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.door__day { left: 16px; background: var(--tone); color: var(--on-tone, #fff); }
+.door__learn { right: 16px; background: var(--k-panel); color: var(--k-text); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 40%, transparent); }
+.door__badge { position: absolute; right: 10px; top: 8px; min-width: 10px; height: 10px; border-radius: 9999px; background: var(--k-beacon); }
+.door__badge:not(:empty) { right: -5px; top: -7px; min-width: 24px; height: 24px; padding: 0 6px; font-size: 14px; line-height: 24px; text-align: center; color: #3b2a05; background: #ffcf5c; }
+.door__stars { position: absolute; right: 18px; top: 16px; display: flex; align-items: center; gap: 5px; font-family: var(--font-display); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--k-beacon); pointer-events: none; }
+.door__streak { position: absolute !important; left: 16px; top: 15px; pointer-events: none; }
+/* A short door lies down: face on the left, words beside it. */
+@container door (max-height: 390px) {
+  .door__who { flex-direction: row; justify-content: flex-start; gap: 16px; padding: 14px 16px 148px 18px; text-align: left; }
+  .door__face { zoom: 0.82; }
+  .door__streak { display: none; }
+  .door__name { font-size: 25px; padding-right: 52px; }
+  .door__note, .door__next { font-size: 16px; }
+  .door__sea { height: 112px; }
+  .door__boat { bottom: 74px; width: 60px; height: 60px; left: calc(16px + var(--at) * (100% - 32px - 60px)); }
+}
+@container door (max-height: 290px) {
+  .door__who { padding: 6px 14px 106px 16px; gap: 13px; }
+  .door__day, .door__learn { bottom: 13px; height: 48px; font-size: 17px; }
+  .door__sea { height: 96px; }
+  .door__wave--far { height: 92px; }
+  .door__wave--near { height: 78px; }
+  .door__boat { bottom: 62px; width: 46px; height: 46px; left: calc(16px + var(--at) * (100% - 32px - 46px)); }
+}
+@container door (max-height: 290px) and (max-width: 420px) {
+  .door__next { display: none; }
+}
+@media (max-height: 760px) { .door { min-height: 206px; } }
+
+/* ── Family photos ── */
+.photo-tile { --row: clamp(150px, 25vh, 216px); position: relative; overflow: hidden; height: var(--row); flex: calc(var(--shape) * 100) 1 calc(var(--shape) * var(--row)); border-radius: 18px; background: var(--k-raise); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-line) 60%, transparent); }
+.photo-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 700ms var(--ease-tide); }
+.photo-tile img[data-on] { opacity: 1; }
+.photo-tile__words { position: absolute; inset: auto 0 0; overflow: hidden; padding: 30px 14px 11px; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; color: #fff; background: linear-gradient(0deg, rgba(0, 0, 0, 0.62), transparent); }
+.photo-stage { position: absolute; inset: 0; overflow: hidden; background: #05080c; }
+.photo-stage__layer { position: absolute; inset: 0; overflow: hidden; background: #05080c; opacity: 0; transition: opacity var(--fade, 2s) var(--ease-drift); }
+.photo-stage__layer[data-on] { opacity: 1; }
+.photo-stage__layer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo-stage__layer img[data-whole] { object-fit: contain; }
+.photo-stage__blur { position: absolute; inset: -8%; background-position: center; background-size: cover; filter: blur(38px) saturate(1.15) brightness(0.55); }
+@keyframes photo-drift { from { transform: scale(1.01); } to { transform: scale(1.075) translate3d(calc(var(--way) * 0.9%), -0.7%, 0); } }
+.photo-stage__drift { animation: photo-drift 24s var(--ease-drift) both; }
+/* A photo growing out of its place in the grid, and going back to it. */
+html[data-vt="zoom"]::view-transition-old(root),
+html[data-vt="zoom"]::view-transition-new(root) { animation-duration: 460ms; }
+html[data-vt="zoom"]::view-transition-group(zoom-photo) { z-index: 3; animation-duration: 560ms; animation-timing-function: var(--ease-tide); }
+html[data-vt="zoom"]::view-transition-old(zoom-photo),
+html[data-vt="zoom"]::view-transition-new(zoom-photo) { width: 100%; height: 100%; object-fit: cover; }
+
 /* A page that rises over a kid's day: the timer, the reward store. */
 .kid-screen {
   position: fixed;
@@ -2148,7 +2238,7 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 
 /* Stillness on request (Parent menu → Movement): "gentle" stops everything that moves by
    itself; "still" stops everything. */
-html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg *, .kid-dot--now::after, .calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars, .kid-dial__glow, .bubbles__rays) { animation: none !important; }
+html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg *, .kid-dot--now::after, .calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars, .kid-dial__glow, .bubbles__rays, .door__wave, .photo-stage__drift) { animation: none !important; }
 html[data-motion="still"] *,
 html[data-motion="still"] *::before,
 html[data-motion="still"] *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }

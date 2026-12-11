@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { KioskShell, type WallView } from "@/components/kiosk/KioskShell";
 import { Screensaver, SleepMode } from "@/components/kiosk/Screensaver";
 import type { useKiosk } from "@/components/kiosk/useKiosk";
 import type { WallTab } from "@/components/kiosk/wall/WallRail";
-import type { KioskEvent, KioskSnapshot, KioskState } from "@/lib/kiosk/types";
+import { MEDIA_CACHE } from "@/lib/kiosk/media";
+import type { KioskEvent, KioskPhoto, KioskSnapshot, KioskState } from "@/lib/kiosk/types";
 import { dayKeyInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 
 // Development-only mock wall for Harbor 3: the real KioskShell over an in-memory family —
@@ -48,8 +49,8 @@ function ev(id: string, title: string, start: string, end: string | null, extra:
 }
 
 /** Stand-in "photos" drawn as SVG (no network): a sunset, a lake, a meadow. */
-function scene(sky: [string, string], hills: [string, string, string], sun: string): string {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'>
+function scene(sky: [string, string], hills: [string, string, string], sun: string, w = 1600, h = 1000): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'>
 <defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${sky[0]}'/><stop offset='1' stop-color='${sky[1]}'/></linearGradient></defs>
 <rect width='1600' height='1000' fill='url(#s)'/><circle cx='1120' cy='420' r='120' fill='${sun}' opacity='.9'/>
 <path d='M0 640 Q 300 520 620 610 T 1600 560 V1000 H0Z' fill='${hills[0]}'/>
@@ -305,14 +306,65 @@ function withEight(s: KioskState): KioskState {
   return { ...s, points: { ...s.points, [more[0].id]: 58, [more[1].id]: 17, [more[2].id]: 4 }, snapshot: { ...s.snapshot, children: [...s.snapshot.children, ...more] as KioskState["snapshot"]["children"] } };
 }
 
+/** ?long=1 — a big shop. */
+function withLongList(s: KioskState): KioskState {
+  const shop: Record<string, string[]> = {
+    Produce: ["Apples", "Baby carrots", "Romaine", "Grapes", "Yellow onions", "Avocados"],
+    "Bread & Baking": ["Hamburger buns", "Bagels"],
+    "Fresh Meat & Seafood": ["Ground beef", "Chicken thighs", "Bacon"],
+    "Fridge — Door": ["Sour cream", "Butter", "String cheese", "Yogurt tubes"],
+    Freezer: ["Frozen peas", "Waffles", "Ice cream"],
+    "Canned Goods": ["Black beans", "Diced tomatoes", "Chicken broth", "Green beans"],
+    "Pasta, Grains & Starches": ["Spaghetti", "Jasmine rice", "Mac and cheese"],
+    Snacks: ["Goldfish", "Pretzels", "Granola bars", "Fruit snacks"],
+    Beverages: ["Apple juice", "Coffee"],
+    "Household & Cleaning": ["Paper towels", "Dish soap", "Trash bags"],
+    "": ["Peanut butter", "Toothpaste", "Birthday candles"],
+  };
+  let n = 10;
+  const more = Object.entries(shop).flatMap(([category, names]) => names.map((name) => ({ id: "x" + n, list_kind: "grocery", name, category: category || null, quantity: null, checked: n % 9 === 0, added_by_label: null, sort_order: n++ })));
+  return { ...s, snapshot: { ...s.snapshot, list_items: [...s.snapshot.list_items, ...more] as KioskState["snapshot"]["list_items"] } };
+}
+
+/** ?photos=1 — a made-up family album, put where the wall keeps its photos. */
+const SHAPES: [number, number][] = [[1600, 1000], [900, 1200], [1600, 1067], [1200, 1200], [1067, 1600], [2000, 900], [1600, 1200], [1600, 1000], [900, 1350], [1600, 1067], [1500, 1000]];
+const SKIES: [[string, string], [string, string, string], string][] = [
+  [["#f7b267", "#f4845f"], ["#c0605a", "#8d4a59", "#4f3051"], "#ffe8a3"],
+  [["#9ad0ec", "#e3f4fb"], ["#5c9ead", "#326273", "#1d3a46"], "#fff6d6"],
+  [["#cde7b0", "#f4f1bb"], ["#8cb369", "#5b8e3c", "#2f5d2c"], "#fffbe0"],
+  [["#cdb4db", "#ffc8dd"], ["#a786b8", "#6f5b8d", "#3e3563"], "#fff3f8"],
+];
+const CAPTIONS: Record<number, string> = { 0: "Sunset at the lake", 3: "First snow", 5: "The whole crew" };
+function album(): KioskPhoto[] {
+  return SHAPES.map(([width, height], i) => {
+    const t = new Date(Date.now() - i * 6 * 86_400_000).toISOString();
+    return { id: `ph${i}`, caption: CAPTIONS[i] ?? null, taken_at: t, width, height, show_on_wall: true, favorite: i === 2, created_at: t, updated_at: t, deleted_at: null };
+  });
+}
+async function stockAlbum() {
+  const cache = await caches.open(MEDIA_CACHE);
+  await Promise.all(
+    SHAPES.flatMap(([w, h], i) => {
+      const svg = decodeURIComponent(scene(...SKIES[i % SKIES.length], w, h).split(",").slice(1).join(","));
+      return ["thumb", "display"].map((size) => cache.put(`/__media/ph${i}/${size}`, new Response(svg, { headers: { "content-type": "image/svg+xml" } })));
+    }),
+  );
+}
+
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false }: { med?: boolean; corner?: boolean; done?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false }: { med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null }) {
+  const [stocked, setStocked] = useState(!photos);
+  useEffect(() => {
+    if (!stocked) void stockAlbum().finally(() => setStocked(true));
+  }, [stocked]);
   const [state, setState] = useState<KioskState>(() => {
     let s = makeState(empty, photos, grounded);
+    if (photos) s = { ...s, deviceSecret: s.deviceSecret || "dev", snapshot: { ...s.snapshot, photos: album() } };
     if (eight || (kidCount ?? 0) > 3) s = withEight(s);
     if (kidCount) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.slice(0, kidCount) } };
     if (nowOpen) s = withOpenRoutine(s);
+    if (long) s = withLongList(s);
     if (done) s = { ...s, progress: { ...s.progress, [CADE]: { date: dayKey(0), completed: [...s.snapshot.steps.map((x) => x.id), ...(s.snapshot.chores ?? []).map((x) => x.id)] } } };
     if (med) s = { ...s, snapshot: { ...s.snapshot, medications: [{ id: "md1", child_id: CADE, name: "Allergy syrup", dose: "1 teaspoon", icon: null, helps_note: "It helps your nose feel clear.", schedule_times: ["00:05"], days_of_week: null, with_food: true, parent_administered: grounded, active: true, sort_order: 0 }] } };
     if (corner) s = { ...s, snapshot: { ...s.snapshot, corners: [{ id: "cr1", child_id: CADE, reason: null, feeling: null, duration_minutes: 5, started_at: new Date(Date.now() - 70_000).toISOString(), ended_at: null, status: "active", plan: { steps: ["Sit somewhere cozy", "Take five slow breaths", "Think of one thing to try next time"], encouragement: "You can always start again.", reminder: "Feelings come and go, like waves." }, report: null }] } };
@@ -437,8 +489,8 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
   return (
     <div className="fixed inset-0 overflow-hidden overscroll-none select-none">
       <div className="kiosk-root h-full w-full overflow-y-auto bg-kbg text-ktext" data-wall={theme === "day" ? "day" : undefined}>
-        {view === "saver" ? (
-          <Screensaver kiosk={kiosk} photos={photos ? PHOTOS : []} onWake={() => {}} onSelectChild={() => {}} />
+        {!stocked ? null : view === "saver" ? (
+          <Screensaver kiosk={kiosk} photos={[]} familyPhotoIds={photos ? album().map((p) => p.id) : []} deviceSecret="dev" onWake={() => {}} onSelectChild={() => {}} />
         ) : view === "sleep" ? (
           <SleepMode tz={TZ} onWake={() => {}} />
         ) : (

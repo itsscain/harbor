@@ -92,7 +92,7 @@ export function buildAgenda(events: KioskEvent[], dayKey: string, tz: string, no
   return { allDay: items.filter((i) => !i.span), timed: items.filter((i) => i.span) };
 }
 
-function untilLabel(min: number): string {
+export function untilLabel(min: number): string {
   if (min < 1) return "now";
   if (min < 60) return `in ${min} min`;
   const h = Math.floor(min / 60);

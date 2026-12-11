@@ -239,7 +239,7 @@ export function Voyage({
 }
 
 /** A plain little sailboat in the kid's color (until their own boat has loaded). */
-function LittleBoat({ tone, uid }: { tone: string; uid: string }) {
+export function LittleBoat({ tone, uid }: { tone: string; uid: string }) {
   return (
     <svg viewBox="0 0 140 140" aria-hidden>
       <defs>
@@ -249,8 +249,8 @@ function LittleBoat({ tone, uid }: { tone: string; uid: string }) {
         </linearGradient>
       </defs>
       <path d="M66 96V22" stroke="#7a5230" strokeWidth="5" strokeLinecap="round" />
-      <path d="M71 30q34 22 38 60H71z" fill="#fff" />
-      <path d="M61 40Q34 62 30 90h31z" fill="#fff" opacity="0.82" />
+      <path d="M71 30q34 22 38 60H71z" fill="#fff" className="lb-sail" />
+      <path d="M61 40Q34 62 30 90h31z" fill="#fff" opacity="0.82" className="lb-sail" />
       <path d="M20 98h102q-4 24-26 30H46Q26 122 20 98z" fill={`url(#lb-h-${uid})`} />
       <path d="M22 102h98" stroke="#fff" strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" />
     </svg>

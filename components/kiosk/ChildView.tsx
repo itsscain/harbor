@@ -107,6 +107,7 @@ export function ChildView({
   onAnchorActive,
   onLearnActive,
   autoAnchor = false,
+  startIn = "day",
   hideHome = false,
 }: {
   kiosk: Kiosk;
@@ -119,6 +120,8 @@ export function ChildView({
   onLearnActive?: (active: boolean) => void;
   /** Open Anchor immediately on mount (parent's "Quick Anchor" from the wall). */
   autoAnchor?: boolean;
+  /** Which of the kid's two screens to open on. */
+  startIn?: WallMode;
   /** A kid's own room device: there's no family Home to go to, so that button is the
    *  grown-ups' lock instead (it still calls onHome). */
   hideHome?: boolean;
@@ -235,7 +238,7 @@ export function ChildView({
   }, [anchorOpen]);
   useEffect(() => () => onAnchorActive?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Harbor Learn: the child flips between "My Day" and "Learn" (tap the switch, or swipe).
-  const [mode, setMode] = useState<WallMode>("day");
+  const [mode, setMode] = useState<WallMode>(FEATURES.learn ? startIn : "day");
   const [learnBusy, setLearnBusy] = useState(false);
   // Learn's code loads quietly once the wall is idle (or right away on the switch to Learn).
   const learnMod = useLearnModule(FEATURES.learn && mode === "learn");

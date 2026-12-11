@@ -5,6 +5,7 @@ import { ChevronLeft, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
 import { usePress } from "./Pressable";
+import { useBox } from "./fx/useBox";
 import { useGlide } from "./fx/useGlide";
 import { wantsStillness } from "./fx/transition";
 import { WallPortal } from "./fx/WallPortal";
@@ -92,6 +93,8 @@ const BTN_VARIANTS = {
     "bg-beacon text-harbor font-semibold shadow-[0_0_22px_-8px_rgba(246,178,61,.6),inset_0_1px_0_rgba(255,255,255,.22)] hover:brightness-105 active:brightness-95",
   tonal:
     "bg-kraise text-ktext ring-1 ring-kline/55 shadow-[inset_0_1px_0_rgba(255,250,240,.05)] hover:brightness-125",
+  /** A white (or obsidian) button that sits right on the sky. */
+  panel: "bg-kpanel text-ktext font-semibold shadow-k ring-1 ring-kline/50",
   ghost: "bg-transparent text-kmute hover:bg-kraise hover:text-ktext",
   danger: "bg-red-500/15 text-kdanger ring-1 ring-red-500/30 hover:bg-red-500/25",
 } as const;
@@ -267,6 +270,90 @@ export function KSegmented<T extends string>({
   );
 }
 
+/** A tab's title, sitting right on the sky, with its controls on the right. */
+export function KPageHead({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="tide-fade flex min-h-[60px] shrink-0 items-center justify-between gap-5 pl-1">
+      <div className="min-w-0">
+        <h1 className="truncate font-display text-[30px] font-extrabold leading-tight tracking-tight text-ktext">{title}</h1>
+        {sub && <p className="truncate text-[16px] font-medium leading-snug text-kmute">{sub}</p>}
+      </div>
+      {right && <div className="flex shrink-0 items-center gap-4">{right}</div>}
+    </div>
+  );
+}
+
+/** How far along, as a bar that fills like water: "3/10". */
+export function KMeter({ value, done, total, label, className }: { value: number; done: number; total: number; label: string; className?: string }) {
+  return (
+    <div className={cn("flex items-center gap-3", className)} role="img" aria-label={label}>
+      <span className="block h-3 w-[clamp(90px,15vw,200px)] overflow-hidden rounded-full bg-kline/60">
+        <span className="fill-tide block h-full w-full origin-left rounded-full bg-kgood" style={{ transform: `scaleX(${Math.max(0, Math.min(1, value))})` }} />
+      </span>
+      <span className="font-display text-[20px] font-bold tabular-nums text-ktext">
+        {done}
+        <span className="text-kmute">/{total}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Cards of different heights in as many columns as fit: each goes to the shortest column, in
+ *  order, so nothing reshuffles while people tap. `weight` is a guess at a card's height. */
+export function KColumns<T>({
+  items,
+  min,
+  max,
+  gap = 14,
+  keyOf,
+  weight,
+  children,
+}: {
+  items: T[];
+  /** The narrowest a column may get. */
+  min: number;
+  /** The widest (a lone card shouldn't stretch across the wall). */
+  max?: number;
+  gap?: number;
+  keyOf: (item: T) => string;
+  weight: (item: T) => number;
+  children: (item: T, i: number) => ReactNode;
+}) {
+  const [host, box] = useBox();
+  const fit = box ? Math.max(1, Math.floor((box.w + gap) / (min + gap))) : 0;
+  // Once a card has a column it stays there: nothing hops sideways because something else shrank
+  // or went away. Only a new width (or too many cards for the columns we had) starts over.
+  const [plan, setPlan] = useState<{ fit: number; n: number; at: Map<string, number> }>({ fit: 0, n: 0, at: new Map() });
+  if (fit > 0 && (fit !== plan.fit || items.some((item) => !plan.at.has(keyOf(item))))) {
+    const n = Math.min(fit, Math.max(items.length, fit === plan.fit ? plan.n : 0));
+    const stay = fit === plan.fit && n === plan.n;
+    const at = new Map<string, number>();
+    const h = Array.from({ length: n }, () => 0);
+    for (const item of items) {
+      const was = stay ? plan.at.get(keyOf(item)) : undefined;
+      if (was === undefined) continue;
+      at.set(keyOf(item), was);
+      h[was] += weight(item) + gap;
+    }
+    for (const item of items) {
+      if (at.has(keyOf(item))) continue;
+      const c = h.indexOf(Math.min(...h)); // the shortest one so far
+      at.set(keyOf(item), c);
+      h[c] += weight(item) + gap;
+    }
+    setPlan({ fit, n, at });
+  }
+  return (
+    <div ref={host} className="flex items-start" style={{ gap }}>
+      {Array.from({ length: plan.n }, (_, c) => (
+        <div key={c} className="flex min-w-0 flex-1 flex-col" style={{ gap, maxWidth: max }}>
+          {items.map((item, i) => (plan.at.get(keyOf(item)) === c ? <div key={keyOf(item)}>{children(item, i)}</div> : null))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Section header inside a card: title (+ count) and an optional action on the right. */
 export function KSectionHeader({
   title,
@@ -301,7 +388,7 @@ export function KEmpty({ icon: Icon, title, hint, className }: { icon: LucideIco
         <Icon className="h-6 w-6" />
       </span>
       <p className="mt-3 font-display text-base font-bold text-ktext">{title}</p>
-      {hint && <p className="mt-1 max-w-xs text-sm text-kmute">{hint}</p>}
+      {hint && <p className="mt-1 max-w-xs text-balance text-sm text-kmute">{hint}</p>}
     </div>
   );
 }

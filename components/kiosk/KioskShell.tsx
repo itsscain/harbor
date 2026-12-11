@@ -68,7 +68,7 @@ function readLook(): Look {
 type Kiosk = ReturnType<typeof useKiosk>;
 export type WallView =
   | { k: "wall"; tab: WallTab }
-  | { k: "child"; id: string; anchor?: boolean }
+  | { k: "child"; id: string; anchor?: boolean; learn?: boolean }
   | { k: "parent"; id: string };
 
 const HOME: WallView = { k: "wall", tab: "today" };
@@ -291,6 +291,7 @@ export function KioskShell({
   const openMember = useCallback((m: Member) => {
     moveScreens("open", () => setView(m.kind === "child" ? { k: "child", id: m.id } : { k: "parent", id: m.id }));
   }, []);
+  const openLearn = useCallback((id: string) => moveScreens("open", () => setView({ k: "child", id, learn: true })), []);
   const openKid = useCallback((id: string) => moveScreens("open", () => setView({ k: "child", id })), []);
   const chooseLook = useCallback((l: Look) => {
     setLook(l);
@@ -393,6 +394,7 @@ export function KioskShell({
                     kiosk={kiosk}
                     members={members}
                     onOpenMember={openMember}
+                    onOpenLearn={openLearn}
                     onOpenRules={(snap.house_rules ?? []).length ? () => setHouseRulesOpen(true) : null}
                   />
                 )}
@@ -412,6 +414,7 @@ export function KioskShell({
             onAnchorActive={setAnchorActive}
             onLearnActive={setLearnActive}
             autoAnchor={view.anchor}
+            startIn={view.learn ? "learn" : "day"}
           />
         )}
 

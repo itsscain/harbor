@@ -181,8 +181,10 @@ function Row({ icon, label, done, undo, color, ink, i, onCheck }: { icon: string
       <Pressable haptics disabled={done} onClick={onCheck} aria-pressed={done} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-4 rounded-[18px] px-3 text-left disabled:opacity-100">
         <CheckDot on={done} color={color} ink={ink} size={32} />
         {icon && <StepPic e={icon} className={cn("h-8 w-8 text-[26px] transition-opacity duration-700", done && "opacity-40")} />}
-        <span className={cn("strike min-w-0 text-[20px] font-semibold leading-snug transition-colors duration-700", done ? "text-kmute" : "text-ktext")} data-on={done || undefined}>
-          {label}
+        <span className="min-w-0 text-[20px] font-semibold leading-snug">
+          <span className={cn("strike", done ? "text-kmute" : "text-ktext")} data-on={done || undefined}>
+            {label}
+          </span>
         </span>
       </Pressable>
       {undo && (

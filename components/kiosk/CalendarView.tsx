@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Cloud, Lock, MapPin, Repeat, StickyNote, Users, Volume2 } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskEvent } from "@/lib/kiosk/types";
-import { eventInvolves, eventMembers, type Member } from "@/lib/members";
+import { eventInvolves, eventMembers, firstName, type Member } from "@/lib/members";
 import { eventsInRange, ruleOf, spanOnDay, type Occurrence } from "@/lib/calendar/expand";
 import { civil, dayNumOfKey, describeRRule, keyOfDay, weekdayOf } from "@/lib/calendar/rrule";
 import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz, tzFromSettings } from "@/lib/tz";
-import { memberTint } from "@/lib/kiosk/colors";
 import { speak } from "@/lib/kiosk/feedback";
 import { MemberAvatar, MemberStack } from "./Member";
-import { wallTitle } from "./wall/TodayView";
+import { StepPic } from "./StepPic";
+import { useBox } from "./fx/useBox";
+import { useSwipe } from "./fx/useSwipe";
+import { NowBoat } from "./wall/DayBar";
+import { untilLabel, wallTitle } from "./wall/TodayView";
 import { useNow } from "./wall/useNow";
 import { KButton, KEmpty, KIconButton, KSegmented, KSheet } from "./ui";
 import { cn } from "@/lib/cn";
@@ -23,7 +26,6 @@ type Occ = Occurrence<KioskEvent>;
 type Item = { o: Occ; who: Member[]; color: string };
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const HOUR_H = 64;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const addDays = (key: string, n: number) => keyOfDay(dayNumOfKey(key) + n);
@@ -64,6 +66,8 @@ export function CalendarView({
   const [view, setView] = useState<View>("week");
   const [anchor, setAnchor] = useState(todayKey);
   const [selected, setSelected] = useState<Item | null>(null);
+  // Which way the next page comes in from: 1 = later (the right), -1 = earlier, 0 = in place.
+  const [dir, setDir] = useState(0);
 
   const range = useMemo(() => {
     if (view === "day") return [anchor, anchor] as const;
@@ -98,6 +102,8 @@ export function CalendarView({
   }, [events, selected]);
 
   function shift(dir: number) {
+    if (view === "agenda") return;
+    setDir(dir);
     if (view === "month") {
       const c = civil(dayNumOfKey(anchor));
       const m = c.m - 1 + dir;
@@ -106,6 +112,8 @@ export function CalendarView({
       setAnchor(`${y}-${String(mm + 1).padStart(2, "0")}-01`);
     } else setAnchor(addDays(anchor, view === "week" ? dir * 7 : dir));
   }
+
+  const swipe = useSwipe(shift);
 
   const title =
     view === "month"
@@ -117,26 +125,38 @@ export function CalendarView({
           : "Coming up";
   const showingToday =
     view === "agenda" || (view === "day" ? anchor === todayKey : todayKey >= range[0] && todayKey <= range[1]);
-  // Per-person columns on Day when everyone's shown and the family fits.
-  const personColumns = view === "day" && !filter && members.length > 1 && members.length <= 6;
+  // Day, with everyone shown: a column for each person who has something on (and "Everyone").
+  const busy = view === "day" && !filter ? members.filter((m) => items.some((it) => it.who.some((w) => w.id === m.id))) : [];
+  const together = items.some((it) => it.who.length === 0);
+  const personColumns = busy.length > 0 && busy.length + (together ? 1 : 0) >= 2;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 pt-4">
+      <div className="tide-fade flex min-h-[64px] shrink-0 items-center justify-between gap-4 px-5 pt-1">
         <div className="flex min-w-0 items-center gap-2">
           {view !== "agenda" && (
             <>
-              <KIconButton size="sm" onClick={() => shift(-1)} aria-label="Previous">
+              <KIconButton variant="panel" onClick={() => shift(-1)} aria-label="Earlier">
                 <ChevronLeft className="h-5 w-5" />
               </KIconButton>
-              <KIconButton size="sm" onClick={() => shift(1)} aria-label="Next">
+              <KIconButton variant="panel" onClick={() => shift(1)} aria-label="Later">
                 <ChevronRight className="h-5 w-5" />
               </KIconButton>
             </>
           )}
-          <h1 className="ml-1 truncate font-display text-[24px] font-bold tracking-tight text-ktext">{title}</h1>
+          <h1 key={title} className={cn("tide-fade truncate font-display text-[28px] font-extrabold tracking-tight text-ktext", view !== "agenda" ? "ml-2" : "ml-1")}>
+            {title}
+          </h1>
           {!showingToday && (
-            <KButton size="sm" variant="tonal" className="ml-1" onClick={() => setAnchor(todayKey)}>
+            <KButton
+              size="sm"
+              variant="panel"
+              className="tide-fade ml-2 !h-11 shrink-0 rounded-full"
+              onClick={() => {
+                setDir(anchor > todayKey ? -1 : 1);
+                setAnchor(todayKey);
+              }}
+            >
               Today
             </KButton>
           )}
@@ -147,6 +167,7 @@ export function CalendarView({
           onChange={(v) => {
             // Leaving Month (anchored on the 1st) for Day/Week lands on today.
             if (view === "month" && v !== "month") setAnchor(todayKey);
+            setDir(0);
             setView(v);
           }}
           items={[
@@ -158,10 +179,15 @@ export function CalendarView({
         />
       </div>
 
-      <main className="min-h-0 flex-1 overflow-hidden px-4 pb-4 pt-1">
+      <main
+        key={`${view}:${range[0]}`}
+        className={cn("min-h-0 flex-1 px-5 pb-5 pt-3", dir ? "tide-side" : "tab-in")}
+        style={{ "--from": `${dir * 36}px`, touchAction: "pan-y" } as CSSProperties}
+        {...swipe}
+      >
         {view === "agenda" && (
-          <div className="mx-auto h-full max-w-3xl overflow-y-auto">
-            <ScheduleList items={items} todayKey={todayKey} tz={tz} onOpen={setSelected} />
+          <div className="soft-scroll -mx-2 h-full overflow-y-auto px-2 pt-1">
+            <ScheduleList items={items} todayKey={todayKey} now={now} tz={tz} onOpen={setSelected} />
           </div>
         )}
         {view === "week" && (
@@ -177,6 +203,7 @@ export function CalendarView({
             tz={tz}
             onOpen={setSelected}
             onPickDay={(k) => {
+              setDir(0);
               setAnchor(k);
               setView("day");
             }}
@@ -187,10 +214,10 @@ export function CalendarView({
             columns={
               personColumns
                 ? [
-                    ...(items.some((it) => it.who.length === 0)
+                    ...(together
                       ? [{ id: "everyone", key: anchor, label: { kind: "everyone" as const }, items: items.filter((it) => it.who.length === 0) }]
                       : []),
-                    ...members.map((m) => ({ id: m.id, key: anchor, label: { kind: "member" as const, member: m }, items: items.filter((it) => it.who.some((w) => w.id === m.id)) })),
+                    ...busy.map((m) => ({ id: m.id, key: anchor, label: { kind: "member" as const, member: m }, items: items.filter((it) => it.who.some((w) => w.id === m.id)) })),
                   ]
                 : [{ id: anchor, key: anchor, label: null, items }]
             }
@@ -209,9 +236,9 @@ export function CalendarView({
             month={civil(dayNumOfKey(anchor)).m}
             items={items}
             todayKey={todayKey}
-            tz={tz}
             onOpen={setSelected}
             onPickDay={(k) => {
+              setDir(0);
               setAnchor(k);
               setView("day");
             }}
@@ -222,6 +249,7 @@ export function CalendarView({
       {selected && (
         <EventDetail
           item={selected}
+          now={now}
           tz={tz}
           sourceName={selected.o.event.source_id ? (snap?.calendar_sources ?? []).find((s) => s.id === selected.o.event.source_id)?.name ?? null : null}
           onClose={() => setSelected(null)}
@@ -240,16 +268,23 @@ type Column = {
   items: Item[];
 };
 type Laid = { it: Item; start: number; end: number; col: number; cols: number };
+/** The shortest a block on the grid is drawn, in pixels. */
+const MIN_BLOCK = 30;
 
-/** Side-by-side placement for overlapping blocks in one column. */
-function layout(items: Item[], dayKey: string, tz: string): Laid[] {
+/** The minutes of the day a block covers (something with no end gets an hour). */
+function blockOn(it: Item, dayKey: string, tz: string): { start: number; end: number } | null {
+  if (isBar(it.o)) return null;
+  const span = spanOnDay(it.o, dayKey, tz);
+  return span && { start: span.start, end: it.o.endMs > it.o.startMs ? span.end : span.start + 60 };
+}
+
+/** Side-by-side placement for overlapping blocks in one column. `least` = the fewest minutes a
+ *  block can be drawn as (it has to be tall enough to read). */
+function layout(items: Item[], dayKey: string, tz: string, least: number): Laid[] {
   const blocks = items
-    .filter((it) => !isBar(it.o))
     .map((it) => {
-      const span = spanOnDay(it.o, dayKey, tz);
-      if (!span) return null;
-      const end = it.o.endMs > it.o.startMs ? Math.max(span.end, span.start + 30) : span.start + 60;
-      return { it, start: span.start, end: Math.min(24 * 60, end), col: 0, cols: 1 };
+      const b = blockOn(it, dayKey, tz);
+      return b && { it, start: b.start, end: Math.min(24 * 60, Math.max(b.end, b.start + least)), col: 0, cols: 1 };
     })
     .filter((x): x is Laid => !!x)
     .sort((a, b) => a.start - b.start || a.end - b.end);
@@ -326,19 +361,23 @@ function TimeGrid({
   onOpen: (it: Item) => void;
   onPickDay?: (key: string) => void;
 }) {
-  const laid = useMemo(() => columns.map((c) => layout(c.items, c.key, tz)), [columns, tz]);
-  const { from, to } = useMemo(() => {
-    let lo = 7;
-    let hi = 20;
-    for (const col of laid)
-      for (const b of col) {
-        lo = Math.min(lo, Math.floor(b.start / 60));
-        hi = Math.max(hi, Math.ceil(b.end / 60));
-      }
-    return { from: Math.max(0, lo), to: Math.min(24, hi) };
-  }, [laid]);
+  let from = 7;
+  let to = 20;
+  for (const c of columns)
+    for (const it of c.items) {
+      const b = blockOn(it, c.key, tz);
+      if (!b) continue;
+      from = Math.min(from, Math.floor(b.start / 60));
+      to = Math.max(to, Math.min(24, Math.ceil(b.end / 60)));
+    }
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const nowMin = minutesIntoDayInTz(now, tz);
+
+  // The whole day on one screen when there's room for it (nobody should have to scroll to find
+  // out about tonight); otherwise hours you can still read.
+  const [host, box] = useBox();
+  const hourH = box ? Math.max(40, Math.min(84, box.h / hours.length)) : 48;
+  const laid = columns.map((c) => layout(c.items, c.key, tz, Math.ceil((MIN_BLOCK / hourH) * 60)));
 
   // Open scrolled to the first thing (or now, whichever is earlier).
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -347,10 +386,10 @@ function TimeGrid({
   const scrollKey = columns.map((c) => `${c.id}@${c.key}`).join("|");
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = Math.max(0, ((scrollTarget - from * 60) / 60) * HOUR_H - 40);
+    if (el) el.scrollTop = Math.max(0, ((scrollTarget - from * 60) / 60) * hourH - 40);
     // Only when the shown days/people change — not on every tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollKey, from]);
+  }, [scrollKey, from, hourH]);
 
   const bars = lanes(barItems, barDays);
   const laneCount = bars.reduce((n, b) => Math.max(n, b.lane + 1), 0);
@@ -358,27 +397,27 @@ function TimeGrid({
   const isWeek = barDays.length > 1;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-kpanel shadow-k ring-1 ring-kline/60">
-      {/* Column heads: days (week) or people (day) */}
-      <div className="flex border-b border-kline/60" style={{ paddingRight: 6 }}>
-        <div className="w-14 shrink-0" />
+    <div className="flex h-full flex-col overflow-hidden rounded-[24px] bg-kpanel shadow-k ring-1 ring-kline/50">
+      {/* Column heads: days (week) or people (day). One day for one person says it in the title. */}
+      <div className={cn("flex shrink-0 border-b border-kline/50", columns.length === 1 && "hidden")} style={{ paddingRight: 6 }}>
+        <div className="w-16 shrink-0" />
         {columns.map((c) => {
           const isToday = c.key === todayKey;
           if (c.label?.kind === "member") {
             return (
-              <div key={c.id} className="flex min-w-0 flex-1 items-center justify-center gap-2 py-2.5">
-                <MemberAvatar member={c.label.member} size={30} />
-                <span className="truncate text-[15px] font-bold text-ktext">{c.label.member.name}</span>
+              <div key={c.id} className={cn("flex min-w-0 flex-1 items-center justify-center gap-x-2.5 gap-y-1 px-1 py-2.5", columns.length > 5 && "flex-col")}>
+                <MemberAvatar member={c.label.member} size={36} />
+                <span className="max-w-full truncate text-[16px] font-bold leading-tight text-ktext">{firstName(c.label.member.name)}</span>
               </div>
             );
           }
           if (c.label?.kind === "everyone") {
             return (
-              <div key={c.id} className="flex min-w-0 flex-1 items-center justify-center gap-2 py-2.5">
-                <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-kraise text-kwater">
-                  <Users className="h-4 w-4" />
+              <div key={c.id} className={cn("flex min-w-0 flex-1 items-center justify-center gap-x-2.5 gap-y-1 px-1 py-2.5", columns.length > 5 && "flex-col")}>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-kwater/14 text-kwater">
+                  <Users className="h-[18px] w-[18px]" />
                 </span>
-                <span className="truncate text-[15px] font-bold text-ktext">Everyone</span>
+                <span className="max-w-full truncate text-[16px] font-bold leading-tight text-ktext">Everyone</span>
               </div>
             );
           }
@@ -387,14 +426,12 @@ function TimeGrid({
               key={c.id}
               onClick={() => onPickDay?.(c.key)}
               disabled={!onPickDay}
-              className={cn("flex min-w-0 flex-1 items-center justify-center gap-2 py-2.5 transition", onPickDay && "hover:bg-kraise/60")}
+              className={cn("flex min-w-0 flex-1 items-center justify-center gap-1.5 py-2.5", c.key < todayKey && "opacity-55")}
             >
-              <span className={cn("text-[13px] font-bold uppercase tracking-wide", isToday ? "text-kwater" : "text-kmute")}>
-                {DOW[weekdayOf(dayNumOfKey(c.key))]}
-              </span>
+              <span className={cn("text-[16px] font-semibold", isToday ? "text-kwater" : "text-kmute")}>{DOW[weekdayOf(dayNumOfKey(c.key))]}</span>
               <span
                 className={cn(
-                  "flex h-9 min-w-9 items-center justify-center rounded-full px-2 font-display text-xl font-bold tabular-nums",
+                  "flex h-10 min-w-10 items-center justify-center rounded-full px-2 font-display text-[22px] font-bold tabular-nums",
                   isToday ? "bg-kwater text-konwater" : "text-ktext",
                 )}
               >
@@ -407,8 +444,8 @@ function TimeGrid({
 
       {/* All-day in person columns: each person's own all-day things under their name */}
       {laneCount > 0 && columns.some((c) => c.label) && (
-        <div className="flex border-b border-kline/60 bg-kraise/40" style={{ paddingRight: 6 }}>
-          <div className="flex w-14 shrink-0 items-start justify-end pr-2 pt-2 text-[11px] font-bold uppercase leading-tight text-kmute">All day</div>
+        <div className="flex shrink-0 border-b border-kline/50" style={{ paddingRight: 6 }}>
+          <div className="flex w-16 shrink-0 items-start justify-end pr-2.5 pt-3 text-[13px] font-semibold leading-tight text-kmute">All day</div>
           {columns.map((c) => {
             const mine = c.items.filter((it) => isBar(it.o));
             return (
@@ -417,13 +454,13 @@ function TimeGrid({
                   <button
                     key={it.o.key}
                     onClick={() => onOpen(it)}
-                    className="block w-full truncate rounded-md px-2 text-left text-[13px] font-semibold leading-[26px] text-ktext"
-                    style={{ background: memberTint(it.color, 22), borderLeft: `3px solid ${it.color}` }}
+                    className="cal-bar relative block h-8 w-full rounded-[10px] text-[15px] leading-[32px]"
+                    style={{ "--tone": it.color } as CSSProperties}
                   >
                     {wallTitle(it.o.event)}
                   </button>
                 ))}
-                {mine.length > 3 && <p className="px-1 text-[11px] font-bold text-kmute">+{mine.length - 3} more</p>}
+                {mine.length > 3 && <p className="px-1.5 text-[13px] font-semibold text-kmute">{mine.length - 3} more</p>}
               </div>
             );
           })}
@@ -432,9 +469,9 @@ function TimeGrid({
 
       {/* Spanning bars: all-day and multi-day */}
       {laneCount > 0 && !columns.some((c) => c.label) && (
-        <div className="flex border-b border-kline/60 bg-kraise/40" style={{ paddingRight: 6 }}>
-          <div className="flex w-14 shrink-0 items-start justify-end pr-2 pt-2 text-[11px] font-bold uppercase leading-tight text-kmute">All day</div>
-          <div className="relative min-w-0 flex-1 py-1.5" style={{ height: shownLanes * 30 + 12 + (laneCount > shownLanes ? 18 : 0) }}>
+        <div className="flex shrink-0 border-b border-kline/50" style={{ paddingRight: 6 }}>
+          <div className="flex w-16 shrink-0 items-start justify-end pr-2.5 pt-3 text-[13px] font-semibold leading-tight text-kmute">All day</div>
+          <div className="relative min-w-0 flex-1 py-1.5" style={{ height: shownLanes * 36 + 12 + (laneCount > shownLanes ? 20 : 0) }}>
             {bars
               .filter((b) => b.lane < shownLanes)
               .map((b) => {
@@ -447,16 +484,16 @@ function TimeGrid({
                   <button
                     key={b.it.o.key}
                     onClick={() => onOpen(b.it)}
-                    className="absolute truncate px-2 text-left text-[13px] font-semibold leading-[26px] text-ktext"
-                    style={{
-                      top: 6 + b.lane * 30,
-                      height: 26,
-                      left: `calc(${left}% + 3px)`,
-                      width: `calc(${width}% - 6px)`,
-                      background: memberTint(b.it.color, 22),
-                      borderLeft: startsBefore ? undefined : `3px solid ${b.it.color}`,
-                      borderRadius: `${startsBefore ? 0 : 6}px ${endsAfter ? 0 : 6}px ${endsAfter ? 0 : 6}px ${startsBefore ? 0 : 6}px`,
-                    }}
+                    className={cn("cal-bar absolute h-8 text-[15px] leading-[32px]", startsBefore && "cal-bar--on")}
+                    style={
+                      {
+                        top: 6 + b.lane * 36,
+                        left: `calc(${left}% + 3px)`,
+                        width: `calc(${width}% - 6px)`,
+                        "--tone": b.it.color,
+                        borderRadius: `${startsBefore ? 0 : 10}px ${endsAfter ? 0 : 10}px ${endsAfter ? 0 : 10}px ${startsBefore ? 0 : 10}px`,
+                      } as CSSProperties
+                    }
                   >
                     {startsBefore && "‹ "}
                     {wallTitle(b.it.o.event)}
@@ -464,20 +501,19 @@ function TimeGrid({
                 );
               })}
             {laneCount > shownLanes && (
-              <p className="absolute bottom-0.5 left-2 text-[11px] font-bold text-kmute">
-                +{bars.filter((b) => b.lane >= shownLanes).length} more
-              </p>
+              <p className="absolute bottom-0.5 left-2 text-[13px] font-semibold text-kmute">{bars.filter((b) => b.lane >= shownLanes).length} more</p>
             )}
           </div>
         </div>
       )}
 
       {/* The hours */}
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="flex" style={{ height: (to - from) * HOUR_H, paddingRight: 6 }}>
-          <div className="relative w-14 shrink-0">
+      <div ref={host} className="min-h-0 flex-1">
+      <div ref={scrollRef} className="no-scrollbar relative h-full overflow-y-auto" style={{ touchAction: "pan-y" }}>
+        <div className="flex" style={{ height: (to - from) * hourH, paddingRight: 6 }}>
+          <div className="relative w-16 shrink-0">
             {hours.map((h, i) => (
-              <div key={h} className="absolute right-2 -translate-y-1/2 text-[12px] font-semibold text-kmute" style={{ top: i * HOUR_H }}>
+              <div key={h} className="absolute right-2.5 -translate-y-1/2 text-[13px] font-semibold text-kmute" style={{ top: i * hourH }}>
                 {i === 0 ? "" : fmtHour(h)}
               </div>
             ))}
@@ -486,43 +522,47 @@ function TimeGrid({
             const isToday = c.key === todayKey;
             const showNow = isToday && nowMin >= from * 60 && nowMin <= to * 60;
             return (
-              <div key={c.id} className={cn("relative min-w-0 flex-1 border-l border-kline-soft", isToday && isWeek && "bg-kwater/[0.04]")}>
+              <div key={c.id} className="relative min-w-0 flex-1 border-l border-kline-soft">
+                {/* The part of today that's gone: the tide has come up to now. */}
+                {isToday && <div className="cal-tide" style={{ height: Math.max(0, Math.min((to - from) * hourH, ((nowMin - from * 60) / 60) * hourH)) }} aria-hidden />}
                 {hours.map((h, i) => (
-                  <div key={h} className="absolute inset-x-0 border-t border-kline-soft" style={{ top: i * HOUR_H }} />
+                  <div key={h} className="absolute inset-x-0 border-t border-kline-soft" style={{ top: i * hourH }} />
                 ))}
                 {laid[ci].map(({ it, start, end, col, cols }) => {
-                  const top = ((start - from * 60) / 60) * HOUR_H;
-                  const height = Math.max(28, ((end - start) / 60) * HOUR_H - 2);
+                  const top = ((start - from * 60) / 60) * hourH + 1;
+                  const height = Math.max(MIN_BLOCK - 2, ((end - start) / 60) * hourH - 2);
                   const w = 100 / cols;
-                  const tall = height >= 50;
+                  const roomy = height >= 50;
+                  const tall = height >= 37;
+                  const faces = isWeek && height >= 84 && it.who.length > 0;
                   return (
                     <button
                       key={it.o.key + c.id}
                       onClick={() => onOpen(it)}
-                      className="absolute overflow-hidden rounded-lg px-2 py-1 text-left transition active:scale-[0.98]"
-                      style={{
-                        top,
-                        height,
-                        left: `calc(${col * w}% + 2px)`,
-                        width: `calc(${w}% - 4px)`,
-                        background: memberTint(it.color, 20),
-                        borderLeft: `4px solid ${it.color}`,
-                      }}
+                      className={cn("cal-event", !roomy && "cal-event--low", Math.max(it.o.endMs, it.o.startMs + 1_800_000) < now && "cal-event--past")}
+                      style={{ top, height, left: `calc(${col * w}% + 3px)`, width: `calc(${w}% - 6px)`, "--tone": it.color } as CSSProperties}
                     >
-                      <span className="block truncate text-[14px] font-bold leading-tight text-ktext">{wallTitle(it.o.event)}</span>
+                      <span className={cn("block font-semibold text-ktext", cols > 2 ? "text-[13px]" : cols > 1 || !roomy ? "text-[15px]" : "text-[16px]", "leading-[1.2]", height >= 66 ? "line-clamp-2" : "truncate")}>
+                        {wallTitle(it.o.event)}
+                      </span>
                       {tall && (
-                        <span className="mt-0.5 block truncate text-[12px] leading-tight text-kmute">
+                        <span className={cn("block truncate font-medium text-kmute", roomy ? "mt-0.5 text-[14px]" : "text-[13px]", "leading-[1.2]")}>
                           {formatTimeInTz(it.o.startMs, tz)}
-                          {!isWeek && !c.label && it.who.length > 0 && ` · ${it.who.map((m) => m.name).join(", ")}`}
+                          {!isWeek && !c.label && it.who.length > 0 && ` · ${it.who.map((m) => firstName(m.name)).join(", ")}`}
+                        </span>
+                      )}
+                      {faces && (
+                        <span className="absolute bottom-1.5 left-3.5">
+                          <MemberStack members={it.who} size={24} max={3} />
                         </span>
                       )}
                     </button>
                   );
                 })}
                 {showNow && (
-                  <div className="pointer-events-none absolute inset-x-0 z-10" style={{ top: ((nowMin - from * 60) / 60) * HOUR_H }}>
-                    <div className="relative h-0 border-t-2 border-red-500">
-                      {ci === 0 && <span className="absolute -left-1 -top-[5px] h-2.5 w-2.5 rounded-full bg-red-500" />}
+                  <div className="pointer-events-none absolute inset-x-0 z-10" style={{ top: ((nowMin - from * 60) / 60) * hourH }}>
+                    <div className="relative h-0 border-t-2 border-kwater">
+                      {(isWeek || ci === 0) && <NowBoat size={30} className="boat-bob absolute -top-[26px] left-1" />}
                     </div>
                   </div>
                 )}
@@ -530,6 +570,7 @@ function TimeGrid({
             );
           })}
         </div>
+      </div>
       </div>
     </div>
   );
@@ -543,7 +584,6 @@ function MonthGrid({
   month,
   items,
   todayKey,
-  tz,
   onOpen,
   onPickDay,
 }: {
@@ -552,27 +592,32 @@ function MonthGrid({
   month: number;
   items: Item[];
   todayKey: string;
-  tz: string;
   onOpen: (it: Item) => void;
   onPickDay: (key: string) => void;
 }) {
-  const MAX_ROWS = 3; // bar lanes + single-day lines per cell
+  // As many lines in a day as really fit under its number (never half of one).
+  const [host, box] = useBox();
+  const rowH = box ? box.h / weeks : 110;
+  const snug = rowH < 104;
+  const head = snug ? 33 : 39; // the day's number
+  const line = snug ? 21 : 25;
+  const slots = Math.max(1, Math.floor((rowH - head - 3) / line));
   const spans = (it: Item) => isBar(it.o) || it.o.startKey !== it.o.endKey;
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-kpanel shadow-k ring-1 ring-kline/60">
-      <div className="grid grid-cols-7 border-b border-kline/60 text-center text-[13px] font-bold uppercase tracking-wide text-kmute">
+    <div className="flex h-full flex-col overflow-hidden rounded-[24px] bg-kpanel shadow-k ring-1 ring-kline/50">
+      <div className="grid shrink-0 grid-cols-7 border-b border-kline/50 text-center text-[15px] font-semibold text-kmute">
         {DOW.map((d) => (
-          <div key={d} className="py-2">
+          <div key={d} className="py-2.5">
             {d}
           </div>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1" style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
+      <div ref={host} className="grid min-h-0 flex-1" style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
         {Array.from({ length: weeks }, (_, w) => {
           const days = Array.from({ length: 7 }, (_, i) => addDays(gridStart, w * 7 + i));
           const bars = lanes(items.filter(spans), days);
           const barLanes = bars.reduce((n, b) => Math.max(n, b.lane + 1), 0);
-          const shownBarLanes = Math.min(barLanes, MAX_ROWS);
+          const shownBarLanes = Math.min(barLanes, slots);
           return (
             <div key={w} className="relative grid min-h-0 grid-cols-7 border-b border-kline-soft last:border-b-0">
               {days.map((key, i) => {
@@ -580,40 +625,38 @@ function MonthGrid({
                 const inMonth = c.m === month;
                 const singles = items.filter((it) => !spans(it) && it.o.startKey === key);
                 const barsHere = bars.filter((b) => b.from <= i && b.to >= i);
-                const room = Math.max(0, MAX_ROWS - shownBarLanes);
+                const room = Math.max(0, slots - shownBarLanes);
                 const hidden = Math.max(0, singles.length - room) + barsHere.filter((b) => b.lane >= shownBarLanes).length;
                 return (
                   <button
                     key={key}
                     onClick={() => onPickDay(key)}
                     className={cn(
-                      "flex min-h-0 flex-col overflow-hidden border-r border-kline-soft p-1.5 text-left transition last:border-r-0 hover:bg-kraise/50",
-                      !inMonth && "bg-kraise/25",
+                      "flex min-h-0 flex-col overflow-hidden border-r border-kline-soft p-1.5 text-left last:border-r-0",
+                      !inMonth && "bg-kraise/30",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex h-7 min-w-7 shrink-0 items-center justify-center self-start rounded-full px-1.5 text-[14px] font-bold tabular-nums",
-                        key === todayKey ? "bg-kwater text-konwater" : inMonth ? "text-ktext" : "text-ksubtle",
-                      )}
-                    >
-                      {c.d}
+                    <span className="flex shrink-0 items-center justify-between">
+                      <span
+                        className={cn(
+                          "flex items-center justify-center rounded-full px-1.5 text-[16px] font-bold tabular-nums",
+                          snug ? "h-[25px] min-w-[25px]" : "h-[30px] min-w-[30px]",
+                          key === todayKey ? "bg-kwater text-konwater" : inMonth ? "text-ktext" : "text-ksubtle",
+                        )}
+                      >
+                        {c.d}
+                      </span>
+                      {hidden > 0 && <span className="pr-1 text-[13px] font-semibold text-kmute">{hidden} more</span>}
                     </span>
                     {/* room for the bar lanes drawn over the row */}
-                    <span className="shrink-0" style={{ height: shownBarLanes * 22 }} />
-                    <span className="min-h-0 space-y-0.5 overflow-hidden">
+                    <span className="shrink-0" style={{ height: shownBarLanes * line }} />
+                    <span className={cn("min-h-0 overflow-hidden", key < todayKey && "opacity-55")}>
                       {singles.slice(0, room).map((it) => (
-                        <span key={it.o.key} className="flex items-center gap-1 truncate rounded px-1 text-[12px] font-semibold leading-[20px] text-ktext">
+                        <span key={it.o.key} className="flex items-center gap-1.5 truncate px-1 text-[14px] font-medium text-ktext" style={{ lineHeight: `${line}px` }}>
                           <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: it.color }} />
-                          {!it.o.allDay && (
-                            <span className="shrink-0 tabular-nums text-kmute">
-                              {formatTimeInTz(it.o.startMs, tz).replace(/:00|\s/g, "").toLowerCase()}
-                            </span>
-                          )}
                           <span className="truncate">{wallTitle(it.o.event)}</span>
                         </span>
                       ))}
-                      {hidden > 0 && <span className="block px-1 text-[11px] font-bold text-kmute">+{hidden} more</span>}
                     </span>
                   </button>
                 );
@@ -628,15 +671,17 @@ function MonthGrid({
                       e.stopPropagation();
                       onOpen(b.it);
                     }}
-                    className="absolute truncate rounded-md px-1.5 text-left text-[12px] font-semibold leading-[20px] text-ktext"
-                    style={{
-                      top: 36 + b.lane * 22,
-                      height: 20,
-                      left: `calc(${(b.from / 7) * 100}% + 3px)`,
-                      width: `calc(${((b.to - b.from + 1) / 7) * 100}% - 6px)`,
-                      background: memberTint(b.it.color, 24),
-                      borderLeft: `3px solid ${b.it.color}`,
-                    }}
+                    className="cal-bar cal-bar--fine absolute rounded-[8px] text-[14px]"
+                    style={
+                      {
+                        top: head + b.lane * line,
+                        height: line - 2,
+                        lineHeight: `${line - 2}px`,
+                        left: `calc(${(b.from / 7) * 100}% + 3px)`,
+                        width: `calc(${((b.to - b.from + 1) / 7) * 100}% - 6px)`,
+                        "--tone": b.it.color,
+                      } as CSSProperties
+                    }
                   >
                     {wallTitle(b.it.o.event)}
                   </button>
@@ -651,7 +696,7 @@ function MonthGrid({
 
 /* ── Schedule ───────────────────────────────────────────────────────────────── */
 
-function ScheduleList({ items, todayKey, tz, onOpen }: { items: Item[]; todayKey: string; tz: string; onOpen: (it: Item) => void }) {
+function ScheduleList({ items, todayKey, now, tz, onOpen }: { items: Item[]; todayKey: string; now: number; tz: string; onOpen: (it: Item) => void }) {
   const days = new Map<string, Item[]>();
   for (const it of items) {
     const k = it.o.startKey < todayKey ? todayKey : it.o.startKey; // still-going multi-day things sit on today
@@ -660,51 +705,60 @@ function ScheduleList({ items, todayKey, tz, onOpen }: { items: Item[]; todayKey
   }
   if (days.size === 0) return <KEmpty icon={CalendarDays} title="Nothing scheduled" hint="The next month is clear." />;
   return (
-    <div className="space-y-5 pb-4">
+    <div className="space-y-3 pb-5">
       {[...days.entries()]
         .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([key, list]) => (
-          <div key={key}>
-            <p className="mb-2 px-1 text-[13px] font-bold uppercase tracking-[0.12em] text-kmute">
-              {key === todayKey ? "Today · " : key === addDays(todayKey, 1) ? "Tomorrow · " : ""}
-              {fmtKey(key, { weekday: "long", month: "short", day: "numeric" })}
-            </p>
-            <div className="space-y-2">
-              {list.map((it) => (
-                <button
-                  key={it.o.key}
-                  onClick={() => onOpen(it)}
-                  className="flex w-full items-center gap-4 rounded-2xl bg-kpanel p-4 text-left shadow-k ring-1 ring-kline/60 transition active:scale-[0.99]"
-                >
-                  <span className="w-1.5 self-stretch rounded-full" style={{ background: it.color }} />
-                  <div className="w-[84px] shrink-0">
-                    <p className="text-[16px] font-bold tabular-nums text-ktext">{it.o.allDay ? "All day" : formatTimeInTz(it.o.startMs, tz)}</p>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-[19px] font-bold text-ktext">{wallTitle(it.o.event)}</p>
-                    <p className="flex flex-wrap items-center gap-x-2 text-[14px] text-kmute">
-                      <span>{it.who.length ? it.who.map((m) => m.name).join(", ") : "Everyone"}</span>
-                      {it.o.event.location && !it.o.event.is_private && (
-                        <span className="inline-flex items-center gap-1">
-                          · <MapPin className="h-3.5 w-3.5" /> {it.o.event.location}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  <MemberStack members={it.who} size={32} />
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+        .map(([key, list], i) => {
+          const today = key === todayKey;
+          return (
+            <section key={key} className={cn("tide-in flex rounded-[24px] bg-kpanel p-2 shadow-k ring-1", today ? "ring-kwater/45" : "ring-kline/50")} style={{ "--i": i } as CSSProperties}>
+              <div className="flex w-[108px] shrink-0 flex-col items-center justify-center gap-0.5 py-2">
+                <span className={cn("text-[16px] font-semibold leading-tight", today ? "text-kwater" : "text-kmute")}>
+                  {today ? "Today" : key === addDays(todayKey, 1) ? "Tomorrow" : fmtKey(key, { weekday: "short" })}
+                </span>
+                <span className="font-display text-[30px] font-extrabold tabular-nums leading-none text-ktext">{civil(dayNumOfKey(key)).d}</span>
+                <span className="text-[14px] font-medium leading-tight text-kmute">{fmtKey(key, { month: "short" })}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                {list.map((it) => (
+                  <button
+                    key={it.o.key}
+                    onClick={() => onOpen(it)}
+                    className={cn("pressable flex min-h-[68px] w-full items-center gap-4 rounded-[18px] px-3 py-2.5 text-left", !it.o.allDay && Math.max(it.o.endMs, it.o.startMs + 1_800_000) < now && "opacity-50")}
+                  >
+                    <span className="w-[92px] shrink-0 text-right text-[17px] font-semibold tabular-nums text-kmute">{it.o.allDay ? "All day" : formatTimeInTz(it.o.startMs, tz)}</span>
+                    <span className="w-1.5 shrink-0 self-stretch rounded-full" style={{ background: it.color }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-display text-[20px] font-bold leading-tight text-ktext">{wallTitle(it.o.event)}</span>
+                      <span className="mt-0.5 flex items-center gap-x-2 truncate text-[16px] leading-snug text-kmute">
+                        <span className="truncate">{it.who.length ? it.who.map((m) => firstName(m.name)).join(", ") : "Everyone"}</span>
+                        {it.o.event.location && !it.o.event.is_private && (
+                          <span className="inline-flex min-w-0 items-center gap-1">
+                            <MapPin className="h-4 w-4 shrink-0" /> <span className="truncate">{it.o.event.location}</span>
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    <MemberStack members={it.who} size={36} />
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
     </div>
   );
+}
+
+/** "6:30 – 7:45 PM" (the AM or PM once, when both ends share it). */
+function timeRange(a: string, b: string): string {
+  return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} – ${b}` : `${a} – ${b}`;
 }
 
 /* ── Event sheet ────────────────────────────────────────────────────────────── */
 
 /** Tap any event for the whole picture. Read aloud only on request (the speaker). */
-function EventDetail({ item, tz, sourceName, onClose }: { item: Item; tz: string; sourceName: string | null; onClose: () => void }) {
+function EventDetail({ item, now, tz, sourceName, onClose }: { item: Item; now: number; tz: string; sourceName: string | null; onClose: () => void }) {
   const { o, who, color } = item;
   const e = o.event;
   const priv = !!e.is_private;
@@ -715,8 +769,10 @@ function EventDetail({ item, tz, sourceName, onClose }: { item: Item; tz: string
   const timeStr = o.allDay
     ? "All day"
     : o.endMs > o.startMs
-      ? `${formatTimeInTz(o.startMs, tz)} – ${formatTimeInTz(o.endMs, tz)}`
+      ? timeRange(formatTimeInTz(o.startMs, tz), formatTimeInTz(o.endMs, tz))
       : formatTimeInTz(o.startMs, tz);
+  const inMin = Math.ceil((o.startMs - now) / 60_000);
+  const soon = !o.allDay && inMin > 0 && inMin <= 12 * 60 ? untilLabel(inMin) : null;
   const rule = ruleOf(e);
   const repeat = rule ? describeRRule(rule, dayKeyInTz(Date.parse(e.starts_at), e.tzid || tz)) : o.seriesId ? "Part of a repeating event" : null;
   const spoken =
@@ -730,8 +786,8 @@ function EventDetail({ item, tz, sourceName, onClose }: { item: Item; tz: string
     node: who.length ? (
       <span className="flex flex-wrap items-center gap-3">
         {who.map((m) => (
-          <span key={m.id} className="inline-flex items-center gap-1.5">
-            <MemberAvatar member={m} size={26} /> {m.name}
+          <span key={m.id} className="inline-flex items-center gap-2">
+            <MemberAvatar member={m} size={34} /> {firstName(m.name)}
           </span>
         ))}
       </span>
@@ -780,20 +836,21 @@ function EventDetail({ item, tz, sourceName, onClose }: { item: Item; tz: string
       accent={color}
       labelledBy="event-title"
       title={
-        <div className="flex items-start gap-3">
-          <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ background: color }} />
+        <div className="flex items-start gap-4">
+          {!priv && e.emoji ? <StepPic e={e.emoji} className="h-14 w-14 text-[44px]" /> : <span className="mt-1 w-2 shrink-0 self-stretch rounded-full" style={{ background: color }} />}
           <div className="min-w-0">
-            <h2 id="event-title" className="flex items-center gap-2 break-words font-display text-2xl font-bold leading-tight text-ktext">
-              {priv && <Lock className="h-5 w-5 shrink-0 text-kmute" />}
-              {!priv && e.emoji ? `${e.emoji} ` : ""}
+            <h2 id="event-title" className="flex items-center gap-2 break-words font-display text-[28px] font-bold leading-tight text-ktext">
+              {priv && <Lock className="h-6 w-6 shrink-0 text-kmute" />}
               {wallTitle(e)}
             </h2>
-            <p className="mt-1 text-[15px] font-semibold text-kwater">
-              {dateStr} · {timeStr}
+            <p className="mt-1 text-[18px] font-medium leading-snug text-kmute">{dateStr}</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[20px] font-semibold leading-snug tabular-nums text-ktext">
+              {timeStr}
+              {soon && <span className="rounded-full bg-kwater/14 px-2.5 py-0.5 text-[15px] font-bold text-kwater">{soon}</span>}
             </p>
             {sourceName && (
-              <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-kmute">
-                <Cloud className="h-3.5 w-3.5" /> From {sourceName}
+              <p className="mt-1 inline-flex items-center gap-1.5 text-[15px] font-medium text-kmute">
+                <Cloud className="h-4 w-4" /> From {sourceName}
               </p>
             )}
           </div>
@@ -810,9 +867,9 @@ function EventDetail({ item, tz, sourceName, onClose }: { item: Item; tz: string
         </>
       }
     >
-      <div className="space-y-3 px-5 pb-5 pt-2">
+      <div className="space-y-3.5 px-6 pb-6 pt-2">
         {rows.map((r) => (
-          <div key={r.key} className="flex items-center gap-2.5 text-[15px] text-ktext">
+          <div key={r.key} className="flex items-center gap-3 text-[18px] font-medium leading-snug text-ktext [&>svg]:h-5 [&>svg]:w-5">
             {r.node}
           </div>
         ))}

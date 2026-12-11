@@ -60,3 +60,39 @@ export function moveScreens(kind: "open" | "close", apply: () => void) {
     run();
   }
 }
+
+/** A photo grows out of its place in the grid to fill the wall (`open`), or shrinks back into it
+ *  (`close`). `tile` finds its place; the big copy wears the `zoom-photo` name while it's up. */
+export function zoomPhoto(kind: "open" | "close", tile: () => HTMLElement | null, apply: () => void) {
+  const doc = document as VTDocument;
+  if (!doc.startViewTransition || wantsStillness() || document.visibilityState !== "visible") {
+    apply();
+    return;
+  }
+  const root = document.documentElement;
+  const wear = (on: boolean) => {
+    const el = tile();
+    if (el) el.style.viewTransitionName = on ? "zoom-photo" : "";
+  };
+  if (kind === "open") wear(true);
+  root.dataset.vt = "zoom";
+  let applied = false;
+  const run = () => {
+    if (applied) return;
+    applied = true;
+    if (kind === "open") wear(false);
+    flushSync(apply);
+    if (kind === "close") wear(true);
+  };
+  const tidy = () => {
+    delete root.dataset.vt;
+    wear(false);
+  };
+  try {
+    const t = doc.startViewTransition(run);
+    void t.finished.catch(() => {}).finally(tidy);
+  } catch {
+    tidy();
+    run();
+  }
+}
