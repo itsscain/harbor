@@ -2382,7 +2382,7 @@ html[data-vt="zoom"]::view-transition-new(zoom-photo) { width: 100%; height: 100
 
 /* Stillness on request (Parent menu → Movement): "gentle" stops everything that moves by
    itself; "still" stops everything. */
-html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg *, .kid-dot--now::after, .calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars, .kid-dial__glow, .bubbles__rays, .door__wave, .photo-stage__drift, .harbor__wave, .harbor__cloud, .harbor__bob, .harbor__halo, .harbor__beam, .harbor__flare, .harbor__stars > span, .harbor__shine > span, .asleep__stars, .asleep__words) { animation: none !important; }
+html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg *, .kid-dot--now::after, .calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars, .kid-dial__glow, .bubbles__rays, .door__wave, .photo-stage__drift, .harbor__wave, .harbor__cloud, .harbor__bob, .harbor__halo, .harbor__beam, .harbor__flare, .harbor__stars > span, .harbor__shine > span, .asleep__stars, .asleep__words, .rest__words, .rail-mode) { animation: none !important; }
 html[data-motion] :is(.harbor__rain, .harbor__snow) { display: none; }
 html[data-motion="still"] *,
 html[data-motion="still"] *::before,
