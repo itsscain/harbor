@@ -32,6 +32,16 @@ const touch = () => {
   revalidatePath("/app");
 };
 
+/** "A grown-up OKs each reward": the wall asks for the PIN before stars are spent (lib/rewards.ts). */
+export async function setRewardsNeedOk(on: boolean): Promise<StoreResult> {
+  const { household, supabase } = await ctx();
+  const next = { ...((household.settings ?? {}) as Record<string, unknown>), rewardsNeedOk: on };
+  const { error } = await supabase.from("households").update({ settings: next as Json }).eq("id", household.id);
+  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  touch();
+  return { ok: true, message: on ? "The wall will ask for your PIN" : "Kids can spend their stars themselves" };
+}
+
 export async function saveReward(id: string | null, formData: FormData): Promise<StoreResult> {
   const { household, supabase } = await ctx();
   const label = clip(formData.get("label"), 60);

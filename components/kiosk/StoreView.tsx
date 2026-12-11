@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
-import { Gift, Sprout, Star } from "lucide-react";
+import { Gift, ShieldCheck, Sprout, Star } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskStoreItem } from "@/lib/kiosk/types";
 import { activeGroundingFor } from "@/lib/kiosk/grounding";
@@ -13,6 +13,9 @@ import { StepPic } from "./StepPic";
 import { Ring } from "./fx/Ring";
 import { Rolling } from "./fx/Rolling";
 import { KidScreen } from "./child/KidScreen";
+import { ParentGate } from "./ParentGate";
+import { WallPortal } from "./fx/WallPortal";
+import { rewardsNeedOk } from "@/lib/rewards";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type Settings = { sound: boolean; haptics: boolean; readAloud: boolean };
@@ -25,10 +28,14 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
   const { state } = kiosk;
   const [asking, setAsking] = useState<KioskStoreItem | null>(null);
   const [got, setGot] = useState<KioskStoreItem | null>(null);
+  // Waiting for a grown-up's PIN (lib/rewards.ts: the family's choice, on by default with 2+ kids).
+  const [okFor, setOkFor] = useState<KioskStoreItem | null>(null);
   const spending = useRef(false);
   if (!state) return null;
 
   const points = state.points[childId] ?? 0;
+  const needOk = !!state.pinHash && rewardsNeedOk(state.snapshot.household.settings, state.snapshot.children.length);
+  const kidName = state.snapshot.children.find((c) => c.id === childId)?.name ?? "They";
   const reset = activeGroundingFor(state.snapshot.groundings, childId);
   const paused = !!reset?.g.pause_rewards;
   const items = (state.snapshot.store_items ?? []).filter((s) => s.enabled && (s.child_id === null || s.child_id === childId)).sort((a, b) => a.sort_order - b.sort_order);
@@ -129,12 +136,42 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
               <button type="button" onClick={() => setAsking(null)} className="kiosk-tap min-h-[68px] rounded-[22px] bg-kraise font-display text-[20px] font-bold text-ktext">
                 Not yet
               </button>
-              <Pressable haptics={settings.haptics} onClick={() => spend(asking)} className="store-go min-h-[68px] rounded-[22px] font-display text-[20px] font-extrabold">
-                Yes, get it
+              <Pressable
+                haptics={settings.haptics}
+                onClick={() => {
+                  if (!needOk) return spend(asking);
+                  feedback("tap", settings);
+                  setOkFor(asking);
+                }}
+                className="store-go flex min-h-[68px] items-center justify-center gap-2 rounded-[22px] font-display text-[20px] font-extrabold"
+              >
+                {needOk ? (
+                  <>
+                    <ShieldCheck className="h-5 w-5" strokeWidth={2.4} /> Ask a grown-up
+                  </>
+                ) : (
+                  "Yes, get it"
+                )}
               </Pressable>
             </div>
           </div>
         </div>
+      )}
+
+      {okFor && (
+        <WallPortal>
+          <ParentGate
+            verify={kiosk.verifyPin}
+            title="A grown-up's OK"
+            subtitle={`${kidName} would like ${okFor.label} for ${stars(okFor.cost_points)}.`}
+            onSuccess={() => {
+              const item = okFor;
+              setOkFor(null);
+              spend(item);
+            }}
+            onCancel={() => setOkFor(null)}
+          />
+        </WallPortal>
       )}
 
       {got && (

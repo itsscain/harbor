@@ -12,7 +12,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { Disclosure } from "@/components/app/Disclosure";
-import { saveReward, deleteRewardSoft, restoreReward, addStarterRewards, saveFamilyGoal } from "@/app/app/(parent)/store/store-actions";
+import { saveReward, deleteRewardSoft, restoreReward, addStarterRewards, saveFamilyGoal, setRewardsNeedOk } from "@/app/app/(parent)/store/store-actions";
 import { cn } from "@/lib/cn";
 import { Pic } from "@/components/ui/Pic";
 import { EmptyMark } from "@/components/ui/EmptyState";
@@ -22,8 +22,24 @@ export type FamilyGoal = { label: string; emoji: string | null; target: number; 
 
 const KIND_LABEL: Record<string, string> = { reward: "Reward", screen_time: "Screen time", allowance: "Allowance", goal: "Saving up" };
 
-export function RewardsView({ rewards, kids, goal, familyStars }: { rewards: Reward[]; kids: ChipChild[]; goal: FamilyGoal; familyStars: number }) {
+export function RewardsView({
+  rewards,
+  kids,
+  goal,
+  familyStars,
+  needOk = false,
+  pinSet = true,
+}: {
+  rewards: Reward[];
+  kids: ChipChild[];
+  goal: FamilyGoal;
+  familyStars: number;
+  /** The wall asks for the PIN before stars are spent. */
+  needOk?: boolean;
+  pinSet?: boolean;
+}) {
   const { run, pending } = useQuickAction();
+  const [ok, setOk] = useState(needOk);
   const [editing, setEditing] = useState<Reward | "new" | null>(null);
   const [goalOpen, setGoalOpen] = useState(false);
   const [gone, hide] = useOptimistic<string[], string>([], (cur, id) => [...cur, id]);
@@ -57,6 +73,19 @@ export function RewardsView({ rewards, kids, goal, familyStars }: { rewards: Rew
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
         </button>
+      </section>
+
+      <section className="mb-7 rounded-2xl border border-line bg-surface px-4">
+        <Toggle
+          checked={ok}
+          onChange={(on) => {
+            setOk(on);
+            run(() => setRewardsNeedOk(on));
+          }}
+          label="A grown-up OKs each reward"
+          hint={pinSet ? "The wall asks for your PIN before stars are spent, so nobody spends a sister's or a brother's." : "The wall asks for your PIN before stars are spent. Set a wall PIN in Settings for this to work."}
+          className="py-3"
+        />
       </section>
 
       <section>

@@ -18,6 +18,7 @@ export function useHold(onHold: () => void, { ms = HOLD_MS, disabled = false }: 
   const [phase, setPhase] = useState<Phase>("idle");
   const timer = useRef(0);
   const settle = useRef(0);
+  const pressed = useRef(false); // a finger or a key went down (so the click that follows isn't the whole story)
   const live = useRef(onHold);
   useEffect(() => {
     live.current = onHold;
@@ -55,7 +56,20 @@ export function useHold(onHold: () => void, { ms = HOLD_MS, disabled = false }: 
   const bind = {
     onPointerDown: (e: React.PointerEvent) => {
       if (e.button > 0) return;
+      pressed.current = true;
       start();
+    },
+    // A click with no press before it comes from a screen reader or a switch (they can't hold):
+    // activating the button that way is already deliberate, so it counts.
+    onClick: () => {
+      if (pressed.current) {
+        pressed.current = false;
+        return;
+      }
+      if (disabled) return;
+      setPhase("done");
+      live.current();
+      settle.current = window.setTimeout(() => setPhase("idle"), 900);
     },
     onPointerUp: stop,
     onPointerLeave: stop,
@@ -64,6 +78,7 @@ export function useHold(onHold: () => void, { ms = HOLD_MS, disabled = false }: 
     onKeyDown: (e: React.KeyboardEvent) => {
       if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
         e.preventDefault();
+        pressed.current = true;
         start();
       }
     },

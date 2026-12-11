@@ -463,7 +463,9 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   wall, kept across dialogs and reloads (`lib/kiosk/pinTries.ts`; five free tries, then 30 seconds
   doubling to five minutes). **Routines come first** (each kid's `settings.routinesFirst`, on by default;
   phone: kid → About → On the wall): while `kidNow` has a routine open with steps left nobody STARTS Learn.
-  **Lists**: 80 characters, no doubles, and "Clear these" has an Undo. Every tappable thing on the wall
+  **Rewards**: the wall asks for the PIN before stars are spent when `rewardsNeedOk` says so (lib/rewards.ts:
+  the family's choice on the phone's Rewards page, else on with 2+ kids; only when a PIN exists), so a
+  sibling can't spend someone else's. **Lists**: 80 characters, no doubles, and "Clear these" has an Undo. Every tappable thing on the wall
   gives under the finger (`fx/PressFeel`, one listener, also mounted in the phone layout; opt out with
   `data-no-press`). The wall's tabs arrive from their side of the rail (`main.tab-in[data-from]`). Two
   siblings that swap an item between them must not share a `key` (React reuses the element and its

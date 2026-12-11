@@ -1725,8 +1725,9 @@ html[data-sheet-open] .toast-host {
 /* Press and hold (fx/HoldButton): water rises in the button while the finger stays down; let go
    early and it falls back. The surface is a slow swell. Transform and opacity only. */
 .hold { position: relative; isolation: isolate; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.hold--stack { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
-.hold--row { display: flex; align-items: center; text-align: left; }
+/* (A big button never starts a scroll under a held finger; a row still lets the list scroll.) */
+.hold--stack { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
+.hold--row { display: flex; align-items: center; text-align: left; touch-action: pan-y; }
 .hold__label { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.45em; line-height: 1.05; }
 .hold--row .hold__label { display: flex; min-width: 0; flex: 1 1 auto; justify-content: flex-start; gap: inherit; line-height: inherit; }
 .hold__caption { position: relative; z-index: 1; margin-top: 0.36em; font-size: max(13px, 0.44em); font-weight: 700; letter-spacing: 0.01em; line-height: 1; opacity: 0.8; transition: opacity 420ms var(--ease-tide); }
