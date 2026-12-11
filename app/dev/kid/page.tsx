@@ -175,11 +175,13 @@ export default async function DevKidPage({ searchParams }: { searchParams: Promi
       <SetTopBarTitle title={KID.name} />
       <KidHeader kid={KID} />
       <KidTabs kidId={KID.id} active={tab} base="/dev/kid" />
+      <div key={tab} className="app-tab-enter">
       {tab === "today" && <KidTodayView kid={KID} day={day} />}
       {tab === "routines" && <KidRoutinesView kid={KID} routines={sp.state === "new" ? [] : ROUTINES} siblings={[{ id: KIDS[1].id, name: "Mia", routines: [{ id: "x1", name: "Morning", emoji: "🌅", steps: 5 }, { id: "x2", name: "Piano practice", emoji: "📋", steps: 3 }] }]} templates={TEMPLATES} autoAdd={false} />}
       {tab === "chores" && <KidChoresView kid={KID} chores={sp.state === "new" ? [] : CHORES} kids={KIDS} storeCount={6} />}
       {tab === "learn" && <KidLearnView kid={KID} data={sp.state === "new" ? LEARN_NEW : LEARN} now={nowDate()} />}
       {tab === "about" && <KidAboutView kid={KID} />}
+      </div>
     </DevShell>
   );
 }

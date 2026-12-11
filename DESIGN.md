@@ -89,6 +89,15 @@ reads as unfinished.
 - **Nothing flashes, shakes, bounces or blinks.** A wrong tap is a soft sway; a finished step is a
   check that draws itself.
 - A tap responds in under 100ms; a tick can be taken back for five seconds ("Undo" / "Oops").
+- **Everything you can tap gives under the finger and springs back.** One listener does it for
+  the whole wall and the phone (`fx/PressFeel`), so never hand-roll an `active:scale`. Every touch
+  on the wall also lands on water (`fx/TouchWater`).
+- **Press and hold is the one gesture for things that must be meant** (`fx/HoldButton`): water
+  rises in the button while the finger stays down, and only a full button counts. A quick tap
+  is never an error; the water laps and falls back. Use it instead of an "Are you sure?".
+- **Things have a place.** A tab arrives from the side of the rail it lives on; a sheet comes up
+  from the bottom and goes back there; a kid's world opens out of their face. Nothing appears
+  with no motion at all: content that swaps in place fades (`tide-fade`), keyed by what changed.
 - Every wall has a Movement setting (full, gentle, still) and respects reduced motion. A new
   ambient animation must be added to the gentle list in `globals.css`.
 

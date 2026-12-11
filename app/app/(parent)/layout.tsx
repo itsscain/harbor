@@ -3,6 +3,7 @@ import { ParentNav } from "@/components/app/ParentNav";
 import { ParentRail } from "@/components/app/ParentRail";
 import { AppTopBarProvider } from "@/components/app/AppTopBar";
 import { RouteTransition } from "@/components/app/RouteTransition";
+import { PressFeel } from "@/components/kiosk/fx/PressFeel";
 import { RealtimeRefresh } from "@/components/app/RealtimeRefresh";
 import { RegisterSWApp } from "@/components/app/RegisterSWApp";
 import { NotificationPrompt } from "@/components/app/NotificationPrompt";
@@ -81,6 +82,7 @@ export default async function ParentLayout({
           <RegisterSWApp vapidKey={env.vapidPublicKey} />
           <NotificationPrompt vapidKey={env.vapidPublicKey} />
           <BadgeSync count={unread} />
+          <PressFeel />
           {/* Desktop: persistent rail. Mobile: a context-aware top bar + the bottom nav with "+". */}
           <ParentRail householdName={household?.name} unread={unread} />
           <div className="lg:pl-64">

@@ -55,7 +55,10 @@ export default async function KidPage({
       <SetTopBarTitle title={kid.name} />
       <KidHeader kid={kid} />
       <KidTabs kidId={kid.id} active={tab} />
-      {body}
+      {/* (Keyed by tab, so each one drifts in instead of swapping in place.) */}
+      <div key={tab} className="app-tab-enter">
+        {body}
+      </div>
     </>
   );
 }

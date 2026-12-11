@@ -826,6 +826,17 @@ h4,
   animation: app-route 460ms var(--ease-tide) both;
 }
 
+/* A tab's content inside a page (a kid's Today · Routines · Chores…): a shorter drift than a
+   whole page. And a row that has just landed somewhere (ticked off a list, it settles into
+   "done" instead of jumping there). */
+@keyframes app-tab { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.app-tab-enter { animation: app-tab 380ms var(--ease-tide) both; }
+@keyframes row-settle { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+.row-settle { animation: row-settle 340ms var(--ease-tide) both; }
+@media (prefers-reduced-motion: reduce) {
+  .app-tab-enter, .row-settle { animation: none; }
+}
+
 /* Tactile press — put `tap` on any interactive surface (cards, rows, nav, chips). */
 .tap {
   transition:
@@ -1665,6 +1676,11 @@ html[data-sheet-open] .toast-host {
 /* Another tab of the wall: the old one is gone, the new one settles in. */
 @keyframes tab-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
 .tab-in { animation: tab-in 420ms var(--ease-tide) backwards; }
+/* (The wall's tabs arrive from where they live on the rail.) */
+@keyframes tab-in-below { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+@keyframes tab-in-above { from { opacity: 0; transform: translate3d(0, -14px, 0); } to { opacity: 1; transform: none; } }
+.tab-in[data-from="below"] { animation-name: tab-in-below; animation-duration: 480ms; }
+.tab-in[data-from="above"] { animation-name: tab-in-above; animation-duration: 480ms; }
 
 /* Bars fill like water rising; meters and progress use this instead of "transition-all". */
 .fill-tide { transition: width 900ms var(--ease-tide), transform 900ms var(--ease-tide), background-color 600ms var(--ease-tide); }

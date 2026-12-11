@@ -62,7 +62,7 @@ export function WeatherChip({ lat, lon, label }: { lat: number; lon: number; lab
   const hasRange = w.hiF != null && w.loF != null;
   return (
     <div
-      className="flex items-center gap-2.5"
+      className="tide-fade flex items-center gap-2.5"
       role="img"
       aria-label={`${weatherLabel(w.code)}, ${w.tempF}°${hasRange ? `, high ${w.hiF}°, low ${w.loF}°` : ""}${label ? ` in ${label}` : ""}`}
     >

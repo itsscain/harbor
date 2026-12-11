@@ -196,7 +196,7 @@ function NextUp({
   return (
     <section className="pday-next tide-in shrink-0" aria-live="polite">
       {just && (
-        <div key={just.id} className="pday-next__just tide-fade">
+        <div key={`just:${just.id}`} className="pday-next__just tide-fade">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: "var(--tone)", color: "var(--on-tone)" }}>
             <Check className="h-5 w-5" strokeWidth={3} />
           </span>
@@ -209,7 +209,7 @@ function NextUp({
         </div>
       )}
       {next ? (
-        <div key={next.item.id} className="pday-next__body tide-fade">
+        <div key={`next:${next.item.id}`} className="pday-next__body tide-fade">
           {next.item.icon && (
             <span className="pday-next__pic">
               <StepPic e={next.item.icon} className="h-[62%] w-[62%] text-[40px]" />

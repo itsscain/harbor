@@ -464,7 +464,10 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   doubling to five minutes). **Routines come first** (each kid's `settings.routinesFirst`, on by default;
   phone: kid → About → On the wall): while `kidNow` has a routine open with steps left nobody STARTS Learn.
   **Lists**: 80 characters, no doubles, and "Clear these" has an Undo. Every tappable thing on the wall
-  gives under the finger (`fx/PressFeel`, one listener; opt out with `data-no-press`).
+  gives under the finger (`fx/PressFeel`, one listener, also mounted in the phone layout; opt out with
+  `data-no-press`). The wall's tabs arrive from their side of the rail (`main.tab-in[data-from]`). Two
+  siblings that swap an item between them must not share a `key` (React reuses the element and its
+  entrance never plays: that was the grown-up page's "done at" line).
 - **Rules of the day (2026-12 edge cases)** — each lives in ONE place:
   **A grounded kid's earlier bedtime**: `children.settings.groundedBedtime` (phone: kid → About → "Bedtime
   when grounded", needs a `bedtime`). While they're grounded `effectiveSchedule` (lib/kiosk/schedule.ts →

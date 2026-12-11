@@ -76,7 +76,7 @@ export function FamilyList({
   const row = (i: ListItem) => {
     const temp = i.id.startsWith("temp-");
     return (
-      <li key={i.id} className={cn("flex items-center", temp && "opacity-60")}>
+      <li key={i.id} className={cn("row-settle flex items-center", temp && "opacity-60")}>
         <button
           type="button"
           onClick={() => toggle(i)}

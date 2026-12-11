@@ -59,7 +59,7 @@ export function WallTopBar({
       <div className="min-w-0 flex-1" />
 
       {showFilter && members.length > 1 ? (
-        <div className="no-scrollbar -my-2 flex min-w-0 items-center gap-2 overflow-x-auto py-2" role="group" aria-label="Show">
+        <div key="show" className="no-scrollbar tide-fade -my-2 flex min-w-0 items-center gap-2 overflow-x-auto py-2" role="group" aria-label="Show">
           <EveryoneChip selected={filter === null} compact={compact} onClick={() => onFilter(null)} />
           {members.map((m) => (
             <MemberChip
@@ -72,7 +72,7 @@ export function WallTopBar({
           ))}
         </div>
       ) : greeting ? (
-        <p className="truncate font-display text-xl font-bold text-ktext">{greeting}</p>
+        <p key="hello" className="tide-fade truncate font-display text-xl font-bold text-ktext">{greeting}</p>
       ) : null}
 
       <SyncDot online={online} status={syncStatus} />

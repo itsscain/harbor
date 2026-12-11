@@ -316,7 +316,8 @@ function Schedule({
           )}
         </div>
 
-        <div className="soft-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        {/* (Keyed by who's being shown: the day drifts in again when you pick a person.) */}
+        <div key={filter ?? "everyone"} className="soft-scroll tide-fade min-h-0 flex-1 overflow-y-auto px-3 pb-3">
           {rows.length === 0 && allDay.length === 0 ? (
             <KEmpty
               icon={CalendarDays}

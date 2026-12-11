@@ -24,7 +24,7 @@ import { moveScreens } from "./fx/transition";
 import { RestLayer, RestScreen } from "./rest/RestScreen";
 import { SleepScreen } from "./rest/SleepScreen";
 import { useLinger } from "./rest/useLinger";
-import { WallRail, type WallTab } from "./wall/WallRail";
+import { WALL_TABS, WallRail, type WallTab } from "./wall/WallRail";
 import { WallSky } from "./wall/WallSky";
 import { WallTopBar } from "./wall/WallTopBar";
 import { HouseTiles, TodayView, type TodayMode } from "./wall/TodayView";
@@ -288,7 +288,11 @@ export function KioskShell({
     };
   }, [sleepEnabled, idleMs, asleep, anchorActive, learnActive, screensaverOn, quietStart, quietEnd, tz, boardLive]);
 
+  const [tabFrom, setTabFrom] = useState<"above" | "below" | null>(null);
   const goTab = useCallback((tab: WallTab) => {
+    const was = WALL_TABS.findIndex((t) => t.key === lastTab.current);
+    const now = WALL_TABS.findIndex((t) => t.key === tab);
+    setTabFrom(was === now ? null : now > was ? "below" : "above");
     lastTab.current = tab;
     setView({ k: "wall", tab });
   }, []);
@@ -381,7 +385,7 @@ export function KioskShell({
                 online={kiosk.online}
                 syncStatus={kiosk.syncStatus}
               />
-              <main key={tab} className="tab-in relative min-h-0 flex-1">
+              <main key={tab} data-from={tabFrom ?? undefined} className="tab-in relative min-h-0 flex-1">
                 {tab === "today" && solo && (
                   <ParentView
                     kiosk={kiosk}

@@ -253,8 +253,10 @@ export function applyPull(state: KioskState, snap: KioskSnapshot, replace = fals
     // Re-anchor trusted time (§1.2): the server time is fresh + clears any clock-
     // suspect flag; record the wall clock + trusted day for the offset + freeze.
     trustedAt: Date.now(),
+    // (The FAMILY's day, as everywhere else — it used to be the tablet's own time zone, so a
+    // wall set to another zone could freeze on the wrong day while its clock looked wrong.)
     lastTrustedDay: snap.server_time
-      ? `${new Date(snap.server_time).getFullYear()}-${String(new Date(snap.server_time).getMonth() + 1).padStart(2, "0")}-${String(new Date(snap.server_time).getDate()).padStart(2, "0")}`
+      ? dayKeyInTz(Date.parse(snap.server_time), tzFromSettings(((snap.household ?? state.snapshot.household)?.settings ?? null) as Record<string, unknown> | null))
       : state.lastTrustedDay,
     lastSeenWall: Date.now(),
     clockSuspect: false,
