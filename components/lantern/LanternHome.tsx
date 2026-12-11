@@ -83,7 +83,7 @@ export function LanternHome({
   return (
     <div
       className="flex h-dvh flex-col overflow-hidden px-4 py-3 text-harbor sm:px-6"
-      style={{ background: `radial-gradient(130% 72% at 50% -10%, ${accent}1f, #fbfdfc 60%)` }}
+      style={{ background: `radial-gradient(130% 72% at 50% -10%, ${accent}26, ${accent}00 62%), #fbfdfc` }}
     >
       {/* top bar */}
       <header className="flex shrink-0 items-center justify-between gap-3">
@@ -134,8 +134,8 @@ export function LanternHome({
 
       {/* tiles — fill the rest of the screen; responsive columns so it fits any tablet, with a
           gentle scroll only if a big crew has many routines. */}
-      <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-      <div className="grid content-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="lantern-tiles">
         {routines.map((r) => {
           const w = routineWindow(state, r, childId, tz);
           const p = routineProgress(state, r, done, childId);
@@ -150,13 +150,13 @@ export function LanternHome({
               intensity={settings.intensity}
               onClick={() => onOpenRoutine(r.id)}
               className={cn(
-                "kiosk-tap flex min-h-[118px] flex-col rounded-[22px] p-4 text-left transition active:scale-[0.98]",
+                "kiosk-tap lantern-tile flex flex-col rounded-[22px] p-4 text-left transition active:scale-[0.98]",
                 suggested && "ring-2 ring-offset-2",
               )}
               style={{ background: t.bg, color: t.fg, "--tw-ring-color": suggested ? t.fg : undefined } as React.CSSProperties}
             >
               <div className="flex items-start justify-between">
-                <StepPic e={t.emoji} className="h-11 w-11" />
+                <StepPic e={t.emoji} className="lantern-tile__pic" />
                 {suggested && (
                   <span className="rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-bold" style={{ color: t.fg }}>
                     Start here
@@ -197,10 +197,10 @@ export function LanternHome({
             sound={settings.sound}
             intensity={settings.intensity}
             onClick={onOpenChores}
-            className="kiosk-tap flex min-h-[118px] flex-col rounded-[22px] p-4 text-left transition active:scale-[0.98]"
+            className="kiosk-tap lantern-tile flex flex-col rounded-[22px] p-4 text-left transition active:scale-[0.98]"
             style={{ background: "#fbeaf0", color: "#993556" }}
           >
-            <StepPic e="🧹" className="h-11 w-11" />
+            <StepPic e="🧹" className="lantern-tile__pic" />
             <p className="mt-2 font-display text-xl font-extrabold text-[#993556]">Chores</p>
             <div className="mt-auto pt-2">
               {choresDone >= chores.length ? (
@@ -221,15 +221,15 @@ export function LanternHome({
           intensity={settings.intensity}
           fx="break"
           onClick={onBreak}
-          className="kiosk-tap flex min-h-[92px] flex-col justify-center gap-2 rounded-[22px] p-4 text-left transition active:scale-[0.98]"
+          className="kiosk-tap lantern-tile flex flex-col rounded-[22px] p-4 text-left transition active:scale-[0.98]"
           style={{ background: "#eef1fb", color: "#3c3489" }}
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/70">
-            <Wind className="h-6 w-6 text-[#534ab7]" />
+          <span className="lantern-tile__pic flex shrink-0 items-center justify-center rounded-2xl bg-white/70">
+            <Wind className="h-[55%] w-[55%] text-[#534ab7]" />
           </span>
-          <div>
-            <p className="font-display text-lg font-extrabold text-[#3c3489]">I need a break</p>
-            <p className="text-sm font-medium text-[#534ab7]">Anytime you need</p>
+          <div className="mt-auto pt-2">
+            <p className="font-display text-xl font-extrabold text-[#3c3489]">I need a break</p>
+            <p className="mt-0.5 text-sm font-medium text-[#534ab7]">Any time you need one</p>
           </div>
         </Pressable>
       </div>

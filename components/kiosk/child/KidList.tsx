@@ -68,7 +68,12 @@ export function KidList({
       const from = head ? top(head) - 10 : null;
       const row = el ? top(el) : null;
       const fits = from != null && (row == null || !el || row + el.offsetHeight + 60 - from <= box.clientHeight);
-      box.scrollTo({ top: fits ? from : (row ?? 0) - box.clientHeight * 0.42, behavior: "smooth" });
+      const want = fits ? from! : (row ?? 0) - box.clientHeight * 0.42;
+      // Not enough below to bring it that far up? Then show the day from its start, as long as
+      // the step is in view there: a half-cut row on top reads as a mistake.
+      const end = row != null && el ? row + el.offsetHeight : (from ?? 0) + 74;
+      const short = want > box.scrollHeight - box.clientHeight && end + 28 <= box.clientHeight;
+      box.scrollTo({ top: short ? 0 : want, behavior: "smooth" });
     }, 680); // after the fold has opened
     return () => window.clearTimeout(t);
   }, [now, open, picked]);
@@ -107,7 +112,7 @@ export function KidList({
                   <Dot done={done} tone={tone} />
                   <StepPic e={chore.icon ?? "🧹"} className={cn("kid-row__pic transition-opacity duration-700", done && "opacity-45")} />
                   <span className="min-w-0 flex-1">
-                    <span className={cn("kid-row__label block truncate font-semibold", done ? "text-kmute line-through decoration-2" : "text-ktext")}>{chore.title}</span>
+                    <span className={cn("kid-row__label font-semibold", done ? "text-kmute line-through decoration-2" : "text-ktext")}>{chore.title}</span>
                     {anyone && !done && (
                       <span className="flex items-center gap-1 text-[13px] font-medium text-kmute">
                         <Users className="h-3.5 w-3.5" /> Anyone can
@@ -125,8 +130,8 @@ export function KidList({
             })}
           </section>
         )}
-        {children}
       </div>
+      {children && <div className="kid-list__foot">{children}</div>}
     </aside>
   );
 }
@@ -184,7 +189,7 @@ function StepPath({ steps, tone, quiet, onStep }: { steps: KidStepRow[]; tone: s
             <StepPic e={step.icon} className={cn("kid-row__pic transition-opacity duration-700", state === "done" && "opacity-45", state === "paused" && "opacity-40 saturate-50")} />
             <span
               className={cn(
-                "kid-row__label min-w-0 flex-1 truncate transition-colors duration-500",
+                "kid-row__label min-w-0 flex-1",
                 state === "now" ? "font-bold text-ktext" : "font-semibold",
                 state === "done" && "text-kmute line-through decoration-2",
                 state === "next" && "text-ktext/85",

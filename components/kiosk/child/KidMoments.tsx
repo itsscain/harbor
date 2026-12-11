@@ -55,7 +55,7 @@ function Moment({ tone, delay = 0, pic, title, line, glow = false, onPic, picLab
 function ChoreTiles({ chores, tone, onChore }: { chores: KioskChore[]; tone: string; onChore: (c: KioskChore) => void }) {
   if (chores.length === 0) return null;
   return (
-    <div className={chores.length === 1 ? "grid grid-cols-1 gap-2.5" : "grid grid-cols-2 gap-2.5"}>
+    <div className="now-tiles">
       {chores.slice(0, 4).map((c) => (
         <Pressable
           key={c.id}

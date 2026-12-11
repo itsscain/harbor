@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { KioskShell, type WallView } from "@/components/kiosk/KioskShell";
+import { LanternShell } from "@/components/kiosk/LanternShell";
+import { OutpostShell } from "@/components/kiosk/OutpostShell";
 import { RestLayer, RestScreen } from "@/components/kiosk/rest/RestScreen";
 import { SleepScreen } from "@/components/kiosk/rest/SleepScreen";
 import { PairingScreen } from "@/components/kiosk/PairingScreen";
@@ -593,6 +595,10 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           <RestLayer>
             <SleepScreen now={clock} tz={TZ} wakesAt="06:30" onWake={() => {}} />
           </RestLayer>
+        ) : view === "lantern" ? (
+          <LanternShell kiosk={kiosk} childId={CADE} />
+        ) : view === "outpost" ? (
+          <OutpostShell kiosk={kiosk} childId={CADE} />
         ) : (
           <KioskShell kiosk={kiosk} initialView={initial} forceTheme={theme} />
         )}

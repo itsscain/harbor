@@ -67,10 +67,10 @@ export function BedtimeCountdown({
       className={cn("kiosk-tap flex w-full items-center gap-3 rounded-[20px] bg-kraise/70 px-3.5 py-3 text-left", className)}
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-bold text-ktext">{p.label}</span>
-        <span className="relative mt-2.5 block h-2.5 rounded-full" style={{ background: "linear-gradient(90deg, #ffd58a, #e79a72 34%, #6d5b9a 66%, #223058)" }} role="img" aria-label={p.label}>
+        <span className="block text-[15px] font-bold leading-tight text-ktext">{p.label}</span>
+        <span className="relative mb-2 mt-4 block h-2.5 rounded-full" style={{ background: "linear-gradient(90deg, #ffd58a, #e79a72 34%, #6d5b9a 66%, #223058)" }} role="img" aria-label={p.label}>
           <span
-            className="absolute left-0 top-1/2 flex h-7 w-full -translate-y-1/2"
+            className="absolute left-0 top-1/2 flex h-7 w-full"
             style={{ transform: `translate(calc(${p.at} * (100% - 28px)), -50%)`, transition: "transform 1.6s var(--ease-tide)" }}
             aria-hidden
           >

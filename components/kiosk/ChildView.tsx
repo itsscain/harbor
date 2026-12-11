@@ -853,17 +853,13 @@ export function ChildView({
                     <span className="font-medium text-kmute"> — every step shows you&apos;re ready{grounding.g.note ? `. ${grounding.g.note}` : ""}</span>
                   </span>
                   {(pausedNames.length > 0 || earlyBed) && (
-                    <span className="flex items-center gap-1.5 truncate text-[14px] font-medium text-kmute">
+                    <span className="flex flex-wrap items-center gap-x-3 text-[14px] font-medium text-kmute">
                       {pausedNames.length > 0 && (
-                        <>
+                        <span className="flex min-w-0 max-w-full items-center gap-1.5">
                           <Lock className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">On pause: {pausedNames.join(", ")}</span>
-                        </>
-                      )}
-                      {earlyBed && (
-                        <span className="shrink-0 font-semibold text-ktext">
-                          {pausedNames.length > 0 && " · "}Bedtime is at {earlyBed} tonight
                         </span>
                       )}
+                      {earlyBed && <span className="max-w-full truncate font-semibold text-ktext">Bedtime is at {earlyBed} tonight</span>}
                     </span>
                   )}
                 </span>
@@ -995,7 +991,7 @@ export function ChildView({
               setFocus({ k: "chore", id: c.id });
             }}
           >
-            {settings.bedtime && <BedtimeCountdown bedtime={bedMoved ? settings.groundedBedtime! : settings.bedtime} variant="full" tz={tz} onSpeak={(t) => speak(t, settings.readAloud)} className="mt-3" />}
+            {settings.bedtime && <BedtimeCountdown bedtime={bedMoved ? settings.groundedBedtime! : settings.bedtime} variant="full" tz={tz} onSpeak={(t) => speak(t, settings.readAloud)} />}
           </KidList>
         </div>
       </div>

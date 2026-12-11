@@ -43,7 +43,7 @@ export function LanternChores({ kiosk, childId, onBack }: { kiosk: Kiosk; childI
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden px-4 py-3 text-harbor sm:px-6" style={{ background: `radial-gradient(130% 72% at 50% -10%, #fbeaf022, #fbfdfc 60%)` }}>
+    <div className="flex h-dvh flex-col overflow-hidden px-4 py-3 text-harbor sm:px-6" style={{ background: `radial-gradient(130% 72% at 50% -10%, #fbeaf0, #fbfdfc 62%)` }}>
       <header className="flex shrink-0 items-center justify-between gap-3">
         <Pressable
           haptics={settings.haptics}

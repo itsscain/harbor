@@ -504,7 +504,7 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   size, `&grounded=1`, `&med=1`, `&corner=1`, `&done=1`, `&long=1` a long grocery list, `&solo=1` a grandparent's
   own wall, `&easy=1` their larger screen, `&at=HH:MM` + `&sky=clear|fair|cloudy|fog|rain|snow` for saver/sleep,
   `&idle=N` rest after N seconds, `&off=1` no school, `&bday=1` a birthday, `&nap=1` quiet hours (Learn asleep),
-  `&pop=1` a note arrives from a phone, `&mode=homework|bedtime|quiet|screen_free`, first run `view=pair|light|pin`; phone mocks `/dev/today`, `/dev/settings?view=grownups|photos|chores|calendars`).
+  `&pop=1` a note arrives from a phone, `&mode=homework|bedtime|quiet|screen_free`, first run `view=pair|light|pin`, the bedside screen `view=lantern` and a kid's room device `view=outpost`; phone mocks `/dev/today`, `/dev/settings?view=grownups|photos|chores|calendars`).
   The mock draws only in the browser, so give a screenshot a few seconds. Check the iPad sizes (1180×820,
   1080×810) AND 1280×720, day AND night, and a family of one, three and eight.
 - `/app` is auth-gated, so check UI with the dev-only mock pages (`/dev/today`, `/dev/kid`,
