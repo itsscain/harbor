@@ -106,7 +106,7 @@ export function RoutinePreview({
         {/* progress */}
         <div className="px-4 pt-3">
           <div className="flex items-center justify-between text-xs font-semibold text-white/70">
-            <span>{allDone ? "All done" : total === 0 ? "No steps yet" : doneN === 0 ? "Let's get started!" : `${doneN} of ${total} done`}</span>
+            <span>{allDone ? "All done" : total === 0 ? "No steps yet" : doneN === 0 ? "Ready to start" : `${doneN} of ${total} done`}</span>
             <span className="tabular-nums">{pct}%</span>
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">

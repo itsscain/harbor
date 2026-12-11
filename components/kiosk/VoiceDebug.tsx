@@ -116,7 +116,7 @@ export function VoiceDebug({ onBack, sync }: { onBack: () => void; sync?: SyncHe
           <button onClick={onBack} aria-label="Back" className="kiosk-tap -ml-1 rounded-lg p-1.5 text-kmute">
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <h2 className="font-display text-2xl font-bold text-ktext">Debug tools</h2>
+          <h2 className="font-display text-2xl font-bold text-ktext">Troubleshooting</h2>
         </div>
         <p className="mt-1 text-sm text-kmute">Check the read-aloud voice on this device.</p>
 

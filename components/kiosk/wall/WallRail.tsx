@@ -65,7 +65,7 @@ export function WallRail({
         </div>
       )}
       {onSleep && <RailButton icon={Moon} label="Sleep" onClick={onSleep} quiet />}
-      <RailButton icon={Lock} label="Parents" onClick={onParent} quiet />
+      <RailButton icon={Lock} label="Settings" onClick={onParent} quiet />
     </nav>
   );
 }

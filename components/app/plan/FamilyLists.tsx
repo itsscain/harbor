@@ -144,7 +144,7 @@ export function FamilyList({
           <span className="flex justify-center" aria-hidden>
             <Pic e={icon ?? (kind === "grocery" ? "🛒" : kind === "todo" ? "✅" : "📝")} className="h-10 w-10" />
           </span>
-          <p className="mt-1 font-semibold text-fg">{done.length ? "All done!" : "Nothing on the list"}</p>
+          <p className="mt-1 font-semibold text-fg">{done.length ? "All done" : "Nothing on the list"}</p>
           <p className="mt-0.5 text-sm text-fg-muted">Add a few at once with commas. The wall shows it right away.</p>
         </div>
       ) : aisles ? (

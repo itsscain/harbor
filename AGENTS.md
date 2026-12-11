@@ -64,7 +64,7 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   runtime `--k-*` var (globals.css "The wall (kiosk) theme"); `.kiosk-root[data-wall="day"]` =
   paper, default/`night` = the deep-water palette. The schedule is `lib/kiosk/appearance.ts`
   (`settings.appearance {mode auto|day|night, dayStart, nightStart}`, device settings override,
-  a grown-up can pin one wall's look in the Parent menu → localStorage). A kid's world is ALWAYS
+  a grown-up can pin one wall's look in the wall's Settings → localStorage). A kid's world is ALWAYS
   night; the deep-water ambient layers only render at night. New wall UI must use the tokens
   (`text-kwater`/`text-konwater` on the accent, `text-kbeacon` for gold text, `text-kgood/kwarn/
   kdanger`) — never `text-white`, `bg-white/x`, `amber-200`-style dark-only colors. Kit:
@@ -396,7 +396,7 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   can wake a locked iPad). **Motion**: everything eases like water (`--ease-tide`, `--ease-drift`,
   `--spring-soft/pop`; `.tide-in/.tide-fade/.tide-side/.tab-in`, staggered by `--i`), ambient motion is
   slower than a breath and transform/opacity only, nothing flashes or turns red. A grown-up can turn it
-  down per wall (Parent menu → Movement: `lib/kiosk/wallPrefs.ts` → `html[data-motion="gentle|still"]`; new
+  down per wall (Settings (behind the PIN; "Parent menu" in older notes) → Movement: `lib/kiosk/wallPrefs.ts` → `html[data-motion="gentle|still"]`; new
   ambient animations must be added to that list in globals.css) and switch the routine bells off.
   **Kit** (`components/kiosk/ui.tsx`): `KPageHead` (every tab's title row), `KMeter`, `KColumns` (cards
   flow into columns and STAY in their column), button variant `panel` (a button sitting on the sky),

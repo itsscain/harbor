@@ -782,7 +782,7 @@ export function ChildView({
         <header className="kid-top tide-in">
           <div className="flex min-w-0 flex-1 items-center gap-3.5">
             {hideHome ? (
-              <Pressable haptics={settings.haptics} onClick={onHome} aria-label="Parent options" className="kid-pill !w-12 justify-center !px-0 text-kmute">
+              <Pressable haptics={settings.haptics} onClick={onHome} aria-label="Grown-up settings" className="kid-pill !w-12 justify-center !px-0 text-kmute">
                 <Lock className="h-[18px] w-[18px]" />
               </Pressable>
             ) : (

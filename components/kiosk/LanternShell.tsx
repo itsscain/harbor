@@ -94,7 +94,7 @@ export function LanternShell({ kiosk, childId }: { kiosk: Kiosk; childId: string
         <h1 className="mt-6 font-display text-2xl font-extrabold">This Lantern needs a grown-up</h1>
         <p className="mt-2 max-w-sm text-muted">Its child isn&apos;t set up anymore. A grown-up can set it up again from the Harbor app.</p>
         <button onClick={() => setGate(true)} className="mt-6 inline-flex items-center gap-2 rounded-full bg-harbor-50 px-5 py-2.5 font-semibold text-harbor ring-1 ring-harbor-100">
-          <Lock className="h-4 w-4" /> Parent options
+          <Lock className="h-4 w-4" /> Grown-up settings
         </button>
         {gate && <ParentGate verify={kiosk.verifyPin} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />}
         {menu && <LanternParentMenu kiosk={kiosk} onClose={() => setMenu(false)} />}
@@ -139,7 +139,7 @@ export function LanternShell({ kiosk, childId }: { kiosk: Kiosk; childId: string
       {!resting && (
         <button
           onClick={() => setGate(true)}
-          aria-label="Parent options"
+          aria-label="Grown-up settings"
           className="fixed bottom-3 left-3 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-muted shadow-sm ring-1 ring-harbor-100 backdrop-blur"
         >
           <Lock className="h-4 w-4" />
@@ -202,7 +202,7 @@ function LanternParentMenu({ kiosk, onClose }: { kiosk: Kiosk; onClose: () => vo
             onClick={() => void kiosk.syncNow(true)}
             className="flex w-full items-center gap-3 rounded-2xl bg-harbor-50 px-4 py-3.5 text-left font-semibold text-harbor"
           >
-            <RefreshCw className="h-5 w-5 text-water" /> {kiosk.syncStatus === "syncing" ? "Syncing…" : "Refresh from cloud"}
+            <RefreshCw className="h-5 w-5 text-water" /> {kiosk.syncStatus === "syncing" ? "Checking for changes…" : "Check for changes now"}
           </button>
           {!confirmUnpair ? (
             <button

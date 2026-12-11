@@ -57,7 +57,7 @@ function inQuietHours(start: string | undefined, end: string | undefined, nowMs:
   return s < e ? cur >= s && cur < e : cur >= s || cur < e; // handles overnight
 }
 
-/** A grown-up at the wall can pin its look (Parent menu) — kept on this device only. */
+/** A grown-up at the wall can pin its look (Settings, behind the PIN) — kept on this device only. */
 const LOOK_KEY = "harbor-wall-look";
 type Look = "auto" | "day" | "night";
 function readLook(): Look {
@@ -593,7 +593,7 @@ function ParentMenu({
       onClose={onClose}
       title={
         <>
-          <h2 className="font-display text-2xl font-bold text-ktext">Parent menu</h2>
+          <h2 className="font-display text-2xl font-bold text-ktext">Wall settings</h2>
           <p className="mt-1 text-sm text-kmute">
             {syncText || (kiosk.online ? "Online" : "Offline — the wall keeps working")}
             {lastSync ? ` · last synced ${lastSync}` : ""}
@@ -645,7 +645,7 @@ function ParentMenu({
 
         <div className="mt-3 space-y-2.5">
           {!confirmReset ? (
-            <MenuRow icon={RotateCcw} label="Reset all kids' checkmarks for today" onClick={() => setConfirmReset(true)} />
+            <MenuRow icon={RotateCcw} label="Clear today's checkmarks for the kids" onClick={() => setConfirmReset(true)} />
           ) : (
             <KButton
               variant="beacon"
@@ -655,13 +655,13 @@ function ParentMenu({
                 setConfirmReset(false);
               }}
             >
-              Tap again to reset today for everyone
+              Tap again to clear today&apos;s checkmarks
             </KButton>
           )}
           {!confirmPoints ? (
             <MenuRow
               icon={Star}
-              label="Reset all points to zero"
+              label="Set everyone's stars back to zero"
               danger
               onClick={() => {
                 setPointsErr(false);
@@ -682,17 +682,17 @@ function ParentMenu({
                 setPointsErr(!ok);
               }}
             >
-              {resettingPoints ? "Resetting…" : "Tap again to zero everyone's points"}
+              {resettingPoints ? "Resetting…" : "Tap again to set everyone's stars to zero"}
             </KButton>
           )}
-          {pointsErr && <p className="px-1 text-sm text-kdanger">Couldn&apos;t reset — connect to Wi-Fi and try again.</p>}
+          {pointsErr && <p className="px-1 text-sm text-kdanger">That didn&apos;t go through. Connect to Wi-Fi and try again.</p>}
           {/* Quick Anchor — start a calm session for a child in the moment (§11.2) */}
           {children.length > 0 &&
             (!anchorPick ? (
-              <MenuRow icon={Heart} label="Start an Anchor for a child" onClick={() => setAnchorPick(true)} />
+              <MenuRow icon={Heart} label="Start a calm-down for a child" onClick={() => setAnchorPick(true)} />
             ) : (
               <div className="rounded-xl bg-kraise p-3">
-                <p className="px-1 pb-2 text-sm font-semibold text-kmute">Start an Anchor for…</p>
+                <p className="px-1 pb-2 text-sm font-semibold text-kmute">Start a calm-down for…</p>
                 <div className="flex flex-wrap gap-2">
                   {children.map((c) => (
                     <button
@@ -709,15 +709,15 @@ function ParentMenu({
             ))}
           <MenuRow
             icon={RefreshCw}
-            label={kiosk.syncStatus === "syncing" ? "Syncing…" : "Refresh from cloud"}
+            label={kiosk.syncStatus === "syncing" ? "Checking for changes…" : "Check for changes now"}
             onClick={() => void kiosk.syncNow(true)}
           />
-          <MenuRow icon={Wrench} label="Debug tools (voice & app)" onClick={() => setDebugOpen(true)} />
+          <MenuRow icon={Wrench} label="Troubleshooting" onClick={() => setDebugOpen(true)} />
           {!confirmUnpair ? (
-            <MenuRow icon={LogOut} label="Unpair this device" danger onClick={() => setConfirmUnpair(true)} />
+            <MenuRow icon={LogOut} label="Disconnect this wall" danger onClick={() => setConfirmUnpair(true)} />
           ) : (
             <KButton variant="danger" className="h-16 w-full" onClick={() => void kiosk.unpair()}>
-              Tap again to confirm unpair
+              Tap again to disconnect this wall
             </KButton>
           )}
         </div>

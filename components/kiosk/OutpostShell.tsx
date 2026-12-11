@@ -44,7 +44,7 @@ export function OutpostShell({
         <h1 className="mt-6 font-display text-2xl font-bold">This room device needs a grown-up</h1>
         <p className="mt-2 max-w-sm text-kmute">Its child isn&apos;t set up anymore. A parent can re-pair it from the Harbor app.</p>
         <KButton variant="tonal" className="mt-6" onClick={() => setGate(true)}>
-          <Lock className="h-4 w-4" /> Parent options
+          <Lock className="h-4 w-4" /> Grown-up settings
         </KButton>
         {gate && <ParentGate verify={kiosk.verifyPin} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />}
         {menu && <OutpostMenu kiosk={kiosk} onClose={() => setMenu(false)} />}
@@ -102,14 +102,14 @@ function OutpostMenu({ kiosk, onClose }: { kiosk: Kiosk; onClose: () => void }) 
             onClick={() => void kiosk.syncNow(true)}
             className={cn("kiosk-tap flex w-full items-center gap-3 rounded-xl bg-kraise px-4 py-3.5 text-left font-semibold text-ktext")}
           >
-            <RefreshCw className="h-5 w-5" /> {kiosk.syncStatus === "syncing" ? "Syncing…" : "Refresh from cloud"}
+            <RefreshCw className="h-5 w-5" /> {kiosk.syncStatus === "syncing" ? "Checking for changes…" : "Check for changes now"}
           </button>
           {!confirmUnpair ? (
             <button
               onClick={() => setConfirmUnpair(true)}
               className="kiosk-tap flex w-full items-center gap-3 rounded-xl bg-red-500/10 px-4 py-3.5 text-left font-semibold text-red-300"
             >
-              <LogOut className="h-5 w-5" /> Unpair this device
+              <LogOut className="h-5 w-5" /> Disconnect this screen
             </button>
           ) : (
             <KButton variant="danger" className="h-16 w-full" onClick={() => void kiosk.unpair()}>
