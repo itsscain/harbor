@@ -3,11 +3,13 @@
 // chore progress ChildView shows, so the hub and the spoke never disagree.
 
 import type { KioskState } from "./types";
-import { runsToday, withinWindow, windowCountdown, formatCountdown, opensAtLabel } from "./calendar";
-import { routineForChild, effectiveSchedule } from "./schedule";
+import { formatClock, runsToday, windowCountdown } from "./calendar";
+import { effectiveSchedule } from "./schedule";
 import { trustedNow, tzOf, serviceDay } from "./time";
 import { choresFor, familyChoreTotals } from "./choreDay";
 import { activeGroundingFor, funPausedFor, stepPaused } from "./grounding";
+import { kidNow } from "./routineDay";
+import { childRoutinesToday, routineProgress, routineWindow as windowOf } from "@/lib/lantern/day";
 
 export type ChildDayStatus = {
   total: number;
@@ -20,8 +22,7 @@ export type ChildDayStatus = {
    *  window to open ("upcoming"), or nothing due. */
   state: "anchor" | "reset" | "done" | "active" | "upcoming" | "idle";
   hasTasks: boolean;
-  /** When the day's routine is time-locked and nothing else is doable yet, a friendly
-   *  "opens in 1h 20m" / "opens at 7:00 AM" hint for the hub card (§6.4). */
+  /** When the next routine hasn't started yet and nothing else is doable: "at 2:15 PM". */
   opensLabel: string | null;
 };
 
@@ -40,13 +41,20 @@ export function childDayStatus(s: KioskState, childId: string): ChildDayStatus {
   const tz = tzOf(s);
   const now = trustedNow(s);
 
-  // The child's primary routine today (ChildView's default = first active, by order) —
-  // own OR shared+assigned, through the per-child effective window (P2 §2/§4).
-  const routine = snap.routines
-    .filter((r) => r.active && routineForChild(r, childId))
-    .map((r) => ({ r, eff: effectiveSchedule(r, childId, snap) }))
-    .filter(({ eff }) => !eff.disabled && runsToday(eff.days_of_week, tz))
-    .sort((a, b) => a.r.sort_order - b.r.sort_order)[0]?.r;
+  // The routine that matters right now: one that's open with steps left, then the next one to
+  // come, then one whose time slipped by, then one that's finished. (A morning nobody got to
+  // never sits here all afternoon.)
+  const child = snap.children.find((c) => c.id === childId);
+  const open = child ? kidNow(s, child) : null;
+  const ranked = childRoutinesToday(s, childId, tz)
+    .map((r) => {
+      const w = windowOf(s, r, childId, tz);
+      const finished = routineProgress(s, r, prog, childId).complete;
+      const rank = finished ? 4 : w.kind === "open" || w.kind === "none" ? 1 : w.kind === "upcoming" ? 2 : 3;
+      return { r, rank, key: w.kind === "upcoming" ? (w.untilOpenMin ?? 0) : r.sort_order };
+    })
+    .sort((a, b) => a.rank - b.rank || a.key - b.key);
+  const routine = open && !open.finished ? open.routine : ranked[0]?.r;
   const routineWindow = routine ? effectiveSchedule(routine, childId, snap) : null;
 
   const routineSteps = routine
@@ -63,9 +71,10 @@ export function childDayStatus(s: KioskState, childId: string): ChildDayStatus {
 
   const chores = choresFor(s, childId, today);
 
-  // Routine time-lock (§6.4): steps behind a closed window aren't doable yet. Chores have
-  // no window, so they stay available and keep the card "active".
-  const routineLocked = !!routineWindow && !withinWindow(routineWindow, now, tz);
+  // Routine time-lock (§6.4): steps behind a window that hasn't opened aren't doable yet.
+  // Chores have no window, so they stay available and keep the card "active".
+  const opensIn = routineWindow ? windowCountdown(routineWindow, now, tz).untilOpenMin : null;
+  const routineLocked = opensIn != null;
 
   const items = [
     ...stepList.map((st) => ({ id: st.id, label: st.label, locked: routineLocked })),
@@ -84,14 +93,7 @@ export function childDayStatus(s: KioskState, childId: string): ChildDayStatus {
 
   // "Everything left is behind a closed window" → the day hasn't started yet, not idle.
   const waiting = routineLocked && undone.length > 0 && !nextAvailable;
-  const cw = waiting && routineWindow ? windowCountdown(routineWindow, now, tz) : null;
-  const opensLabel = waiting
-    ? cw?.untilOpenMin != null
-      ? `opens in ${formatCountdown(cw.untilOpenMin)}`
-      : routineWindow
-        ? opensAtLabel(routineWindow)
-        : null
-    : null;
+  const opensLabel = waiting && routineWindow?.start_time ? `at ${formatClock(routineWindow.start_time)}` : null;
 
   let state: ChildDayStatus["state"];
   if (inAnchor) state = "anchor";

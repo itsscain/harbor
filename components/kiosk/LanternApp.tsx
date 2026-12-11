@@ -8,11 +8,13 @@ import { PinSetup } from "./PinSetup";
 import { LightingMoment } from "./LightingMoment";
 import { LighthouseMark } from "@/components/brand/Logo";
 import { KButton } from "./ui";
+import { useWakeLock } from "@/lib/kiosk/wakeLock";
 
 /** The Lantern app (/lantern) — the single-child bedside device. Parallels KioskApp but
  *  uses the device-initiated setup (the Lantern shows a code, a parent claims it to a child)
  *  and always runs in single-child mode via LanternShell. */
 export function LanternApp() {
+  useWakeLock(); // the bedside clock stays lit
   const kiosk = useKiosk();
   const [lightingDone, setLightingDone] = useState(false);
 

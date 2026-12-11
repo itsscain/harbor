@@ -1,57 +1,54 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo, type CSSProperties } from "react";
 
-const COLORS = ["#f6b23d", "#3cbcd9", "#4cc09a", "#e8755a", "#9b8cff", "#ffffff"];
+const COLORS = ["#f6c86b", "#7ed3e6", "#86d8b4", "#f2a58f", "#b9adff", "#fff3d6"];
 
-/** A one-shot confetti burst from the center of its (relative/absolute) parent.
- *  Pure CSS particles — no deps. Lumen §10.5/§11: soft LUMINOUS flecks (each carries a
- *  glow), biased toward the child's accent + gold + white when `accent` is given.
- *  Respects reduced-motion (the global rule collapses the animation). Mount it (keyed). */
+/** A steady stream of "random" numbers from a seed — the same burst, however often it re-renders. */
+function stream(seed: string) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+/** The reward for finishing something: soft lights bloom out of the middle of the parent and
+ *  drift up as they fade (the "Tide" motion in globals.css — nothing spins or snaps). Biased
+ *  toward `accent` + warm gold when given. Still under reduced motion. Mount it (keyed) to play. */
 export function Confetti({ count = 26, spread = 240, accent }: { count?: number; spread?: number; accent?: string }) {
-  const bits = useMemo(
-    () => {
-      const palette = accent ? [accent, accent, "#f6b23d", "#ffffff", "#ffe9b8"] : COLORS;
-      return Array.from({ length: count }, () => {
-        const ang = Math.random() * Math.PI * 2;
-        const dist = spread * (0.35 + Math.random() * 0.65);
-        return {
-          cx: `${Math.cos(ang) * dist}px`,
-          cy: `${Math.sin(ang) * dist - 50}px`, // bias upward, like a pop
-          cr: `${(Math.random() * 2 - 1) * 420}deg`,
-          cd: `${750 + Math.random() * 650}ms`,
-          bg: palette[Math.floor(Math.random() * palette.length)],
-          delay: `${Math.random() * 90}ms`,
-          size: 6 + Math.round(Math.random() * 8),
-          round: Math.random() > 0.5,
-        };
-      });
-    },
-    [count, spread, accent],
-  );
+  const id = useId();
+  const lights = useMemo(() => {
+    const rand = stream(id + count + (accent ?? ""));
+    const palette = accent ? [accent, accent, "#f6c86b", "#fff3d6", "#ffe3a6"] : COLORS;
+    return Array.from({ length: count }, () => {
+      const ang = rand() * Math.PI * 2;
+      const dist = spread * (0.28 + rand() * 0.72);
+      const size = 7 + Math.round(rand() * 11);
+      const c = palette[Math.floor(rand() * palette.length)];
+      // Two in three are solid lights; the rest are bubbles (a ring with a bright edge).
+      const bubble = rand() > 0.66;
+      return {
+        "--cx": `${Math.round(Math.cos(ang) * dist)}px`,
+        "--cy": `${Math.round(Math.sin(ang) * dist * 0.8 - 30)}px`,
+        "--cl": `${70 + Math.round(rand() * 90)}px`,
+        "--cd": `${1500 + Math.round(rand() * 1100)}ms`,
+        width: bubble ? size * 1.4 : size,
+        height: bubble ? size * 1.4 : size,
+        animationDelay: `${Math.round(rand() * 260)}ms`,
+        background: bubble
+          ? `radial-gradient(circle at 34% 30%, rgba(255,255,255,.75), transparent 42%), radial-gradient(circle, transparent 58%, color-mix(in srgb, ${c} 70%, transparent) 70%, transparent 100%)`
+          : `radial-gradient(circle, #fff 0%, ${c} 38%, color-mix(in srgb, ${c} 0%, transparent) 100%)`,
+      } as CSSProperties;
+    });
+  }, [id, count, spread, accent]);
 
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible" aria-hidden>
       <div className="relative h-0 w-0">
-        {bits.map((b, i) => (
-          <span
-            key={i}
-            className="confetti-bit"
-            style={
-              {
-                "--cx": b.cx,
-                "--cy": b.cy,
-                "--cr": b.cr,
-                "--cd": b.cd,
-                background: b.bg,
-                width: b.size,
-                height: b.size,
-                borderRadius: b.round ? "9999px" : "2px",
-                boxShadow: `0 0 ${b.size}px -1px ${b.bg}`, // luminous fleck (§11)
-                animationDelay: b.delay,
-              } as React.CSSProperties
-            }
-          />
+        {lights.map((style, i) => (
+          <span key={i} className="confetti-bit" style={style} />
         ))}
       </div>
     </div>

@@ -67,3 +67,16 @@ export function memberInk(color: string, strength = 62): string {
 export function memberTint(color: string, pct: number): string {
   return `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 }
+
+/** White or ink — whichever reads on a solid fill of this color (big, bold labels: 3:1). */
+export function onColor(hex: string): string {
+  let m = (hex || "").trim().replace("#", "");
+  if (m.length === 3) m = [...m].map((c) => c + c).join("");
+  if (!/^[0-9a-fA-F]{6}$/.test(m)) return "#ffffff";
+  const ch = [0, 2, 4].map((i) => {
+    const v = parseInt(m.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  return 1.05 / (lum + 0.05) >= 3 ? "#ffffff" : "#10222b";
+}

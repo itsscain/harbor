@@ -8,8 +8,20 @@ import { KioskShell } from "./KioskShell";
 import { OutpostShell } from "./OutpostShell";
 import { LightingMoment } from "./LightingMoment";
 import { LighthouseMark } from "@/components/brand/Logo";
+import { TouchWater } from "./fx/TouchWater";
+import { useWakeLock } from "@/lib/kiosk/wakeLock";
 
 export function KioskApp() {
+  useWakeLock(); // a wall that locks itself is a dark wall
+  return (
+    <>
+      <KioskScreens />
+      <TouchWater />
+    </>
+  );
+}
+
+function KioskScreens() {
   const kiosk = useKiosk();
   const [lightingDone, setLightingDone] = useState(false);
 

@@ -1,9 +1,10 @@
 "use client";
 
-import { CloudOff, RefreshCw } from "lucide-react";
+import { CloudOff } from "lucide-react";
 import type { Member } from "@/lib/members";
 import { formatInTz } from "@/lib/tz";
 import { EveryoneChip, MemberChip } from "../Member";
+import { Rolling } from "../fx/Rolling";
 import { WeatherChip } from "../WeatherWidget";
 import { cn } from "@/lib/cn";
 
@@ -38,17 +39,19 @@ export function WallTopBar({
   const compact = members.length > 5;
 
   return (
-    <header className="flex h-[84px] shrink-0 items-center gap-5 border-b border-kline/60 bg-kbg2/80 px-5 backdrop-blur-md">
+    <header className="relative z-[1] flex h-[82px] shrink-0 items-center gap-5 pl-5 pr-5 pt-1">
       <div className="shrink-0">
         <p className="font-display text-[38px] font-bold leading-none tracking-tight text-ktext tabular-nums">
-          {clock}
+          <Rolling value={Number(clock.split(":")[0])} />
+          <span className="relative -top-[0.04em]">:</span>
+          <Rolling value={Number(clock.split(":")[1])} pad={2} />
           {ampm && <span className="ml-1 text-[17px] font-semibold text-kmute">{ampm}</span>}
         </p>
         <p className="mt-1 text-[15px] font-semibold leading-none text-kmute">{date}</p>
       </div>
 
       {weather?.lat != null && weather?.lon != null && (
-        <div className="shrink-0 border-l border-kline/60 pl-5">
+        <div className="shrink-0 border-l border-kline/80 pl-5">
           <WeatherChip lat={weather.lat} lon={weather.lon} label={weather.label} />
         </div>
       )}
@@ -88,17 +91,15 @@ function SyncDot({ online, status }: { online: boolean; status: string }) {
   }
   const syncing = status === "syncing";
   const hiccup = status === "error";
+  // Quiet on purpose: a wall syncs every half minute, and something spinning in the corner of
+  // an ADHD eye is the last thing anyone needs. The dot just breathes while it's busy.
   return (
     <span
-      className={cn("flex h-8 w-5 shrink-0 items-center justify-center", hiccup ? "text-kwarn" : "text-kmute")}
+      className="flex h-8 w-4 shrink-0 items-center justify-center"
       title={syncing ? "Syncing…" : hiccup ? "Sync hiccup — will retry" : "Up to date"}
       aria-label={syncing ? "Syncing" : hiccup ? "Sync will retry" : "Up to date"}
     >
-      {syncing ? (
-        <RefreshCw className="h-4 w-4 animate-spin" />
-      ) : (
-        <span className={cn("h-2.5 w-2.5 rounded-full", hiccup ? "bg-amber-400" : "bg-emerald-500/80")} />
-      )}
+      <span className={cn("h-2 w-2 rounded-full transition-colors duration-1000", hiccup ? "bg-amber-400" : syncing ? "bg-kwater/60" : "bg-emerald-500/70")} />
     </span>
   );
 }

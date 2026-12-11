@@ -3,8 +3,11 @@
 import { cn } from "@/lib/cn";
 import { ChevronLeft, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
 import { usePress } from "./Pressable";
+import { useGlide } from "./fx/useGlide";
+import { wantsStillness } from "./fx/transition";
+import { feedback } from "@/lib/kiosk/feedback";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Harbor kiosk UI kit — the single source of truth for the wall's look, by day AND night
@@ -214,7 +217,8 @@ export function KTopBar({
 
 export type KSegment<T extends string> = { key: T; label: string; icon?: LucideIcon };
 
-/** Segmented control (Day · Week · Month…): a sunken track with the chosen one raised. */
+/** Segmented control (Day · Week · Month…): a sunken track; the raised pill glides to the
+ *  chosen one. */
 export function KSegmented<T extends string>({
   items,
   value,
@@ -230,8 +234,10 @@ export function KSegmented<T extends string>({
   className?: string;
   label?: string;
 }) {
+  const { host, pill } = useGlide(value);
   return (
-    <div role="tablist" aria-label={label} className={cn("inline-flex items-center gap-1 rounded-xl bg-kraise p-1", className)}>
+    <div ref={host} role="tablist" aria-label={label} className={cn("relative inline-flex items-center gap-1 rounded-xl bg-kraise p-1", className)}>
+      <span ref={pill} aria-hidden className="glide rounded-lg bg-klift shadow-k ring-1 ring-kline/50" />
       {items.map((it) => {
         const on = it.key === value;
         const Icon = it.icon;
@@ -239,12 +245,16 @@ export function KSegmented<T extends string>({
           <button
             key={it.key}
             role="tab"
+            data-glide={it.key}
             aria-selected={on}
-            onClick={() => onChange(it.key)}
+            onClick={() => {
+              if (!on) feedback("tab-switch");
+              onChange(it.key);
+            }}
             className={cn(
-              "kiosk-tap inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-all active:scale-[0.97]",
+              "kiosk-tap relative inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors duration-300",
               size === "sm" ? "min-h-10 px-3 text-sm" : "min-h-11 px-4 text-[15px]",
-              on ? "bg-kpanel text-ktext shadow-k ring-1 ring-kline/60" : "text-kmute hover:text-ktext",
+              on ? "text-ktext" : "text-kmute hover:text-ktext",
             )}
           >
             {Icon && <Icon className="h-4 w-4" />}
@@ -316,10 +326,24 @@ export function KSheet({
   labelledBy?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
+  const [closing, setClosing] = useState(false);
+  const done = useRef(onClose);
   useEffect(() => {
-    close.current = onClose;
+    done.current = onClose;
   }, [onClose]);
+  // Leaving is a movement too: the card sinks back, then the owner unmounts it.
+  const leaving = useRef(false);
+  const dismiss = useCallback(() => {
+    if (leaving.current) return;
+    if (wantsStillness()) {
+      done.current();
+      return;
+    }
+    leaving.current = true;
+    setClosing(true);
+    window.setTimeout(() => done.current(), 220);
+  }, []);
+  const close = useRef(dismiss);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     panel.current?.focus();
@@ -349,9 +373,10 @@ export function KSheet({
   const width = size === "sm" ? "max-w-sm" : size === "lg" ? "max-w-2xl" : "max-w-md";
   return (
     <div
-      className="animate-enter fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
+      data-closing={closing || undefined}
+      className="ksheet-scrim fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
       style={{ background: "var(--k-scrim)" }}
-      onClick={onClose}
+      onClick={dismiss}
     >
       <div
         ref={panel}
@@ -361,7 +386,7 @@ export function KSheet({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-kpanel text-ktext shadow-k-pop ring-1 ring-kline/60 outline-none sm:rounded-2xl",
+          "ksheet-panel flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-kpanel text-ktext shadow-k-pop ring-1 ring-kline/60 outline-none sm:rounded-2xl",
           width,
         )}
         style={accent ? { borderTop: `4px solid ${accent}` } : undefined}
@@ -369,7 +394,7 @@ export function KSheet({
         {title != null && (
           <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-5">
             <div className="min-w-0 flex-1">{title}</div>
-            <KIconButton size="sm" variant="ghost" onClick={onClose} aria-label="Close">
+            <KIconButton size="sm" variant="ghost" onClick={dismiss} aria-label="Close">
               <X className="h-5 w-5" />
             </KIconButton>
           </div>

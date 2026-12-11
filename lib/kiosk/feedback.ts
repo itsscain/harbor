@@ -40,57 +40,113 @@ export function stopSpeaking() {
   stopHarborVoice();
 }
 
-/** A gentle two-note success chime (synth, no asset). */
-export function chime(enabled = true) {
-  if (!enabled) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  try {
-    if (ctx.state === "suspended") void ctx.resume();
-    const now = ctx.currentTime;
-    [
-      [523.25, 0],
-      [783.99, 0.12],
-    ].forEach(([freq, at]) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, now + at);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.35);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now + at);
-      osc.stop(now + at + 0.36);
-    });
-  } catch {
-    /* ignore */
+/* ── The soundscape ────────────────────────────────────────────────────────────
+   Everything Harbor plays lives in ONE soft room: warm mallet tones (nothing buzzy), in one
+   key (C pentatonic, so any two sounds that overlap are in tune), with the sharp top rolled
+   off, a breath of reverb, and a compressor so a flurry of taps never gets loud. Made on the
+   tablet — no audio files. */
+
+type Room = { ctx: AudioContext; in: GainNode };
+let room: Room | null = null;
+
+/** A short, warm reverb: decaying noise, smoothed so it whispers instead of hissing. */
+function impulse(ctx: AudioContext): AudioBuffer {
+  const len = Math.floor(ctx.sampleRate * 1.5);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      last = last * 0.55 + (Math.random() * 2 - 1) * 0.45;
+      d[i] = last * Math.pow(1 - i / len, 3.4);
+    }
   }
+  return buf;
 }
 
-// Sensory intensity scales loudness (set per-call by play()); blip reads it.
+function roomFor(ctx: AudioContext): AudioNode {
+  if (room?.ctx === ctx) return room.in;
+  const input = ctx.createGain();
+  const warm = ctx.createBiquadFilter();
+  warm.type = "lowpass";
+  warm.frequency.value = 4600;
+  warm.Q.value = 0.3;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -22;
+  comp.knee.value = 18;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.004;
+  comp.release.value = 0.25;
+  const verb = ctx.createConvolver();
+  verb.buffer = impulse(ctx);
+  const wet = ctx.createGain();
+  wet.gain.value = 0.34;
+  input.connect(warm);
+  warm.connect(comp);
+  warm.connect(verb).connect(wet).connect(comp);
+  comp.connect(ctx.destination);
+  room = { ctx, in: input };
+  return input;
+}
+
+// Sensory intensity scales loudness (set per-call by play()); every tone reads it.
 let curGain = 1;
 
-/** One soft synth note with a gentle bell-like envelope (no asset). */
-function blip(ctx: AudioContext, freq: number, at: number, dur: number, vol = 0.16, type: OscillatorType = "sine") {
+/** One sine partial with a soft rise and a natural, ringing fall. */
+function partial(ctx: AudioContext, freq: number, at: number, dur: number, vol: number, rise = 0.012) {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = type;
+  osc.type = "sine";
   osc.frequency.value = freq;
   const t0 = ctx.currentTime + at;
   gain.gain.setValueAtTime(0.0001, t0);
-  gain.gain.exponentialRampToValueAtTime(vol * curGain, t0 + 0.015);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * curGain), t0 + rise);
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(gain).connect(ctx.destination);
+  osc.connect(gain).connect(roomFor(ctx));
   osc.start(t0);
-  osc.stop(t0 + dur + 0.02);
+  osc.stop(t0 + dur + 0.03);
 }
 
-/** The Harbor sonic identity (HARBOR_V2 §6.1) — short, watery/bell timbres, each
- *  semantic. All gated by the child's `settings.sound`; no-op without Web Audio. */
+/** A soft wooden mallet (a marimba through a wall): the note, its octave, a tap of the felt. */
+function mallet(ctx: AudioContext, freq: number, at: number, dur: number, vol = 0.15) {
+  partial(ctx, freq, at, dur, vol);
+  partial(ctx, freq * 2, at, dur * 0.45, vol * 0.2);
+  partial(ctx, freq * 3.98, at, 0.08, vol * 0.08, 0.004);
+}
+
+/** A bell out on the water: slow to arrive, slow to leave, a little shimmer. */
+function bell(ctx: AudioContext, freq: number, at: number, dur: number, vol = 0.1) {
+  partial(ctx, freq, at, dur, vol, 0.05);
+  partial(ctx, freq * 1.003, at, dur * 0.9, vol * 0.5, 0.06); // a slow beat against itself
+  partial(ctx, freq * 2.76, at, dur * 0.28, vol * 0.1, 0.02);
+}
+
+/** A drop of water: a tiny tone that slides up. */
+function drip(ctx: AudioContext, freq: number, vol = 0.05) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  const t0 = ctx.currentTime;
+  osc.frequency.setValueAtTime(freq * 0.72, t0);
+  osc.frequency.exponentialRampToValueAtTime(freq * 1.25, t0 + 0.09);
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * curGain), t0 + 0.014);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+  osc.connect(gain).connect(roomFor(ctx));
+  osc.start(t0);
+  osc.stop(t0 + 0.19);
+}
+
+/** C pentatonic from middle C up — a routine climbs it, one step at a time. */
+const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+const note = (i: number) => SCALE[Math.max(0, Math.min(SCALE.length - 1, Math.round(i)))];
+
+/** The Harbor sonic identity — short, watery/bell timbres, each with one meaning. All gated by
+ *  the child's `settings.sound`; no-op without Web Audio. */
 export type SoundName =
   | "step" | "routine" | "reward" | "arrive" | "transition" | "error" | "milestone"
-  | "tap" | "navigate" | "back" | "tabswitch" | "break" | "listen" | "listenend" | "select";
+  | "tap" | "navigate" | "back" | "tabswitch" | "break" | "listen" | "listenend" | "select"
+  | "bell" | "soon" | "undo";
 
 // The lightest, most-repeated sounds are debounced so rapid taps never stack into
 // noise (§3.3 / Edge-Cases L3) — at most one of EACH light sound per ~45ms window
@@ -98,7 +154,9 @@ export type SoundName =
 const LIGHT: ReadonlySet<SoundName> = new Set(["tap", "navigate", "back", "tabswitch", "listen", "listenend", "select"]);
 const lastLight = new Map<SoundName, number>();
 
-export function play(name: SoundName, enabled = true, gain = 1) {
+/** Play one. `progress` (0–1) is how far along the routine is: a finished step climbs the
+ *  scale with it, so a kid can HEAR themselves getting closer. */
+export function play(name: SoundName, enabled = true, gain = 1, progress = 0) {
   if (!enabled) return;
   const ctx = getAudioCtx();
   if (!ctx) return;
@@ -107,66 +165,88 @@ export function play(name: SoundName, enabled = true, gain = 1) {
     if (now - (lastLight.get(name) ?? 0) < 45) return;
     lastLight.set(name, now);
   }
-  curGain = Math.max(0.4, Math.min(1.4, gain)); // intensity → gentle loudness scaling
+  curGain = Math.max(0.35, Math.min(1.4, gain)); // intensity → gentle loudness scaling
   try {
     if (ctx.state === "suspended") void ctx.resume();
     switch (name) {
-      case "step": // warm two-note (the everyday completion)
-        blip(ctx, 523.25, 0, 0.35, 0.16);
-        blip(ctx, 783.99, 0.1, 0.4, 0.14);
+      case "step": {
+        // Two warm notes; the pair climbs as the routine fills up.
+        const base = 3 + Math.round(Math.max(0, Math.min(1, progress)) * 5);
+        mallet(ctx, note(base), 0, 0.7, 0.17);
+        mallet(ctx, note(base + 2), 0.12, 0.9, 0.13);
         break;
+      }
       case "routine": // rising 3-note motif — the "Harbor theme" seed
-        [523.25, 659.25, 783.99].forEach((f, i) => blip(ctx, f, i * 0.13, 0.5, 0.15));
+        [523.25, 659.25, 783.99].forEach((f, i) => mallet(ctx, f, i * 0.15, 0.9, 0.14));
         break;
-      case "reward": // bright sparkle
-        [880, 1108.73, 1318.51].forEach((f, i) => blip(ctx, f, i * 0.07, 0.28, 0.12));
+      case "reward": // a little sparkle, rounded off
+        [659.25, 783.99, 1046.5].forEach((f, i) => mallet(ctx, f, i * 0.09, 0.7, 0.11));
         break;
-      case "arrive": // gentle harbor bell + soft low wave (day complete)
-        blip(ctx, 392, 0, 0.9, 0.16);
-        blip(ctx, 587.33, 0.16, 0.95, 0.13);
-        blip(ctx, 261.63, 0.28, 1.1, 0.1, "triangle");
+      case "arrive": // the harbor bell and everything that rings with it (day complete)
+        bell(ctx, 261.63, 0, 2.6, 0.12);
+        mallet(ctx, 392, 0.16, 1.5, 0.12);
+        mallet(ctx, 523.25, 0.34, 1.5, 0.12);
+        mallet(ctx, 659.25, 0.54, 1.8, 0.1);
+        bell(ctx, 783.99, 0.8, 2.4, 0.06);
         break;
       case "milestone": // celebratory rising cadence
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => blip(ctx, f, i * 0.1, 0.5, 0.14));
+        [523.25, 587.33, 659.25, 783.99, 1046.5].forEach((f, i) => mallet(ctx, f, i * 0.11, 0.9, 0.12));
         break;
       case "transition": // soft single chime
-        blip(ctx, 440, 0, 0.5, 0.13, "triangle");
+        bell(ctx, 440, 0, 1.4, 0.1);
         break;
-      case "error": // soft, non-judgmental low tone
-        blip(ctx, 196, 0, 0.45, 0.11);
+      case "error": // a soft, non-judgmental low wood knock
+        mallet(ctx, 196, 0, 0.5, 0.1);
+        break;
+      case "bell": // a routine's time has come: two slow bells, like a buoy
+        bell(ctx, 392, 0, 2.8, 0.11);
+        bell(ctx, 587.33, 0.7, 3, 0.09);
+        break;
+      case "soon": // a little time left: one quiet bell
+        bell(ctx, 523.25, 0, 2.4, 0.07);
+        break;
+      case "undo": // a step back down
+        mallet(ctx, 392, 0, 0.4, 0.09);
+        mallet(ctx, 329.63, 0.1, 0.5, 0.08);
         break;
       // ── micro-interaction palette (§3.2) — soft, warm, one key, lovely on repeat ──
       case "tap": // water-drop tick (every press) — must be lovely on the 50th tap
-        blip(ctx, 587.33, 0, 0.13, 0.06, "sine");
+        drip(ctx, 587.33, 0.05);
         break;
       case "navigate": // gentle rising swell — opening a screen
-        blip(ctx, 523.25, 0, 0.3, 0.07);
-        blip(ctx, 659.25, 0.05, 0.34, 0.06);
+        mallet(ctx, 523.25, 0, 0.5, 0.06);
+        mallet(ctx, 659.25, 0.07, 0.6, 0.05);
         break;
-      case "back": // soft descending whoosh
-        blip(ctx, 659.25, 0, 0.26, 0.06);
-        blip(ctx, 440, 0.05, 0.32, 0.06);
+      case "back": // soft descending
+        mallet(ctx, 523.25, 0, 0.45, 0.055);
+        mallet(ctx, 392, 0.07, 0.55, 0.05);
         break;
-      case "tabswitch": // light tick + tone
-        blip(ctx, 783.99, 0, 0.16, 0.06, "triangle");
+      case "tabswitch": // one small drop
+        drip(ctx, 659.25, 0.05);
         break;
       case "break": // calming descending pad — entering the calm corner
-        blip(ctx, 392, 0, 0.9, 0.08, "sine");
-        blip(ctx, 261.63, 0.2, 1.0, 0.06, "sine");
+        bell(ctx, 392, 0, 1.8, 0.07);
+        bell(ctx, 329.63, 0.35, 2, 0.06);
+        bell(ctx, 261.63, 0.75, 2.6, 0.06);
         break;
       case "listen": // soft "open" tone — mic on
-        blip(ctx, 587.33, 0, 0.2, 0.06, "sine");
+        mallet(ctx, 587.33, 0, 0.3, 0.06);
         break;
       case "listenend": // soft "close" tone — mic off
-        blip(ctx, 440, 0, 0.2, 0.05, "sine");
+        mallet(ctx, 440, 0, 0.3, 0.05);
         break;
       case "select": // picking a tab / option
-        blip(ctx, 659.25, 0, 0.14, 0.06);
+        drip(ctx, 523.25, 0.05);
         break;
     }
   } catch {
     /* ignore */
   }
+}
+
+/** A gentle two-note success chime (kept for older callers). */
+export function chime(enabled = true) {
+  play("step", enabled, 1, 0.5);
 }
 
 /** Sleep sound machine (HARBOR_V2 §9.2.17) — a gentle looping brown-noise "waves"
@@ -212,25 +292,7 @@ export function startSoundMachine(): (() => void) | null {
 
 /** A soft single tone — used for transition warnings. */
 export function tone(enabled = true) {
-  if (!enabled) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
-  try {
-    if (ctx.state === "suspended") void ctx.resume();
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = 440;
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.51);
-  } catch {
-    /* ignore */
-  }
+  play("transition", enabled);
 }
 
 export function haptic(pattern: number | readonly number[] = 30, enabled = true) {
@@ -282,7 +344,8 @@ function scaleHaptic(p: number | readonly number[], k: number): number | number[
 export type FeedbackEvent =
   | "tap" | "navigate-in" | "back" | "tab-switch" | "toggle" | "select"
   | "step-complete" | "chore-complete" | "reward" | "arrival"
-  | "break" | "soft-error" | "listening-start" | "listening-end";
+  | "break" | "soft-error" | "listening-start" | "listening-end"
+  | "window-open" | "time-soon" | "undo";
 
 const FX: Record<FeedbackEvent, { sound?: SoundName; haptic?: number | readonly number[]; speaks?: boolean }> = {
   "tap": { sound: "tap", haptic: HAPTIC.tapLight },
@@ -299,6 +362,10 @@ const FX: Record<FeedbackEvent, { sound?: SoundName; haptic?: number | readonly 
   "soft-error": { sound: "error", haptic: HAPTIC.errorSoft },
   "listening-start": { sound: "listen", haptic: HAPTIC.tapLight },
   "listening-end": { sound: "listenend" },
+  // Time, gently: a routine's window opening, and a little time left.
+  "window-open": { sound: "bell", speaks: true },
+  "time-soon": { sound: "soon" },
+  "undo": { sound: "undo", haptic: HAPTIC.tapLight },
 };
 
 /** ★ One coordinated feedback beat (§3.6): fires the sound + haptic — and the voice
@@ -307,7 +374,14 @@ const FX: Record<FeedbackEvent, { sound?: SoundName; haptic?: number | readonly 
  *  pass the child's {sound, haptics, intensity}. Every interactive element calls this. */
 export function feedback(
   event: FeedbackEvent,
-  opts: { sound?: boolean; haptics?: boolean; intensity?: number; say?: string } = {},
+  opts: {
+    sound?: boolean;
+    haptics?: boolean;
+    intensity?: number;
+    say?: string;
+    /** 0–1 through the routine: a finished step's two notes climb with it. */
+    progress?: number;
+  } = {},
 ) {
   const m = FX[event];
   if (!m) return;
@@ -317,6 +391,6 @@ export function feedback(
   // "ducked for sleep/quiet"); the device sound toggle remains the hard mute.
   const intensity = (opts.intensity ?? fxDefaults.intensity) * (fxDefaults.quiet ? 0.5 : 1);
   if (m.haptic) haptic(scaleHaptic(m.haptic, intensity), haptics);
-  if (m.sound) play(m.sound, sound, intensity);
+  if (m.sound) play(m.sound, sound, intensity, opts.progress ?? 0);
   if (m.speaks && opts.say) speak(opts.say, sound);
 }

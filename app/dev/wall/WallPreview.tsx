@@ -6,7 +6,7 @@ import { Screensaver, SleepMode } from "@/components/kiosk/Screensaver";
 import type { useKiosk } from "@/components/kiosk/useKiosk";
 import type { WallTab } from "@/components/kiosk/wall/WallRail";
 import type { KioskEvent, KioskSnapshot, KioskState } from "@/lib/kiosk/types";
-import { dayKeyInTz, wallTimeToUtcMs } from "@/lib/tz";
+import { dayKeyInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 
 // Development-only mock wall for Harbor 3: the real KioskShell over an in-memory family —
 // two grown-ups, three kids, a busy day. Taps update local state (no network).
@@ -255,11 +255,49 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
   };
 }
 
+/** ?now=1 — every kid's routine is open right now (real-looking steps of every kind). */
+function withOpenRoutine(s: KioskState): KioskState {
+  const clock = (min: number) => {
+    const v = utcMsToWallInTz(Date.now() + min * 60_000, TZ).slice(11, 16);
+    return v;
+  };
+  const base = { photo_url: null, step_type: "task" as const, reward_points: 1, start_time: null, duration_min: null };
+  const LIST: { label: string; icon: string; hint?: string; kind?: "standard" | "choice" | "substep" | "together" | "approval"; choice_options?: unknown; substeps?: unknown; is_fun?: boolean }[] = [
+    { label: "Potty & wash hands", icon: "🚽", hint: "Warm water, count to 20" },
+    { label: "Make my bed", icon: "🛏️", kind: "substep", substeps: [{ icon: "🛏️", label: "Pull up the blanket" }, { icon: "🧸", label: "Pillow on top" }] },
+    { label: "Get dressed", icon: "👕", kind: "substep", substeps: [{ icon: "👕", label: "Shirt" }, { icon: "👖", label: "Pants" }, { icon: "🩲", label: "Underwear" }] },
+    { label: "Brush my teeth", icon: "🪥", kind: "together", hint: "Two minutes — top and bottom" },
+    { label: "Bath or shower", icon: "🛁", kind: "choice", choice_options: [{ icon: "🛁", label: "Bath" }, { icon: "🚿", label: "Shower" }] },
+    { label: "I put my socks on", icon: "🧦", kind: "substep", substeps: [{ icon: "🧦", label: "Open it wide" }, { icon: "🦶", label: "Toes in first" }, { icon: "🧦", label: "Pull up" }, { icon: "🧦", label: "Other foot" }] },
+    { label: "Shoes on & backpack", icon: "🎒" },
+    { label: "Free time!", icon: "🎮", is_fun: true },
+  ];
+  const kids = s.snapshot.children;
+  const today = dayKey(0);
+  const routines = kids.map((c, i) => ({ id: `now-${c.id}`, child_id: c.id, name: "School morning", type: "schedule" as const, active: true, sort_order: 0, start_time: clock(-38), end_time: clock(i === 1 ? 34 : 52), days_of_week: [0, 1, 2, 3, 4, 5, 6] }));
+  const steps = kids.flatMap((c) => LIST.map((x, j) => ({ ...base, id: `${c.id}-${j}`, routine_id: `now-${c.id}`, order_index: j, label: x.label, icon: x.icon, hint: x.hint ?? null, kind: x.kind ?? "standard", choice_options: x.choice_options ?? null, substeps: x.substeps ?? null, is_fun: x.is_fun ?? false })));
+  const progress = Object.fromEntries(kids.map((c, i) => [c.id, { date: today, completed: steps.filter((x) => x.routine_id === `now-${c.id}`).slice(0, [3, 5, 1, 7, 4, 2][i % 6]).map((x) => x.id) }]));
+  return { ...s, progress, snapshot: { ...s.snapshot, routines: [...s.snapshot.routines, ...routines] as KioskState["snapshot"]["routines"], steps: [...s.snapshot.steps, ...steps] as KioskState["snapshot"]["steps"] } };
+}
+
+/** ?eight=1 — three more kids. */
+function withEight(s: KioskState): KioskState {
+  const more = [
+    { id: "00000000-0000-0000-0000-00000000c004", name: "Nora", avatar: "🐬", color: "#EC6A5E", birthday: "2014-06-02" },
+    { id: "00000000-0000-0000-0000-00000000c005", name: "Theo", avatar: "🚀", color: "#3CA6C9", birthday: "2018-09-20" },
+    { id: "00000000-0000-0000-0000-00000000c006", name: "Wren", avatar: "🐥", color: "#E0B33B", birthday: "2023-04-11" },
+  ].map((c, i) => ({ ...c, photo_url: null, ai_profile: null, sort_order: 3 + i, settings: {} }));
+  return { ...s, points: { ...s.points, [more[0].id]: 58, [more[1].id]: 17, [more[2].id]: 4 }, snapshot: { ...s.snapshot, children: [...s.snapshot.children, ...more] as KioskState["snapshot"]["children"] } };
+}
+
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false }: { view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null }: { view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null }) {
   const [state, setState] = useState<KioskState>(() => {
-    const s = makeState(empty, photos, grounded);
+    let s = makeState(empty, photos, grounded);
+    if (eight || (kidCount ?? 0) > 3) s = withEight(s);
+    if (kidCount) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.slice(0, kidCount) } };
+    if (nowOpen) s = withOpenRoutine(s);
     if (!grounded) return s;
     // ?grounded=1 — Cade is grounded by the switch (no end date): fun, rewards and screens paused.
     const d = new Date();
@@ -267,7 +305,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false }: { 
     return {
       ...s,
       // Only his first step done, so the now-card, the grid and the paused fun step all show.
-      progress: { ...s.progress, [CADE]: { date: s.progress[CADE]?.date ?? today, completed: ["c1"] } },
+      progress: nowOpen ? s.progress : { ...s.progress, [CADE]: { date: s.progress[CADE]?.date ?? today, completed: ["c1"] } },
       snapshot: {
         ...s.snapshot,
         groundings: [

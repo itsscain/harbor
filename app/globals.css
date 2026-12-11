@@ -85,21 +85,22 @@
   --color-kobsidian: var(--k-obsidian); /* OLED-true base for night */
   --color-ksunken: var(--k-sunken); /* below-surface wells */
   --color-kfloat: var(--k-float); /* floating / dragged elements */
+  --color-klift: var(--k-lift);
   --shadow-k: var(--k-shadow);
   --shadow-k-pop: var(--k-shadow-pop);
 }
 
 :root,
 [data-wall="night"] {
-  --k-bg: #0c1014;
-  --k-bg2: #0a0e12;
-  --k-panel: #161b22;
-  --k-raise: #1c232c;
-  --k-line: #2a323c;
-  --k-line-soft: #1b212a;
-  --k-text: #eef2f6;
-  --k-mute: #8a94a0;
-  --k-subtle: #5f6874;
+  --k-bg: #0b121b;
+  --k-bg2: #0a1018;
+  --k-panel: #151d28;
+  --k-raise: #1d2735;
+  --k-line: #2b3747;
+  --k-line-soft: #1b2431;
+  --k-text: #eef3f8;
+  --k-mute: #95a2b2;
+  --k-subtle: #6c7a8c;
   --k-water: #3cbcd9;
   --k-on-water: #0c3b47;
   --k-beacon: #f6b23d;
@@ -108,10 +109,12 @@
   --k-danger: #fca5a5;
   --k-obsidian: #070a0d;
   --k-sunken: #0a0d11;
-  --k-float: #20272f;
+  --k-float: #202b3a;
+  --k-lift: #35455a; /* a raised thing on a raised thing (the picked segment) */
   --k-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -16px rgba(0, 0, 0, 0.6);
   --k-shadow-pop: 0 16px 48px -16px rgba(0, 0, 0, 0.7);
   --k-scrim: rgba(3, 6, 10, 0.62); /* modal backdrop */
+  --k-tide-track: rgba(255, 255, 255, 0.09); /* the empty part of a meter */
 }
 
 /* Day — paper, white cards, ink text; soft ink-tinted shadows instead of glow. */
@@ -135,9 +138,11 @@
   --k-obsidian: #f5f4f0;
   --k-sunken: #f1efea;
   --k-float: #ffffff;
-  --k-shadow: 0 1px 2px rgba(24, 33, 43, 0.05), 0 6px 18px -10px rgba(24, 33, 43, 0.14);
+  --k-lift: #ffffff;
+  --k-shadow: 0 1px 2px rgba(24, 50, 62, 0.04), 0 14px 34px -22px rgba(24, 60, 75, 0.28);
   --k-shadow-pop: 0 18px 48px -18px rgba(24, 33, 43, 0.28), 0 2px 8px -2px rgba(24, 33, 43, 0.08);
   --k-scrim: rgba(24, 33, 43, 0.38);
+  --k-tide-track: rgba(24, 60, 75, 0.11);
 }
 
 /* ── Parent app (Helm) semantic theme ─────────────────────────────────────────
@@ -457,8 +462,8 @@ h4,
 /* §3.1 Obsidian Glass — the default card/panel: dark glass, warm beacon-lit top lip,
    grounded shadow. Replaces flat #161b22 fills. */
 .mat-obsidian {
-  background: linear-gradient(168deg, #1b2331 0%, #141b27 52%, #10151f 100%);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  background: linear-gradient(168deg, #1b2738 0%, #141e2d 52%, #101926 100%);
+  border: 1px solid rgba(255, 255, 255, 0.045);
   border-top-color: rgba(255, 250, 240, 0.08); /* §2.4 warm top lip */
   box-shadow: var(
     --lumen-raised,
@@ -568,7 +573,7 @@ h4,
 }
 .kiosk-root[data-wall="day"] .mat-obsidian {
   background: var(--k-panel);
-  border: 1px solid var(--k-line);
+  border: 1px solid rgba(24, 33, 43, 0.06);
   box-shadow: var(--k-shadow);
 }
 .kiosk-root[data-wall="day"] .mat-frosted {
@@ -602,7 +607,7 @@ h4,
   z-index: 45;
   pointer-events: none;
   background: var(--k-bg);
-  animation: wall-veil-out 600ms var(--ease-harbor-calm) forwards;
+  animation: wall-veil-out 900ms var(--ease-harbor-calm) forwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .wall-theme-veil {
@@ -770,11 +775,20 @@ h4,
    Anything tappable presses in under the finger and releases with a slight
    spring overshoot. Press-in is quick; release uses the emphasis curve. */
 .pressable {
-  transition: transform 240ms var(--ease-harbor-emphasis);
+  /* Unlayered, so it must carry the color changes too — a bare "transition: transform" here
+     silently overrode every transition-colors utility and made selections snap. */
+  transition:
+    transform 460ms var(--spring-pop),
+    background-color 280ms var(--ease-tide),
+    color 280ms var(--ease-tide),
+    border-color 280ms var(--ease-tide),
+    box-shadow 360ms var(--ease-tide),
+    opacity 280ms var(--ease-tide),
+    filter 280ms var(--ease-tide);
 }
 .pressable[data-pressed="true"] {
-  transform: scale(0.97);
-  transition: transform 90ms var(--ease-harbor-out);
+  transform: scale(0.972);
+  transition-duration: var(--dur-tap), 280ms, 280ms, 280ms, 280ms, 280ms, 280ms;
   will-change: transform; /* promote only while pressing — a permanent hint on every
                              tappable element explodes compositor layers on cheap tablets */
 }
@@ -828,21 +842,17 @@ h4,
 
 /* Gentle reward pop (kiosk) — disabled under reduced-motion by the rule above */
 @keyframes reward-pop {
-  0% {
-    transform: scale(0.6);
+  from {
+    transform: scale(0.72);
     opacity: 0;
   }
-  50% {
-    transform: scale(1.15);
-    opacity: 1;
-  }
-  100% {
+  to {
     transform: scale(1);
     opacity: 1;
   }
 }
 .animate-reward {
-  animation: reward-pop 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: reward-pop 820ms var(--spring-pop);
 }
 
 @keyframes beacon-pulse {
@@ -884,24 +894,21 @@ h4,
   }
 }
 .animate-enter {
-  animation: fade-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-rise 460ms var(--ease-tide) both;
 }
 
 @keyframes pop-in {
-  0% {
+  from {
     opacity: 0;
-    transform: scale(0.85);
+    transform: scale(0.88);
   }
-  60% {
+  to {
     opacity: 1;
-    transform: scale(1.04);
-  }
-  100% {
-    transform: scale(1);
+    transform: none;
   }
 }
 .animate-pop {
-  animation: pop-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pop-in 620ms var(--spring-pop) both;
 }
 
 /* ── Helm mobile polish ─────────────────────────────────────────────────────
@@ -913,18 +920,24 @@ h4,
   to { opacity: 1; transform: none; }
 }
 .app-route-enter {
-  animation: app-route 360ms var(--ease-harbor-out) both;
+  animation: app-route 460ms var(--ease-tide) both;
 }
 
 /* Tactile press — put `tap` on any interactive surface (cards, rows, nav, chips). */
 .tap {
-  transition: transform 220ms var(--ease-harbor-emphasis);
+  transition:
+    transform 420ms var(--spring-pop),
+    background-color 240ms var(--ease-tide),
+    color 240ms var(--ease-tide),
+    border-color 240ms var(--ease-tide),
+    box-shadow 300ms var(--ease-tide),
+    opacity 240ms var(--ease-tide);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 .tap:active {
-  transform: scale(0.965);
-  transition-duration: 80ms;
+  transform: scale(0.97);
+  transition-duration: 100ms;
 }
 @media (prefers-reduced-motion: reduce) {
   .app-route-enter { animation: none; }
@@ -933,23 +946,22 @@ h4,
 
 /* Bottom-nav active icon: a gentle spring pop when a tab becomes active. */
 @keyframes nav-pop {
-  0% { transform: scale(0.8); }
-  60% { transform: scale(1.12); }
-  100% { transform: scale(1); }
+  from { transform: scale(0.84); }
+  to { transform: none; }
 }
-.nav-pop { animation: nav-pop 380ms var(--ease-harbor-emphasis); }
+.nav-pop { animation: nav-pop 560ms var(--spring-pop); }
 
 /* Bottom sheet — slides up from the bottom (the mobile modal pattern). */
 @keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
-.animate-sheet-up { animation: sheet-up 340ms var(--ease-harbor-out) both; }
+.animate-sheet-up { animation: sheet-up 520ms var(--spring-soft) both; }
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.animate-fade-in { animation: fade-in 200ms ease-out both; }
+.animate-fade-in { animation: fade-in 280ms var(--ease-tide) both; }
 /* While a Sheet is open, toasts dock at the top so they never cover the sheet's buttons. */
 html[data-sheet-open] .toast-host {
   top: calc(env(safe-area-inset-top) + 0.75rem);
@@ -973,7 +985,7 @@ html[data-sheet-open] .toast-host {
 /* ── Kiosk show-stopper: cascade entrance + ambient depth ──────────────────── */
 /* Dashboard cards rise in as a gentle cascade when a view mounts. */
 .k-stagger > * {
-  animation: fade-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fade-rise 560ms var(--ease-tide) both;
 }
 .k-stagger > *:nth-child(1) { animation-delay: 30ms; }
 .k-stagger > *:nth-child(2) { animation-delay: 80ms; }
@@ -1007,12 +1019,12 @@ html[data-sheet-open] .toast-host {
 }
 .k-glow { animation: k-glow 3.4s ease-in-out infinite; }
 
-/* ── Screensaver: flipping info panels + slow ambient drift ─────────────────── */
-@keyframes panel-flip-in {
-  0% { opacity: 0; transform: perspective(1400px) rotateY(28deg) translateY(10px) scale(0.97); }
-  100% { opacity: 1; transform: perspective(1400px) rotateY(0) translateY(0) scale(1); }
+/* ── Screensaver: info panels that surface slowly + a slow ambient drift ────── */
+@keyframes panel-surface {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
 }
-.animate-panel { animation: panel-flip-in 720ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-panel { animation: panel-surface 1300ms var(--ease-tide) both; }
 
 @keyframes ambient-drift {
   0% { transform: translate3d(0, 0, 0) scale(1); }
@@ -1021,18 +1033,23 @@ html[data-sheet-open] .toast-host {
 }
 .animate-drift { animation: ambient-drift 26s ease-in-out infinite; }
 
-/* ── Completion confetti — the dopamine hit when a kid finishes a task ──────── */
-@keyframes confetti-fly {
-  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
-  100% { opacity: 0; transform: translate(var(--cx), var(--cy)) rotate(var(--cr)) scale(0.5); }
+/* ── Finishing something: soft lights bloom out of the moment and drift upward ──
+   (components/kiosk/Confetti.tsx). The reward an ADHD brain wants, right away — without the
+   bang: nothing spins, nothing snaps, and it fades before the next thing starts. */
+@keyframes light-bloom {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.2); }
+  16% { opacity: 1; }
+  45% { opacity: 0.95; transform: translate3d(var(--cx), var(--cy), 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(calc(var(--cx) * 1.12), calc(var(--cy) - var(--cl, 90px)), 0) scale(0.6); }
 }
 .confetti-bit {
   position: absolute;
   left: 50%;
   top: 50%;
-  border-radius: 2px;
+  border-radius: 9999px;
+  opacity: 0;
   will-change: transform, opacity;
-  animation: confetti-fly var(--cd, 900ms) cubic-bezier(0.16, 0.84, 0.34, 1) forwards;
+  animation: light-bloom var(--cd, 1800ms) cubic-bezier(0.18, 0.9, 0.32, 1) both;
 }
 
 /* A floating "+N" that rises and fades from the tapped task. */
@@ -1041,7 +1058,7 @@ html[data-sheet-open] .toast-host {
   20% { opacity: 1; transform: translateY(0) scale(1.1); }
   100% { opacity: 0; transform: translateY(-46px) scale(1); }
 }
-.animate-floatup { animation: float-up 1100ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-floatup { animation: float-up 1500ms var(--ease-tide) forwards; }
 
 /* ── Reward minigame: floating tappable treats ─────────────────────────────── */
 @keyframes bubble-life {
@@ -1058,7 +1075,7 @@ html[data-sheet-open] .toast-host {
   100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
 }
 .animate-radial-fill {
-  animation: radial-fill 540ms var(--ease-harbor-out) forwards;
+  animation: radial-fill 1000ms var(--ease-tide) forwards;
 }
 
 /* Calm shimmer for skeletons (beacon-tinted sweep, not a flat pulse) */
@@ -1088,7 +1105,7 @@ html[data-sheet-open] .toast-host {
     color-mix(in srgb, var(--c-fg, #fff) 10%, transparent),
     transparent
   );
-  animation: shimmer 1.6s infinite;
+  animation: shimmer 2.4s var(--ease-drift) infinite;
 }
 
 /* ── Print collateral (install / referral leave-behinds, /print) ───────────── */
@@ -1174,9 +1191,9 @@ html[data-sheet-open] .toast-host {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.012); }
 }
-.now-breathe { animation: now-breathe 4.5s ease-in-out infinite; will-change: transform; }
+.now-breathe { animation: now-breathe 7s var(--ease-drift) infinite; will-change: transform; }
 @keyframes nudge-x { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
-.nudge-x { animation: nudge-x 1.8s ease-in-out infinite; }
+.nudge-x { animation: nudge-x 3.2s var(--ease-drift) infinite; }
 
 /* ── The Lantern buddy (mascot) — transform/opacity only, 60fps on a cheap tablet ─── */
 @keyframes lb-bob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-5px) rotate(-1.4deg); } }
@@ -1684,4 +1701,261 @@ html[data-sheet-open] .toast-host {
   .frame-drift {
     animation: none;
   }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   TIDE — how Harbor moves (the wall and the phone).
+   Everything eases like water: it starts softly and arrives softly. The rules:
+     • one thing moves at a time, and it moves because someone touched it or time passed;
+     • nothing flashes, spins or snaps; ambient motion is slower than a breath (≥ 6s);
+     • transform + opacity only, so it stays smooth on a tablet;
+     • stillness is always one setting away (prefers-reduced-motion, html[data-motion]).
+   ════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --dur-tap: 120ms; /* a press */
+  --dur-quick: 240ms; /* a color, a small fade */
+  --dur-move: 460ms; /* something changes place */
+  --dur-slow: 760ms; /* a screen, a card */
+  --dur-calm: 1400ms; /* a mood */
+  --ease-tide: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drift: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  --spring-soft: cubic-bezier(0.22, 1.02, 0.36, 1);
+  --spring-pop: cubic-bezier(0.3, 1.3, 0.6, 1);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    /* Real spring responses (damping .86 and .66), sampled. */
+    --spring-soft: linear(0, 0.05, 0.163, 0.3, 0.439, 0.566, 0.675, 0.764, 0.834, 0.888, 0.927, 0.956, 0.975, 0.988, 0.996, 1.001, 1.004, 1.005, 1.005, 1.005, 1.004, 1.003, 1.003, 1.002, 1);
+    --spring-pop: linear(0, 0.055, 0.185, 0.349, 0.517, 0.67, 0.8, 0.9, 0.973, 1.021, 1.049, 1.061, 1.063, 1.057, 1.048, 1.037, 1.027, 1.018, 1.01, 1.005, 1, 0.998, 0.997, 0.996, 0.996, 0.997, 0.997, 0.998, 1);
+  }
+}
+
+/* A screen, a card, a row arriving. --i staggers a list (45ms apart, never long). */
+@keyframes tide-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: none; }
+}
+.tide-in { animation: tide-in 560ms var(--ease-tide) backwards; animation-delay: calc(min(var(--i, 0), 12) * 45ms); }
+@keyframes tide-fade { from { opacity: 0; } to { opacity: 1; } }
+.tide-fade { animation: tide-fade 700ms var(--ease-tide) backwards; animation-delay: calc(min(var(--i, 0), 12) * 45ms); }
+@keyframes tide-side { from { opacity: 0; transform: translate3d(var(--from, 24px), 0, 0); } to { opacity: 1; transform: none; } }
+.tide-side { animation: tide-side 520ms var(--ease-tide) backwards; animation-delay: calc(min(var(--i, 0), 12) * 45ms); }
+
+/* Another tab of the wall: the old one is gone, the new one settles in. */
+@keyframes tab-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+.tab-in { animation: tab-in 420ms var(--ease-tide) backwards; }
+
+/* Bars fill like water rising; meters and progress use this instead of "transition-all". */
+.fill-tide { transition: width 900ms var(--ease-tide), transform 900ms var(--ease-tide), background-color 600ms var(--ease-tide); }
+
+/* A selection marker that glides to what's chosen (useGlide). */
+.glide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 520ms var(--spring-soft), width 520ms var(--spring-soft), height 520ms var(--spring-soft), opacity 240ms var(--ease-tide), background-color 400ms var(--ease-tide);
+}
+
+/* Numbers that roll (fx/Rolling). */
+.roll { display: inline-flex; line-height: 1.16; font-variant-numeric: tabular-nums; }
+.roll-col { display: inline-block; height: 1.16em; overflow: hidden; }
+.roll-strip { display: block; transition: transform 900ms var(--spring-soft); }
+.roll-digit { display: block; height: 1.16em; text-align: center; }
+
+/* A check that draws itself (fx/DrawCheck). */
+@keyframes draw-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.draw-check path { stroke-dasharray: 1; animation: draw-check 520ms 60ms var(--ease-tide) both; }
+
+/* Touch lands on water (fx/TouchWater): a glow under the finger and one ring spreading out. */
+.touch-water { position: absolute; width: 0; height: 0; --drop: var(--k-water, #3cbcd9); }
+.touch-water::before,
+.touch-water::after { content: ""; position: absolute; border-radius: 9999px; }
+.touch-water::before {
+  left: -56px; top: -56px; width: 112px; height: 112px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--drop) 34%, transparent) 0%, transparent 68%);
+  animation: water-glow 620ms var(--ease-tide) both;
+}
+.touch-water::after {
+  left: -60px; top: -60px; width: 120px; height: 120px;
+  border: 2px solid color-mix(in srgb, var(--drop) 55%, transparent);
+  animation: water-ring 820ms var(--ease-tide) both;
+}
+@keyframes water-glow { 0% { opacity: 0; transform: scale(0.3); } 22% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes water-ring { 0% { opacity: 0; transform: scale(0.18); } 18% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.15); } }
+
+/* Moving between worlds (fx/transition): a kid's world opens out of their face like a
+   porthole, and closes back into it. The old screen is a still picture, so it's cheap. */
+html[data-vt]::view-transition-old(root),
+html[data-vt]::view-transition-new(root) { mix-blend-mode: normal; animation-timing-function: var(--ease-tide); animation-fill-mode: both; }
+html[data-vt="open"]::view-transition-old(root) { animation-name: vt-recede; animation-duration: 620ms; }
+html[data-vt="open"]::view-transition-new(root) { animation-name: vt-porthole; animation-duration: 680ms; }
+html[data-vt="close"]::view-transition-old(root) { z-index: 2; animation-name: vt-porthole-out; animation-duration: 560ms; }
+html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; animation-duration: 620ms; }
+@keyframes vt-porthole { from { clip-path: circle(0 at var(--vt-x) var(--vt-y)); } to { clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y)); } }
+@keyframes vt-porthole-out { from { clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y)); } to { clip-path: circle(0 at var(--vt-x) var(--vt-y)); opacity: 0.4; } }
+@keyframes vt-recede { to { transform: scale(0.985); opacity: 0.7; } }
+@keyframes vt-return { from { transform: scale(0.985); opacity: 0.6; } to { transform: none; opacity: 1; } }
+
+/* The wall's one modal (KSheet): the room dims, the card floats up; it leaves the same way. */
+.ksheet-scrim { animation: tide-fade 320ms var(--ease-tide) both; }
+.ksheet-panel { animation: ksheet-in 520ms var(--spring-soft) both; }
+@keyframes ksheet-in { from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.975); } to { opacity: 1; transform: none; } }
+.ksheet-scrim[data-closing] { animation: ksheet-dim-out 240ms var(--ease-tide) both; }
+.ksheet-scrim[data-closing] .ksheet-panel { animation: ksheet-out 240ms var(--ease-tide) both; }
+@keyframes ksheet-dim-out { to { opacity: 0; } }
+/* A wrong PIN: the dots sway once, like a boat — never a hard shake. */
+@keyframes pin-sway { 0%, 100% { transform: none; } 25% { transform: translate3d(-9px, 0, 0); } 55% { transform: translate3d(7px, 0, 0); } 80% { transform: translate3d(-3px, 0, 0); } }
+.pin-sway { animation: pin-sway 620ms var(--ease-drift); }
+@keyframes ksheet-out { to { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); } }
+
+/* ── The sky behind the wall by day: it follows the sun ──────────────────────── */
+@property --sky-1 { syntax: "<color>"; inherits: true; initial-value: #dcebee; }
+@property --sky-2 { syntax: "<color>"; inherits: true; initial-value: #f2f3ef; }
+@property --sky-3 { syntax: "<color>"; inherits: true; initial-value: #eee9de; }
+.wall-sky {
+  --sky-1: #dcebee; --sky-2: #f2f3ef; --sky-3: #eee9de; --sky-sun: rgba(255, 223, 168, 0.55); --sky-sea: rgba(112, 186, 201, 0.3);
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--sky-1), var(--sky-2) 48%, var(--sky-3));
+  transition: --sky-1 12s linear, --sky-2 12s linear, --sky-3 12s linear;
+}
+.wall-sky[data-daypart="dawn"] { --sky-1: #f7e3d6; --sky-2: #f3efe9; --sky-3: #dfeaec; --sky-sun: rgba(255, 201, 150, 0.6); --sky-sea: rgba(138, 190, 204, 0.3); }
+.wall-sky[data-daypart="morning"] { --sky-1: #d9ebf0; --sky-2: #f2f4f0; --sky-3: #efe9dc; }
+.wall-sky[data-daypart="midday"] { --sky-1: #d6e9f1; --sky-2: #f1f5f3; --sky-3: #ebeee6; --sky-sun: rgba(255, 238, 200, 0.5); }
+.wall-sky[data-daypart="afternoon"] { --sky-1: #dfebee; --sky-2: #f5f2ea; --sky-3: #f1e6d3; --sky-sun: rgba(255, 214, 146, 0.55); }
+.wall-sky[data-daypart="golden"] { --sky-1: #f8dfc2; --sky-2: #f7eee0; --sky-3: #e6dcd4; --sky-sun: rgba(255, 188, 112, 0.6); --sky-sea: rgba(160, 170, 200, 0.28); }
+.wall-sky[data-daypart="dusk"] { --sky-1: #e2dcec; --sky-2: #f0eae9; --sky-3: #e6dbd2; --sky-sun: rgba(230, 178, 190, 0.5); --sky-sea: rgba(140, 150, 200, 0.28); }
+.wall-sky[data-daypart="night"] { --sky-1: #dbe3ec; --sky-2: #eceeee; --sky-3: #e4e0d9; --sky-sun: rgba(190, 200, 230, 0.4); --sky-sea: rgba(120, 150, 180, 0.26); }
+.wall-sky__sun,
+.wall-sky__sea { position: absolute; border-radius: 9999px; will-change: transform; }
+.wall-sky__sun { right: -14vmax; top: -34vmax; width: 78vmax; height: 78vmax; background: radial-gradient(circle, var(--sky-sun), transparent 66%); animation: sky-sun 24s var(--ease-drift) infinite alternate; }
+.wall-sky__sea { left: -18vmax; bottom: -40vmax; width: 88vmax; height: 88vmax; background: radial-gradient(circle, var(--sky-sea), transparent 66%); animation: sky-sea 34s var(--ease-drift) infinite alternate; }
+@keyframes sky-sun { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-4vmax, 3vmax, 0) scale(1.08); } }
+@keyframes sky-sea { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(5vmax, -2vmax, 0) scale(1.1); } }
+/* Two slow swells along the bottom of the wall — the harbor, always there. */
+.wall-swell { position: absolute; left: 0; bottom: 0; width: 200%; background-size: 50% 100%; background-repeat: repeat-x; will-change: transform; }
+.wall-swell--far { height: 128px; opacity: 0.55; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0 60C200 100 400 100 600 60S1000 20 1200 60V120H0Z' fill='%2389bcc8' fill-opacity='.34'/%3E%3C/svg%3E"); animation: wall-swell 64s linear infinite; }
+.wall-swell--near { height: 84px; opacity: 0.7; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0 60C200 20 400 20 600 60S1000 100 1200 60V120H0Z' fill='%236fa9b8' fill-opacity='.3'/%3E%3C/svg%3E"); animation: wall-swell 42s linear infinite reverse; }
+@keyframes wall-swell { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+/* …and the same harbor at night: the sky goes deep, the moon takes the sun's place, a few
+   stars come out. Early evening keeps a little of the sunset. */
+.wall-sky[data-theme="night"] { --sky-1: #0a1422; --sky-2: #0c1a2a; --sky-3: #0c2431; --sky-sun: rgba(170, 198, 240, 0.17); --sky-sea: rgba(40, 128, 148, 0.22); }
+.wall-sky[data-theme="night"][data-daypart="golden"] { --sky-1: #111a2c; --sky-2: #1a2135; --sky-3: #262634; --sky-sun: rgba(246, 180, 104, 0.2); --sky-sea: rgba(74, 120, 156, 0.22); }
+.wall-sky[data-theme="night"][data-daypart="dusk"] { --sky-1: #0e1628; --sky-2: #161d34; --sky-3: #171f35; --sky-sun: rgba(160, 150, 232, 0.17); --sky-sea: rgba(60, 112, 156, 0.22); }
+.wall-sky[data-theme="night"][data-daypart="dawn"] { --sky-1: #121c2d; --sky-2: #1b2638; --sky-3: #2c2f3a; --sky-sun: rgba(255, 194, 152, 0.17); --sky-sea: rgba(64, 126, 150, 0.22); }
+.wall-sky__stars { display: none; }
+.wall-sky[data-theme="night"] .wall-sky__stars { display: block; position: absolute; inset: 0 0 34% 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 700 460' fill='%23dce9ff'%3E%3Ccircle cx='424' cy='399' r='1.1' fill-opacity='0.79'/%3E%3Ccircle cx='623' cy='140' r='1.1' fill-opacity='0.72'/%3E%3Ccircle cx='489' cy='142' r='1.3' fill-opacity='0.51'/%3E%3Ccircle cx='345' cy='168' r='0.6' fill-opacity='0.51'/%3E%3Ccircle cx='173' cy='119' r='0.6' fill-opacity='0.32'/%3E%3Ccircle cx='21' cy='49' r='0.7' fill-opacity='0.56'/%3E%3Ccircle cx='588' cy='206' r='0.6' fill-opacity='0.69'/%3E%3Ccircle cx='173' cy='325' r='1.2' fill-opacity='0.46'/%3E%3Ccircle cx='461' cy='98' r='1.4' fill-opacity='0.56'/%3E%3Ccircle cx='328' cy='335' r='1.2' fill-opacity='0.73'/%3E%3Ccircle cx='48' cy='35' r='0.8' fill-opacity='0.62'/%3E%3Ccircle cx='194' cy='202' r='0.9' fill-opacity='0.25'/%3E%3Ccircle cx='553' cy='188' r='0.7' fill-opacity='0.80'/%3E%3Ccircle cx='226' cy='220' r='1.2' fill-opacity='0.73'/%3E%3Ccircle cx='122' cy='152' r='0.6' fill-opacity='0.64'/%3E%3Ccircle cx='59' cy='310' r='1.3' fill-opacity='0.42'/%3E%3Ccircle cx='421' cy='285' r='1.4' fill-opacity='0.40'/%3E%3Ccircle cx='488' cy='245' r='0.9' fill-opacity='0.58'/%3E%3Ccircle cx='26' cy='239' r='1.0' fill-opacity='0.59'/%3E%3Ccircle cx='181' cy='76' r='1.0' fill-opacity='0.47'/%3E%3Ccircle cx='208' cy='32' r='1.3' fill-opacity='0.65'/%3E%3Ccircle cx='528' cy='267' r='0.8' fill-opacity='0.51'/%3E%3Ccircle cx='36' cy='90' r='1.0' fill-opacity='0.76'/%3E%3Ccircle cx='203' cy='223' r='1.1' fill-opacity='0.78'/%3E%3Ccircle cx='544' cy='92' r='1.3' fill-opacity='0.48'/%3E%3Ccircle cx='52' cy='423' r='0.6' fill-opacity='0.83'/%3E%3Ccircle cx='628' cy='294' r='0.6' fill-opacity='0.56'/%3E%3Ccircle cx='165' cy='449' r='0.8' fill-opacity='0.78'/%3E%3Ccircle cx='133' cy='5' r='1.0' fill-opacity='0.47'/%3E%3Ccircle cx='645' cy='286' r='0.5' fill-opacity='0.27'/%3E%3Ccircle cx='12' cy='195' r='0.5' fill-opacity='0.71'/%3E%3Ccircle cx='538' cy='44' r='0.7' fill-opacity='0.45'/%3E%3Ccircle cx='263' cy='50' r='1.4' fill-opacity='0.72'/%3E%3Ccircle cx='553' cy='42' r='1.2' fill-opacity='0.81'/%3E%3C/svg%3E"); background-size: 700px 460px; -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); animation: sky-stars 11s var(--ease-drift) infinite alternate; }
+@keyframes sky-stars { from { opacity: 0.4; } to { opacity: 0.85; } }
+.wall-sky[data-theme="night"] .wall-swell--far { opacity: 0.2; }
+.wall-sky[data-theme="night"] .wall-swell--near { opacity: 0.26; }
+
+/* Anything holding still while it waits for a person: one slow glow, slower than a breath. */
+@keyframes tide-glow { 0%, 100% { opacity: 0.35; transform: scale(0.96); } 50% { opacity: 0.8; transform: scale(1.04); } }
+.tide-glow { animation: tide-glow 6.5s var(--ease-drift) infinite; }
+/* The "now" bead on the day ribbon. */
+@keyframes bead-halo { 0%, 100% { opacity: 0.25; transform: scale(1); } 50% { opacity: 0.55; transform: scale(1.7); } }
+.bead-halo { animation: bead-halo 6s var(--ease-drift) infinite; }
+
+/* ── "Right now": the routine board (wall/RightNow.tsx) ──────────────────────────── */
+/* The finished step lifts away like a tide going out, the next one comes in. */
+@keyframes step-in { from { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
+.step-in { animation: step-in 720ms var(--ease-tide) backwards; }
+@keyframes step-out { 0%, 46% { opacity: 1; transform: none; } 72%, 100% { opacity: 0; transform: translate3d(0, -20px, 0) scale(0.98); } }
+.step-out { animation: step-out 1300ms var(--ease-drift) both; }
+/* The picture floats, barely. */
+@keyframes step-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -5px, 0); } }
+.step-float { animation: step-float 7s var(--ease-drift) infinite; }
+/* Time is water: the boat sails along it, and what's ahead of the boat is what's left. */
+.day-sea { background: linear-gradient(90deg, #5bb8ca, #a5dbe3); }
+[data-wall="night"] .day-sea { background: linear-gradient(90deg, #2f8ea3, #1f5c6d); }
+/* A list inside a card fades out at its edges instead of being cut off. */
+.soft-scroll { scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%); }
+.soft-scroll::-webkit-scrollbar { display: none; }
+.tide-left { transition: transform 1.2s linear; will-change: transform; }
+.tide-home { transition: transform 4.5s var(--ease-drift); will-change: transform; }
+@keyframes boat-bob { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); } 50% { transform: translate3d(0, -3px, 0) rotate(3deg); } }
+.boat-bob { animation: boat-bob 6s var(--ease-drift) infinite; }
+/* Undo: the line empties while there's still time to take it back. */
+@keyframes undo-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.undo-drain { transform-origin: 0 50%; animation: undo-drain var(--undo-ms, 5000ms) linear both; }
+/* A step's picture (StepPic): Harbor's drawing, or the family's emoji until it's loaded. */
+.step-pic { display: inline-block; flex: none; max-width: none; user-select: none; -webkit-user-drag: none; }
+.step-pic--emoji { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+/* A card on the board: the kid's own color washes down from the top, like light in water. */
+.now-card {
+  --tone-ink: color-mix(in srgb, var(--tone) 64%, var(--k-text));
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  padding: 18px 18px 8px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 17%, var(--k-panel)), color-mix(in srgb, var(--tone) 4%, var(--k-panel)) 56%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 24%, var(--k-line-soft)), var(--k-shadow);
+}
+.now-card--dense { gap: 4px; padding: 10px 14px 4px; border-radius: 24px; }
+.now-card--dense .now-timer { position: absolute; bottom: -8px; left: 50%; margin: 0; min-height: 34px; padding: 0 12px; font-size: 14px; transform: translateX(-50%); }
+.now-card--dense .now-timer::after { content: ""; position: absolute; inset: -8px; }
+.now-card--dense .now-choice { min-height: 58px; font-size: 15px; }
+/* Everything on the stage is sized from the stage, so one kid or eight both fit. */
+.now-stage { container: now-stage / size; }
+.now-step { display: flex; height: 100%; flex-direction: column; gap: 2.5cqh; }
+.now-words { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 2.4cqh; text-align: center; }
+.now-text { min-width: 0; max-width: 100%; padding: 0 4px; }
+.now-pic { --pic: min(42cqh, 60cqw, 250px); position: relative; display: inline-flex; width: var(--pic); height: var(--pic); flex: none; align-items: center; justify-content: center; border-radius: 9999px; }
+.now-pic--small { --pic: min(36cqh, 54cqw, 210px); }
+.now-pic-face { display: inline-flex; font-size: calc(var(--pic) * 0.5); line-height: 1; }
+.now-pic-face > img { width: calc(var(--pic) * 0.68); height: calc(var(--pic) * 0.68); }
+.now-hear { position: absolute; right: 1%; bottom: 1%; display: flex; width: max(34px, calc(var(--pic) * 0.22)); height: max(34px, calc(var(--pic) * 0.22)); align-items: center; justify-content: center; border-radius: 9999px; background: var(--k-panel); color: var(--tone-ink); box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--tone) 80%, #000), inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 26%, transparent); }
+.now-check { color: var(--tone-ink); }
+.now-label { font-size: clamp(22px, min(10.4cqw, 9.6cqh), 44px); line-height: 1.08; text-wrap: balance; }
+.now-hint { margin: 1.4cqh auto 0; max-width: 34ch; font-size: clamp(15px, min(5.2cqw, 4.4cqh), 21px); line-height: 1.36; text-wrap: balance; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.now-timer { z-index: 1; margin-top: calc(var(--pic, 120px) * -0.06); display: inline-flex; min-height: 44px; align-items: center; gap: 7px; border-radius: 9999px; background: var(--k-panel); padding: 0 16px; font-size: 16px; font-weight: 800; white-space: nowrap; }
+.now-go { min-height: clamp(62px, 20cqh, 92px); padding: 0 16px; font-size: clamp(21px, min(8cqw, 8cqh), 31px); letter-spacing: -0.01em; }
+.now-choice { min-height: clamp(74px, 23cqh, 118px); font-size: clamp(16px, 5.4cqw, 22px); }
+.now-part { min-height: clamp(48px, 14.5cqh, 64px); font-size: clamp(16px, 5.4cqw, 20px); }
+.now-parts { display: grid; gap: 8px; }
+.now-dot { height: 8px; min-width: 8px; border-radius: 9999px; transition: background-color 700ms var(--ease-tide), flex-grow 900ms var(--ease-tide); flex: 1 1 0; }
+/* Wide and short (one kid, or two rows): the picture sits beside the words. */
+@container now-stage (min-aspect-ratio: 1.36) {
+  .now-step { display: grid; grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr); column-gap: 4cqw; row-gap: 0; align-items: center; }
+  .now-words { display: contents; }
+  .now-picbtn { grid-area: 1 / 1 / -1 / 2; justify-self: center; align-self: center; }
+  .now-text { grid-area: 2 / 2 / 3 / 3; justify-self: stretch; text-align: left; padding-bottom: max(8px, 3.5cqh); }
+  .now-ctl { grid-area: 3 / 2 / 4 / 3; }
+  .now-pic { --pic: min(82cqh, 34cqw, 360px); }
+  .now-pic--small { --pic: min(70cqh, 30cqw, 300px); }
+  .now-label { font-size: clamp(21px, min(7cqw, 14cqh), 60px); }
+  .now-hint { margin-left: 0; margin-right: 0; font-size: clamp(15px, min(2.6cqw, 7cqh), 24px); }
+  .now-go { min-height: clamp(54px, 24cqh, 104px); font-size: clamp(19px, min(4.4cqw, 12cqh), 34px); }
+}
+/* Short cards (two rows of kids): keep the words that matter. */
+@container now-stage (max-height: 190px) {
+  .now-hint { display: none; }
+  .now-hear { width: 30px; height: 30px; }
+  .now-part { min-height: 44px; font-size: 15px; }
+  .now-choice { min-height: 56px; }
+}
+/* All done: a slow sunrise behind the check. */
+@keyframes sunrise { from { opacity: 0; transform: translate(-50%, 30%) scale(0.7); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.sunrise { animation: sunrise 2200ms var(--ease-tide) both; }
+
+/* Stillness on request (Parent menu → Movement): "gentle" stops everything that moves by
+   itself; "still" stops everything. */
+html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg-caustics, .vg-bob, .vg-beam, .vg-stars, .vg-waterline, .vg-reflect, .vg-bloom) { animation: none !important; }
+html[data-motion="still"] *,
+html[data-motion="still"] *::before,
+html[data-motion="still"] *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+html[data-motion="still"] .touch-water,
+html[data-motion="still"] .confetti-bit { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .confetti-bit, .touch-water, .step-out { display: none; }
 }

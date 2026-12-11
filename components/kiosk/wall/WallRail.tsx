@@ -4,6 +4,7 @@ import { CalendarDays, ClipboardCheck, House, Images, ListChecks, Lock, Moon, Sm
 import type { LucideIcon } from "lucide-react";
 import { LighthouseMark } from "@/components/brand/Logo";
 import { Pressable } from "../Pressable";
+import { useGlide } from "../fx/useGlide";
 import { cn } from "@/lib/cn";
 
 export type WallTab = "today" | "calendar" | "chores" | "lists" | "meals" | "photos" | "kids";
@@ -19,7 +20,8 @@ export const WALL_TABS: { key: WallTab; label: string; icon: LucideIcon }[] = [
 ];
 
 /** The wall's left rail (Harbor 3): every family tool one tap away, labelled, with the
- *  quiet utilities (sleep, the grown-up lock) at the bottom. */
+ *  quiet utilities (sleep, the grown-up lock) at the bottom. One marker glides to the tab
+ *  that's open, so the eye follows the change instead of searching for it. */
 export function WallRail({
   current,
   onSelect,
@@ -33,21 +35,17 @@ export function WallRail({
   onSleep?: (() => void) | null;
   onParent: () => void;
 }) {
+  const { host, pill } = useGlide<HTMLElement>(current);
   return (
     <nav
+      ref={host}
       aria-label="Harbor"
-      className="flex h-full w-[92px] shrink-0 flex-col items-center gap-1.5 border-r border-kline/60 bg-kbg2 px-2 pb-3 pt-4"
+      className="wall-rail relative z-[1] flex w-[88px] shrink-0 flex-col items-center gap-1 px-1.5 pb-2.5 pt-3.5"
     >
-      <LighthouseMark className="mb-3 h-8 w-8 text-kwater" />
+      <span ref={pill} aria-hidden className="glide rounded-[20px] bg-kwater/14" />
+      <LighthouseMark className="mb-2 h-8 w-8 shrink-0 text-kwater" />
       {WALL_TABS.map((t) => (
-        <RailButton
-          key={t.key}
-          icon={t.icon}
-          label={t.label}
-          active={current === t.key}
-          badge={badges?.[t.key]}
-          onClick={() => onSelect(t.key)}
-        />
+        <RailButton key={t.key} id={t.key} icon={t.icon} label={t.label} active={current === t.key} badge={badges?.[t.key]} onClick={() => onSelect(t.key)} />
       ))}
       <div className="flex-1" />
       {onSleep && <RailButton icon={Moon} label="Sleep" onClick={onSleep} quiet />}
@@ -57,6 +55,7 @@ export function WallRail({
 }
 
 function RailButton({
+  id,
   icon: Icon,
   label,
   active = false,
@@ -64,6 +63,7 @@ function RailButton({
   quiet = false,
   onClick,
 }: {
+  id?: string;
   icon: LucideIcon;
   label: string;
   active?: boolean;
@@ -76,17 +76,17 @@ function RailButton({
       haptics
       fx={quiet ? undefined : "tab-switch"}
       onClick={onClick}
+      data-glide={id}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "kiosk-tap relative flex w-[76px] flex-col items-center justify-center gap-1 rounded-2xl py-2.5 transition-colors",
-        active ? "bg-kwater/12 text-kwater" : quiet ? "text-kmute hover:text-ktext" : "text-kmute hover:bg-kraise/70 hover:text-ktext",
+        "kiosk-tap relative flex w-[76px] shrink-0 flex-col items-center justify-center gap-1 rounded-[20px] py-2",
+        active ? "text-kwater" : "text-kmute hover:text-ktext",
       )}
     >
-      {active && <span aria-hidden className="absolute left-0 top-1/2 h-8 w-1 -translate-y-1/2 rounded-r-full bg-kwater" />}
-      <Icon className="h-[26px] w-[26px]" strokeWidth={active ? 2.3 : 1.9} />
+      <Icon className={cn("h-[26px] w-[26px] transition-transform duration-500 ease-[var(--ease-tide)]", active && "scale-110")} strokeWidth={active ? 2.3 : 1.9} />
       <span className={cn("text-[12.5px] leading-none", active ? "font-bold" : "font-semibold")}>{label}</span>
       {badge ? (
-        <span className="absolute right-2 top-1.5 min-w-[20px] rounded-full bg-kwater px-1.5 text-center text-[11px] font-bold leading-5 text-konwater tabular-nums">
+        <span className="absolute right-1.5 top-1 min-w-[20px] rounded-full bg-kwater px-1.5 text-center text-[11px] font-bold leading-5 text-konwater tabular-nums">
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}

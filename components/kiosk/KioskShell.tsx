@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Wrench } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Bell, RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Wrench } from "lucide-react";
 import { VoiceDebug } from "./VoiceDebug";
 import { IdentifyFlash } from "./IdentifyFlash";
 import { HouseModeLayer } from "./HouseModeLayer";
@@ -21,16 +21,20 @@ import { VoiceButton } from "./VoiceButton";
 import { HouseRules } from "./HouseRules";
 import { LivingAmbient } from "./LivingAmbient";
 import { BeaconLight } from "./BeaconLight";
-import { KButton, KSegmented } from "./ui";
+import { KButton, KSegmented, KSheet } from "./ui";
+import { moveScreens } from "./fx/transition";
 import { WallRail, type WallTab } from "./wall/WallRail";
+import { WallSky } from "./wall/WallSky";
 import { WallTopBar } from "./wall/WallTopBar";
-import { TodayView } from "./wall/TodayView";
+import { TodayView, type TodayMode } from "./wall/TodayView";
 import { KidsView } from "./wall/KidsView";
 import { useNow } from "./wall/useNow";
 import { childColor } from "@/lib/kiosk/colors";
 import { intensityOf } from "@/lib/kiosk/motion";
-import { setFxDefaults } from "@/lib/kiosk/feedback";
-import { tzOf } from "@/lib/kiosk/time";
+import { feedback, setFxDefaults } from "@/lib/kiosk/feedback";
+import { nowBoard } from "@/lib/kiosk/routineDay";
+import { serviceDay, tzOf } from "@/lib/kiosk/time";
+import { setWallPrefs, useWallPrefs, type WallMotion } from "@/lib/kiosk/wallPrefs";
 import { effectiveAppearance, wallThemeAt, type WallTheme } from "@/lib/kiosk/appearance";
 import { toMembers, memberMap, type Member } from "@/lib/members";
 import { minutesIntoDayInTz } from "@/lib/tz";
@@ -99,6 +103,9 @@ export function KioskShell({
   // True while a Harbor Learn lesson is open — the wall waits much longer before resting, so a
   // child thinking over a puzzle is never yanked back to Home.
   const [learnActive, setLearnActive] = useState(false);
+  // Today shows the routine board while a routine is open; a tap flips it to the schedule.
+  const [todayMode, setTodayMode] = useState<TodayMode>("now");
+  const prefs = useWallPrefs();
   const lastActivity = useRef(0); // stamped when the idle watcher starts
   const lastTab = useRef<WallTab>(initialView?.k === "wall" ? initialView.tab : "today");
   const now = useNow(30_000);
@@ -154,7 +161,8 @@ export function KioskShell({
   const scheduled: WallTheme = forceTheme ?? (look !== "auto" ? look : wallThemeAt(appearance, now, tz));
   const kidWorld = view.k !== "wall";
   const theme: WallTheme = kidWorld ? "night" : scheduled;
-  useEffect(() => {
+  // Before paint, so moving into a kid's world never shows a frame of the wrong colors.
+  useLayoutEffect(() => {
     document.querySelector(".kiosk-root")?.setAttribute("data-wall", theme);
   }, [theme]);
   useEffect(
@@ -191,9 +199,55 @@ export function KioskShell({
     if (filter && !byId.has(filter)) setFilter(null);
   }, [filter, byId]);
 
+  // ── Right now ──────────────────────────────────────────────────────────────
+  // While a routine's time is open and someone still has a step to do, Today is the routine
+  // board — and the wall stays lit on it instead of drifting off to photos or sleep.
+  const board = state ? nowBoard(state) : null;
+  const boardLive = !!board?.live;
+  const dayKey = state ? serviceDay(state) : "";
+  const unfinished = board ? board.kids.filter((k) => !k.finished) : [];
+  const openIds = unfinished.map((k) => `${dayKey}:${k.child.id}:${k.routine.id}`).join("|");
+  // Ten minutes left, then two: one soft bell each, however many kids are still going.
+  const soonest = [...unfinished].sort((a, b) => a.closesIn - b.closesIn)[0];
+  const lastCall = soonest && soonest.closesIn <= 10 ? `${dayKey}:${soonest.closesAt}:${soonest.closesIn <= 2 ? 2 : 10}` : null;
+  const opened = useRef<Set<string> | null>(null);
+  const rung = useRef(new Set<string>());
+  const busy = useRef(false);
+  useEffect(() => {
+    busy.current = anchorActive || learnActive;
+  }, [anchorActive, learnActive]);
+  useEffect(() => {
+    const ids = openIds ? openIds.split("|") : [];
+    if (!opened.current) {
+      opened.current = new Set(ids); // already going when the wall started: nothing "just opened"
+      return;
+    }
+    const seen = opened.current;
+    const fresh = ids.filter((x) => !seen.has(x));
+    if (fresh.length === 0) return;
+    fresh.forEach((x) => seen.add(x));
+    // A routine just started: the wall wakes up and shows it (unless someone's using it now).
+    if (!busy.current && Date.now() - lastActivity.current > 25_000) {
+      lastActivity.current = Date.now();
+      lastTab.current = "today";
+      setAsleep(false);
+      setManualSleep(false);
+      setView(HOME);
+      setFilter(null);
+    }
+    setTodayMode("now");
+    if (prefs.bells) feedback("window-open");
+  }, [openIds, prefs.bells]);
+  useEffect(() => {
+    if (!lastCall || rung.current.has(lastCall)) return;
+    rung.current.add(lastCall);
+    // (Not when the wall has only just started — `lastActivity` isn't stamped yet.)
+    if (prefs.bells && lastActivity.current) feedback("time-soon");
+  }, [lastCall, prefs.bells]);
+
   // Idle → return to Today and show the screensaver / sleep mode. Any input wakes it.
   useEffect(() => {
-    if (!sleepEnabled) return;
+    if (!sleepEnabled && !boardLive) return;
     if (!lastActivity.current) lastActivity.current = Date.now();
     const onActivity = () => {
       lastActivity.current = Date.now();
@@ -205,19 +259,20 @@ export function KioskShell({
     const id = window.setInterval(() => {
       const idle = Date.now() - lastActivity.current > (learnActive ? Math.max(idleMs, 10 * 60_000) : idleMs);
       // Never sleep mid-Anchor — co-regulation completes first (§9.1).
-      if (anchorActive) return;
+      if (anchorActive || !idle) return;
       // Only "sleep" when something will actually render (screensaver on, or in
-      // quiet hours), so we never blank to nothing.
-      if (idle && (screensaverOn || inQuietHours(quietStart, quietEnd, Date.now(), tz))) {
-        setAsleep(true);
-        lastTab.current = "today";
-        setView(HOME);
-        setFilter(null);
-        setCalmOpen(false);
-        setHouseRulesOpen(false);
-        setMenu(false);
-        setGate(false);
-      }
+      // quiet hours), so we never blank to nothing. A live routine board never sleeps.
+      const rest = !boardLive && (screensaverOn || inQuietHours(quietStart, quietEnd, Date.now(), tz));
+      if (!rest && !boardLive) return;
+      if (rest) setAsleep(true);
+      lastTab.current = "today";
+      setView(HOME);
+      setTodayMode(boardLive ? "now" : "schedule");
+      setFilter(null);
+      setCalmOpen(false);
+      setHouseRulesOpen(false);
+      setMenu(false);
+      setGate(false);
     }, 5000);
     return () => {
       window.clearInterval(id);
@@ -225,15 +280,16 @@ export function KioskShell({
       window.removeEventListener("keydown", onActivity);
       window.removeEventListener("touchstart", onActivity);
     };
-  }, [sleepEnabled, idleMs, asleep, anchorActive, learnActive, screensaverOn, quietStart, quietEnd, tz]);
+  }, [sleepEnabled, idleMs, asleep, anchorActive, learnActive, screensaverOn, quietStart, quietEnd, tz, boardLive]);
 
   const goTab = useCallback((tab: WallTab) => {
     lastTab.current = tab;
     setView({ k: "wall", tab });
   }, []);
-  const goBack = useCallback(() => setView({ k: "wall", tab: lastTab.current }), []);
+  // A kid's world opens out of the face that was tapped, like a porthole, and closes the same way.
+  const goBack = useCallback(() => moveScreens("close", () => setView({ k: "wall", tab: lastTab.current })), []);
   const openMember = useCallback((m: Member) => {
-    setView(m.kind === "child" ? { k: "child", id: m.id } : { k: "parent", id: m.id });
+    moveScreens("open", () => setView(m.kind === "child" ? { k: "child", id: m.id } : { k: "parent", id: m.id }));
   }, []);
   const chooseLook = useCallback((l: Look) => {
     setLook(l);
@@ -267,14 +323,15 @@ export function KioskShell({
 
   return (
     <div className="min-h-full">
-      <div key={theme} aria-hidden className="wall-theme-veil" />
+      <div key={scheduled} aria-hidden className="wall-theme-veil" />
+      {!kidWorld && <WallSky now={now} tz={tz} theme={scheduled} />}
       <IdentifyFlash at={kiosk.identifyAt} name={kiosk.deviceLabel} />
       {/* Parent Power — House Modes + live command pops from the phone. */}
       <HouseModeLayer settings={settings} />
       <WallCommandLayer kiosk={kiosk} onStartCalm={() => setCalmOpen(true)} />
-      {/* Harbor Depth — the deep-water layers behind everything at NIGHT and in a child's
-          world (§3); the day organizer sits on clean paper. Duck during Anchor (§9.1). */}
-      {theme === "night" && (
+      {/* Harbor Depth — the deep-water layers behind a child's world (§3); the organizer has the
+          sky (WallSky) instead. Duck during Anchor (§9.1). */}
+      {kidWorld && (
         <div className={cn("transition-opacity duration-700 ease-[var(--ease-harbor-calm)]", anchorActive && "opacity-30")}>
           <LivingAmbient intensity={ambIntensity} reduced={ambReduced} />
           <div
@@ -318,7 +375,7 @@ export function KioskShell({
                 online={kiosk.online}
                 syncStatus={kiosk.syncStatus}
               />
-              <main className="min-h-0 flex-1">
+              <main key={tab} className="tab-in relative min-h-0 flex-1">
                 {tab === "today" && (
                   <TodayView
                     kiosk={kiosk}
@@ -326,14 +383,25 @@ export function KioskShell({
                     members={members}
                     byId={byId}
                     filter={filter}
+                    board={board}
+                    mode={todayMode}
+                    onMode={setTodayMode}
                     onOpenMember={openMember}
                     onOpenCalendar={() => goTab("calendar")}
                     onOpenLists={() => goTab("lists")}
+                    onOpenMeals={() => goTab("meals")}
                   />
                 )}
                 {tab === "calendar" && <CalendarView kiosk={kiosk} members={members} byId={byId} filter={filter} />}
                 {tab === "chores" && (
-                  <ChoresView kiosk={kiosk} filter={filter} onSelectChild={(id) => setView({ k: "child", id })} />
+                  <ChoresView
+                    kiosk={kiosk}
+                    filter={filter}
+                    onSelectChild={(id) => {
+                      const m = byId.get(id);
+                      if (m) openMember(m);
+                    }}
+                  />
                 )}
                 {tab === "lists" && <ListsView kiosk={kiosk} />}
                 {tab === "meals" && <MealsView kiosk={kiosk} byId={byId} />}
@@ -480,41 +548,64 @@ function ParentMenu({
   const [resettingPoints, setResettingPoints] = useState(false);
   const [anchorPick, setAnchorPick] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
+  const prefs = useWallPrefs();
   const children = kiosk.state?.snapshot.children ?? [];
   const syncText = SYNC_LABEL[kiosk.syncStatus] ?? "";
   const lastSync = relativeTime(kiosk.lastSync);
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      style={{ background: "var(--k-scrim)" }}
-      onClick={onClose}
+    <>
+    <KSheet
+      onClose={onClose}
+      title={
+        <>
+          <h2 className="font-display text-2xl font-bold text-ktext">Parent menu</h2>
+          <p className="mt-1 text-sm text-kmute">
+            {syncText || (kiosk.online ? "Online" : "Offline — the wall keeps working")}
+            {lastSync ? ` · last synced ${lastSync}` : ""}
+          </p>
+        </>
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Parent menu"
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-kpanel p-5 shadow-k-pop ring-1 ring-kline/60 sm:rounded-2xl"
-      >
-        <h2 className="font-display text-2xl font-bold text-ktext">Parent menu</h2>
-        <p className="mt-1 text-sm text-kmute">
-          {syncText || (kiosk.online ? "Online" : "Offline — the wall keeps working")}
-          {lastSync ? ` · last synced ${lastSync}` : ""}
-        </p>
-
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-kraise/60 p-2 pl-4">
-          <span className="text-sm font-semibold text-ktext">This wall&apos;s look</span>
-          <KSegmented<Look>
-            size="sm"
-            label="This wall's look"
-            value={look}
-            onChange={onLook}
-            items={[
-              { key: "auto", label: "Auto" },
-              { key: "day", label: "Day" },
-              { key: "night", label: "Night" },
-            ]}
-          />
+      <div className="px-5 pb-5 pt-2">
+        <div className="divide-y divide-kline/50 rounded-2xl bg-kraise/50">
+          <MenuChoice label="Look">
+            <KSegmented<Look>
+              size="sm"
+              label="This wall's look"
+              value={look}
+              onChange={onLook}
+              items={[
+                { key: "auto", label: "Auto" },
+                { key: "day", label: "Day" },
+                { key: "night", label: "Night" },
+              ]}
+            />
+          </MenuChoice>
+          <MenuChoice label="Movement">
+            <KSegmented<WallMotion>
+              size="sm"
+              label="How much this wall moves"
+              value={prefs.motion}
+              onChange={(motion) => setWallPrefs({ motion })}
+              items={[
+                { key: "full", label: "Full" },
+                { key: "gentle", label: "Gentle" },
+                { key: "still", label: "Still" },
+              ]}
+            />
+          </MenuChoice>
+          <MenuChoice label="Routine bells" icon={Bell}>
+            <KSegmented<"on" | "off">
+              size="sm"
+              label="Routine bells"
+              value={prefs.bells ? "on" : "off"}
+              onChange={(v) => setWallPrefs({ bells: v === "on" })}
+              items={[
+                { key: "on", label: "On" },
+                { key: "off", label: "Off" },
+              ]}
+            />
+          </MenuChoice>
         </div>
 
         <div className="mt-3 space-y-2.5">
@@ -600,10 +691,9 @@ function ParentMenu({
           Done
         </KButton>
       </div>
+    </KSheet>
       {debugOpen && (
-        // The debug panel is its own full-screen layer — taps inside it must not reach the
-        // menu's scrim (which closes the menu).
-        <div onClick={(e) => e.stopPropagation()}>
+        <div>
           <VoiceDebug
             onBack={() => setDebugOpen(false)}
             sync={{
@@ -621,6 +711,19 @@ function ParentMenu({
           />
         </div>
       )}
+    </>
+  );
+}
+
+/** One choice about this wall: what it is on the left, the options on the right. */
+function MenuChoice({ label, icon: Icon, children }: { label: string; icon?: typeof RefreshCw; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2 pl-4 pr-2">
+      <span className="flex items-center gap-2 text-[15px] font-semibold text-ktext">
+        {Icon && <Icon className="h-4 w-4 text-kmute" />}
+        {label}
+      </span>
+      {children}
     </div>
   );
 }

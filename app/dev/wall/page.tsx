@@ -6,11 +6,13 @@ import { WallPreview } from "./WallPreview";
 //          &theme=day|night  (default: the household schedule)
 //          &photos=1         (give the screensaver photos → the photo frame)
 //          &empty=1          (a brand-new family with nothing planned)
+//          &now=1            (a routine is open right now → Today is the routine board)
+//          &eight=1          (a family of eight: two grown-ups, six kids) · &kids=N  (only the first N kids)
 export const dynamic = "force-dynamic";
 
 export default async function DevWallPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
   const theme = sp.theme === "day" || sp.theme === "night" ? sp.theme : undefined;
-  return <WallPreview view={sp.view ?? "today"} theme={theme} photos={sp.photos === "1"} empty={sp.empty === "1"} grounded={sp.grounded === "1"} />;
+  return <WallPreview view={sp.view ?? "today"} theme={theme} photos={sp.photos === "1"} empty={sp.empty === "1"} grounded={sp.grounded === "1"} nowOpen={sp.now === "1"} eight={sp.eight === "1"} kidCount={sp.kids ? Number(sp.kids) : null} />;
 }

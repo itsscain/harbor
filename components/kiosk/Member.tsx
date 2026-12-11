@@ -6,6 +6,7 @@ import type { Member } from "@/lib/members";
 import { initials } from "@/lib/members";
 import { memberInk, memberTint } from "@/lib/kiosk/colors";
 import { Pressable } from "./Pressable";
+import { Ring } from "./fx/Ring";
 import { cn } from "@/lib/cn";
 
 type AvatarLike = Pick<Member, "name" | "avatar" | "photoUrl" | "color">;
@@ -52,16 +53,14 @@ export function MemberAvatar({
     );
 
   if (progress != null) {
-    const deg = Math.round(Math.max(0, Math.min(1, progress)) * 360);
-    const pad = Math.max(3, Math.round(size * 0.07));
+    const stroke = Math.max(3, Math.round(size * 0.075));
+    const inner = size - stroke * 2 - 4;
     return (
-      <span
-        className={cn("relative inline-flex shrink-0 rounded-full", className)}
-        style={{ width: size, height: size, padding: pad, background: `conic-gradient(${c} ${deg}deg, var(--k-raise) 0deg)` }}
-        aria-hidden
-      >
-        <span className="block h-full w-full rounded-full bg-kpanel p-[2px]">{face}</span>
-      </span>
+      <Ring value={progress} size={size} stroke={stroke} color={c} className={className}>
+        <span className="block rounded-full" style={{ width: inner, height: inner }} aria-hidden>
+          {face}
+        </span>
+      </Ring>
     );
   }
   return (
@@ -93,22 +92,24 @@ export function MemberChip({
 }) {
   const style: CSSProperties = selected
     ? { background: memberTint(member.color, 18), boxShadow: `inset 0 0 0 2px ${member.color}` }
-    : {};
+    : { boxShadow: "inset 0 0 0 1px var(--k-line-soft)" };
   return (
     <Pressable
       haptics
+      fx="select"
+      data-tint={member.color}
       onClick={onClick}
       aria-pressed={selected}
-      aria-label={compact ? member.name : undefined}
+      aria-label={member.name}
       className={cn(
         "kiosk-tap flex shrink-0 items-center gap-2 rounded-full transition-colors",
-        compact ? "p-1" : "py-1 pl-1 pr-3.5",
-        !selected && "bg-kraise/70 hover:bg-kraise",
+        compact && !selected ? "p-1" : compact ? "py-1 pl-1 pr-3.5" : "py-1 pl-1 pr-3.5 portrait:pr-1",
+        !selected && "bg-kpanel/75 hover:bg-kpanel",
       )}
       style={style}
     >
       <MemberAvatar member={member} size={36} />
-      {!compact && <span className="max-w-[7.5rem] truncate text-[15px] font-semibold text-ktext">{member.name}</span>}
+      {(!compact || selected) && <span className={cn("max-w-[7.5rem] truncate text-[15px] font-semibold text-ktext", !selected && "portrait:hidden")}>{member.name}</span>}
     </Pressable>
   );
 }
@@ -118,19 +119,20 @@ export function EveryoneChip({ selected, compact = false, onClick }: { selected:
   return (
     <Pressable
       haptics
+      fx="select"
       onClick={onClick}
       aria-pressed={selected}
       aria-label={compact ? "Everyone" : undefined}
       className={cn(
         "kiosk-tap flex shrink-0 items-center gap-2 rounded-full transition-colors",
-        compact ? "p-1" : "py-1 pl-1 pr-3.5",
-        selected ? "bg-kwater/15 shadow-[inset_0_0_0_2px_var(--k-water)]" : "bg-kraise/70 hover:bg-kraise",
+        compact ? "p-1" : "py-1 pl-1 pr-3.5 portrait:pr-1",
+        selected ? "bg-kwater/15 shadow-[inset_0_0_0_2px_var(--k-water)]" : "bg-kpanel/75 shadow-[inset_0_0_0_1px_var(--k-line-soft)] hover:bg-kpanel",
       )}
     >
       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-kpanel text-kwater ring-1 ring-kline/60">
         <Users className="h-[18px] w-[18px]" />
       </span>
-      {!compact && <span className="text-[15px] font-semibold text-ktext">Everyone</span>}
+      {!compact && <span className="text-[15px] font-semibold text-ktext portrait:hidden">Everyone</span>}
     </Pressable>
   );
 }
