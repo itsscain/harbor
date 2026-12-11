@@ -85,6 +85,15 @@ const nowAt = (hhmm) => T.wallTimeToUtcMs(`${day}T${hhmm}`, TZ);
   eq("the last thing done, and when", [d.last?.label, d.last?.at], ["Morning pills", at("08:12")]);
 }
 {
+  // The wall stamps "…Z"; the server answers "…-05:00". The last thing done is the latest INSTANT.
+  const zone = (iso) => iso.replace(/\.\d+Z$/, "").replace(/T(\d\d)/, (_, h) => `T${String((Number(h) + 19) % 24).padStart(2, "0")}`) + "-05:00";
+  const early = at("08:12");
+  const late = zone(at("08:40"));
+  const s = state({ personProgress: { [JUNE]: { date: day, completed: ["m1", "m2"] } }, doneAt: { day, at: { [`${JUNE}:m1`]: early, [`${JUNE}:m2`]: late } } });
+  eq("the same instant, written the server's way", Date.parse(late), Date.parse(at("08:40")));
+  eq("last done is by the instant, however it's written", P.personDay(s, JUNE, nowAt("09:00")).last?.label, "Breakfast");
+}
+{
   const s = state({ personProgress: { [JUNE]: { date: day, completed: ["m1"] } } });
   const d = P.personDay(s, JUNE, nowAt("11:30"));
   eq("11:30: breakfast is overdue, and that's what comes first", [d.next?.item.label, d.next?.group.phase, d.next?.group.hint], ["Breakfast", "late", "was due by 10:30 AM"]);

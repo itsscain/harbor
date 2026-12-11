@@ -338,7 +338,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
           break;
         }
       }
-      const lastId = [...at.entries()].filter(([id]) => all.some((i) => i.id === id)).sort((a, b) => (a[1] < b[1] ? 1 : -1))[0]?.[0];
+      const lastId = [...at.entries()].filter(([id]) => all.some((i) => i.id === id)).sort((a, b) => Date.parse(b[1]) - Date.parse(a[1]))[0]?.[0];
       const lastItem = all.find((i) => i.id === lastId);
       return {
         ...p,

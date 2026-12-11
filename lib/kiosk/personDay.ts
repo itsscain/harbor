@@ -110,7 +110,8 @@ export function personDay(s: KioskState, personId: string, nowMs: number): Perso
       break;
     }
   }
-  const timed = all.filter((i) => i.done && i.at).sort((a, b) => (a.at! < b.at! ? 1 : -1));
+  // (By the instant, not the text: the wall writes "…Z" and the server "…-05:00".)
+  const timed = all.filter((i) => i.done && i.at).sort((a, b) => Date.parse(b.at!) - Date.parse(a.at!));
   return { groups, anyone: claimableFor(s, personId), total: all.length, done: all.filter((i) => i.done).length, next, last: timed[0] ?? null };
 }
 
