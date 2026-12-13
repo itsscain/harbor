@@ -3,6 +3,7 @@ import { getMyHousehold } from "@/lib/household";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RewardsView, type Reward, type FamilyGoal } from "@/components/app/store/RewardsView";
 import { rewardsNeedOk } from "@/lib/rewards";
+import { readTimeOff } from "@/lib/kiosk/grounding";
 
 export const metadata = { title: "Rewards" };
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export default async function StorePage() {
         familyStars={(balances ?? []).reduce((n, b) => n + (b.points_total ?? 0), 0)}
         needOk={rewardsNeedOk(household.settings, (kids ?? []).length)}
         pinSet={!!household.parent_pin_hash}
+        timeOff={readTimeOff(household.settings)}
       />
     </>
   );

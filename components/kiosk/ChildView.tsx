@@ -32,10 +32,12 @@ import { StepLeaving, StepStage, UndoPill } from "./step/StepStage";
 import { REST_MS, RUSH_GAP_MS, useStepBook } from "./step/useStepBook";
 import { Rolling } from "./fx/Rolling";
 import { WallSky } from "./wall/WallSky";
-import { childColor, memberTint } from "@/lib/kiosk/colors";
+import { childColor, memberTint, memberInk } from "@/lib/kiosk/colors";
 import { accentVars } from "@/lib/kiosk/accent";
 import { daypartFor } from "@/lib/kiosk/daypart";
-import { activeGroundingFor, funPausedFor, groundingJustOver, groundingLeftShare, leftWords, stepPaused, stepsToFinish, untilWords } from "@/lib/kiosk/grounding";
+import { activeGroundingFor, funPausedFor, groundingJustOver, leftWords, spanWords, stepPaused, stepsToFinish, untilWords } from "@/lib/kiosk/grounding";
+import { GroundedPath } from "./child/GroundedPath";
+import { timeOffLine, useTimeOff } from "./child/useTimeOff";
 import { daysOffFrom } from "@/lib/kiosk/dayOff";
 import { effectiveHouseMode, houseModeMeta, readHouseMode } from "@/lib/command";
 import { HOUSE_MODE_ICON } from "./HouseModeLayer";
@@ -55,7 +57,6 @@ import { ModeSwitch, type WallMode } from "./learn/ModeSwitch";
 import { lightLearnBadge, useLearnModule } from "./learn/lazy";
 import { KButton, KSheet } from "./ui";
 import { cn } from "@/lib/cn";
-import { Ring } from "./fx/Ring";
 import { formatTimeInTz } from "@/lib/tz";
 
 type Kiosk = ReturnType<typeof useKiosk>;
@@ -355,6 +356,15 @@ export function ChildView({
     return () => window.clearTimeout(t);
   }, [focus]);
 
+  // Stars for time off a grounding (a family's choice, on the phone's Rewards page): the offer,
+  // its PIN pad and the trade (child/useTimeOff). The server decides the trade itself.
+  const offerNow = state ? trustedNow(state) : 0;
+  const timeOff = useTimeOff(kiosk, child, state && child ? activeGroundingFor(state.snapshot.groundings, child.id, offerNow) : null, offerNow, (r) => {
+    feedback(r.ok ? "reward" : "soft-error", { sound: settings?.sound, haptics: settings?.haptics });
+    setCoachMsg({ text: timeOffLine(r), n: offerNow });
+    window.setTimeout(() => setCoachMsg((c) => (c?.n === offerNow ? null : c)), 4400);
+  });
+
   if (!state || !child || !settings) return null;
 
   const now = trustedNow(state);
@@ -373,9 +383,8 @@ export function ChildView({
   const grounding = activeGroundingFor(state.snapshot.groundings, child.id, now);
   const grounded = !!grounding;
   const funOff = !!grounding && grounding.g.pause_fun !== false;
-  // How much longer: the time a grown-up set on the switch, in words and as a ring that drains.
-  const groundedLeft = grounding ? groundingLeftShare(grounding, now) : null;
   const groundingOver = grounded ? null : groundingJustOver(state.snapshot.groundings, child.id, now);
+
   const band = ageBand(child.birthday, today);
   const tone = grounded ? GROUNDED_COLOR : childColor(child);
   // A house mode a grown-up switched on (Homework, Bedtime, Screen-free) rests the games and the
@@ -895,32 +904,35 @@ export function ChildView({
               </div>
             )}
             {grounding && (
-              <button type="button" onClick={() => speak(GROUNDED_OPEN[band])} className="kid-strip tide-in" style={{ "--strip": GROUNDED_COLOR, "--i": 1 } as CSSProperties}>
-                {groundedLeft != null ? (
-                  // The ring is the time still to go: full when the grounding began, empty when it ends.
-                  <Ring value={groundedLeft} size={52} stroke={4.5} color={GROUNDED_COLOR} track="var(--k-tide-track)">
-                    <Sprout className="h-[22px] w-[22px]" strokeWidth={2.2} style={{ color: GROUNDED_COLOR }} />
-                  </Ring>
-                ) : (
-                  <span className="kid-strip__icon">
-                    <Sprout className="h-6 w-6" strokeWidth={2.2} />
-                  </span>
-                )}
+              <div className="kid-strip kid-strip--stack tide-in" style={{ "--strip": GROUNDED_COLOR, "--i": 1 } as CSSProperties}>
+              <button type="button" onClick={() => speak(GROUNDED_OPEN[band])} className="kid-strip__top">
+                <span className="kid-strip__icon">
+                  <Sprout className="h-6 w-6" strokeWidth={2.2} />
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-bold leading-snug text-ktext">
-                    Grounded
-                    {grounding.endsAt != null
-                      ? ` until ${untilWords(grounding.endsAt, now, tz)}`
-                      : !grounding.openEnded && grounding.daysLeft != null && ` · ${grounding.lastDay ? "last day" : `${grounding.daysLeft} days left`}`}
-                    {grounding.endsAt == null && <span className="font-medium text-kmute"> — every step shows you&apos;re ready{grounding.g.note ? `. ${grounding.g.note}` : ""}</span>}
-                  </span>
-                  {(grounding.endsAt != null || grounding.openEnded || pausedNames.length > 0 || earlyBed) && (
+                  {grounding.endsAt != null ? (
+                    // How much longer is the headline; when it ends sits small above it.
+                    <>
+                      <span className="block truncate text-[13px] font-bold leading-tight text-kwarn">Grounded until {untilWords(grounding.endsAt, now, tz)}</span>
+                      <span className="block truncate font-display text-[21px] font-extrabold leading-tight tracking-tight text-ktext">
+                        {leftWords(grounding.endsAt, now)} to go
+                        {(grounding.g.earned_back_min ?? 0) > 0 && (
+                          <span className="ml-2 align-middle font-sans text-[13px] font-bold tracking-normal" style={{ color: memberInk(childColor(child), 55) }}>
+                            {spanWords(grounding.g.earned_back_min ?? 0)} earned back
+                          </span>
+                        )}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="block truncate text-[16px] font-bold leading-snug text-ktext">
+                      Grounded
+                      {!grounding.openEnded && grounding.daysLeft != null && ` · ${grounding.lastDay ? "last day" : `${grounding.daysLeft} days left`}`}
+                      <span className="font-medium text-kmute"> — every step shows you&apos;re ready{grounding.g.note ? `. ${grounding.g.note}` : ""}</span>
+                    </span>
+                  )}
+                  {(grounding.openEnded || pausedNames.length > 0 || earlyBed) && (
                     <span className="flex flex-wrap items-center gap-x-3 text-[14px] font-medium text-kmute">
-                      {grounding.endsAt != null ? (
-                        <span className="whitespace-nowrap font-semibold text-ktext">{leftWords(grounding.endsAt, now)} to go</span>
-                      ) : (
-                        grounding.openEnded && <span className="whitespace-nowrap">A grown-up decides when it ends</span>
-                      )}
+                      {grounding.openEnded && <span className="whitespace-nowrap">A grown-up decides when it ends</span>}
                       {pausedNames.length > 0 && (
                         <span className="flex min-w-0 max-w-full items-center gap-1.5">
                           <Lock className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">On pause: {pausedNames.join(", ")}</span>
@@ -932,8 +944,8 @@ export function ChildView({
                 </span>
                 {dayNeed.length > 0 && (
                   <span className="w-[26%] min-w-[110px] shrink-0">
-                    <span className="block text-right text-[14px] font-bold tabular-nums leading-none text-kwarn">
-                      {dayDoneCount} of {dayNeed.length}
+                    <span className="block whitespace-nowrap text-right text-[14px] font-bold tabular-nums leading-none text-kwarn">
+                      {dayDoneCount} of {dayNeed.length} steps
                     </span>
                     <span className="mt-1.5 block h-2.5 overflow-hidden rounded-full" style={{ background: "var(--k-tide-track)" }}>
                       <span className="block h-full origin-left rounded-full" style={{ background: "linear-gradient(90deg,#c98a12,#f6c04a)", transform: `scaleX(${dayDoneCount / dayNeed.length})`, transition: "transform 1200ms var(--ease-tide)" }} />
@@ -942,7 +954,24 @@ export function ChildView({
                 )}
                 <Volume2 className="h-5 w-5 shrink-0 text-kmute" aria-hidden />
               </button>
+              {/* The way back, drawn — and stars for time off, when the family switched that on. */}
+              {grounding.endsAt != null && (
+                <GroundedPath
+                  grounding={grounding}
+                  child={child}
+                  now={now}
+                  tz={tz}
+                  strip={GROUNDED_COLOR}
+                  points={state.points[child.id] ?? 0}
+                  offer={timeOff.offer}
+                  needPin={timeOff.needPin}
+                  busy={timeOff.busy}
+                  onTrade={timeOff.ask}
+                />
+              )}
+              </div>
             )}
+            {timeOff.gate}
 
             {/* Medicine time (§4.3) — calm + separate from steps. No points, ever. */}
             {due.map(({ med, time }) => (

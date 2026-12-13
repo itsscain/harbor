@@ -10,7 +10,7 @@ import { choreIsFor, choreRunsToday, choreAssignees, choreMode } from "@/lib/kio
 import { routineEmoji } from "@/lib/routine-emoji";
 import { formatSpan } from "@/lib/routine-presets";
 import type { KioskChore, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
-import { groundingInForce, leftWords, untilWords } from "@/lib/kiosk/grounding";
+import { groundingInForce, leftWords, spanWords, untilWords } from "@/lib/kiosk/grounding";
 
 // Data for the redesigned kid page + routine editor. Each tab loads only what it shows (the old
 // page fired ~12 sequential queries every time), in the family time zone, using the wall's own
@@ -125,6 +125,8 @@ export type KidDay = {
     endsAt?: string | null;
     untilLabel?: string | null;
     leftLabel?: string | null;
+    /** Time earned back with stars, in words ("1 hour"), if any. */
+    earnedLabel?: string | null;
   } | null;
 };
 
@@ -150,7 +152,7 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
     supabase.from("corners").select("id, started_at, duration_minutes").eq("child_id", childId).eq("status", "active").is("deleted_at", null),
     supabase
       .from("groundings")
-      .select("id, reason, ends_on, ends_at, started_on, pause_fun")
+      .select("id, reason, ends_on, ends_at, earned_back_min, started_on, pause_fun")
       .eq("child_id", childId)
       .eq("status", "active")
       .is("deleted_at", null)
@@ -229,6 +231,7 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
           endsAt: grounding!.ends_at ?? null,
           untilLabel: grounding!.ends_at ? untilWords(Date.parse(grounding!.ends_at), nowMs, tz) : null,
           leftLabel: grounding!.ends_at ? leftWords(Date.parse(grounding!.ends_at), nowMs) : null,
+          earnedLabel: grounding!.earned_back_min > 0 ? spanWords(grounding!.earned_back_min) : null,
         }
       : null,
   };

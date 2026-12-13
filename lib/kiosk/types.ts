@@ -385,6 +385,8 @@ export type KioskGrounding = {
   privileges_lost: string[] | null;
   status: string;
   created_at?: string;
+  /** Minutes earned back with stars (0098). The end as first set = ends_at + this. */
+  earned_back_min?: number;
 };
 
 export type KioskCornerPlan = {

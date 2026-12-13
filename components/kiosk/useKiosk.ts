@@ -709,6 +709,42 @@ export function useKiosk() {
   );
 
   // Redeem a parent-defined reward-store item (decrements points only).
+  // Stars for time off a grounding (0098): ONE trade, decided by the server (the price, the
+  // balance, the half-the-grounding limit). It needs the internet — the end of a grounding is a
+  // fact the whole family shares. What was earned a moment ago is sent first, so the balance
+  // the server sees includes it.
+  const groundTimeOff = useCallback(
+    async (childId: string, approved = false): Promise<{ ok: true; tookMin: number; ended: boolean } | { ok: false; reason: string; need?: number }> => {
+      const secret = stateRef.current?.deviceSecret;
+      if (!secret || (typeof navigator !== "undefined" && !navigator.onLine)) return { ok: false, reason: "offline" };
+      try {
+        await runSync();
+        const res = await fetch("/api/kiosk/time-off", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ secret, childId, opId: crypto.randomUUID(), approved }),
+        });
+        const j = (await res.json()) as { ok?: boolean; reason?: string; need?: number; tookMin?: number; endsAt?: string | null; ended?: boolean; earnedBackMin?: number | null; points?: number };
+        if (!res.ok || !j.ok) return { ok: false, reason: j.reason ?? "failed", need: j.need };
+        update((s) => ({
+          ...s,
+          points: { ...s.points, [childId]: j.points ?? s.points[childId] ?? 0 },
+          snapshot: {
+            ...s.snapshot,
+            groundings: (s.snapshot.groundings ?? []).map((g) =>
+              g.child_id === childId && g.status === "active" && g.ends_at ? { ...g, ends_at: j.endsAt ?? g.ends_at, earned_back_min: j.earnedBackMin ?? (g.earned_back_min ?? 0) + (j.tookMin ?? 0) } : g,
+            ),
+          },
+        }));
+        void runSync();
+        return { ok: true, tookMin: j.tookMin ?? 0, ended: j.ended === true };
+      } catch {
+        return { ok: false, reason: "offline" };
+      }
+    },
+    [update, runSync],
+  );
+
   const redeemStoreItem = useCallback(
     (childId: string, item: KioskStoreItem) => {
       update((s) => {
@@ -863,6 +899,7 @@ export function useKiosk() {
     resetPoints,
     redeem,
     redeemStoreItem,
+    groundTimeOff,
     addListItem,
     removeListItem,
     clearCheckedItems,

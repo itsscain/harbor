@@ -124,6 +124,7 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
         <>
           <PageHeader title="Rewards" subtitle="What kids spend their stars on. It all shows on the wall." />
           <RewardsView
+            timeOff={{ on: true, stars: 50, kind: "minutes", amount: 60 }}
             kids={KIDS}
             familyStars={64}
             goal={{ label: "Family movie night", emoji: "🍕", target: 150, reward: "Pizza and a movie", active: true }}

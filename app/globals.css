@@ -1979,6 +1979,46 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--strip) 36%, transparent);
 }
 .kid-strip__icon { display: flex; width: 46px; height: 46px; flex: none; align-items: center; justify-content: center; border-radius: 9999px; background: color-mix(in srgb, var(--strip) 24%, transparent); color: var(--strip); }
+/* A banner with something under its line (the way back, for a grounding with an end). */
+.kid-strip--stack { display: block; padding-bottom: 11px; }
+.kid-strip__top { display: flex; width: 100%; align-items: center; gap: 14px; text-align: left; }
+
+/* The way back (child/GroundedPath): the grounding as one path, from the grounded color to the
+   kid's own, with their face at the end. The sprout is "now"; time earned back with stars turns
+   the far end their color and brings the face closer. Left/width move on their own, slowly. */
+.gpath { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.gpath__bar { position: relative; min-width: 0; flex: 1 1 auto; height: 46px; padding: 0 22px; }
+.gpath__line { position: relative; height: 100%; }
+.gpath__track, .gpath__done, .gpath__won { position: absolute; top: 50%; height: 18px; margin-top: -9px; border-radius: 9999px; }
+.gpath__track { left: -8px; right: -8px; background: linear-gradient(90deg, color-mix(in srgb, var(--strip) 30%, transparent), color-mix(in srgb, var(--me) 34%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-text) 9%, transparent); }
+.gpath__done { left: -8px; width: calc(var(--now) * 100% + 8px); background: linear-gradient(90deg, color-mix(in srgb, var(--strip) 62%, var(--k-panel)), var(--strip)); transition: width 1800ms var(--ease-tide); }
+.gpath__won { left: calc(var(--end) * 100%); right: -8px; border-radius: 0 9999px 9999px 0; background: linear-gradient(90deg, color-mix(in srgb, var(--me) 55%, transparent), var(--me)); transition: left 1500ms var(--ease-tide); }
+.gpath__tick { position: absolute; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 9999px; background: color-mix(in srgb, var(--k-text) 52%, transparent); transition: left 1500ms var(--ease-tide); }
+.gpath__you { position: absolute; top: 50%; left: calc(var(--now) * 100%); display: flex; width: 32px; height: 32px; margin: -16px 0 0 -16px; align-items: center; justify-content: center; border-radius: 9999px; background: var(--k-panel); color: var(--strip); box-shadow: 0 0 0 2.5px var(--strip), 0 4px 12px -4px rgba(0, 0, 0, 0.5); transition: left 1800ms var(--ease-tide); }
+.gpath__you::after { content: ""; position: absolute; inset: -7px; border-radius: 9999px; background: radial-gradient(circle, color-mix(in srgb, var(--strip) 42%, transparent), transparent 68%); animation: gpath-breathe 5.4s var(--ease-drift) infinite; pointer-events: none; }
+@keyframes gpath-breathe { 0%, 100% { opacity: 0.35; transform: scale(0.9); } 50% { opacity: 0.9; transform: scale(1.12); } }
+.gpath__home { position: absolute; top: 50%; left: calc(var(--end) * 100%); display: flex; margin: -21px 0 0 -21px; border-radius: 9999px; padding: 2px; background: var(--k-panel); box-shadow: 0 0 0 2.5px var(--me), 0 0 18px -2px color-mix(in srgb, var(--me) 70%, transparent); transition: left 1500ms var(--spring-soft); }
+.gpath__go { display: inline-flex; min-height: 46px; flex: none; flex-direction: row; align-items: center; gap: 10px; border-radius: 9999px; padding: 0 16px 0 6px; background: color-mix(in srgb, var(--me) 22%, var(--k-panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--me) 55%, transparent); font-size: 15px; font-weight: 800; color: var(--k-text); }
+.gpath__go .hold__label { gap: 10px; }
+.gpath__go:disabled { opacity: 0.6; }
+.gpath__price { display: inline-flex; min-height: 34px; align-items: center; gap: 4px; border-radius: 9999px; padding: 0 11px; background: color-mix(in srgb, var(--k-beacon) 20%, transparent); font-variant-numeric: tabular-nums; color: var(--k-beacon); }
+.gpath__save { display: flex; width: 220px; max-width: 46%; flex: none; flex-direction: column; gap: 6px; }
+.gpath__saveline { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; line-height: 1.15; color: var(--k-mute); }
+.gpath__saveline b { color: var(--k-text); }
+.gpath__meter { display: block; height: 8px; overflow: hidden; border-radius: 9999px; background: var(--k-tide-track); }
+.gpath__meter > span { display: block; height: 100%; transform-origin: left; border-radius: 9999px; background: linear-gradient(90deg, #c98a12, #f6c04a); transition: transform 1200ms var(--ease-tide); }
+.gpath__cap { max-width: 46%; flex: none; font-size: 14px; font-weight: 600; line-height: 1.2; color: var(--k-mute); }
+.gpath--stack { flex-direction: column; align-items: stretch; gap: 8px; }
+.gpath--stack .gpath__go { align-self: center; }
+.gpath--stack .gpath__save, .gpath--stack .gpath__cap { width: auto; max-width: none; text-align: center; }
+.gpath--stack .gpath__saveline { justify-content: center; }
+@media (max-width: 720px) {
+  .gpath { flex-direction: column; align-items: stretch; }
+  .gpath__go { align-self: center; }
+  .gpath__save, .gpath__cap { width: auto; max-width: none; }
+}
+html[data-motion="gentle"] .gpath__you::after,
+html[data-motion="still"] .gpath__you::after { animation: none; }
 .kid-card {
   container: kid-card / size;
   --tone-ink: color-mix(in srgb, var(--tone) 64%, var(--k-text));

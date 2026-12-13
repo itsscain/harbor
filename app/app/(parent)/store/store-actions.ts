@@ -32,6 +32,26 @@ const touch = () => {
   revalidatePath("/app");
 };
 
+/** "Time off for stars": a grounded kid can trade stars for time off a grounding that has an end
+ *  time (0098; the wall's offer is lib/kiosk/grounding.ts, the trade itself kiosk_ground_time_off).
+ *  `amount` is "m60" (minutes) or "p25" (a share of what's left). */
+export async function saveTimeOff(formData: FormData): Promise<StoreResult> {
+  const { household, supabase } = await ctx();
+  const raw = String(formData.get("amount") ?? "m60");
+  const kind = raw.startsWith("p") ? "percent" : "minutes";
+  const groundedTimeOff = {
+    on: formData.get("on") === "on",
+    stars: clampInt(formData.get("stars"), 1, 100000, 50),
+    kind,
+    amount: clampInt(raw.slice(1), kind === "percent" ? 5 : 5, kind === "percent" ? 90 : 1440, 60),
+  };
+  const next = { ...((household.settings ?? {}) as Record<string, unknown>), groundedTimeOff };
+  const { error } = await supabase.from("households").update({ settings: next as Json }).eq("id", household.id);
+  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  touch();
+  return { ok: true, message: groundedTimeOff.on ? "Saved. It shows on a grounded kid's screen" : "Switched off" };
+}
+
 /** "A grown-up OKs each reward": the wall asks for the PIN before stars are spent (lib/rewards.ts). */
 export async function setRewardsNeedOk(on: boolean): Promise<StoreResult> {
   const { household, supabase } = await ctx();

@@ -387,8 +387,20 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   go" (`untilWords` / `leftWords`: never seconds, it isn't a countdown), the ring round its mark drains
   (`groundingLeftShare`), an open-ended one says "A grown-up decides when it ends", the store says when it
   opens again, and for two minutes after it ends the wall says "Your grounding is over"
-  (`groundingJustOver`). Checks: `node scripts/check-schedule.mjs` (section 3). Preview:
-  `/dev/wall?view=child&grounded=1&for=130` (minutes; `-1` = just ended).
+  (`groundingJustOver`). **The way back** (`child/GroundedPath.tsx`, in the banner and on the resting store):
+  the grounding drawn as one path from the grounded color to the kid's own, their face at the end, a sprout
+  for "now" and a dot per hour to go (`groundingRoute`). **Stars for time off (0098)**: a family's choice
+  (phone: Rewards → "Time off for stars"; `households.settings.groundedTimeOff {on, stars, kind minutes|percent,
+  amount}`, `readTimeOff`). The wall shows "Hold: take 1 hour off" or "12 more takes 1 hour off"
+  (`timeOffOffer`, `child/useTimeOff.tsx`); the trade is ONE server call that needs the internet —
+  `kiosk.groundTimeOff` → `/api/kiosk/time-off` → `kiosk_ground_time_off(secret, child, op)` (service role
+  only): the price comes from the settings, never the wall; stars and the new `ends_at` move together;
+  `groundings.earned_back_min` grows; at most HALF of the grounding as first set can be earned back; the
+  same op twice does nothing. The finish line on the path moves closer and the far stretch turns the kid's
+  color. It asks for the PIN when the family has a grown-up OK rewards (lib/rewards.ts); otherwise it's a
+  press and hold and the grown-ups' phones are told ("moments"). Checks: `node scripts/check-schedule.mjs`
+  (section 3). Preview: `/dev/wall?view=child&grounded=1&for=180&trade=20` (`for` = minutes to go, `-1` = just
+  ended; `trade` = the price, `stars` = their balance, `earned` = minutes earned back, `ask=1` = PIN).
   Steps a parent marks **Fun** (`routine_steps.is_fun`; the editor's "Fun step" switch) are paused while
   `pause_fun`: ONE rule in `lib/kiosk/grounding.ts` (`funPausedFor`, `stepPaused`, `stepsToFinish`) used by
   ChildView, `childStatus.ts`, the Lantern (`routineProgress(…, childId)`) — and mirrored in `lib/kid.ts` +

@@ -414,7 +414,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null }: { groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false }: { ask?: boolean; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -440,6 +440,8 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (done) s = { ...s, progress: { ...s.progress, [CADE]: { date: dayKey(0), completed: [...s.snapshot.steps.map((x) => x.id), ...(s.snapshot.chores ?? []).map((x) => x.id)] } } };
     if (med) s = { ...s, snapshot: { ...s.snapshot, medications: [{ id: "md1", child_id: CADE, name: "Allergy syrup", dose: "1 teaspoon", icon: null, helps_note: "It helps your nose feel clear.", schedule_times: ["00:05"], days_of_week: null, with_food: true, parent_administered: grounded, active: true, sort_order: 0 }] } };
     if (corner) s = { ...s, snapshot: { ...s.snapshot, corners: [{ id: "cr1", child_id: CADE, reason: null, feeling: null, duration_minutes: 5, started_at: new Date(Date.now() - 70_000).toISOString(), ended_at: null, status: "active", plan: { steps: ["Sit somewhere cozy", "Take five slow breaths", "Think of one thing to try next time"], encouragement: "You can always start again.", reminder: "Feelings come and go, like waves." }, report: null }] } };
+    // ?stars=8: how many stars Milo has saved.
+    if (stars != null) s = { ...s, points: { ...s.points, [CADE]: stars } };
     if (!grounded) return s;
     // ?grounded=1 — Milo is grounded by the switch (no end date): fun, rewards and screens paused,
     // and (his bedtime is 8:00, 7:00 when grounded) his bedtime routine opens an hour sooner.
@@ -451,6 +453,8 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
       progress: nowOpen ? s.progress : { ...s.progress, [CADE]: { date: s.progress[CADE]?.date ?? today, completed: ["c1"] } },
       snapshot: {
         ...s.snapshot,
+        // ?trade=20: the family lets a grounded kid trade 20 stars for an hour off.
+        ...(trade ? { household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), groundedTimeOff: { on: true, stars: trade, kind: "minutes", amount: 60 }, rewardsNeedOk: ask } } } : null),
         children: s.snapshot.children.map((c) => (c.id === CADE ? { ...c, settings: { ...(c.settings as Record<string, unknown>), bedtime: "20:00", groundedBedtime: "19:00" } } : c)),
         routines: [...s.snapshot.routines, { id: "r-cade-bed", child_id: CADE, name: "Bedtime", type: "schedule", active: true, sort_order: 5, start_time: "19:00", end_time: "20:30", days_of_week: null }],
         steps: [
@@ -476,7 +480,8 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
             status: "active",
             // ?for=150: a grown-up set an end time, that many minutes from now (it began an hour
             // ago). ?for=-1: it ended a minute ago ("Your grounding is over").
-            ...(groundedFor != null ? { created_at: new Date(Date.now() - 3_600_000).toISOString(), ends_at: new Date(Date.now() + groundedFor * 60_000).toISOString() } : null),
+            // (&earned=60: an hour of it has been earned back with stars already.)
+            ...(groundedFor != null ? { created_at: new Date(Date.now() - 3_600_000).toISOString(), ends_at: new Date(Date.now() + groundedFor * 60_000).toISOString(), earned_back_min: earned ?? 0 } : null),
           },
         ],
       },
@@ -538,6 +543,20 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           const day = pp[personId]?.completed ?? [];
           return { ...s, personProgress: { ...pp, [personId]: { date: dayKey(0), completed: [...day, st.id] } }, doneAt: withStamp(s.doneAt, dayKey(0), personId, st.id, new Date().toISOString()) };
         }),
+      // (What the server does for a real wall: the stars and the new end time together.)
+      groundTimeOff: async (childId: string) => {
+        const set = (state.snapshot.household.settings as Record<string, unknown>).groundedTimeOff as { stars: number; amount: number } | undefined;
+        const have = state.points[childId] ?? 0;
+        if (!set) return { ok: false, reason: "off" };
+        if (have < set.stars) return { ok: false, reason: "stars", need: set.stars - have };
+        await new Promise((r) => window.setTimeout(r, 500));
+        setState((s) => ({
+          ...s,
+          points: { ...s.points, [childId]: (s.points[childId] ?? 0) - set.stars },
+          snapshot: { ...s.snapshot, groundings: (s.snapshot.groundings ?? []).map((g) => (g.child_id === childId && g.ends_at ? { ...g, ends_at: new Date(Date.parse(g.ends_at) - set.amount * 60_000).toISOString(), earned_back_min: (g.earned_back_min ?? 0) + set.amount } : g)) },
+        }));
+        return { ok: true, tookMin: set.amount, ended: false };
+      },
       requestSomething: (childId: string, kind: string, opts?: { amount?: number | null }) =>
         setState((s) => ({
           ...s,

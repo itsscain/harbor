@@ -77,6 +77,71 @@ export function groundingLeftShare(a: ActiveGrounding, now: number): number | nu
   return whole > 0 ? Math.max(0, Math.min(1, (a.endsAt - now) / whole)) : 0;
 }
 
+// ── Stars for time off (0098) ────────────────────────────────────────────────────────────
+// A family can let a grounded kid trade stars for time off ("Take 1 hour off · 50 stars").
+// This is the wall's reading of the rule, for what to show; the trade itself is decided by the
+// server (kiosk_ground_time_off), which reads the price from the family's settings.
+
+export type TimeOffSetting = { on: boolean; stars: number; kind: "minutes" | "percent"; amount: number };
+export const TIME_OFF_DEFAULT: TimeOffSetting = { on: false, stars: 50, kind: "minutes", amount: 60 };
+
+/** households.settings.groundedTimeOff, made safe. */
+export function readTimeOff(settings: unknown): TimeOffSetting {
+  const v = ((settings ?? {}) as Record<string, unknown>).groundedTimeOff as Partial<TimeOffSetting> | undefined;
+  if (!v || typeof v !== "object") return TIME_OFF_DEFAULT;
+  const stars = Math.round(Number(v.stars));
+  const amount = Math.round(Number(v.amount));
+  return {
+    on: v.on === true,
+    stars: Number.isFinite(stars) ? Math.max(1, Math.min(100_000, stars)) : TIME_OFF_DEFAULT.stars,
+    kind: v.kind === "percent" ? "percent" : "minutes",
+    amount: Number.isFinite(amount) ? Math.max(1, Math.min(1440, amount)) : TIME_OFF_DEFAULT.amount,
+  };
+}
+
+export type TimeOffOffer = {
+  /** What one trade takes off right now, in minutes. */
+  minutes: number;
+  stars: number;
+  /** ready: they can do it · stars: not enough yet (`need` more) · cap: half has been earned back. */
+  state: "ready" | "stars" | "cap";
+  need: number;
+};
+
+/** What the wall offers a grounded kid right now, or null (switched off, or no end time set).
+ *  At most half of the grounding as it was first set can be earned back. */
+export function timeOffOffer(set: TimeOffSetting, a: ActiveGrounding, points: number, now: number): TimeOffOffer | null {
+  if (!set.on || a.endsAt == null) return null;
+  const left = Math.max(1, Math.ceil((a.endsAt - now) / 60_000));
+  const want = set.kind === "percent" ? Math.max(5, Math.ceil((left * Math.min(set.amount, 90)) / 100 / 5) * 5) : set.amount;
+  const minutes = Math.min(want, left);
+  const earned = a.g.earned_back_min ?? 0;
+  const began = a.g.created_at ? Date.parse(a.g.created_at) : dateOnly(a.g.started_on);
+  const room = Math.floor((a.endsAt + earned * 60_000 - began) / 120_000) - earned;
+  const need = Math.max(0, set.stars - points);
+  return { minutes, stars: set.stars, need, state: minutes > room ? "cap" : need > 0 ? "stars" : "ready" };
+}
+
+/** A length of time in words: "30 minutes", "1 hour", "1 hour 30 minutes", "2 days". */
+export function spanWords(minutes: number): string {
+  return leftWords(minutes * 60_000, 0);
+}
+
+/** The whole way back, for the bar on the wall: from when the grounding began to the end as it
+ *  was FIRST set. `now` and `end` are places along it (0…1); past `end` is what's been earned
+ *  back, so each trade pulls the finish line closer. */
+export function groundingRoute(a: ActiveGrounding, now: number): { now: number; end: number; earnedMin: number; totalMin: number } | null {
+  if (a.endsAt == null) return null;
+  const earnedMin = a.g.earned_back_min ?? 0;
+  const from = a.g.created_at ? Date.parse(a.g.created_at) : NaN;
+  const began = Number.isFinite(from) ? from : dateOnly(a.g.started_on);
+  const first = a.endsAt + earnedMin * 60_000;
+  const whole = first - began;
+  if (!(whole > 0)) return null;
+  const at = (t: number) => Math.max(0, Math.min(1, (t - began) / whole));
+  return { now: at(now), end: at(a.endsAt), earnedMin, totalMin: Math.round(whole / 60_000) };
+}
+
 /** Is a grounding row still in force? The ONE rule for anything that reads rows itself (the
  *  phone's Today and kid page): active, its set time not yet passed, its last day not yet over.
  *  `todayKey` is the family's date. */

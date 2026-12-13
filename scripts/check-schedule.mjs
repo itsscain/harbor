@@ -150,6 +150,28 @@ eq("how a stretch reads", [D.dayOffSpan(brk[0], "2026-12-11"), D.dayOffSpan({ fr
   eq("the ring: full when it starts, a quarter gone after an hour of four, nearly empty at the end", [ring(began), ring(now), ring(began + 4 * 3_600_000 - 60_000)], [100, 75, 0]);
   eq("no ring without an end time", G.groundingLeftShare(open, now), null);
 
+  // Stars for time off (0098): what the wall offers. (The server decides the trade itself.)
+  {
+    const set = { on: true, stars: 50, kind: "minutes", amount: 60 };
+    // Grounded an hour ago until four hours from then: 3 hours to go, 4 hours in all.
+    const four = (over = {}) => G.activeGroundingFor([g({ created_at: iso(began), ends_at: iso(began + 4 * 3_600_000), ...over })], "kid-1", now);
+    eq("the family's setting, made safe", [G.readTimeOff(null), G.readTimeOff({ groundedTimeOff: { on: true, stars: "20", kind: "percent", amount: 25 } }), G.readTimeOff({ groundedTimeOff: { on: "yes", stars: -4, amount: 99999 } })], [{ on: false, stars: 50, kind: "minutes", amount: 60 }, { on: true, stars: 20, kind: "percent", amount: 25 }, { on: false, stars: 1, kind: "minutes", amount: 1440 }]);
+    eq("switched off: nothing is offered", G.timeOffOffer({ ...set, on: false }, four(), 500, now), null);
+    eq("no end time: nothing to take time off", G.timeOffOffer(set, open, 500, now), null);
+    eq("enough stars: an hour off, ready", G.timeOffOffer(set, four(), 60, now), { minutes: 60, stars: 50, need: 0, state: "ready" });
+    eq("not enough yet: how many more", G.timeOffOffer(set, four(), 38, now), { minutes: 60, stars: 50, need: 12, state: "stars" });
+    eq("half the grounding is the most that can be earned back", [G.timeOffOffer(set, four({ ends_at: iso(began + 3 * 3_600_000), earned_back_min: 60 }), 500, now).state, G.timeOffOffer(set, four({ ends_at: iso(began + 2 * 3_600_000), earned_back_min: 120 }), 500, now).state], ["ready", "cap"]);
+    eq("a short grounding just begun: an hour would be more than half of it", G.timeOffOffer(set, G.activeGroundingFor([g({ created_at: iso(now), ends_at: iso(now + 90 * 60_000) })], "kid-1", now), 500, now).state, "cap");
+    eq("…but its last half hour can be traded away", G.timeOffOffer(set, G.activeGroundingFor([g({ created_at: iso(began), ends_at: iso(began + 90 * 60_000) })], "kid-1", now), 500, now), { minutes: 30, stars: 50, need: 0, state: "ready" });
+    eq("a quarter of what's left, to the next five minutes", G.timeOffOffer({ ...set, kind: "percent", amount: 25 }, four(), 500, now).minutes, 45);
+    eq("less than a whole trade left: it takes what's left", G.timeOffOffer({ ...set, amount: 30 }, G.activeGroundingFor([g({ created_at: iso(now - 5 * 3_600_000), ends_at: iso(now + 12 * 60_000) })], "kid-1", now), 500, now).minutes, 12);
+    eq("a length of time in words", [G.spanWords(30), G.spanWords(60), G.spanWords(90), G.spanWords(120), G.spanWords(45)], ["30 minutes", "1 hour", "1 hour 30 minutes", "2 hours", "45 minutes"]);
+    const pct = (r) => [Math.round(r.now * 100), Math.round(r.end * 100), r.earnedMin, r.totalMin];
+    eq("the way back: a quarter of the way, the finish at the far end", pct(G.groundingRoute(four(), now)), [25, 100, 0, 240]);
+    eq("…and after an hour is earned back the finish is three quarters along", pct(G.groundingRoute(four({ ends_at: iso(began + 3 * 3_600_000), earned_back_min: 60 }), now)), [25, 75, 60, 240]);
+    eq("no path without an end time", G.groundingRoute(open, now), null);
+  }
+
   eq("just over: said for two minutes, then not", [G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six + 30_000) === six, G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six + 121_000), G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six - 1), G.groundingJustOver([g()], "kid-1", now)], [true, null, null, null]);
 }
 

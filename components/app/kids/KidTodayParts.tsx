@@ -219,7 +219,7 @@ export function KidStatusBanners({
   kidId: string;
   kidName: string;
   corner: { id: string; endsAt: string } | null;
-  grounding: { id: string; reason: string | null; daysLeft: number | null; since: string; pauseFun: boolean; endsAt?: string | null; untilLabel?: string | null; leftLabel?: string | null } | null;
+  grounding: { id: string; reason: string | null; daysLeft: number | null; since: string; pauseFun: boolean; endsAt?: string | null; untilLabel?: string | null; leftLabel?: string | null; earnedLabel?: string | null } | null;
 }) {
   const { tz } = useQuickAdd();
   const { run, pending } = useQuickAction();
@@ -258,7 +258,7 @@ export function KidStatusBanners({
                     : `Grounded · ${grounding.daysLeft} ${grounding.daysLeft === 1 ? "day" : "days"} left`}
               </p>
               <p className="text-sm font-medium text-fg">
-                {grounding.leftLabel ? `${grounding.leftLabel} to go` : grounding.daysLeft == null ? "Until you switch it off" : null}
+                {grounding.leftLabel ? `${grounding.leftLabel} to go${grounding.earnedLabel ? ` · ${grounding.earnedLabel} earned back with stars` : ""}` : grounding.daysLeft == null ? "Until you switch it off" : null}
               </p>
               <p className="text-sm text-fg-muted">
                 {grounding.pauseFun ? "Fun steps, rewards and screen time are paused on the wall" : "Rewards and screen time are paused on the wall"}

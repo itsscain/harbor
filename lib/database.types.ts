@@ -1210,6 +1210,7 @@ export type Database = {
           child_id: string
           created_at: string
           deleted_at: string | null
+          earned_back_min: number
           ends_at: string | null
           ends_on: string | null
           household_id: string
@@ -1228,6 +1229,7 @@ export type Database = {
           child_id: string
           created_at?: string
           deleted_at?: string | null
+          earned_back_min?: number
           ends_at?: string | null
           ends_on?: string | null
           household_id: string
@@ -1246,6 +1248,7 @@ export type Database = {
           child_id?: string
           created_at?: string
           deleted_at?: string | null
+          earned_back_min?: number
           ends_at?: string | null
           ends_on?: string | null
           household_id?: string
@@ -3620,6 +3623,10 @@ export type Database = {
       household_is_mine: { Args: { hh: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       kiosk_nudge: { Args: { p_household: string }; Returns: undefined }
+      kiosk_ground_time_off: {
+        Args: { p_child: string; p_op: string; p_secret: string }
+        Returns: Json
+      }
       kiosk_snapshot: {
         Args: { p_household: string; p_since: string }
         Returns: Json

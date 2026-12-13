@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
-import { ChevronRight, Plus, Sparkles, Gift, Tv, Banknote, Trophy } from "lucide-react";
+import { ChevronRight, Hourglass, Plus, Sparkles, Gift, Tv, Banknote, Trophy } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -12,7 +12,8 @@ import { Toggle } from "@/components/ui/Toggle";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { Disclosure } from "@/components/app/Disclosure";
-import { saveReward, deleteRewardSoft, restoreReward, addStarterRewards, saveFamilyGoal, setRewardsNeedOk } from "@/app/app/(parent)/store/store-actions";
+import { saveReward, deleteRewardSoft, restoreReward, addStarterRewards, saveFamilyGoal, saveTimeOff, setRewardsNeedOk } from "@/app/app/(parent)/store/store-actions";
+import { spanWords, TIME_OFF_DEFAULT, type TimeOffSetting } from "@/lib/kiosk/grounding";
 import { cn } from "@/lib/cn";
 import { Pic } from "@/components/ui/Pic";
 import { EmptyMark } from "@/components/ui/EmptyState";
@@ -29,6 +30,7 @@ export function RewardsView({
   familyStars,
   needOk = false,
   pinSet = true,
+  timeOff = TIME_OFF_DEFAULT,
 }: {
   rewards: Reward[];
   kids: ChipChild[];
@@ -37,9 +39,13 @@ export function RewardsView({
   /** The wall asks for the PIN before stars are spent. */
   needOk?: boolean;
   pinSet?: boolean;
+  /** Stars for time off a grounding. */
+  timeOff?: TimeOffSetting;
 }) {
   const { run, pending } = useQuickAction();
   const [ok, setOk] = useState(needOk);
+  const [timeOffOpen, setTimeOffOpen] = useState(false);
+  const timeOffWhat = timeOff.kind === "percent" ? (timeOff.amount === 50 ? "half of what's left" : timeOff.amount === 25 ? "a quarter of what's left" : `${timeOff.amount}% of what's left`) : spanWords(timeOff.amount);
   const [editing, setEditing] = useState<Reward | "new" | null>(null);
   const [goalOpen, setGoalOpen] = useState(false);
   const [gone, hide] = useOptimistic<string[], string>([], (cur, id) => [...cur, id]);
@@ -70,6 +76,25 @@ export function RewardsView({
             ) : (
               <span className="block text-sm text-fg-muted">Everyone&apos;s stars fill it together</span>
             )}
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
+        </button>
+      </section>
+
+      <section className="mb-3">
+        <h2 className="mb-2 text-title text-fg">While grounded</h2>
+        <button type="button" onClick={() => setTimeOffOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-left transition hover:bg-surface-2">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent" aria-hidden>
+            <Hourglass className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="truncate font-semibold text-fg">Time off for stars</span>
+              {!timeOff.on && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-fg-muted">Off</span>}
+            </span>
+            <span className="block text-sm text-fg-muted">
+              {timeOff.on ? `${timeOff.stars} stars takes ${timeOffWhat} off a grounding` : "A grounded kid can trade stars for time off"}
+            </span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
         </button>
@@ -135,6 +160,9 @@ export function RewardsView({
       <Sheet open={goalOpen} onClose={() => setGoalOpen(false)} title="Family goal" description="A shared reward — everyone's stars fill it together, on the wall's home screen.">
         <GoalForm goal={goal} />
       </Sheet>
+      <Sheet open={timeOffOpen} onClose={() => setTimeOffOpen(false)} title="Time off for stars" description="A grounded kid can spend stars to end their grounding sooner. They see how many more stars it takes, so doing their steps gets them there.">
+        <TimeOffForm timeOff={timeOff} pinAsked={pinSet && ok} />
+      </Sheet>
     </>
   );
 }
@@ -193,6 +221,44 @@ function RewardForm({ reward, kids, onDelete }: { reward: Reward | null; kids: C
         )}
         <SubmitButton size="lg" className={reward ? undefined : "w-full sm:w-auto"} confirmSaved={false}>
           {reward ? "Save" : "Add reward"}
+        </SubmitButton>
+      </SheetActions>
+    </ActionForm>
+  );
+}
+
+function TimeOffForm({ timeOff, pinAsked }: { timeOff: TimeOffSetting; pinAsked: boolean }) {
+  const [on, setOn] = useState(timeOff.on);
+  return (
+    <ActionForm action={saveTimeOff} className="space-y-5">
+      <div className="rounded-xl border border-line px-3.5">
+        <Toggle checked={on} onChange={setOn} name="on" label="Let a grounded kid trade stars for time off" hint="It shows on their screen with a path to the end, so there's something to work toward." className="py-2.5" />
+      </div>
+      <Field label="Costs">
+        <Stepper name="stars" defaultValue={timeOff.stars} min={1} max={100000} presets={[20, 50, 100, 200]} suffix="★" label="Stars" />
+      </Field>
+      <Field label="Takes off" hint="An hour is easy for a kid to picture. A share of what's left suits a grounding that lasts days.">
+        <ChipGroup
+          name="amount"
+          defaultValue={`${timeOff.kind === "percent" ? "p" : "m"}${timeOff.amount}`}
+          options={[
+            { value: "m30", label: "30 minutes" },
+            { value: "m60", label: "1 hour" },
+            { value: "m120", label: "2 hours" },
+            { value: "p25", label: "A quarter of what's left" },
+            { value: "p50", label: "Half of what's left" },
+          ]}
+        />
+      </Field>
+      <ul className="space-y-1.5 text-sm text-fg-muted">
+        <li>Only for a grounding with an end time (set one on the Ground switch).</li>
+        <li>At most half of a grounding can be earned back.</li>
+        <li>{pinAsked ? "The wall asks for your PIN each time, like any reward." : "They can do it themselves with a press and hold, and your phone is told each time."}</li>
+      </ul>
+      <FormError />
+      <SheetActions>
+        <SubmitButton size="lg" className="w-full sm:w-auto" confirmSaved={false}>
+          Save
         </SubmitButton>
       </SheetActions>
     </ActionForm>

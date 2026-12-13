@@ -17,6 +17,8 @@ import { KidScreen } from "./child/KidScreen";
 import { ParentGate } from "./ParentGate";
 import { WallPortal } from "./fx/WallPortal";
 import { rewardsNeedOk } from "@/lib/rewards";
+import { GroundedPath } from "./child/GroundedPath";
+import { timeOffLine, useTimeOff } from "./child/useTimeOff";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type Settings = { sound: boolean; haptics: boolean; readAloud: boolean };
@@ -32,6 +34,18 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
   // Waiting for a grown-up's PIN (lib/rewards.ts: the family's choice, on by default with 2+ kids).
   const [okFor, setOkFor] = useState<KioskStoreItem | null>(null);
   const spending = useRef(false);
+  // While the store rests for a grounding, stars can still do one thing: take time off it
+  // (when the family switched that on). The same offer as on the kid's own banner.
+  const [said, setSaid] = useState<string | null>(null);
+  const sayTimer = useRef(0);
+  const kid = state?.snapshot.children.find((c) => c.id === childId) ?? null;
+  const offerNow = state ? trustedNow(state) : 0;
+  const timeOff = useTimeOff(kiosk, kid, state ? activeGroundingFor(state.snapshot.groundings, childId, offerNow) : null, offerNow, (r) => {
+    feedback(r.ok ? "reward" : "soft-error", settings);
+    setSaid(timeOffLine(r));
+    window.clearTimeout(sayTimer.current);
+    sayTimer.current = window.setTimeout(() => setSaid(null), 4400);
+  });
   if (!state) return null;
 
   const points = state.points[childId] ?? 0;
@@ -100,14 +114,20 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
           <p className="mt-3 text-balance text-[19px] text-kmute">Your stars are safe. It opens again when a grown-up switches back.</p>
         </div>
       ) : paused && reset ? (
-        <div className="tide-in mx-auto flex max-w-md flex-col items-center text-center">
+        <div className="tide-in mx-auto flex max-w-xl flex-col items-center text-center">
           <span className="flex h-32 w-32 items-center justify-center rounded-full bg-amber-400/15 text-kwarn">
             <Sprout className="h-16 w-16" strokeWidth={1.7} />
           </span>
           <p className="mt-7 text-balance font-display text-[32px] font-extrabold leading-tight text-ktext">The store is taking a short break</p>
           <p className="mt-3 text-balance text-[19px] text-kmute">
-            {backAt ? `It opens again ${backAt}.` : reset.openEnded || reset.daysLeft == null ? "Finish your routines and show you're ready. It'll be back." : reset.lastDay ? "Back tomorrow. You're almost there!" : `Back in ${reset.daysLeft} days. Your stars are safe.`}
+            {said ? said : backAt ? `It opens again ${backAt}.` : reset.openEnded || reset.daysLeft == null ? "Finish your routines and show you're ready. It'll be back." : reset.lastDay ? "Back tomorrow. You're almost there!" : `Back in ${reset.daysLeft} days. Your stars are safe.`}
           </p>
+          {reset.endsAt != null && kid && (
+            <div className="mt-6 w-full rounded-[22px] px-4 pb-3 pt-2 text-left" style={{ background: "color-mix(in srgb, #E0A33B 14%, var(--k-panel))", boxShadow: "inset 0 0 0 1.5px color-mix(in srgb, #E0A33B 34%, transparent)" }}>
+              <GroundedPath grounding={reset} child={kid} now={nowMs} tz={tzOf(state)} strip="#E0A33B" points={points} offer={timeOff.offer} needPin={timeOff.needPin} busy={timeOff.busy} stack onTrade={timeOff.ask} />
+            </div>
+          )}
+          {timeOff.gate}
         </div>
       ) : items.length === 0 ? (
         <div className="tide-in mx-auto flex max-w-md flex-col items-center text-center">
