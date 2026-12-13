@@ -16,6 +16,7 @@ export function timeOffLine(r: Awaited<ReturnType<Kiosk["groundTimeOff"]>>): str
   if (r.reason === "offline") return "That needs the internet. Try again in a little while.";
   if (r.reason === "stars") return `${r.need ?? "A few"} more stars and you can.`;
   if (r.reason === "cap") return "That's all the time you can earn back.";
+  if (r.reason === "soon") return "You're almost there. Keep your stars.";
   return "That didn't go through. Try again.";
 }
 

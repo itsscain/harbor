@@ -84,6 +84,8 @@ export function groundingLeftShare(a: ActiveGrounding, now: number): number | nu
 
 export type TimeOffSetting = { on: boolean; stars: number; kind: "minutes" | "percent"; amount: number };
 export const TIME_OFF_DEFAULT: TimeOffSetting = { on: false, stars: 50, kind: "minutes", amount: 60 };
+/** The smallest share of what's left that is worth a trade ("a quarter of what's left"), in minutes. */
+export const TIME_OFF_LEAST = 15;
 
 /** households.settings.groundedTimeOff, made safe. */
 export function readTimeOff(settings: unknown): TimeOffSetting {
@@ -103,23 +105,38 @@ export type TimeOffOffer = {
   /** What one trade takes off right now, in minutes. */
   minutes: number;
   stars: number;
-  /** ready: they can do it · stars: not enough yet (`need` more) · cap: half has been earned back. */
-  state: "ready" | "stars" | "cap";
+  /** ready: they can do it · stars: not enough yet (`need` more) · cap: half has been earned
+   *  back · soon: it's nearly over, with less than one whole trade left to go (nothing to buy). */
+  state: "ready" | "stars" | "cap" | "soon";
   need: number;
 };
 
 /** What the wall offers a grounded kid right now, or null (switched off, or no end time set).
- *  At most half of the grounding as it was first set can be earned back. */
+ *  At most half of the grounding as it was first set can be earned back. And a trade is always
+ *  the WHOLE thing the family priced ("1 hour off"), never the last few minutes for the full
+ *  price: in the last stretch there is nothing to buy. */
 export function timeOffOffer(set: TimeOffSetting, a: ActiveGrounding, points: number, now: number): TimeOffOffer | null {
   if (!set.on || a.endsAt == null) return null;
   const left = Math.max(1, Math.ceil((a.endsAt - now) / 60_000));
-  const want = set.kind === "percent" ? Math.max(5, Math.ceil((left * Math.min(set.amount, 90)) / 100 / 5) * 5) : set.amount;
+  const share = set.kind === "percent";
+  const want = share ? Math.max(5, Math.ceil((left * Math.min(set.amount, 90)) / 100 / 5) * 5) : set.amount;
+  const soon = share ? want < TIME_OFF_LEAST : left < want;
   const minutes = Math.min(want, left);
   const earned = a.g.earned_back_min ?? 0;
   const began = a.g.created_at ? Date.parse(a.g.created_at) : dateOnly(a.g.started_on);
   const room = Math.floor((a.endsAt + earned * 60_000 - began) / 120_000) - earned;
   const need = Math.max(0, set.stars - points);
-  return { minutes, stars: set.stars, need, state: minutes > room ? "cap" : need > 0 ? "stars" : "ready" };
+  return { minutes, stars: set.stars, need, state: soon ? "soon" : minutes > room ? "cap" : need > 0 ? "stars" : "ready" };
+}
+
+/** The marks along the way back: a dot for each hour still to go (the last half day), or for
+ *  each day still to go (up to two weeks) — something a kid can count. Places 0…1 on the route. */
+export function routeMarks(route: { now: number; end: number; totalMin: number }): { unit: "hour" | "day"; at: number[] } | null {
+  const leftMin = Math.max(0, (route.end - route.now) * route.totalMin);
+  const step = leftMin > 60 && leftMin <= 12 * 60 ? 60 : leftMin > 24 * 60 && leftMin <= 14 * 24 * 60 ? 24 * 60 : 0;
+  if (!step || !(route.totalMin > 0)) return null;
+  const count = Math.floor((leftMin - 1) / step);
+  return count > 0 ? { unit: step === 60 ? "hour" : "day", at: Array.from({ length: count }, (_, i) => route.end - ((i + 1) * step) / route.totalMin) } : null;
 }
 
 /** A length of time in words: "30 minutes", "1 hour", "1 hour 30 minutes", "2 days". */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
-import { Gift, ShieldCheck, Sprout, Star } from "lucide-react";
+import { Gift, Lock, ShieldCheck, Star } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskStoreItem } from "@/lib/kiosk/types";
 import { activeGroundingFor, untilWords } from "@/lib/kiosk/grounding";
@@ -17,7 +17,7 @@ import { KidScreen } from "./child/KidScreen";
 import { ParentGate } from "./ParentGate";
 import { WallPortal } from "./fx/WallPortal";
 import { rewardsNeedOk } from "@/lib/rewards";
-import { GroundedPath } from "./child/GroundedPath";
+import { TimeOffReward } from "./child/TimeOffReward";
 import { timeOffLine, useTimeOff } from "./child/useTimeOff";
 
 type Kiosk = ReturnType<typeof useKiosk>;
@@ -26,7 +26,11 @@ type Settings = { sound: boolean; haptics: boolean; readAloud: boolean };
 const stars = (n: number) => `${n} ${n === 1 ? "star" : "stars"}`;
 
 /** The reward store. Spending takes a second look on purpose: the first tap shows what's left
- *  after, the second one spends. (Waiting a beat is the hard part — so the app does it too.) */
+ *  after, the second one spends. (Waiting a beat is the hard part — so the app does it too.)
+ *
+ *  Grounded, the store still OPENS. A grounding pauses a kid's rewards, so they sit on the shelf
+ *  marked paused, with when they open again; and the one thing stars can do meanwhile, time off
+ *  the grounding (a family's choice), is the reward at the top (`TimeOffReward`). */
 export function StoreView({ kiosk, childId, tone, settings, resting = null, onClose }: { kiosk: Kiosk; childId: string; tone: string; settings: Settings; /** A house mode that rests the store ("Homework"). */ resting?: string | null; onClose: () => void }) {
   const { state } = kiosk;
   const [asking, setAsking] = useState<KioskStoreItem | null>(null);
@@ -34,10 +38,12 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
   // Waiting for a grown-up's PIN (lib/rewards.ts: the family's choice, on by default with 2+ kids).
   const [okFor, setOkFor] = useState<KioskStoreItem | null>(null);
   const spending = useRef(false);
-  // While the store rests for a grounding, stars can still do one thing: take time off it
-  // (when the family switched that on). The same offer as on the kid's own banner.
+  // While a grounding pauses the rewards, stars can still do one thing: take time off it (when
+  // the family switched that on). The same offer as on the kid's own banner.
   const [said, setSaid] = useState<string | null>(null);
   const sayTimer = useRef(0);
+  // A tap on a paused reward is answered by the line that says when they open again.
+  const [nudge, setNudge] = useState(0);
   const kid = state?.snapshot.children.find((c) => c.id === childId) ?? null;
   const offerNow = state ? trustedNow(state) : 0;
   const timeOff = useTimeOff(kiosk, kid, state ? activeGroundingFor(state.snapshot.groundings, childId, offerNow) : null, offerNow, (r) => {
@@ -56,6 +62,8 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
   // "at 6:00 PM" · "tomorrow at 8:00 AM"
   const backAt = reset?.endsAt != null ? untilWords(reset.endsAt, nowMs, tzOf(state)).replace(/^(\d)/, "at $1") : null;
   const paused = !!reset?.g.pause_rewards;
+  // "at 6:00 PM" · "when your grounding ends" · "tomorrow" · "in 3 days"
+  const opensAgain = !reset ? "" : backAt ? backAt : reset.openEnded || reset.daysLeft == null ? "when your grounding ends" : reset.lastDay ? "tomorrow" : `in ${reset.daysLeft} days`;
   const items = (state.snapshot.store_items ?? []).filter((s) => s.enabled && (s.child_id === null || s.child_id === childId)).sort((a, b) => a.sort_order - b.sort_order);
 
   function tap(item: KioskStoreItem) {
@@ -79,6 +87,13 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
     }
     feedback("navigate-in", settings);
     setAsking(item);
+  }
+
+  /** A paused reward is never a dead button: it says when the rewards open again. */
+  function pausedTap() {
+    feedback("soft-error", settings);
+    speak(`Your rewards open again ${opensAgain}.`, settings.readAloud);
+    setNudge((n) => n + 1);
   }
 
   function spend(item: KioskStoreItem) {
@@ -113,21 +128,40 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
           <p className="mt-7 text-balance font-display text-[32px] font-extrabold leading-tight text-ktext">The store is resting during {resting.toLowerCase()} time</p>
           <p className="mt-3 text-balance text-[19px] text-kmute">Your stars are safe. It opens again when a grown-up switches back.</p>
         </div>
-      ) : paused && reset ? (
-        <div className="tide-in mx-auto flex max-w-xl flex-col items-center text-center">
-          <span className="flex h-32 w-32 items-center justify-center rounded-full bg-amber-400/15 text-kwarn">
-            <Sprout className="h-16 w-16" strokeWidth={1.7} />
-          </span>
-          <p className="mt-7 text-balance font-display text-[32px] font-extrabold leading-tight text-ktext">The store is taking a short break</p>
-          <p className="mt-3 text-balance text-[19px] text-kmute">
-            {said ? said : backAt ? `It opens again ${backAt}.` : reset.openEnded || reset.daysLeft == null ? "Finish your routines and show you're ready. It'll be back." : reset.lastDay ? "Back tomorrow. You're almost there!" : `Back in ${reset.daysLeft} days. Your stars are safe.`}
-          </p>
-          {reset.endsAt != null && kid && (
-            <div className="mt-6 w-full rounded-[22px] px-4 pb-3 pt-2 text-left" style={{ background: "color-mix(in srgb, #E0A33B 14%, var(--k-panel))", boxShadow: "inset 0 0 0 1.5px color-mix(in srgb, #E0A33B 34%, transparent)" }}>
-              <GroundedPath grounding={reset} child={kid} now={nowMs} tz={tzOf(state)} strip="#E0A33B" points={points} offer={timeOff.offer} needPin={timeOff.needPin} busy={timeOff.busy} stack onTrade={timeOff.ask} />
-            </div>
+      ) : paused && reset && (timeOff.offer || items.length > 0) ? (
+        <div className="store-open">
+          {timeOff.offer && kid && <TimeOffReward grounding={reset} child={kid} now={nowMs} tz={tzOf(state)} points={points} offer={timeOff.offer} needPin={timeOff.needPin} busy={timeOff.busy} onTrade={timeOff.ask} />}
+          {items.length > 0 && (
+            <section className="tide-in" style={{ "--i": 3 } as CSSProperties} aria-label="Your rewards, paused">
+              <div className="store-shelf__head">
+                <div className="min-w-0">
+                  <h3 className="font-display text-[22px] font-extrabold leading-tight text-ktext">Your rewards</h3>
+                  <p className="mt-0.5 text-[16px] text-kmute">{reset.openEnded ? "Paused while you're grounded. Finish your routines to show you're ready." : "Paused while you're grounded. Your stars are safe."}</p>
+                </div>
+                <span key={nudge} className={cn("store-shelf__when", nudge > 0 && "pin-sway")} data-nudged={nudge > 0 || undefined}>
+                  <Lock className="h-4 w-4 shrink-0" strokeWidth={2.4} />
+                  Open again {opensAgain}
+                </span>
+              </div>
+              <div className="store-shelf">
+                {items.map((item) => (
+                  <Pressable key={item.id} haptics={settings.haptics} onClick={pausedTap} className="store-mini" aria-label={`${item.label}, ${stars(item.cost_points)}. Paused: open again ${opensAgain}.`}>
+                    <span className="store-mini__pic">
+                      <StepPic e={item.emoji ?? "🎁"} />
+                    </span>
+                    <span className="min-w-0 flex-1 text-left">
+                      <span className="line-clamp-2 font-display text-[17px] font-bold leading-tight text-ktext">{item.label}</span>
+                      <span className="mt-1 flex items-center gap-1 text-[15px] font-bold tabular-nums text-kbeacon">
+                        <Star className="h-[15px] w-[15px] fill-current" /> {item.cost_points}
+                        {item.kind === "goal" && <span className="font-semibold text-kmute">goal</span>}
+                      </span>
+                    </span>
+                    <Lock className="h-[18px] w-[18px] shrink-0 text-kmute" strokeWidth={2.2} aria-hidden />
+                  </Pressable>
+                ))}
+              </div>
+            </section>
           )}
-          {timeOff.gate}
         </div>
       ) : items.length === 0 ? (
         <div className="tide-in mx-auto flex max-w-md flex-col items-center text-center">
@@ -144,6 +178,14 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
           ))}
         </div>
       )}
+
+      {/* How a trade for time off went (it outlives the card: the trade can end the grounding). */}
+      {said && (
+        <p key={said} role="status" className="store-said">
+          <span className="tide-in">{said}</span>
+        </p>
+      )}
+      {timeOff.gate}
 
       {asking && (
         <div className="store-ask tide-fade" onClick={() => setAsking(null)}>

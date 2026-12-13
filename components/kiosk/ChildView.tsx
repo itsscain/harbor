@@ -476,7 +476,7 @@ export function ChildView({
     ? [
         ...new Set([
           ...(funOff ? routines.flatMap((r) => stepsOf(r).filter((s) => s.is_fun).map((s) => s.label)) : []),
-          ...(grounding.g.pause_rewards ? ["Store"] : []),
+          ...(grounding.g.pause_rewards ? ["Rewards"] : []),
           ...(grounding.g.pause_screen_time ? ["Screen time"] : []),
           ...(grounding.g.privileges_lost ?? []),
         ]),

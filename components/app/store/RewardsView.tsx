@@ -106,7 +106,7 @@ export function RewardsView({
             run(() => setRewardsNeedOk(on));
           }}
           label="A grown-up OKs each reward"
-          hint="The wall asks for its PIN before stars are spent, so nobody spends a sister's or a brother's. Off: kids spend their own with a press and hold."
+          hint="The wall asks for its PIN before stars are spent, so nobody spends a sister's or a brother's. Off: kids spend their own."
           className="py-3"
         />
       </section>
@@ -158,7 +158,7 @@ export function RewardsView({
       <Sheet open={goalOpen} onClose={() => setGoalOpen(false)} title="Family goal" description="A shared reward — everyone's stars fill it together, on the wall's home screen.">
         <GoalForm goal={goal} />
       </Sheet>
-      <Sheet open={timeOffOpen} onClose={() => setTimeOffOpen(false)} title="Time off for stars" description="A grounded kid can spend stars to end their grounding sooner. They see how many more stars it takes, so doing their steps gets them there.">
+      <Sheet open={timeOffOpen} onClose={() => setTimeOffOpen(false)} title="Time off for stars" description="A grounded kid can spend stars to end their grounding sooner. It's the one reward open in their store while they're grounded; their other rewards stay paused.">
         <TimeOffForm timeOff={timeOff} pinAsked={ok} />
       </Sheet>
     </>
@@ -230,7 +230,7 @@ function TimeOffForm({ timeOff, pinAsked }: { timeOff: TimeOffSetting; pinAsked:
   return (
     <ActionForm action={saveTimeOff} className="space-y-5">
       <div className="rounded-xl border border-line px-3.5">
-        <Toggle checked={on} onChange={setOn} name="on" label="Let a grounded kid trade stars for time off" hint="It shows on their screen with a path to the end, so there's something to work toward." className="py-2.5" />
+        <Toggle checked={on} onChange={setOn} name="on" label="Let a grounded kid trade stars for time off" hint="It's in their store and on their own screen, with a path to the end and how many more stars it takes." className="py-2.5" />
       </div>
       <Field label="Costs">
         <Stepper name="stars" defaultValue={timeOff.stars} min={1} max={100000} presets={[20, 50, 100, 200]} suffix="★" label="Stars" />
@@ -251,6 +251,7 @@ function TimeOffForm({ timeOff, pinAsked }: { timeOff: TimeOffSetting; pinAsked:
       <ul className="space-y-1.5 text-sm text-fg-muted">
         <li>Only for a grounding with an end time (set one on the Ground switch).</li>
         <li>At most half of a grounding can be earned back.</li>
+        <li>It&apos;s always the whole amount. In the last stretch, with less than that left, there&apos;s nothing to buy.</li>
         <li>{pinAsked ? "The wall asks for its PIN each time, like any reward (\"A grown-up OKs each reward\" is on)." : "They can do it themselves with a press and hold, and your phone is told each time."}</li>
       </ul>
       <FormError />

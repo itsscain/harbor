@@ -95,6 +95,10 @@ reads as unfinished.
 - **Press and hold is the one gesture for things that must be meant** (`fx/HoldButton`): water
   rises in the button while the finger stays down, and only a full button counts. A quick tap
   is never an error; the water laps and falls back. Use it instead of an "Are you sure?".
+- **Paused is shown, never hidden.** Something a kid can't use right now (a fun step, or their
+  rewards while grounded) stays where it lives, quieter, with a lock and when it comes back;
+  tapping it says so. A button is never dead. What IS open then goes first, as the biggest
+  thing on the screen (a grounded kid's store opens on the one reward they can get).
 - **Things have a place.** A tab arrives from the side of the rail it lives on; a sheet comes up
   from the bottom and goes back there; a kid's world opens out of their face. Nothing appears
   with no motion at all: content that swaps in place fades (`tide-fade`), keyed by what changed.

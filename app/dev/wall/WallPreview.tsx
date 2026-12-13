@@ -19,6 +19,8 @@ import type { KioskEvent, KioskPhoto, KioskSnapshot, KioskState } from "@/lib/ki
 import { withStamp } from "@/lib/kiosk/personDay";
 import { memberMap, toMembers } from "@/lib/members";
 import { dayKeyInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
+import { activeGroundingFor, readTimeOff, timeOffOffer } from "@/lib/kiosk/grounding";
+import { trustedNow } from "@/lib/kiosk/time";
 
 // Development-only mock wall for Harbor 3: the real KioskShell over an in-memory family —
 // two grown-ups, three kids, a busy day. Taps update local state (no network).
@@ -414,7 +416,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false }: { ask?: boolean; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null }: { ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -442,6 +444,22 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (corner) s = { ...s, snapshot: { ...s.snapshot, corners: [{ id: "cr1", child_id: CADE, reason: null, feeling: null, duration_minutes: 5, started_at: new Date(Date.now() - 70_000).toISOString(), ended_at: null, status: "active", plan: { steps: ["Sit somewhere cozy", "Take five slow breaths", "Think of one thing to try next time"], encouragement: "You can always start again.", reminder: "Feelings come and go, like waves." }, report: null }] } };
     // ?stars=8: how many stars Milo has saved.
     if (stars != null) s = { ...s, points: { ...s.points, [CADE]: stars } };
+    // ?rewards=9: a store with that many rewards (longer names, bigger prices).
+    if (rewards != null) {
+      const more = [
+        ["Trip to the trampoline park", "🤸", 1200],
+        ["Pick what's for dinner", "🍕", 150],
+        ["One hour of video games", "🎮", 300],
+        ["A new book from the bookstore", "📚", 450],
+        ["Sleepover with a friend", "🏕️", 2500],
+        ["Day at the water park", "🏊", 3999],
+        ["Bake cookies together", "🍪", 200],
+        ["Choose the weekend adventure", "🚲", 800],
+      ] as const;
+      const base = s.snapshot.store_items ?? [];
+      const all = [...base, ...more.map(([label, emoji, cost_points], i) => ({ id: `sx${i}`, child_id: null, label, emoji, image_url: null, cost_points, kind: "reward", sort_order: 10 + i, enabled: true }))];
+      s = { ...s, snapshot: { ...s.snapshot, store_items: all.slice(0, Math.max(0, rewards)) } };
+    }
     if (!grounded) return s;
     // ?grounded=1 — Milo is grounded by the switch (no end date): fun, rewards and screens paused,
     // and (his bedtime is 8:00, 7:00 when grounded) his bedtime routine opens an hour sooner.
@@ -454,7 +472,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
       snapshot: {
         ...s.snapshot,
         // ?trade=20: the family lets a grounded kid trade 20 stars for an hour off.
-        ...(trade ? { household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), groundedTimeOff: { on: true, stars: trade, kind: "minutes", amount: 60 }, rewardsNeedOk: ask } } } : null),
+        ...(trade ? { household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), groundedTimeOff: share ? { on: true, stars: trade, kind: "percent", amount: share } : { on: true, stars: trade, kind: "minutes", amount: 60 }, rewardsNeedOk: ask } } } : null),
         children: s.snapshot.children.map((c) => (c.id === CADE ? { ...c, settings: { ...(c.settings as Record<string, unknown>), bedtime: "20:00", groundedBedtime: "19:00" } } : c)),
         routines: [...s.snapshot.routines, { id: "r-cade-bed", child_id: CADE, name: "Bedtime", type: "schedule", active: true, sort_order: 5, start_time: "19:00", end_time: "20:30", days_of_week: null }],
         steps: [
@@ -545,17 +563,20 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
         }),
       // (What the server does for a real wall: the stars and the new end time together.)
       groundTimeOff: async (childId: string) => {
-        const set = (state.snapshot.household.settings as Record<string, unknown>).groundedTimeOff as { stars: number; amount: number } | undefined;
+        const set = readTimeOff(state.snapshot.household.settings);
         const have = state.points[childId] ?? 0;
-        if (!set) return { ok: false, reason: "off" };
-        if (have < set.stars) return { ok: false, reason: "stars", need: set.stars - have };
+        const at = trustedNow(state);
+        const a = activeGroundingFor(state.snapshot.groundings, childId, at);
+        const offer = a ? timeOffOffer(set, a, have, at) : null;
+        if (!offer) return { ok: false, reason: "off" };
+        if (offer.state !== "ready") return { ok: false, reason: offer.state, need: offer.need };
         await new Promise((r) => window.setTimeout(r, 500));
         setState((s) => ({
           ...s,
           points: { ...s.points, [childId]: (s.points[childId] ?? 0) - set.stars },
-          snapshot: { ...s.snapshot, groundings: (s.snapshot.groundings ?? []).map((g) => (g.child_id === childId && g.ends_at ? { ...g, ends_at: new Date(Date.parse(g.ends_at) - set.amount * 60_000).toISOString(), earned_back_min: (g.earned_back_min ?? 0) + set.amount } : g)) },
+          snapshot: { ...s.snapshot, groundings: (s.snapshot.groundings ?? []).map((g) => (g.child_id === childId && g.ends_at ? { ...g, ends_at: new Date(Date.parse(g.ends_at) - offer.minutes * 60_000).toISOString(), earned_back_min: (g.earned_back_min ?? 0) + offer.minutes } : g)) },
         }));
-        return { ok: true, tookMin: set.amount, ended: false };
+        return { ok: true, tookMin: offer.minutes, ended: false };
       },
       requestSomething: (childId: string, kind: string, opts?: { amount?: number | null }) =>
         setState((s) => ({

@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { ShieldCheck, Sprout, Star } from "lucide-react";
 import type { KioskChild } from "@/lib/kiosk/types";
-import { groundingRoute, spanWords, type ActiveGrounding, type TimeOffOffer } from "@/lib/kiosk/grounding";
+import { groundingRoute, routeMarks, spanWords, type ActiveGrounding, type TimeOffOffer } from "@/lib/kiosk/grounding";
 import { childColor } from "@/lib/kiosk/colors";
 import { formatTimeInTz } from "@/lib/tz";
 import { ChildAvatar } from "../ChildAvatar";
@@ -14,18 +14,20 @@ import { HoldButton } from "../fx/HoldButton";
  *  kid's OWN color, and at its end is their own face — being ungrounded is getting back to
  *  yourself. The sprout is where they are now and it creeps along as time passes. When stars buy
  *  time off, the face comes closer and the stretch behind it turns their color: the finish line
- *  really moves. No numbers ticking down; just a path getting shorter.
+ *  really moves. No numbers ticking down; just a path getting shorter, with a dot for each hour
+ *  (or each day) still to go.
  *
- *  Beside it, when the family switched it on: "Take 1 hour off" for stars (a press and hold, or
- *  a grown-up's PIN), or how many more stars it takes — something to work toward. */
+ *  Beside it, when the family switched it on (`offer`): "Take 1 hour off" for stars (a press and
+ *  hold, or a grown-up's PIN), or how many more stars it takes — something to work toward. The
+ *  store draws the same path with its own, bigger button, so there it comes without one. */
 export function GroundedPath({
   grounding,
   child,
   now,
   tz,
   strip,
-  points,
-  offer,
+  points = 0,
+  offer = null,
   needPin = false,
   busy = false,
   stack = false,
@@ -38,23 +40,23 @@ export function GroundedPath({
   /** The grounded color (the banner's). */
   strip: string;
   /** The stars they have saved. */
-  points: number;
-  offer: TimeOffOffer | null;
+  points?: number;
+  /** Stars for time off, when this place offers the trade itself. */
+  offer?: TimeOffOffer | null;
   /** This family has a grown-up OK every reward: the trade asks for the PIN. */
   needPin?: boolean;
   busy?: boolean;
   /** The trade sits under the path instead of beside it (a narrow place, like the resting store). */
   stack?: boolean;
-  onTrade: () => void;
+  onTrade?: () => void;
 }) {
   const route = groundingRoute(grounding, now);
   if (!route) return null;
   const me = childColor(child);
-  // An hour mark for each hour still to go (when that's a number you can count).
-  const leftMin = Math.max(0, (route.end - route.now) * route.totalMin);
-  const hours = leftMin > 60 && leftMin <= 12 * 60 ? Math.floor((leftMin - 1) / 60) : 0;
-  const ticks = Array.from({ length: hours }, (_, i) => route.end - ((i + 1) * 60) / route.totalMin);
+  // A mark for each hour, or each day, still to go (when that's a number you can count).
+  const marks = routeMarks(route);
   const what = offer ? spanWords(offer.minutes) : "";
+  const trade = () => onTrade?.();
   return (
     <div className={stack ? "gpath gpath--stack" : "gpath"} style={{ "--strip": strip, "--me": me, "--now": route.now, "--end": route.end } as CSSProperties}>
       <div
@@ -66,8 +68,8 @@ export function GroundedPath({
           <span className="gpath__track" />
           <span className="gpath__done" />
           {route.earnedMin > 0 && <span className="gpath__won" />}
-          {ticks.map((t) => (
-            <span key={t} className="gpath__tick" style={{ left: `${t * 100}%` }} />
+          {marks?.at.map((t) => (
+            <span key={t} className="gpath__tick" data-unit={marks.unit} style={{ left: `${t * 100}%` }} />
           ))}
           <span className="gpath__you">
             <Sprout className="h-[17px] w-[17px]" strokeWidth={2.4} />
@@ -81,7 +83,7 @@ export function GroundedPath({
       {offer &&
         (offer.state === "ready" ? (
           needPin ? (
-            <Pressable haptics disabled={busy} onClick={onTrade} className="gpath__go">
+            <Pressable haptics disabled={busy} onClick={trade} className="gpath__go">
               <span className="gpath__price">
                 <Star className="h-[15px] w-[15px] fill-current" /> {offer.stars}
               </span>
@@ -90,7 +92,7 @@ export function GroundedPath({
               </span>
             </Pressable>
           ) : (
-            <HoldButton onHold={onTrade} disabled={busy} caption={null} className="gpath__go" water="color-mix(in srgb, var(--me) 55%, transparent)">
+            <HoldButton onHold={trade} disabled={busy} caption={null} className="gpath__go" water="color-mix(in srgb, var(--me) 55%, transparent)">
               <span className="gpath__price">
                 <Star className="h-[15px] w-[15px] fill-current" /> {offer.stars}
               </span>
@@ -108,7 +110,7 @@ export function GroundedPath({
             </span>
           </div>
         ) : (
-          <p className="gpath__cap">That&apos;s all the time you can earn back.</p>
+          <p className="gpath__cap">{offer.state === "soon" ? "Almost there." : "That's all the time you can earn back."}</p>
         ))}
     </div>
   );

@@ -385,11 +385,11 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   lib/kid.ts) — a grounding is over the minute `ends_at` passes, whatever its row says; the pulse then marks
   it `ended`. **The kid sees how long**: the banner says "Grounded until 6:00 PM" and "2 hours 10 minutes to
   go" (`untilWords` / `leftWords`: never seconds, it isn't a countdown), the ring round its mark drains
-  (`groundingLeftShare`), an open-ended one says "A grown-up decides when it ends", the store says when it
-  opens again, and for two minutes after it ends the wall says "Your grounding is over"
-  (`groundingJustOver`). **The way back** (`child/GroundedPath.tsx`, in the banner and on the resting store):
+  (`groundingLeftShare`), an open-ended one says "A grown-up decides when it ends", their rewards say when they
+  open again, and for two minutes after it ends the wall says "Your grounding is over"
+  (`groundingJustOver`). **The way back** (`child/GroundedPath.tsx`, in the banner and in the store's time-off reward):
   the grounding drawn as one path from the grounded color to the kid's own, their face at the end, a sprout
-  for "now" and a dot per hour to go (`groundingRoute`). **Stars for time off (0098)**: a family's choice
+  for "now" and a dot per hour, or per day, to go (`groundingRoute`, `routeMarks`). **Stars for time off (0098)**: a family's choice
   (phone: Rewards → "Time off for stars"; `households.settings.groundedTimeOff {on, stars, kind minutes|percent,
   amount}`, `readTimeOff`). The wall shows "Hold: take 1 hour off" or "12 more takes 1 hour off"
   (`timeOffOffer`, `child/useTimeOff.tsx`); the trade is ONE server call that needs the internet —
@@ -398,9 +398,18 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   `groundings.earned_back_min` grows; at most HALF of the grounding as first set can be earned back; the
   same op twice does nothing. The finish line on the path moves closer and the far stretch turns the kid's
   color. It asks for the PIN when the family has a grown-up OK rewards (lib/rewards.ts); otherwise it's a
-  press and hold and the grown-ups' phones are told ("moments"). Checks: `node scripts/check-schedule.mjs`
-  (section 3). Preview: `/dev/wall?view=child&grounded=1&for=180&trade=20` (`for` = minutes to go, `-1` = just
-  ended; `trade` = the price, `stars` = their balance, `earned` = minutes earned back, `ask=1` = PIN).
+  press and hold and the grown-ups' phones are told ("moments"). **A trade is always whole (0099)**: never the
+  last few minutes for the full price. With less than one trade left to go (or a share of what's left under
+  15 minutes, `TIME_OFF_LEAST`) the offer's state is `soon` ("Almost there") and the server answers `soon`
+  without charging. **Grounded, the store still OPENS** (`StoreView`): a grounding pauses a kid's REWARDS
+  (`pause_rewards`; only the wall reads it), not the door. They sit on the shelf marked paused with when they
+  open again (a tap says so), and time off is the one reward that's open, at the top
+  (`child/TimeOffReward.tsx`: what it costs, "335 now, 235 after", the way back, then a hold or "Ask a
+  grown-up"). No end time, or the choice switched off: just the paused shelf. Checks:
+  `node scripts/check-schedule.mjs` (section 3). Preview: `/dev/wall?view=child&grounded=1&for=180&trade=20`
+  (`for` = minutes to go, `-1` = just ended; `trade` = the price, `share=25` = a quarter of what's left instead
+  of an hour, `stars` = their balance, `earned` = minutes earned back, `ask=1` = PIN, `rewards=N` = a store
+  with N rewards); tap Store on it for the grounded store.
   Steps a parent marks **Fun** (`routine_steps.is_fun`; the editor's "Fun step" switch) are paused while
   `pause_fun`: ONE rule in `lib/kiosk/grounding.ts` (`funPausedFor`, `stepPaused`, `stepsToFinish`) used by
   ChildView, `childStatus.ts`, the Lantern (`routineProgress(…, childId)`) — and mirrored in `lib/kid.ts` +

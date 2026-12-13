@@ -162,14 +162,25 @@ eq("how a stretch reads", [D.dayOffSpan(brk[0], "2026-12-11"), D.dayOffSpan({ fr
     eq("not enough yet: how many more", G.timeOffOffer(set, four(), 38, now), { minutes: 60, stars: 50, need: 12, state: "stars" });
     eq("half the grounding is the most that can be earned back", [G.timeOffOffer(set, four({ ends_at: iso(began + 3 * 3_600_000), earned_back_min: 60 }), 500, now).state, G.timeOffOffer(set, four({ ends_at: iso(began + 2 * 3_600_000), earned_back_min: 120 }), 500, now).state], ["ready", "cap"]);
     eq("a short grounding just begun: an hour would be more than half of it", G.timeOffOffer(set, G.activeGroundingFor([g({ created_at: iso(now), ends_at: iso(now + 90 * 60_000) })], "kid-1", now), 500, now).state, "cap");
-    eq("…but its last half hour can be traded away", G.timeOffOffer(set, G.activeGroundingFor([g({ created_at: iso(began), ends_at: iso(began + 90 * 60_000) })], "kid-1", now), 500, now), { minutes: 30, stars: 50, need: 0, state: "ready" });
+    eq("…and in its last half hour there is nothing to buy: an hour is more than what's left", G.timeOffOffer(set, G.activeGroundingFor([g({ created_at: iso(began), ends_at: iso(began + 90 * 60_000) })], "kid-1", now), 500, now).state, "soon");
     eq("a quarter of what's left, to the next five minutes", G.timeOffOffer({ ...set, kind: "percent", amount: 25 }, four(), 500, now).minutes, 45);
-    eq("less than a whole trade left: it takes what's left", G.timeOffOffer({ ...set, amount: 30 }, G.activeGroundingFor([g({ created_at: iso(now - 5 * 3_600_000), ends_at: iso(now + 12 * 60_000) })], "kid-1", now), 500, now).minutes, 12);
+    // A trade is always the whole thing the family priced, never the last minutes for the full price.
+    const last = (min, over = {}) => G.activeGroundingFor([g({ created_at: iso(now - 5 * 3_600_000), ends_at: iso(now + min * 60_000), ...over })], "kid-1", now);
+    eq("less than a whole trade left: nothing to buy, however many stars", [G.timeOffOffer({ ...set, amount: 30 }, last(12), 500, now).state, G.timeOffOffer(set, last(6), 500, now).state, G.timeOffOffer(set, last(59), 500, now).state], ["soon", "soon", "soon"]);
+    eq("exactly one trade left: it can be taken", G.timeOffOffer(set, last(60), 500, now), { minutes: 60, stars: 50, need: 0, state: "ready" });
+    eq("almost there comes before 'not enough stars'", G.timeOffOffer(set, last(20), 0, now).state, "soon");
+    eq("a share of what's left: 15 minutes is the smallest trade", [G.timeOffOffer({ ...set, kind: "percent", amount: 25 }, last(40), 500, now).state, G.timeOffOffer({ ...set, kind: "percent", amount: 25 }, last(60), 500, now), G.timeOffOffer({ ...set, kind: "percent", amount: 50 }, last(20), 500, now).state], ["soon", { minutes: 15, stars: 50, need: 0, state: "ready" }, "soon"]);
     eq("a length of time in words", [G.spanWords(30), G.spanWords(60), G.spanWords(90), G.spanWords(120), G.spanWords(45)], ["30 minutes", "1 hour", "1 hour 30 minutes", "2 hours", "45 minutes"]);
     const pct = (r) => [Math.round(r.now * 100), Math.round(r.end * 100), r.earnedMin, r.totalMin];
     eq("the way back: a quarter of the way, the finish at the far end", pct(G.groundingRoute(four(), now)), [25, 100, 0, 240]);
     eq("…and after an hour is earned back the finish is three quarters along", pct(G.groundingRoute(four({ ends_at: iso(began + 3 * 3_600_000), earned_back_min: 60 }), now)), [25, 75, 60, 240]);
     eq("no path without an end time", G.groundingRoute(open, now), null);
+    // Something to count along the way: a mark per hour to go, or per day to go.
+    const marks = (a) => { const m = G.routeMarks(G.groundingRoute(a, now)); return m ? [m.unit, m.at.length] : null; };
+    eq("three hours to go: a mark for each of the two hours in between", marks(four()), ["hour", 2]);
+    eq("five days to go: a mark for each day", marks(G.activeGroundingFor([g({ created_at: iso(now - 19 * 3_600_000), ends_at: iso(now + 5 * 86_400_000 + 6 * 60_000) })], "kid-1", now)), ["day", 5]);
+    eq("eighteen hours, the last hour, or a month: no marks", [marks(last(18 * 60)), marks(last(50)), marks(last(30 * 24 * 60))], [null, null, null]);
+    eq("the marks sit between now and the end", (() => { const r = G.groundingRoute(four(), now); return G.routeMarks(r).at.every((t) => t > r.now && t < r.end); })(), true);
   }
 
   eq("just over: said for two minutes, then not", [G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six + 30_000) === six, G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six + 121_000), G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six - 1), G.groundingJustOver([g()], "kid-1", now)], [true, null, null, null]);
