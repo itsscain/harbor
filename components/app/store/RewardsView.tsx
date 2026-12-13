@@ -29,7 +29,6 @@ export function RewardsView({
   goal,
   familyStars,
   needOk = false,
-  pinSet = true,
   timeOff = TIME_OFF_DEFAULT,
 }: {
   rewards: Reward[];
@@ -38,7 +37,6 @@ export function RewardsView({
   familyStars: number;
   /** The wall asks for the PIN before stars are spent. */
   needOk?: boolean;
-  pinSet?: boolean;
   /** Stars for time off a grounding. */
   timeOff?: TimeOffSetting;
 }) {
@@ -108,7 +106,7 @@ export function RewardsView({
             run(() => setRewardsNeedOk(on));
           }}
           label="A grown-up OKs each reward"
-          hint={pinSet ? "The wall asks for your PIN before stars are spent, so nobody spends a sister's or a brother's." : "The wall asks for your PIN before stars are spent. Set a wall PIN in Settings for this to work."}
+          hint="The wall asks for its PIN before stars are spent, so nobody spends a sister's or a brother's. Off: kids spend their own with a press and hold."
           className="py-3"
         />
       </section>
@@ -161,7 +159,7 @@ export function RewardsView({
         <GoalForm goal={goal} />
       </Sheet>
       <Sheet open={timeOffOpen} onClose={() => setTimeOffOpen(false)} title="Time off for stars" description="A grounded kid can spend stars to end their grounding sooner. They see how many more stars it takes, so doing their steps gets them there.">
-        <TimeOffForm timeOff={timeOff} pinAsked={pinSet && ok} />
+        <TimeOffForm timeOff={timeOff} pinAsked={ok} />
       </Sheet>
     </>
   );
@@ -253,7 +251,7 @@ function TimeOffForm({ timeOff, pinAsked }: { timeOff: TimeOffSetting; pinAsked:
       <ul className="space-y-1.5 text-sm text-fg-muted">
         <li>Only for a grounding with an end time (set one on the Ground switch).</li>
         <li>At most half of a grounding can be earned back.</li>
-        <li>{pinAsked ? "The wall asks for your PIN each time, like any reward." : "They can do it themselves with a press and hold, and your phone is told each time."}</li>
+        <li>{pinAsked ? "The wall asks for its PIN each time, like any reward (\"A grown-up OKs each reward\" is on)." : "They can do it themselves with a press and hold, and your phone is told each time."}</li>
       </ul>
       <FormError />
       <SheetActions>

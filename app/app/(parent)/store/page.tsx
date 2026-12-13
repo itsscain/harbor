@@ -46,7 +46,6 @@ export default async function StorePage() {
         goal={goal}
         familyStars={(balances ?? []).reduce((n, b) => n + (b.points_total ?? 0), 0)}
         needOk={rewardsNeedOk(household.settings, (kids ?? []).length)}
-        pinSet={!!household.parent_pin_hash}
         timeOff={readTimeOff(household.settings)}
       />
     </>
