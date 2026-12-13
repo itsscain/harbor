@@ -141,7 +141,7 @@ function learnMock(fresh: boolean): KidLearnData {
 const LEARN = learnMock(false);
 const LEARN_NEW = learnMock(true);
 
-export default async function DevKidPage({ searchParams }: { searchParams: Promise<{ tab?: string; state?: string; type?: string }> }) {
+export default async function DevKidPage({ searchParams }: { searchParams: Promise<{ tab?: string; state?: string; type?: string; until?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
 
@@ -167,7 +167,7 @@ export default async function DevKidPage({ searchParams }: { searchParams: Promi
     sp.state === "new"
       ? { routines: [], totalRoutines: 0, chores: [], corner: null, grounding: null }
       : sp.state === "status"
-        ? { ...DAY, corner: { id: "k1", endsAt: "2026-10-03T21:04:00.000Z" }, grounding: { id: "g1", reason: null, endsOn: null, daysLeft: null, since: "2026-10-02", pauseFun: true } }
+        ? { ...DAY, corner: { id: "k1", endsAt: "2026-10-03T21:04:00.000Z" }, grounding: { id: "g1", reason: null, endsOn: null, daysLeft: null, since: "2026-10-02", pauseFun: true, ...(sp.until === "1" ? { endsAt: "2026-10-03T22:00:00.000Z", untilLabel: "6:00 PM", leftLabel: "2 hours 10 minutes" } : null) } }
         : DAY;
 
   return (

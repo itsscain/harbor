@@ -125,6 +125,14 @@ async function handle(req: Request) {
     console.error(e instanceof Error ? e.message : e);
   }
 
+  // 5) A GROUNDING whose set time has passed: the walls and phones already treat it as over
+  //    (lib/kiosk/grounding.ts); this marks the row so nothing is left switched "on".
+  try {
+    await admin.from("groundings").update({ status: "ended" }).eq("status", "active").not("ends_at", "is", null).lte("ends_at", now.toISOString());
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+  }
+
   // Housekeeping on the :00 pulse (hourly): the files of photos removed 30+ days ago and of
   // uploads that never finished. Never allowed to get in the way of the reminders above.
   let photos: { files: number; rows: number } | undefined;

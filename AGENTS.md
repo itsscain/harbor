@@ -374,10 +374,21 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   `node scripts/check-music.mjs [k1 g23 …]` (fast, per band) and the full `check-learn.mjs`; hear and
   see everything at `/dev/music` (`window.__music.meter()` reads the output level — the Browser
   pane can't play sound to you). Grades 6–8 read on their own (voice "keys").
-- **Grounding = a switch (0094/0095)**: the phone's "Ground" switch (`GroundSwitch` in
-  `components/app/kids/KidTodayParts.tsx`, on each Today kid card and the kid page) → `setGrounded(childId, on)`
-  in hub-actions: an open-ended `groundings` row (`ends_on` null = on until a grown-up flips it off) with
-  `pause_rewards`, `pause_screen_time` and `pause_fun` on. Timed groundings (an end date) still work.
+- **Grounding = a switch (0094/0095/0097)**: the phone's "Ground" switch (`GroundSwitch` in
+  `components/app/kids/KidTodayParts.tsx`, on each Today kid card and the kid page). Switching it ON opens
+  "Until when?" (`GroundSheet` → `groundUntil` in hub-actions): until a grown-up switches it off (`ends_on`
+  and `ends_at` null), or until a day and a time in the family's zone (**`ends_at`**, 0097); switching it OFF
+  is one tap (`setGrounded(childId, false)`). The row has `pause_rewards`, `pause_screen_time` and `pause_fun`
+  on. Groundings counted in days (`ends_on`) still work. **Who is grounded is ONE rule**:
+  `activeGroundingFor(groundings, childId, now)` on the wall (pass `trustedNow(state)`, so a tablet clock set
+  ahead can't end it) and `groundingInForce(row, now, todayKey)` for anything that reads rows (lib/today.ts,
+  lib/kid.ts) — a grounding is over the minute `ends_at` passes, whatever its row says; the pulse then marks
+  it `ended`. **The kid sees how long**: the banner says "Grounded until 6:00 PM" and "2 hours 10 minutes to
+  go" (`untilWords` / `leftWords`: never seconds, it isn't a countdown), the ring round its mark drains
+  (`groundingLeftShare`), an open-ended one says "A grown-up decides when it ends", the store says when it
+  opens again, and for two minutes after it ends the wall says "Your grounding is over"
+  (`groundingJustOver`). Checks: `node scripts/check-schedule.mjs` (section 3). Preview:
+  `/dev/wall?view=child&grounded=1&for=130` (minutes; `-1` = just ended).
   Steps a parent marks **Fun** (`routine_steps.is_fun`; the editor's "Fun step" switch) are paused while
   `pause_fun`: ONE rule in `lib/kiosk/grounding.ts` (`funPausedFor`, `stepPaused`, `stepsToFinish`) used by
   ChildView, `childStatus.ts`, the Lantern (`routineProgress(…, childId)`) — and mirrored in `lib/kid.ts` +

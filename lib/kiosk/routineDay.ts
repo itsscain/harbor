@@ -102,7 +102,7 @@ export function kidNow(state: KioskState, child: KioskChild): KidNow | null {
     closesIn: windowCountdown(main.w, now, tz).untilCloseMin ?? 0,
     windowMin: (minOf(main.w.end_time!) - minOf(main.w.start_time!) + 1440) % 1440,
     closesAt: formatClock(main.w.end_time!),
-    grounded: !!activeGroundingFor(state.snapshot.groundings, child.id),
+    grounded: !!activeGroundingFor(state.snapshot.groundings, child.id, now),
     finished: stepPlan(main.steps, done).finished,
     also: open.slice(1).filter((x) => !stepPlan(x.steps, done).finished).map((x) => x.routine),
   };

@@ -19,6 +19,7 @@ import { routinePhase } from "@/lib/kiosk/personDay";
 import { readHouseMode, requestSummary, requestKindMeta, type HouseModeState } from "@/lib/command";
 import { routineEmoji } from "@/lib/routine-emoji";
 import type { KioskChore, KioskEvent, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
+import { groundingInForce, untilWords } from "@/lib/kiosk/grounding";
 
 // The Today screen's view model — "what needs me, how are the kids doing, what's tonight" —
 // computed server-side in the FAMILY time zone (not the server's UTC day, which used to reset
@@ -39,6 +40,9 @@ export type TodayKid = {
   grounded: boolean;
   /** Which day of being grounded this is (1 = since today) — so a switch isn't forgotten on. */
   groundedDay: number | null;
+  /** When it ends, if a grown-up set a time: the instant, and how it's said ("6:00 PM", "tomorrow at 8:00 AM"). */
+  groundedUntil?: string | null;
+  groundedUntilLabel?: string | null;
   routine: {
     id: string;
     name: string;
@@ -252,7 +256,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       ? supabase.from("corners").select("child_id, started_at, duration_minutes").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
       : none,
     kidIds.length
-      ? supabase.from("groundings").select("child_id, ends_on, pause_fun, started_on").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
+      ? supabase.from("groundings").select("child_id, ends_on, ends_at, pause_fun, started_on").in("child_id", kidIds).eq("status", "active").is("deleted_at", null)
       : none,
     supabase.from("device_pairings").select("status").eq("household_id", household.id),
     supabase.from("store_items").select("id", { count: "exact", head: true }).eq("household_id", household.id).is("deleted_at", null),
@@ -271,7 +275,8 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       .filter((c) => new Date(c.started_at).getTime() + (c.duration_minutes ?? 5) * 60_000 > nowMs)
       .map((c) => c.child_id),
   );
-  const activeGroundings = (groundings ?? []).filter((g) => !g.ends_on || g.ends_on >= todayKey);
+  const activeGroundings = (groundings ?? []).filter((g) => groundingInForce(g, nowMs, todayKey));
+  const groundedUntil = new Map(activeGroundings.filter((g) => g.ends_at).map((g) => [g.child_id, g.ends_at as string]));
   const groundedKids = new Set(activeGroundings.map((g) => g.child_id));
   const groundedSince = new Map(activeGroundings.filter((g) => g.started_on).map((g) => [g.child_id, g.started_on as string]));
   // Grounded kids' fun steps are paused on the wall, so they don't count here either.
@@ -416,6 +421,8 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       stars: pointsBy.get(k.id) ?? 0,
       status: calmKids.has(k.id) ? "calm" : groundedKids.has(k.id) ? "grounded" : null,
       grounded: groundedKids.has(k.id),
+      groundedUntil: groundedUntil.get(k.id) ?? null,
+      groundedUntilLabel: groundedUntil.has(k.id) ? untilWords(Date.parse(groundedUntil.get(k.id)!), nowMs, tz) : null,
       groundedDay: groundedSince.has(k.id) ? Math.max(1, Math.round((Date.parse(`${todayKey}T12:00:00Z`) - Date.parse(`${groundedSince.get(k.id)}T12:00:00Z`)) / 86_400_000) + 1) : null,
       routine,
       routinesToday: mine.length,

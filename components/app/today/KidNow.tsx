@@ -50,7 +50,7 @@ export function KidNow({ kid }: { kid: TodayKid }) {
             )}
             {kid.status === "grounded" && (
               <span className="shrink-0 rounded-full bg-beacon/15 px-2 py-0.5 text-xs font-semibold text-beacon">
-                Grounded{kid.groundedDay && kid.groundedDay > 1 ? ` · day ${kid.groundedDay}` : ""}
+                Grounded{kid.groundedUntilLabel ? ` until ${kid.groundedUntilLabel}` : kid.groundedDay && kid.groundedDay > 1 ? ` · day ${kid.groundedDay}` : ""}
               </span>
             )}
           </div>
@@ -98,7 +98,7 @@ export function KidNow({ kid }: { kid: TodayKid }) {
         >
           Calm
         </QuickButton>
-        <GroundSwitch kidId={kid.id} grounded={kid.grounded} compact />
+        <GroundSwitch kidId={kid.id} kidName={kid.name} grounded={kid.grounded} until={kid.groundedUntilLabel ?? null} compact />
       </div>
     </div>
   );

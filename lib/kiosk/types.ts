@@ -376,12 +376,15 @@ export type KioskGrounding = {
   started_on: string;
   /** null = open-ended: grounded until a grown-up flips it off (0095). */
   ends_on: string | null;
+  /** The moment it ends, when a grown-up set one on the Ground switch (0097). */
+  ends_at?: string | null;
   pause_rewards: boolean;
   pause_screen_time: boolean;
   /** Fun steps are paused while grounded (0094; absent on older rows = paused). */
   pause_fun?: boolean;
   privileges_lost: string[] | null;
   status: string;
+  created_at?: string;
 };
 
 export type KioskCornerPlan = {

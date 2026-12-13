@@ -4,6 +4,8 @@
 // 1. A grounded kid's earlier bedtime: only the routine that IS bedtime moves, and only while grounded.
 // 2. Days off (no school, a break, one kid home): school-day routines rest, weekend ones run,
 //    everything else keeps its own days.
+// 3. A grounding with an end time (lib/kiosk/grounding.ts): in force until that minute, how it's
+//    said to a kid ("until 6:00 PM", "2 hours 10 minutes to go"), and the ring that drains.
 
 import { createJiti } from "jiti";
 import { dirname, join } from "node:path";
@@ -15,6 +17,7 @@ const S = await jiti.import(pathToFileURL(ROOT + "/lib/kiosk/schedule.ts").href)
 const D = await jiti.import(pathToFileURL(ROOT + "/lib/kiosk/dayOff.ts").href);
 const C = await jiti.import(pathToFileURL(ROOT + "/lib/kiosk/calendar.ts").href);
 const T = await jiti.import(pathToFileURL(ROOT + "/lib/tz.ts").href);
+const G = await jiti.import(pathToFileURL(ROOT + "/lib/kiosk/grounding.ts").href);
 
 let fails = 0;
 let passes = 0;
@@ -109,6 +112,46 @@ eq("…and a one-day day off just goes", D.withoutDay([{ from: "2026-12-24", to:
 eq("what's over is forgotten, soonest first", D.tidyDaysOff([{ from: "2027-02-15", to: "2027-02-15" }, { from: "2026-11-26", to: "2026-11-27" }, ...brk], "2026-12-11").map((d) => d.from), ["2026-12-21", "2027-02-15"]);
 eq("bad entries are dropped on read", D.daysOffFrom({ days_off: [{ from: "2026-12-21", to: "2026-12-20" }, { from: "x" }, null, { from: "2026-12-21", to: "2026-12-21", who: ["a", 3] }] }), [{ from: "2026-12-21", to: "2026-12-21", label: null, who: ["a"] }]);
 eq("how a stretch reads", [D.dayOffSpan(brk[0], "2026-12-11"), D.dayOffSpan({ from: "2026-12-11", to: "2026-12-11" }, "2026-12-11"), D.dayOffSpan({ from: "2026-12-14", to: "2026-12-14" }, "2026-12-11")], ["Dec 21 – Jan 1", "Today", "Mon, Dec 14"]);
+
+// ── 3. A grounding that ends at a set time ────────────────────────────────────
+{
+  const TZ = "America/New_York";
+  const at = (day, hhmm) => T.wallTimeToUtcMs(`${day}T${hhmm}`, TZ);
+  const now = at("2026-12-11", "15:50"); // a Friday afternoon
+  const g = (over = {}) => ({ id: "g1", child_id: "kid-1", reason: null, note: null, started_on: "2026-12-11", ends_on: null, pause_rewards: true, pause_screen_time: true, pause_fun: true, privileges_lost: null, status: "active", ...over });
+  const iso = (ms) => new Date(ms).toISOString();
+  const six = at("2026-12-11", "18:00");
+
+  const open = G.activeGroundingFor([g()], "kid-1", now);
+  eq("the switch alone: grounded, no end", [open.openEnded, open.endsAt], [true, null]);
+  const timed = G.activeGroundingFor([g({ ends_at: iso(six) })], "kid-1", now);
+  eq("with a time: grounded, not open-ended, ends then", [timed.openEnded, timed.endsAt === six, timed.lastDay], [false, true, true]);
+  eq("one minute before it ends: still grounded", !!G.activeGroundingFor([g({ ends_at: iso(six) })], "kid-1", six - 60_000), true);
+  eq("the minute it ends: not grounded, whatever the row says", G.activeGroundingFor([g({ ends_at: iso(six) })], "kid-1", six), null);
+  eq("…and so their fun steps are back", G.funPausedFor([g({ ends_at: iso(now - 1000) })], "kid-1"), false);
+  eq("a row a grown-up ended is over at once", G.activeGroundingFor([g({ ends_at: iso(six), status: "ended" })], "kid-1", now), null);
+  eq("someone else's grounding isn't theirs", G.activeGroundingFor([g({ ends_at: iso(six) })], "kid-2", now), null);
+
+  eq("the phone reads the same rule", [G.groundingInForce({ status: "active", ends_at: iso(six) }, now, "2026-12-11"), G.groundingInForce({ status: "active", ends_at: iso(six) }, six + 1, "2026-12-11"), G.groundingInForce({ status: "active", ends_on: null }, now, "2026-12-11"), G.groundingInForce({ status: "active", ends_on: "2026-12-10" }, now, "2026-12-11"), G.groundingInForce({ status: "active", ends_on: "2026-12-11" }, now, "2026-12-11"), G.groundingInForce({ status: "ended", ends_on: null }, now, "2026-12-11")], [true, false, true, false, true, false]);
+
+  eq("until: later today", G.untilWords(six, now, TZ), "6:00 PM");
+  eq("until: tomorrow", G.untilWords(at("2026-12-12", "08:00"), now, TZ), "tomorrow at 8:00 AM");
+  eq("until: this week", G.untilWords(at("2026-12-14", "08:00"), now, TZ), "Monday at 8:00 AM");
+  eq("until: further off", G.untilWords(at("2026-12-20", "19:30"), now, TZ), "Dec 20 at 7:30 PM");
+
+  eq("how long: minutes", [G.leftWords(now + 20 * 60_000, now), G.leftWords(now + 60_000, now), G.leftWords(now + 20_000, now)], ["20 minutes", "1 minute", "1 minute"]);
+  eq("how long: hours and minutes", [G.leftWords(six, now), G.leftWords(now + 3 * 3_600_000, now), G.leftWords(now + 61 * 60_000, now)], ["2 hours 10 minutes", "3 hours", "1 hour 1 minute"]);
+  eq("how long: a day or two keeps its hours", [G.leftWords(now + 27 * 3_600_000, now), G.leftWords(now + 48 * 3_600_000, now)], ["1 day 3 hours", "2 days"]);
+  eq("how long: longer is whole days", [G.leftWords(now + (4 * 24 + 5) * 3_600_000, now), G.leftWords(now + (4 * 24 + 14) * 3_600_000, now)], ["4 days", "5 days"]);
+  eq("never seconds", /second/.test(G.leftWords(now + 5000, now)), false);
+
+  const began = now - 3_600_000; // an hour ago
+  const ring = (t) => Math.round(G.groundingLeftShare(G.activeGroundingFor([g({ ends_at: iso(began + 4 * 3_600_000), created_at: iso(began) })], "kid-1", t), t) * 100);
+  eq("the ring: full when it starts, a quarter gone after an hour of four, nearly empty at the end", [ring(began), ring(now), ring(began + 4 * 3_600_000 - 60_000)], [100, 75, 0]);
+  eq("no ring without an end time", G.groundingLeftShare(open, now), null);
+
+  eq("just over: said for two minutes, then not", [G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six + 30_000) === six, G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six + 121_000), G.groundingJustOver([g({ ends_at: iso(six) })], "kid-1", six - 1), G.groundingJustOver([g()], "kid-1", now)], [true, null, null, null]);
+}
 
 console.log(fails ? `\n${fails} failed, ${passes} passed.` : `\nAll good — ${passes} checks passed.`);
 process.exit(fails ? 1 : 0);

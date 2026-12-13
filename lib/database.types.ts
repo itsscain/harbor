@@ -1210,6 +1210,7 @@ export type Database = {
           child_id: string
           created_at: string
           deleted_at: string | null
+          ends_at: string | null
           ends_on: string | null
           household_id: string
           id: string
@@ -1227,6 +1228,7 @@ export type Database = {
           child_id: string
           created_at?: string
           deleted_at?: string | null
+          ends_at?: string | null
           ends_on?: string | null
           household_id: string
           id?: string
@@ -1244,6 +1246,7 @@ export type Database = {
           child_id?: string
           created_at?: string
           deleted_at?: string | null
+          ends_at?: string | null
           ends_on?: string | null
           household_id?: string
           id?: string

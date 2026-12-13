@@ -35,7 +35,7 @@ import { WallSky } from "./wall/WallSky";
 import { childColor, memberTint } from "@/lib/kiosk/colors";
 import { accentVars } from "@/lib/kiosk/accent";
 import { daypartFor } from "@/lib/kiosk/daypart";
-import { activeGroundingFor, funPausedFor, stepPaused, stepsToFinish } from "@/lib/kiosk/grounding";
+import { activeGroundingFor, funPausedFor, groundingJustOver, groundingLeftShare, leftWords, stepPaused, stepsToFinish, untilWords } from "@/lib/kiosk/grounding";
 import { daysOffFrom } from "@/lib/kiosk/dayOff";
 import { effectiveHouseMode, houseModeMeta, readHouseMode } from "@/lib/command";
 import { HOUSE_MODE_ICON } from "./HouseModeLayer";
@@ -55,6 +55,8 @@ import { ModeSwitch, type WallMode } from "./learn/ModeSwitch";
 import { lightLearnBadge, useLearnModule } from "./learn/lazy";
 import { KButton, KSheet } from "./ui";
 import { cn } from "@/lib/cn";
+import { Ring } from "./fx/Ring";
+import { formatTimeInTz } from "@/lib/tz";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -326,7 +328,7 @@ export function ChildView({
     const inCorner = (state?.snapshot.corners ?? []).some((c) => c.child_id === child.id && c.status === "active");
     if (inCorner) return;
     // Grounded: say it plainly and point at the way back, instead of the usual hello.
-    const grounded = !!state && !!activeGroundingFor(state.snapshot.groundings, child.id);
+    const grounded = !!state && !!activeGroundingFor(state.snapshot.groundings, child.id, trustedNow(state));
     speak(grounded && state ? GROUNDED_OPEN[ageBand(child.birthday, serviceDay(state))] : greetLine(), settings.readAloud);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
@@ -367,9 +369,13 @@ export function ChildView({
 
   // Grounded: fun steps are paused (unless this grounding leaves fun on), the screen goes amber,
   // and the coach speaks to the path back as each step gets done.
-  const grounding = activeGroundingFor(state.snapshot.groundings, child.id);
+  // (By the wall's trusted clock, so setting the tablet's own clock ahead can't end it early.)
+  const grounding = activeGroundingFor(state.snapshot.groundings, child.id, now);
   const grounded = !!grounding;
-  const funOff = funPausedFor(state.snapshot.groundings, child.id);
+  const funOff = !!grounding && grounding.g.pause_fun !== false;
+  // How much longer: the time a grown-up set on the switch, in words and as a ring that drains.
+  const groundedLeft = grounding ? groundingLeftShare(grounding, now) : null;
+  const groundingOver = grounded ? null : groundingJustOver(state.snapshot.groundings, child.id, now);
   const band = ageBand(child.birthday, today);
   const tone = grounded ? GROUNDED_COLOR : childColor(child);
   // A house mode a grown-up switched on (Homework, Bedtime, Screen-free) rests the games and the
@@ -877,19 +883,44 @@ export function ChildView({
 
         <div className="kid-body">
           <main className="kid-main">
-            {grounding && (
-              <button type="button" onClick={() => speak(GROUNDED_OPEN[band])} className="kid-strip tide-in" style={{ "--strip": GROUNDED_COLOR, "--i": 1 } as CSSProperties}>
+            {groundingOver != null && (
+              <div className="kid-strip tide-in" style={{ "--strip": "var(--k-good)", "--i": 1 } as CSSProperties} role="status">
                 <span className="kid-strip__icon">
                   <Sprout className="h-6 w-6" strokeWidth={2.2} />
                 </span>
                 <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-bold leading-snug text-ktext">Your grounding is over</span>
+                  <span className="block truncate text-[14px] font-medium text-kmute">It ended at {formatTimeInTz(groundingOver, tz)}. Welcome back.</span>
+                </span>
+              </div>
+            )}
+            {grounding && (
+              <button type="button" onClick={() => speak(GROUNDED_OPEN[band])} className="kid-strip tide-in" style={{ "--strip": GROUNDED_COLOR, "--i": 1 } as CSSProperties}>
+                {groundedLeft != null ? (
+                  // The ring is the time still to go: full when the grounding began, empty when it ends.
+                  <Ring value={groundedLeft} size={52} stroke={4.5} color={GROUNDED_COLOR} track="var(--k-tide-track)">
+                    <Sprout className="h-[22px] w-[22px]" strokeWidth={2.2} style={{ color: GROUNDED_COLOR }} />
+                  </Ring>
+                ) : (
+                  <span className="kid-strip__icon">
+                    <Sprout className="h-6 w-6" strokeWidth={2.2} />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-bold leading-snug text-ktext">
                     Grounded
-                    {!grounding.openEnded && grounding.daysLeft != null && ` · ${grounding.lastDay ? "last day" : `${grounding.daysLeft} days left`}`}
-                    <span className="font-medium text-kmute"> — every step shows you&apos;re ready{grounding.g.note ? `. ${grounding.g.note}` : ""}</span>
+                    {grounding.endsAt != null
+                      ? ` until ${untilWords(grounding.endsAt, now, tz)}`
+                      : !grounding.openEnded && grounding.daysLeft != null && ` · ${grounding.lastDay ? "last day" : `${grounding.daysLeft} days left`}`}
+                    {grounding.endsAt == null && <span className="font-medium text-kmute"> — every step shows you&apos;re ready{grounding.g.note ? `. ${grounding.g.note}` : ""}</span>}
                   </span>
-                  {(pausedNames.length > 0 || earlyBed) && (
+                  {(grounding.endsAt != null || grounding.openEnded || pausedNames.length > 0 || earlyBed) && (
                     <span className="flex flex-wrap items-center gap-x-3 text-[14px] font-medium text-kmute">
+                      {grounding.endsAt != null ? (
+                        <span className="whitespace-nowrap font-semibold text-ktext">{leftWords(grounding.endsAt, now)} to go</span>
+                      ) : (
+                        grounding.openEnded && <span className="whitespace-nowrap">A grown-up decides when it ends</span>
+                      )}
                       {pausedNames.length > 0 && (
                         <span className="flex min-w-0 max-w-full items-center gap-1.5">
                           <Lock className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">On pause: {pausedNames.join(", ")}</span>

@@ -14,6 +14,7 @@ import { env, serverEnv } from "@/lib/env";
 import { tzFromSettings, wallTimeToUtcMs, dayKeyInTz } from "@/lib/tz";
 import { formatClock } from "@/lib/kiosk/calendar";
 import type { Json } from "@/lib/database.types";
+import { groundingInForce, untilWords } from "@/lib/kiosk/grounding";
 
 /** Drop cached AI briefs for a household so the screensaver brief regenerates
  *  fresh — call after changing data the brief talks about (e.g. events), so a
@@ -139,6 +140,59 @@ export async function setGrounded(childId: string, on: boolean): Promise<SwitchR
   const s = (kid.settings ?? {}) as Record<string, unknown>;
   const early = typeof s.bedtime === "string" && typeof s.groundedBedtime === "string" && s.groundedBedtime < s.bedtime ? formatClock(s.groundedBedtime) : null;
   return { ok: true, message: on ? `${kid.name} is grounded${early ? ` · bedtime when grounded is ${early}` : ""}` : `${kid.name} is ungrounded` };
+}
+
+/** The Ground switch's sheet: ground this kid — or change a grounding that's already on — until
+ *  a set time, or until a grown-up switches it off. `date` + `time` are the family's own clock.
+ *  The wall shows the kid when it ends and how long that is; the minute it passes they're no
+ *  longer grounded (lib/kiosk/grounding.ts), and the pulse marks the row ended. */
+export async function groundUntil(childId: string, formData: FormData): Promise<SwitchResult> {
+  await requireUser();
+  const household = await getMyHousehold();
+  if (!household) return { ok: false, error: "No household found." };
+  const supabase = await createClient();
+  const { data: kid } = await supabase.from("children").select("name, settings").eq("id", childId).eq("household_id", household.id).is("deleted_at", null).maybeSingle();
+  if (!kid) return { ok: false, error: "That child isn't in your family." };
+  const tz = tzFromSettings((household.settings ?? {}) as Record<string, unknown>);
+  const now = Date.now();
+
+  let endsAt: string | null = null;
+  if (formData.get("mode") === "time") {
+    const date = String(formData.get("date") ?? "");
+    const time = String(formData.get("time") ?? "").slice(0, 5);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return { ok: false, error: "Pick a day and a time." };
+    const at = wallTimeToUtcMs(`${date}T${time}`, tz);
+    if (!Number.isFinite(at) || at < now + 60_000) return { ok: false, error: "Pick a time that's still ahead." };
+    if (at > now + 60 * 86_400_000) return { ok: false, error: "That's more than two months away. Pick something sooner." };
+    endsAt = new Date(at).toISOString();
+  }
+
+  const { data: on } = await supabase.from("groundings").select("id, ends_on, ends_at").eq("child_id", childId).eq("status", "active").is("deleted_at", null).maybeSingle();
+  if (on && groundingInForce(on, now, dayKeyInTz(now, tz))) {
+    // Already grounded: only when it ends changes (a count of days gives way to the time picked).
+    const { error } = await supabase.from("groundings").update({ ends_at: endsAt, ends_on: null }).eq("id", on.id);
+    if (error) return { ok: false, error: "Couldn't change that. Try again." };
+  } else {
+    if (on) await supabase.from("groundings").update({ status: "ended" }).eq("id", on.id); // one that had run out
+    const { error } = await supabase.from("groundings").insert({
+      household_id: household.id,
+      child_id: childId,
+      started_on: dayKeyInTz(now, tz),
+      ends_on: null,
+      ends_at: endsAt,
+      pause_rewards: true,
+      pause_screen_time: true,
+      pause_fun: true,
+      status: "active",
+    });
+    if (error && error.code !== "23505") return { ok: false, error: "Couldn't ground them. Try again." };
+  }
+  revalidatePath("/app");
+  revalidatePath(`/app/children/${childId}`);
+  // Say what else just changed: a grounded kid with a "bedtime when grounded" goes to bed sooner.
+  const s = (kid.settings ?? {}) as Record<string, unknown>;
+  const early = typeof s.bedtime === "string" && typeof s.groundedBedtime === "string" && s.groundedBedtime < s.bedtime ? ` · bedtime when grounded is ${formatClock(s.groundedBedtime)}` : "";
+  return { ok: true, message: `${kid.name} is grounded until ${endsAt ? untilWords(Date.parse(endsAt), now, tz) : "you switch it off"}${early}` };
 }
 
 /** Shorten ("earn a day back", delta -1) or extend (+1). Ends it if it would go past the start. */

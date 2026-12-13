@@ -29,7 +29,7 @@ const MODEL: TodayModel = {
   kids: [
     { ...KIDS[0], stars: 42, status: null, grounded: false, groundedDay: null, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false },
     { ...KIDS[1], stars: 17, status: null, grounded: false, groundedDay: null, routine: null, routinesToday: 2, routinesDone: 2, chores: { done: 2, total: 2 }, allDone: true },
-    { ...KIDS[2], stars: 8, status: "calm", grounded: true, groundedDay: 3, routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
+    { ...KIDS[2], stars: 8, status: "grounded", grounded: true, groundedDay: 3, groundedUntil: "2026-10-03T22:00:00.000Z", groundedUntilLabel: "tomorrow at 8:00 AM", routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
   ],
   grownups: [
     {

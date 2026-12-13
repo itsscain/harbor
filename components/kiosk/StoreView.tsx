@@ -4,7 +4,8 @@ import { useRef, useState, type CSSProperties } from "react";
 import { Gift, ShieldCheck, Sprout, Star } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskStoreItem } from "@/lib/kiosk/types";
-import { activeGroundingFor } from "@/lib/kiosk/grounding";
+import { activeGroundingFor, untilWords } from "@/lib/kiosk/grounding";
+import { trustedNow, tzOf } from "@/lib/kiosk/time";
 import { feedback, haptic, speak, play, HAPTIC } from "@/lib/kiosk/feedback";
 import { cn } from "@/lib/cn";
 import { Confetti } from "./Confetti";
@@ -36,7 +37,10 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
   const points = state.points[childId] ?? 0;
   const needOk = !!state.pinHash && rewardsNeedOk(state.snapshot.household.settings, state.snapshot.children.length);
   const kidName = state.snapshot.children.find((c) => c.id === childId)?.name ?? "They";
-  const reset = activeGroundingFor(state.snapshot.groundings, childId);
+  const nowMs = trustedNow(state);
+  const reset = activeGroundingFor(state.snapshot.groundings, childId, nowMs);
+  // "at 6:00 PM" · "tomorrow at 8:00 AM"
+  const backAt = reset?.endsAt != null ? untilWords(reset.endsAt, nowMs, tzOf(state)).replace(/^(\d)/, "at $1") : null;
   const paused = !!reset?.g.pause_rewards;
   const items = (state.snapshot.store_items ?? []).filter((s) => s.enabled && (s.child_id === null || s.child_id === childId)).sort((a, b) => a.sort_order - b.sort_order);
 
@@ -102,7 +106,7 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
           </span>
           <p className="mt-7 text-balance font-display text-[32px] font-extrabold leading-tight text-ktext">The store is taking a short break</p>
           <p className="mt-3 text-balance text-[19px] text-kmute">
-            {reset.openEnded || reset.daysLeft == null ? "Finish your routines and show you're ready. It'll be back." : reset.lastDay ? "Back tomorrow. You're almost there!" : `Back in ${reset.daysLeft} days. Your stars are safe.`}
+            {backAt ? `It opens again ${backAt}.` : reset.openEnded || reset.daysLeft == null ? "Finish your routines and show you're ready. It'll be back." : reset.lastDay ? "Back tomorrow. You're almost there!" : `Back in ${reset.daysLeft} days. Your stars are safe.`}
           </p>
         </div>
       ) : items.length === 0 ? (

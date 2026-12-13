@@ -13,7 +13,9 @@ import { useQuickAction } from "@/components/ui/useQuickAction";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
 import { calmBreath } from "@/app/app/(parent)/quick-actions";
 import { addStarterRoutines } from "@/app/app/(parent)/children/kid-actions";
-import { startCorner, endCorner, adjustGrounding, setGrounded } from "@/app/app/(parent)/hub-actions";
+import { startCorner, endCorner, adjustGrounding, groundUntil, setGrounded } from "@/app/app/(parent)/hub-actions";
+import { DateChips } from "@/components/ui/DateChips";
+import { dayKeyInTz, minutesIntoDayInTz } from "@/lib/tz";
 import { cn } from "@/lib/cn";
 
 const ok = async (fn: () => Promise<unknown>) => {
@@ -35,33 +37,120 @@ function Tile({ icon: Icon, label, onClick, disabled }: { icon: LucideIcon; labe
   );
 }
 
-/** The grounding switch — one tap flips it; it stays on until you flip it off (Undo in the toast). */
-export function GroundSwitch({ kidId, grounded, compact = false }: { kidId: string; grounded: boolean; compact?: boolean }) {
+/** What the sheet opens on: a time a couple of hours from now, or tomorrow morning if that
+ *  would be late in the evening. */
+function suggestEnd(tz: string, now: number): { date: string; time: string } {
+  const next = Math.ceil((minutesIntoDayInTz(now, tz) + 120) / 60) * 60; // two hours on, to the hour
+  if (next > 21 * 60) return { date: dayKeyInTz(now + 86_400_000, tz), time: "08:00" };
+  return { date: dayKeyInTz(now, tz), time: `${String(Math.floor(next / 60)).padStart(2, "0")}:00` };
+}
+
+/** "Until when?" — the sheet behind the Ground switch (and "Change" on a grounding that's on).
+ *  Until a grown-up switches it off, or until a day and a time; the wall shows the kid when it
+ *  ends and how long that is. */
+export function GroundSheet({
+  open,
+  onClose,
+  kidId,
+  kidName,
+  current,
+  suggest,
+}: {
+  open: boolean;
+  onClose: () => void;
+  kidId: string;
+  kidName: string;
+  /** Already grounded: what's set now (`endsAt` null = until switched off). */
+  current?: { endsAt: string | null } | null;
+  /** The day and time the fields start on (worked out when the sheet was opened). */
+  suggest: { date: string; time: string };
+}) {
+  const { tz } = useQuickAdd();
+  const [mode, setMode] = useState<"open" | "time">(current?.endsAt ? "time" : "open");
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={current ? `${kidName} is grounded` : `Ground ${kidName}`}
+      description="Fun steps, rewards and screen time pause on the wall. Their screen shows when it ends."
+    >
+      <ActionForm action={groundUntil.bind(null, kidId)} className="space-y-5">
+        <Field label="Until">
+          <ChipGroup
+            name="mode"
+            value={mode}
+            onChange={(v) => setMode(v[0] === "time" ? "time" : "open")}
+            options={[
+              { value: "open", label: "I switch it off" },
+              { value: "time", label: "A set time" },
+            ]}
+          />
+        </Field>
+        {mode === "time" && (
+          <>
+            <Field label="Which day?">
+              <DateChips tz={tz} name="date" defaultValue={suggest.date} />
+            </Field>
+            <Field label="What time?" htmlFor={`ge-${kidId}`} hint={`${kidName}'s wall shows how long is left. They're ungrounded the minute it comes.`}>
+              <Input id={`ge-${kidId}`} name="time" type="time" required defaultValue={suggest.time} />
+            </Field>
+          </>
+        )}
+        <FormError />
+        <SheetActions>
+          <SubmitButton>{current ? "Save" : `Ground ${kidName}`}</SubmitButton>
+        </SheetActions>
+      </ActionForm>
+    </Sheet>
+  );
+}
+
+/** The grounding switch. Switching it ON asks "until when?" (a grown-up switches it off, or a
+ *  set time); switching it OFF is one tap, with Undo in the toast. */
+export function GroundSwitch({
+  kidId,
+  kidName = "them",
+  grounded,
+  until = null,
+  compact = false,
+}: {
+  kidId: string;
+  kidName?: string;
+  grounded: boolean;
+  /** When it ends, as it's said ("6:00 PM", "tomorrow at 8:00 AM"), if a time is set. */
+  until?: string | null;
+  compact?: boolean;
+}) {
+  const { tz } = useQuickAdd();
   const { run, pending } = useQuickAction();
   const [on, setOn] = useOptimistic(grounded, (_: boolean, next: boolean) => next);
+  const [asking, setAsking] = useState<{ date: string; time: string } | null>(null);
   const flip = () => {
-    const next = !on;
-    run(() => setGrounded(kidId, next), { optimistic: () => setOn(next), undo: () => setGrounded(kidId, !next) });
+    if (!on) return setAsking(suggestEnd(tz, Date.now()));
+    run(() => setGrounded(kidId, false), { optimistic: () => setOn(false), undo: () => setGrounded(kidId, true) });
   };
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label="Grounded"
-      onClick={flip}
-      disabled={pending}
-      className={cn(
-        "tap flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 text-center font-semibold leading-tight text-fg transition active:scale-[0.97] disabled:opacity-60",
-        compact ? "min-h-14 rounded-xl text-[13px]" : "min-h-[4.25rem] text-sm",
-        on ? "border-beacon/60 bg-beacon/15" : compact ? "border-line-strong bg-surface-2/50 hover:border-accent/50" : "border-line bg-surface hover:border-accent/50",
-      )}
-    >
-      <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", on ? "bg-beacon" : "bg-surface-2 ring-1 ring-line-strong")} aria-hidden>
-        <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", on ? "left-[18px]" : "left-0.5")} />
-      </span>
-      {on ? "Grounded" : "Ground"}
-    </button>
+    <>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={on ? (until ? `Grounded until ${until}` : "Grounded") : "Ground"}
+        onClick={flip}
+        disabled={pending}
+        className={cn(
+          "tap flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 text-center font-semibold leading-tight text-fg transition active:scale-[0.97] disabled:opacity-60",
+          compact ? "min-h-14 rounded-xl text-[13px]" : "min-h-[4.25rem] text-sm",
+          on ? "border-beacon/60 bg-beacon/15" : compact ? "border-line-strong bg-surface-2/50 hover:border-accent/50" : "border-line bg-surface hover:border-accent/50",
+        )}
+      >
+        <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", on ? "bg-beacon" : "bg-surface-2 ring-1 ring-line-strong")} aria-hidden>
+          <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", on ? "left-[18px]" : "left-0.5")} />
+        </span>
+        {on ? "Grounded" : "Ground"}
+      </button>
+      {asking && <GroundSheet open onClose={() => setAsking(null)} kidId={kidId} kidName={kidName} suggest={asking} />}
+    </>
   );
 }
 
@@ -83,7 +172,7 @@ export function KidQuickActions({ kidId, kidName, inBreak, grounded }: { kidId: 
           onClick={() => run(() => calmBreath({ childId: kidId }), { success: `Calm breath started on ${kidName}'s wall` })}
         />
         <Tile icon={LifeBuoy} label="Calm-down break" disabled={inBreak} onClick={() => setSheet("break")} />
-        <GroundSwitch kidId={kidId} grounded={grounded} />
+        <GroundSwitch kidId={kidId} kidName={kidName} grounded={grounded} />
       </div>
 
       <Sheet
@@ -130,9 +219,11 @@ export function KidStatusBanners({
   kidId: string;
   kidName: string;
   corner: { id: string; endsAt: string } | null;
-  grounding: { id: string; reason: string | null; daysLeft: number | null; since: string; pauseFun: boolean } | null;
+  grounding: { id: string; reason: string | null; daysLeft: number | null; since: string; pauseFun: boolean; endsAt?: string | null; untilLabel?: string | null; leftLabel?: string | null } | null;
 }) {
+  const { tz } = useQuickAdd();
   const { run, pending } = useQuickAction();
+  const [changing, setChanging] = useState<{ date: string; time: string } | null>(null);
   if (!corner && !grounding) return null;
   return (
     <div className="mb-4 space-y-2.5">
@@ -160,9 +251,14 @@ export function KidStatusBanners({
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-fg">
-                {grounding.daysLeft == null
-                  ? `${kidName} is grounded`
-                  : `Grounded · ${grounding.daysLeft} ${grounding.daysLeft === 1 ? "day" : "days"} left`}
+                {grounding.untilLabel
+                  ? `Grounded until ${grounding.untilLabel}`
+                  : grounding.daysLeft == null
+                    ? `${kidName} is grounded`
+                    : `Grounded · ${grounding.daysLeft} ${grounding.daysLeft === 1 ? "day" : "days"} left`}
+              </p>
+              <p className="text-sm font-medium text-fg">
+                {grounding.leftLabel ? `${grounding.leftLabel} to go` : grounding.daysLeft == null ? "Until you switch it off" : null}
               </p>
               <p className="text-sm text-fg-muted">
                 {grounding.pauseFun ? "Fun steps, rewards and screen time are paused on the wall" : "Rewards and screen time are paused on the wall"}
@@ -172,8 +268,22 @@ export function KidStatusBanners({
               {grounding.reason && <p className="truncate text-sm text-fg-muted">{grounding.reason}</p>}
             </div>
           </div>
-          <div className={cn("mt-3 grid gap-2", grounding.daysLeft != null ? "grid-cols-2" : "grid-cols-1")}>
-            {grounding.daysLeft != null && (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {(grounding.daysLeft == null || grounding.endsAt) && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const at = grounding.endsAt ? Date.parse(grounding.endsAt) : null;
+                  setChanging(
+                    at ? { date: dayKeyInTz(at, tz), time: `${String(Math.floor(minutesIntoDayInTz(at, tz) / 60)).padStart(2, "0")}:${String(minutesIntoDayInTz(at, tz) % 60).padStart(2, "0")}` } : suggestEnd(tz, Date.now()),
+                  );
+                }}
+              >
+                {grounding.endsAt ? "Change the time" : "Set an end time"}
+              </Button>
+            )}
+            {grounding.daysLeft != null && !grounding.endsAt && (
               <Button
                 size="sm"
                 variant="secondary"
@@ -187,6 +297,7 @@ export function KidStatusBanners({
               Lift grounding
             </Button>
           </div>
+          {changing && <GroundSheet open onClose={() => setChanging(null)} kidId={kidId} kidName={kidName} current={{ endsAt: grounding.endsAt ?? null }} suggest={changing} />}
         </div>
       )}
     </div>

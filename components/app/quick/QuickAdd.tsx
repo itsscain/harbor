@@ -24,6 +24,7 @@ import {
   quickAddGrocery,
   quickAddChore,
 } from "@/app/app/(parent)/quick-actions";
+import { DEFAULT_TZ } from "@/lib/tz";
 
 // The global "+" — add or send anything from anywhere in two or three taps. One provider owns a
 // single Sheet; the menu swaps in the chosen form. Opened from the bottom nav, the desktop rail,
@@ -47,11 +48,11 @@ const DESCRIPTIONS: Partial<Record<QuickKind, string>> = {
   chore: "Shows on the wall to earn stars.",
 };
 
-type Ctx = { open: (kind?: QuickKind, childId?: string) => void };
+type Ctx = { open: (kind?: QuickKind, childId?: string) => void; /** The family's time zone. */ tz: string };
 const QuickAddContext = createContext<Ctx | null>(null);
 
 export function useQuickAdd(): Ctx {
-  return useContext(QuickAddContext) ?? { open: () => {} };
+  return useContext(QuickAddContext) ?? { open: () => {}, tz: DEFAULT_TZ };
 }
 
 export function QuickAddProvider({ kids, tz, children }: { kids: ChipChild[]; tz: string; children: React.ReactNode }) {
@@ -63,7 +64,7 @@ export function QuickAddProvider({ kids, tz, children }: { kids: ChipChild[]; tz
     (kind: QuickKind = "menu", childId?: string) => setState({ kind, childId: childId ?? pathChild }),
     [pathChild],
   );
-  const value = useMemo(() => ({ open }), [open]);
+  const value = useMemo(() => ({ open, tz }), [open, tz]);
   const close = () => setState(null);
   const kind = state?.kind ?? "menu";
   const childId = state?.childId;

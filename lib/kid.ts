@@ -10,6 +10,7 @@ import { choreIsFor, choreRunsToday, choreAssignees, choreMode } from "@/lib/kio
 import { routineEmoji } from "@/lib/routine-emoji";
 import { formatSpan } from "@/lib/routine-presets";
 import type { KioskChore, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
+import { groundingInForce, leftWords, untilWords } from "@/lib/kiosk/grounding";
 
 // Data for the redesigned kid page + routine editor. Each tab loads only what it shows (the old
 // page fired ~12 sequential queries every time), in the family time zone, using the wall's own
@@ -113,7 +114,18 @@ export type KidDay = {
   chores: { id: string; title: string; icon: string | null; points: number; done: boolean }[];
   corner: { id: string; endsAt: string } | null;
   /** endsOn/daysLeft are null while grounded by the switch (on until a grown-up flips it off). */
-  grounding: { id: string; reason: string | null; endsOn: string | null; daysLeft: number | null; since: string; pauseFun: boolean } | null;
+  grounding: {
+    id: string;
+    reason: string | null;
+    endsOn: string | null;
+    daysLeft: number | null;
+    since: string;
+    pauseFun: boolean;
+    /** A set end time: the instant, how it's said ("6:00 PM", "tomorrow at 8:00 AM"), and how long that is from now. */
+    endsAt?: string | null;
+    untilLabel?: string | null;
+    leftLabel?: string | null;
+  } | null;
 };
 
 export async function loadKidDay(supabase: Db, household: Household, childId: string): Promise<KidDay> {
@@ -138,7 +150,7 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
     supabase.from("corners").select("id, started_at, duration_minutes").eq("child_id", childId).eq("status", "active").is("deleted_at", null),
     supabase
       .from("groundings")
-      .select("id, reason, ends_on, started_on, pause_fun")
+      .select("id, reason, ends_on, ends_at, started_on, pause_fun")
       .eq("child_id", childId)
       .eq("status", "active")
       .is("deleted_at", null)
@@ -148,7 +160,7 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
   ]);
   const done = new Set((log ?? []).map((l) => l.step_id ?? l.chore_id).filter(Boolean) as string[]);
   // Grounded now: the switch (no end date) or a timed grounding that hasn't run out.
-  const groundedNow = !!grounding && (!grounding.ends_on || grounding.ends_on >= todayKey);
+  const groundedNow = !!grounding && groundingInForce(grounding, nowMs, todayKey);
   const funPaused = groundedNow && grounding!.pause_fun !== false;
   const mine = routines.filter((r) => !r.person_id && routineForChild(r as unknown as KioskRoutine, childId));
   // Today's times, including a grounded kid's earlier bedtime.
@@ -207,7 +219,17 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
       ? { id: activeCorner.id, endsAt: new Date(new Date(activeCorner.started_at).getTime() + (activeCorner.duration_minutes ?? 5) * 60_000).toISOString() }
       : null,
     grounding: groundedNow
-      ? { id: grounding!.id, reason: grounding!.reason, endsOn: grounding!.ends_on, daysLeft, since: grounding!.started_on, pauseFun: grounding!.pause_fun !== false }
+      ? {
+          id: grounding!.id,
+          reason: grounding!.reason,
+          endsOn: grounding!.ends_on,
+          daysLeft,
+          since: grounding!.started_on,
+          pauseFun: grounding!.pause_fun !== false,
+          endsAt: grounding!.ends_at ?? null,
+          untilLabel: grounding!.ends_at ? untilWords(Date.parse(grounding!.ends_at), nowMs, tz) : null,
+          leftLabel: grounding!.ends_at ? leftWords(Date.parse(grounding!.ends_at), nowMs) : null,
+        }
       : null,
   };
 }
