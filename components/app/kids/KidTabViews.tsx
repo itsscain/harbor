@@ -5,7 +5,7 @@ import { Stars } from "@/components/ui/Stars";
 import { KidQuickActions, KidStatusBanners, KidWelcome } from "./KidTodayParts";
 import { AddRoutineSheet } from "./AddRoutineSheet";
 import { KidStarsCard, KidChoreList } from "./KidChoresParts";
-import { KidProfileCard, KidWallFeel, KidDangerZone } from "./KidAboutParts";
+import { KidProfileCard, KidFocusCard, KidWallFeel, KidDangerZone } from "./KidAboutParts";
 import { LearnSettingsRow, MissionsCard, type MissionRow } from "./KidLearnParts";
 import { KidSongs } from "./KidSongs";
 import { summarize, type KidLearnData, type UnitChip } from "@/lib/learn/parent";
@@ -212,6 +212,7 @@ export function KidAboutView({ kid }: { kid: KidBasics }) {
   return (
     <div className="space-y-4">
       <KidProfileCard kid={kid} />
+      <KidFocusCard kidId={kid.id} kidName={kid.name} settings={kid.settings} />
       <KidWallFeel kidId={kid.id} kidName={kid.name} settings={kid.settings} />
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {rows.map((r) => (

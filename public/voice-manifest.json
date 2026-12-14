@@ -172,6 +172,24 @@
     "Do the step. Then tap here.": "/voice/657c3137631bc2f861e6d74be85de17daac3e2ff.wav",
     "Your boat sails closer every time.": "/voice/7d47f1bb45ec6c685ba7b412f4ff0bbf6b62728d.wav",
     "These are your stars. Spend them in the store.": "/voice/863dee3e3322b219f20cadc04a642542d2b7a1c8.wav",
-    "Need a minute? Tap I need a break.": "/voice/fbd4ecd02614a9977bc5b727e94b954854fce063.wav"
+    "Need a minute? Tap I need a break.": "/voice/fbd4ecd02614a9977bc5b727e94b954854fce063.wav",
+    "When the bell rings, come back here.": "/voice/f3fa381fa4ce7ec069f74fc1a4a4b6e36e829f17.wav",
+    "You stayed with it.": "/voice/290b37f443ce4187d6dcd3adab364176b0116213.wav",
+    "Right on time.": "/voice/ab9be844e171a4b574cb588a09171aed0c15240c.wav",
+    "You kept your mind on it.": "/voice/94978540b6dfe77c8f52b987f020c819d1efbe73.wav",
+    "Start to finish. Nice.": "/voice/0a8d2db08b360d5cc8a2f5f177a43c8e54924e2e.wav",
+    "That's focus.": "/voice/d3c0632d5dbda885092ed35879c5473e3a7c14e8.wav",
+    "You came back to it. That's the hard part.": "/voice/9cd730edf8f4bd0367accf08dee47745888b0ad6.wav",
+    "You got back on track. Nice.": "/voice/6b3b92d653804e6cd147db3001a528c401ab029f.wav",
+    "You noticed, and you came back.": "/voice/0146b3c2f3bdb38e082169da2d989cf4dd81c98f.wav",
+    "Back on it, and done.": "/voice/45f5c507e278d120b95dfbf5689f2e111265503f.wav",
+    "OK. Keep going.": "/voice/a6d78f36813d76e7eaac6173a0fc5ca0dd512d54.wav",
+    "Nice moving. Back to your step.": "/voice/795e20fa8f5dcd5cc938e627b44c29922fcb564b.wav",
+    "Ten big jumps. Go!": "/voice/58fd96eac936a31a1c29f2ff7929b27d9379075c.wav",
+    "Run on the spot. Fast feet!": "/voice/3bb1fc0bce1942a4e48600bb05ac596a64862d3a.wav",
+    "Frog jumps. Down low, then up high!": "/voice/e2712ed5630437e1f0fa6d60e83e1d13a9f56396.wav",
+    "Push the wall as hard as you can.": "/voice/d0ef181eaa3d9c2cacff97a636562bcee82b1edb.wav",
+    "Reach up high. Now touch your toes.": "/voice/1e012df5aa0057c741632b82aaaef0239178906b.wav",
+    "Squeeze your hands tight. Now let go.": "/voice/56249e6ad3312dcbfd49a7ae5e0c7c9a2b08bef7.wav"
   }
 }

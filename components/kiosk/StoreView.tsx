@@ -19,6 +19,9 @@ import { WallPortal } from "./fx/WallPortal";
 import { rewardsNeedOk } from "@/lib/rewards";
 import { TimeOffReward } from "./child/TimeOffReward";
 import { timeOffLine, useTimeOff } from "./child/useTimeOff";
+import { ChildAvatar } from "./ChildAvatar";
+import { firstName } from "@/lib/members";
+import { starFacts } from "@/lib/kiosk/pinAsk";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type Settings = { sound: boolean; haptics: boolean; readAloud: boolean };
@@ -31,12 +34,15 @@ const stars = (n: number) => `${n} ${n === 1 ? "star" : "stars"}`;
  *  Grounded, the store still OPENS. A grounding pauses a kid's rewards, so they sit on the shelf
  *  marked paused, with when they open again; and the one thing stars can do meanwhile, time off
  *  the grounding (a family's choice), is the reward at the top (`TimeOffReward`). */
-export function StoreView({ kiosk, childId, tone, settings, resting = null, onClose }: { kiosk: Kiosk; childId: string; tone: string; settings: Settings; /** A house mode that rests the store ("Homework"). */ resting?: string | null; onClose: () => void }) {
+export function StoreView({ kiosk, childId, tone, settings, resting = null, resumeItemId = null, onClose }: { kiosk: Kiosk; childId: string; tone: string; settings: Settings; /** A house mode that rests the store ("Homework"). */ resting?: string | null; /** A reward that was waiting for a grown-up's PIN: its pad comes straight back. */ resumeItemId?: string | null; onClose: () => void }) {
   const { state } = kiosk;
   const [asking, setAsking] = useState<KioskStoreItem | null>(null);
   const [got, setGot] = useState<KioskStoreItem | null>(null);
   // Waiting for a grown-up's PIN (lib/rewards.ts: the family's choice, on by default with 2+ kids).
-  const [okFor, setOkFor] = useState<KioskStoreItem | null>(null);
+  const [okFor, setOkFor] = useState<KioskStoreItem | null>(() => {
+    const item = resumeItemId ? (state?.snapshot.store_items ?? []).find((s) => s.id === resumeItemId && s.enabled && s.kind !== "goal") : null;
+    return item && item.cost_points <= (state?.points[childId] ?? 0) ? item : null;
+  });
   const spending = useRef(false);
   // While a grounding pauses the rewards, stars can still do one thing: take time off it (when
   // the family switched that on). The same offer as on the kid's own banner.
@@ -228,8 +234,17 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, onCl
         <WallPortal>
           <ParentGate
             verify={kiosk.verifyPin}
-            title="A grown-up's OK"
-            subtitle={`${kidName} would like ${okFor.label} for ${stars(okFor.cost_points)}.`}
+            ask={{
+              whoId: childId,
+              lead: `${firstName(kidName)} is asking for`,
+              what: okFor.label,
+              pic: okFor.emoji,
+              icon: "reward",
+              facts: starFacts(okFor.cost_points, points),
+              does: "Your PIN spends the stars.",
+              resume: { k: "reward", childId, itemId: okFor.id },
+            }}
+            face={kid ? <ChildAvatar child={kid} size={40} rounded="rounded-full" /> : null}
             onSuccess={() => {
               const item = okFor;
               setOkFor(null);

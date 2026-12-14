@@ -129,10 +129,20 @@ export const REQUEST_KINDS: { kind: RequestKind; label: string; emoji: string; h
 ];
 
 /** Requests the wall sends by itself — never offered in the kid's "ask a grown-up" menu.
- *  grounded_done: a grounded kid finished every routine today; approving lifts the grounding. */
+ *  grounded_done: a grounded kid finished every routine today; approving lifts the grounding.
+ *  focus_stuck: a kid with ADHD support has been on one step a long while (lib/kiosk/focus.ts);
+ *    `body` is the step, `amount` the minutes. It's news, not a question: "Got it" puts it away. */
 const SYSTEM_REQUEST_KINDS: { kind: string; label: string; emoji: string }[] = [
   { kind: "grounded_done", label: "Finished every routine while grounded", emoji: "🌱" },
+  { kind: "focus_stuck", label: "On one step a long while", emoji: "🔔" },
 ];
+/** Sent by the wall itself, not asked by a kid: it never counts against their asks and its
+ *  answer never pops up on the wall. */
+export function isSystemRequest(kind: string): boolean {
+  return SYSTEM_REQUEST_KINDS.some((k) => k.kind === kind);
+}
+/** A "stuck on a step" notice is only news for this long. */
+export const FOCUS_STUCK_FRESH_MS = 45 * 60_000;
 
 export function requestKindMeta(kind: string): { label: string; emoji: string } {
   return REQUEST_KINDS.find((k) => k.kind === kind) ?? SYSTEM_REQUEST_KINDS.find((k) => k.kind === kind) ?? { label: "Request", emoji: "💬" };
@@ -141,6 +151,7 @@ export function requestKindMeta(kind: string): { label: string; emoji: string } 
 /** A one-line human summary of a request (used in the push + parent inbox + wall). */
 export function requestSummary(kind: string, amount?: number | null, body?: string | null): string {
   if (kind === "grounded_done") return "to be ungrounded — every routine is done today";
+  if (kind === "focus_stuck") return `${body?.trim() || "one step"} for ${amount ?? "a few"} minutes`;
   const meta = requestKindMeta(kind);
   if (kind === "screen_time") return amount ? `${amount} min of screen time` : "some screen time";
   if (kind === "other" || kind === "help") return body?.trim() || meta.label;

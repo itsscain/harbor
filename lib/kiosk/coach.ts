@@ -116,9 +116,39 @@ export const KID_INTRO_LINES = {
   break: "Need a minute? Tap I need a break.",
 } as const;
 
+// ── ADHD support (lib/kiosk/focus.ts) ────────────────────────────────────────
+
+/** Said once as a routine begins: the plan for when the bell rings. An if-then plan made ahead
+ *  of time is what gets followed in the moment. */
+export const FOCUS_PLAN = "When the bell rings, come back here.";
+/** A step finished inside its time: what they DID, in a few words. */
+export const FOCUS_ONTIME = ["You stayed with it.", "Right on time.", "You kept your mind on it.", "Start to finish. Nice.", "That's focus."];
+/** A step finished after the bell. Coming back is the hard part, so that's what gets noticed;
+ *  the drifting is never mentioned. */
+export const FOCUS_BACK = ["You came back to it. That's the hard part.", "You got back on track. Nice.", "You noticed, and you came back.", "Back on it, and done."];
+/** They answered the bell with "Still going". */
+export const FOCUS_STILL = "OK. Keep going.";
+/** A move break is over. */
+export const FOCUS_MOVED = "Nice moving. Back to your step.";
+/** What each move break says (the moves themselves are in lib/kiosk/focus.ts). */
+export const MOVE_SAY = {
+  jumps: "Ten big jumps. Go!",
+  run: "Run on the spot. Fast feet!",
+  frog: "Frog jumps. Down low, then up high!",
+  push: "Push the wall as hard as you can.",
+  reach: "Reach up high. Now touch your toes.",
+  squeeze: "Squeeze your hands tight. Now let go.",
+} as const;
+
 /** Every line the coach can say — the voice library must hold each one. */
 export const COACH_LINES: string[] = [
   ...Object.values(KID_INTRO_LINES),
+  FOCUS_PLAN,
+  ...FOCUS_ONTIME,
+  ...FOCUS_BACK,
+  FOCUS_STILL,
+  FOCUS_MOVED,
+  ...Object.values(MOVE_SAY),
   ...Object.values(GROUNDED_STEP).flat(),
   ...GROUNDED_ROUTINE_DONE,
   GROUNDED_DAY_DONE,

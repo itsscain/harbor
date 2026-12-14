@@ -124,7 +124,7 @@ export async function updateKidProfile(childId: string, formData: FormData): Pro
 /** Merge just the provided wall-feel settings (autosave-friendly; never clobbers the rest). */
 export async function setKidSettings(
   childId: string,
-  patch: { sensory?: "calm" | "standard" | "vivid"; readAloud?: boolean; sound?: boolean; reducedMotion?: boolean; routinesFirst?: boolean; bedtime?: string | null; groundedBedtime?: string | null },
+  patch: { sensory?: "calm" | "standard" | "vivid"; readAloud?: boolean; sound?: boolean; reducedMotion?: boolean; routinesFirst?: boolean; focus?: boolean; focusClock?: boolean; focusTell?: boolean; bedtime?: string | null; groundedBedtime?: string | null },
 ): Promise<KidResult> {
   const { supabase } = await ctx();
   const { data: kid } = await supabase.from("children").select("settings").eq("id", childId).maybeSingle();
@@ -136,6 +136,12 @@ export async function setKidSettings(
   if (typeof patch.reducedMotion === "boolean") next.reducedMotion = patch.reducedMotion;
   // "Routines come first": Learn waits while one of their routines is open with steps left.
   if (typeof patch.routinesFirst === "boolean") next.routinesFirst = patch.routinesFirst;
+  // "ADHD support": one step at a time, time they can see, a bell that calls them back (lib/kiosk/focus.ts).
+  if (typeof patch.focus === "boolean") next.focus = patch.focus;
+  // "Time ring and bell": each step is timed. Off for a kid a clock makes anxious.
+  if (typeof patch.focusClock === "boolean") next.focusClock = patch.focusClock;
+  // "Tell me when they're stuck": a phone alert once the bell has rung three times with no answer.
+  if (typeof patch.focusTell === "boolean") next.focusTell = patch.focusTell;
   if (patch.bedtime !== undefined) next.bedtime = patch.bedtime === null ? null : hhmm(patch.bedtime);
   // "Bedtime when grounded": their bedtime routine opens that much sooner while they're grounded.
   if (patch.groundedBedtime !== undefined) next.groundedBedtime = patch.groundedBedtime === null ? null : hhmm(patch.groundedBedtime);
@@ -147,6 +153,24 @@ export async function setKidSettings(
   if (error) return { ok: false, error: "Couldn't save that. Try again." };
   revalidatePath(`/app/children/${childId}`);
   return { ok: true, message: "Saved" };
+}
+
+/** ADHD support for every kid in the family at once (a family where it helps one usually has more). */
+export async function setFocusForEveryKid(): Promise<KidResult> {
+  const { supabase, household } = await ctx();
+  const { data: kids } = await supabase.from("children").select("id, settings").eq("household_id", household.id).is("deleted_at", null);
+  const off = (kids ?? []).filter((k) => ((k.settings ?? {}) as Record<string, unknown>).focus !== true);
+  if ((kids ?? []).length === 0) return { ok: false, error: "There are no kids to switch it on for yet." };
+  if (off.length === 0) return { ok: true, message: "It's already on for every kid" };
+  for (const k of off) {
+    const { error } = await supabase
+      .from("children")
+      .update({ settings: { ...((k.settings ?? {}) as Record<string, unknown>), focus: true } as Json })
+      .eq("id", k.id);
+    if (error) return { ok: false, error: "Couldn't switch it on for everyone. Try again." };
+    revalidatePath(`/app/children/${k.id}`);
+  }
+  return { ok: true, message: `ADHD support is on for all ${(kids ?? []).length} kids` };
 }
 
 export async function hideKid(childId: string): Promise<KidResult> {

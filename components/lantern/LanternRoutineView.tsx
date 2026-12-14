@@ -19,6 +19,7 @@ import { routineTheme } from "@/lib/lantern/theme";
 import { LanternBuddy } from "./LanternBuddy";
 import { SkipperBubble, useSkipperTalk } from "./SkipperBubble";
 import { cn } from "@/lib/cn";
+import { earnFact } from "@/lib/kiosk/pinAsk";
 import { StepPic } from "@/components/kiosk/StepPic";
 
 type Kiosk = ReturnType<typeof useKiosk>;
@@ -338,8 +339,15 @@ export function LanternRoutineView({
       {approvingStep && (
         <ParentGate
           verify={kiosk.verifyPin}
-          title="A grown-up's OK?"
-          subtitle={`Enter your PIN to finish "${approvingStep.label}".`}
+          ask={{
+            whoId: child?.id,
+            lead: `${child?.name.split(" ")[0] ?? "Someone"} says this is done`,
+            what: approvingStep.label,
+            pic: approvingStep.icon,
+            icon: "check",
+            facts: [routine?.name, ...earnFact(approvingStep.reward_points)].filter((f): f is string => !!f),
+            does: "Have a look, then enter your PIN.",
+          }}
           onSuccess={() => {
             const s = approvingStep;
             setApprovingStep(null);

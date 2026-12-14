@@ -21,6 +21,7 @@ import { memberMap, toMembers } from "@/lib/members";
 import { dayKeyInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 import { activeGroundingFor, readTimeOff, timeOffOffer } from "@/lib/kiosk/grounding";
 import { trustedNow } from "@/lib/kiosk/time";
+import { focusClocks, ringClock } from "@/lib/kiosk/focusClock";
 
 // Development-only mock wall for Harbor 3: the real KioskShell over an in-memory family —
 // two grown-ups, three kids, a busy day. Taps update local state (no network).
@@ -418,7 +419,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false }: { fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false }: { /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -432,6 +433,15 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (eight || (kidCount ?? 0) > 3) s = withEight(s);
     if (kidCount) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.slice(0, kidCount) } };
     if (nowOpen) s = withOpenRoutine(s);
+    // ?focus=1 — ADHD support is on for every kid · ?zero=1 — nobody has begun ("Let's go").
+    if (focus) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.map((c) => ({ ...c, settings: { ...(c.settings as Record<string, unknown>), focus: true } })) } };
+    if (zero) s = { ...s, progress: {} };
+    // ?waiting=1 — Milo asked for a reward, went to find a grown-up, and the wall went back to Today.
+    if (waiting && typeof window !== "undefined") {
+      const item = (s.snapshot.store_items ?? [])[0];
+      const ask = { whoId: CADE, lead: "Milo is asking for", what: item?.label ?? "Movie night", pic: item?.emoji ?? null, icon: "reward", facts: ["10 stars", "11 left after"], does: "Your PIN spends the stars.", resume: { k: "reward", childId: CADE, itemId: item?.id ?? "s1" } };
+      window.sessionStorage.setItem("harbor.pinAsks.v1", JSON.stringify([{ key: `reward:${CADE}:${item?.id ?? "s1"}`, at: Date.now() - 6 * 60_000, ask }]));
+    }
     if (long) s = withLongList(s);
     if (solo) s = asSolo(s);
     // ?fresh=1 — connected before anyone was added.
@@ -509,6 +519,14 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
       },
     };
   });
+  // ?bell=1 — a few seconds in, every running step clock rings (the bell that calls a kid back).
+  useEffect(() => {
+    if (!bell) return;
+    const t = window.setTimeout(() => {
+      for (const id of focusClocks().keys()) ringClock(id, Date.now());
+    }, 4200);
+    return () => window.clearTimeout(t);
+  }, [bell]);
   const kiosk = useMemo(() => {
     const base = {
       state,

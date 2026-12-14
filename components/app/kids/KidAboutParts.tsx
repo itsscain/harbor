@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil } from "lucide-react";
+import { Activity, Focus, Pencil, Play } from "lucide-react";
 import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -14,7 +14,8 @@ import { Toggle } from "@/components/ui/Toggle";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { ChildPhotoField } from "@/components/app/ChildPhotoField";
-import { updateKidProfile, setKidSettings, hideKid, restoreKid } from "@/app/app/(parent)/children/kid-actions";
+import { updateKidProfile, setKidSettings, setFocusForEveryKid, hideKid, restoreKid } from "@/app/app/(parent)/children/kid-actions";
+import { GuideLink } from "@/components/app/help/GuideLink";
 import { deleteChildPermanently } from "@/app/app/(parent)/actions";
 import type { KidBasics } from "@/lib/kid";
 
@@ -59,6 +60,77 @@ export function KidProfileCard({ kid }: { kid: KidBasics }) {
           </SheetActions>
         </ActionForm>
       </Sheet>
+    </section>
+  );
+}
+
+/** ADHD support (lib/kiosk/focus.ts): one switch that rebuilds how the wall guides this kid.
+ *  The word is only ever here, on a grown-up's phone: the wall never shows it. */
+export function KidFocusCard({ kidId, kidName, settings }: { kidId: string; kidName: string; settings: Record<string, unknown> }) {
+  const { run, pending } = useQuickAction();
+  const [on, setOn] = useState(settings.focus === true);
+  const [clock, setClock] = useState(settings.focusClock !== false);
+  const [tell, setTell] = useState(settings.focusTell !== false);
+  const does = [
+    { icon: Focus, text: "One step fills the screen and is said aloud. The rest of the day waits behind My day." },
+    { icon: Play, text: "A routine starts when they press Let's go, so nothing is timed for a kid who isn't there yet." },
+    { icon: Activity, text: "Move breaks: a counted burst, then straight back to the step. Slow ones in the evening." },
+  ];
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5">
+      <Toggle
+        checked={on}
+        onChange={(v) => {
+          setOn(v);
+          run(() => setKidSettings(kidId, { focus: v }), { success: v ? `ADHD support is on for ${kidName}` : `ADHD support is off for ${kidName}` });
+        }}
+        label="ADHD support"
+        hint={`For a kid who drifts off, forgets what they were doing or can't sit still. The wall never shows the word.`}
+      />
+      {on && (
+        <div className="mt-4 border-t border-line pt-4">
+          <ul className="space-y-3">
+            {does.map((d) => (
+              <li key={d.text} className="flex items-start gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent">
+                  <d.icon className="h-[18px] w-[18px]" aria-hidden />
+                </span>
+                <span className="min-w-0 pt-1.5 text-sm leading-snug text-fg">{d.text}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 divide-y divide-line rounded-xl border border-line px-3.5">
+            <Toggle
+              checked={clock}
+              onChange={(v) => {
+                setClock(v);
+                run(() => setKidSettings(kidId, { focusClock: v }), { success: "Saved" });
+              }}
+              label="Time ring and bell"
+              hint="Each step has a ring of time. When it runs out a bell says the step again, three times at most. Switch it off for a kid a clock makes anxious."
+              className="py-2"
+            />
+            {clock && (
+              <Toggle
+                checked={tell}
+                onChange={(v) => {
+                  setTell(v);
+                  run(() => setKidSettings(kidId, { focusTell: v }), { success: "Saved" });
+                }}
+                label="Tell me when they're stuck"
+                hint="A phone alert after three bells on one step. Once per routine."
+                className="py-2"
+              />
+            )}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <GuideLink guide="adhd" label="How it helps" />
+            <Button variant="secondary" size="sm" disabled={pending} onClick={() => run(() => setFocusForEveryKid())}>
+              Switch it on for every kid
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

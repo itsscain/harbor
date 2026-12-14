@@ -27,6 +27,28 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-14-b",
+    when: "December 14",
+    headline: "ADHD support, and a PIN pad that says what it's for",
+    items: [
+      {
+        title: "ADHD support, kid by kid",
+        body: "One switch on a kid's About page rebuilds their screen: one step at a time, said aloud, with a ring of time on each step and a bell that calls them back. It's off until you switch it on, and the wall never shows the word.",
+        guide: "adhd",
+      },
+      {
+        title: "The PIN pad says what it's for",
+        body: "When the wall asks for a grown-up's PIN it shows who is asking, for what, and what it costs. If nobody comes, the ask waits on the wall for half an hour.",
+        guide: "pin-ask",
+      },
+      {
+        title: "Told when a kid is stuck",
+        body: "With ADHD support on, your phone hears when a kid has been on one step through three bells. Once per routine. Switch it off on the kid's About page, under Tell me when they're stuck.",
+        guide: "adhd",
+      },
+    ],
+  },
+  {
     id: "2026-12-14",
     when: "December 14",
     headline: "Harbor shows you around",

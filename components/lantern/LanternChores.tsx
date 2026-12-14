@@ -10,6 +10,7 @@ import { tzOf } from "@/lib/kiosk/time";
 import { feedback, cheer } from "@/lib/kiosk/feedback";
 import { childChoresToday, doneToday, childSettings } from "@/lib/lantern/day";
 import { cn } from "@/lib/cn";
+import { earnFact } from "@/lib/kiosk/pinAsk";
 import { StepPic } from "@/components/kiosk/StepPic";
 
 type Kiosk = ReturnType<typeof useKiosk>;
@@ -114,8 +115,15 @@ export function LanternChores({ kiosk, childId, onBack }: { kiosk: Kiosk; childI
       {approving && (
         <ParentGate
           verify={kiosk.verifyPin}
-          title="A grown-up's OK?"
-          subtitle={`Enter your PIN to check off "${approving.title}".`}
+          ask={{
+            whoId: child?.id,
+            lead: `${child?.name.split(" ")[0] ?? "Someone"} says this is done`,
+            what: approving.title,
+            pic: approving.icon,
+            icon: "check",
+            facts: ["Chore", ...earnFact(Math.max(0, approving.points))],
+            does: "Have a look, then enter your PIN.",
+          }}
           onSuccess={() => {
             const c = approving;
             setApproving(null);

@@ -134,6 +134,16 @@ reads as unfinished.
   read aloud. It always has Skip, never interrupts something in progress, and is never shown to
   someone who already knows the screen. On the phone, guidance is words: the setup card's one
   next step, Guides (steps that name the real buttons) and What's new.
+- **A grown-up's PIN:** the pad always says what it's for before it shows the keys: whose ask it
+  is (their face), the thing itself with its picture, what it costs, and what the PIN will do. On
+  a wide wall the reason is on the left and the keys on the right. An ask nobody answered waits
+  on the wall, said in full. A PIN prompt with no reason is a bug.
+- **ADHD support** (a grown-up's switch, kid by kid): the kid's screen gives one step the whole
+  screen, says it aloud, and draws its time as a ring. A bell calls them back and says the step
+  again. The wall never prints the word, never names drifting, and praises coming back. Its
+  clock has no seconds to race, nothing red and no way to fail, and a grown-up can switch it off
+  for a kid a clock makes anxious. Say about it only what `lib/kiosk/focus.ts` says the research
+  supports: it's an organizer, never a treatment.
 - **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More. Today is
   short: the state of the house in two chips, the everyday tools one tap away, what needs you,
   then a row per person that opens its actions in place. Anything can be found from More's

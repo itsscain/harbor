@@ -19,6 +19,7 @@ import { childColor } from "@/lib/kiosk/colors";
 import { childSettings } from "@/lib/lantern/day";
 import { speak } from "@/lib/kiosk/feedback";
 import { cn } from "@/lib/cn";
+import { SETTINGS_ASK } from "@/lib/kiosk/pinAsk";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type View = { k: "home" } | { k: "routine"; id: string } | { k: "chores" };
@@ -96,7 +97,7 @@ export function LanternShell({ kiosk, childId }: { kiosk: Kiosk; childId: string
         <button onClick={() => setGate(true)} className="mt-6 inline-flex items-center gap-2 rounded-full bg-harbor-50 px-5 py-2.5 font-semibold text-harbor ring-1 ring-harbor-100">
           <Lock className="h-4 w-4" /> Grown-up settings
         </button>
-        {gate && <ParentGate verify={kiosk.verifyPin} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />}
+        {gate && <ParentGate verify={kiosk.verifyPin} ask={SETTINGS_ASK} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />}
         {menu && <LanternParentMenu kiosk={kiosk} onClose={() => setMenu(false)} />}
       </div>
     );
@@ -183,7 +184,7 @@ export function LanternShell({ kiosk, childId }: { kiosk: Kiosk; childId: string
         />
       )}
 
-      {gate && <ParentGate verify={kiosk.verifyPin} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />}
+      {gate && <ParentGate verify={kiosk.verifyPin} ask={SETTINGS_ASK} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />}
       {menu && <LanternParentMenu kiosk={kiosk} onClose={() => setMenu(false)} />}
     </div>
   );

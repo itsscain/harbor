@@ -7,7 +7,7 @@ import { KSheet } from "./ui";
 import { Pressable } from "./Pressable";
 import { StepPic } from "./StepPic";
 import { DrawCheck } from "./fx/DrawCheck";
-import { REQUEST_KINDS, type RequestKind } from "@/lib/command";
+import { isSystemRequest, REQUEST_KINDS, type RequestKind } from "@/lib/command";
 import { feedback } from "@/lib/kiosk/feedback";
 import { tzOf } from "@/lib/kiosk/time";
 import { formatTimeInTz } from "@/lib/tz";
@@ -38,8 +38,9 @@ export function AskGrownup({ kiosk, childId, childName, haptics = true, sound = 
     const at = Date.parse(iso);
     if (now - at < (WAIT_MIN[kind] ?? WAIT_DEFAULT_MIN) * 60_000 && at > (waiting.get(kind) ?? 0)) waiting.set(kind, at);
   };
-  for (const r of state?.snapshot.requests ?? []) if (r.child_id === childId && r.status === "pending") note(r.kind, r.created_at);
-  for (const o of state?.outbox ?? []) if (o.kind === "request" && o.child_id === childId) note(o.request_kind, o.created_at);
+  // (Only what THEY asked: a notice the wall sent by itself doesn't use up one of their asks.)
+  for (const r of state?.snapshot.requests ?? []) if (r.child_id === childId && r.status === "pending" && !isSystemRequest(r.kind)) note(r.kind, r.created_at);
+  for (const o of state?.outbox ?? []) if (o.kind === "request" && o.child_id === childId && !isSystemRequest(o.request_kind)) note(o.request_kind, o.created_at);
   const full = waiting.size >= MAX_WAITING;
   const tz = tzOf(state ?? null);
 

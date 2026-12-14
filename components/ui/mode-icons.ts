@@ -1,4 +1,4 @@
-import { Apple, BookOpen, Gift, HandHelping, House, MessageCircle, MonitorOff, Moon, Sprout, Trees, Tv, VolumeX, type LucideIcon } from "lucide-react";
+import { Apple, BellRing, BookOpen, Gift, HandHelping, House, MessageCircle, MonitorOff, Moon, Sprout, Trees, Tv, VolumeX, type LucideIcon } from "lucide-react";
 import type { HouseMode } from "@/lib/command";
 
 // The line icons for Harbor's own switches and asks. (lib/command.ts stays free of React, so the
@@ -8,5 +8,5 @@ import type { HouseMode } from "@/lib/command";
 export const HOUSE_MODE_ICON: Record<HouseMode, LucideIcon> = { normal: House, homework: BookOpen, quiet: VolumeX, bedtime: Moon, screen_free: MonitorOff };
 
 /** What a kid asked a grown-up for, as an icon in the grown-up's app. */
-export const REQUEST_ICON: Record<string, LucideIcon> = { screen_time: Tv, reward: Gift, snack: Apple, outside: Trees, help: HandHelping, other: MessageCircle, grounded_done: Sprout };
+export const REQUEST_ICON: Record<string, LucideIcon> = { screen_time: Tv, reward: Gift, snack: Apple, outside: Trees, help: HandHelping, other: MessageCircle, grounded_done: Sprout, focus_stuck: BellRing };
 export const requestIcon = (kind: string): LucideIcon => REQUEST_ICON[kind] ?? MessageCircle;

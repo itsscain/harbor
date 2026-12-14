@@ -7,6 +7,9 @@ import { readTimeOff, spanWords, timeOffOffer, type ActiveGrounding, type TimeOf
 import { rewardsNeedOk } from "@/lib/rewards";
 import { ParentGate } from "../ParentGate";
 import { WallPortal } from "../fx/WallPortal";
+import { ChildAvatar } from "../ChildAvatar";
+import { firstName } from "@/lib/members";
+import { starFacts } from "@/lib/kiosk/pinAsk";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -60,8 +63,16 @@ export function useTimeOff(
       <WallPortal>
         <ParentGate
           verify={kiosk.verifyPin}
-          title="A grown-up's OK"
-          subtitle={`${child.name} would like ${spanWords(offer.minutes)} off for ${offer.stars} ${offer.stars === 1 ? "star" : "stars"}.`}
+          ask={{
+            whoId: child.id,
+            lead: `${firstName(child.name)} is asking for`,
+            what: `${spanWords(offer.minutes)} off their grounding`,
+            icon: "timeoff",
+            facts: starFacts(offer.stars, state?.points[child.id] ?? 0),
+            does: "Your PIN makes the trade.",
+            resume: { k: "timeoff", childId: child.id },
+          }}
+          face={<ChildAvatar child={child} size={40} rounded="rounded-full" />}
           onSuccess={() => {
             setGateOpen(false);
             void trade(true);

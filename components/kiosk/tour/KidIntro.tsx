@@ -27,7 +27,7 @@ type Step = {
  *  breath. Order matters: what to do first, then what it earns, then the way out when it's hard. */
 export const KID_INTRO: Step[] = [
   // (Below it, else beside it: the card must never sit on the step's own name and picture.)
-  { id: "do", target: ".kid-card .now-ctl", line: KID_INTRO_LINES.do, prefer: ["below", "right", "left", "above"], pad: 12, radius: 30, tap: true },
+  { id: "do", target: ".kid-card .now-ctl:not([data-start])", line: KID_INTRO_LINES.do, prefer: ["below", "right", "left", "above"], pad: 12, radius: 30, tap: true },
   { id: "boat", target: ".kid-card .vg", line: KID_INTRO_LINES.boat, prefer: "below", pad: 0, radius: 26 },
   { id: "stars", target: '[data-tour="kid-stars"]', line: KID_INTRO_LINES.stars, prefer: "below", pad: 8, radius: 30 },
   { id: "break", target: '[data-tour="kid-break"]', line: KID_INTRO_LINES.break, prefer: "above", pad: 8, radius: 26 },

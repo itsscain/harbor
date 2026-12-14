@@ -646,7 +646,9 @@ h4,
 /* A finished step carries the boat to the next buoy — it sails there, it doesn't jump. */
 .vg-glide { transition: transform 2600ms var(--ease-drift); }
 .vg-shade { position: absolute; inset: 0; background: radial-gradient(58% 96% at 0% 0%, rgba(6, 18, 30, 0.52), transparent 78%); }
-.vg-title { position: absolute; left: 26px; top: 16px; max-width: 46%; color: #fff; }
+.vg-title { position: absolute; left: 26px; top: 16px; max-width: 46%; color: #fff; text-shadow: 0 1px 2px rgba(6, 18, 30, 0.6), 0 0 16px rgba(6, 18, 30, 0.55); }
+/* (One step on the screen: the scene is wider, so it may be a little taller before it's cut.) */
+.kid-body--solo .vg { height: min(calc(270 * var(--u)), 37cqh); }
 .vg-bob { position: absolute; inset: 0; transform-origin: 50% 82%; animation: vg-bob 6.4s var(--ease-drift) infinite; }
 .vg-buoy { animation: vg-buoy 6.4s var(--ease-drift) infinite; }
 .vg-halo { animation: vg-breathe 11s var(--ease-drift) infinite; transform-box: fill-box; transform-origin: center; }
@@ -1780,6 +1782,41 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 /* A wrong PIN: the dots sway once, like a boat — never a hard shake. */
 @keyframes pin-sway { 0%, 100% { transform: none; } 25% { transform: translate3d(-9px, 0, 0); } 55% { transform: translate3d(7px, 0, 0); } 80% { transform: translate3d(-3px, 0, 0); } }
 .pin-sway { animation: pin-sway 620ms var(--ease-drift); }
+
+/* The PIN pad, and what it's for (components/kiosk/ParentGate.tsx). With an ask, a wide wall puts
+   the reason on the left and the pad on the right, so a grown-up reads it before the keys. */
+.pin-gate { position: relative; display: flex; width: 100%; max-width: 390px; flex-direction: column; align-items: center; border-radius: 32px; background: var(--k-panel); padding: 36px 32px 28px; box-shadow: var(--k-shadow-pop), inset 0 0 0 1px color-mix(in srgb, var(--k-line) 60%, transparent); }
+.pin-gate__pad { display: flex; flex-direction: column; align-items: center; }
+.pin-gate[data-ask] { max-width: 430px; padding-top: 30px; }
+.pin-gate[data-ask] .pin-gate__pad { margin-top: 22px; }
+.pin-ask { display: flex; width: 100%; min-width: 0; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.pin-ask__lead { display: flex; max-width: 100%; align-items: center; justify-content: center; gap: 10px; padding: 0 34px; font-size: 17px; font-weight: 700; line-height: 1.2; color: var(--k-mute); }
+.pin-ask__face { display: grid; flex: none; place-items: center; border-radius: 9999px; }
+.pin-ask__thing { display: flex; max-width: 100%; min-width: 0; align-items: center; gap: 16px; text-align: left; }
+.pin-ask__pic { display: grid; width: 76px; height: 76px; flex: none; place-items: center; border-radius: 9999px; background: color-mix(in srgb, var(--k-water) 15%, var(--k-panel)); color: var(--k-water); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-water) 30%, transparent); font-size: 44px; line-height: 1; }
+.pin-ask__what { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: 27px; font-weight: 800; line-height: 1.12; letter-spacing: -0.01em; color: var(--k-text); text-wrap: balance; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.pin-ask__facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pin-ask__facts > li { border-radius: 9999px; background: var(--k-raise); padding: 7px 15px; font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--k-text); white-space: nowrap; }
+/* Asks still waiting for a grown-up's PIN (components/kiosk/wall/WaitingAsks.tsx). */
+.wait-asks { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 2px 20px 0; }
+.wait-ask { display: flex; min-width: 0; align-items: center; gap: 4px; border-radius: 22px; background: color-mix(in srgb, var(--k-beacon) 12%, var(--k-panel)); padding: 6px 6px 6px 8px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-beacon) 42%, transparent), var(--k-shadow); }
+.wait-ask__main { display: flex; min-width: 0; min-height: 56px; flex: 1; align-items: center; gap: 14px; border-radius: 16px; padding: 2px 4px; }
+.wait-ask__lock { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 9999px; background: color-mix(in srgb, var(--k-beacon) 22%, var(--k-panel)); color: var(--k-text); }
+.wait-ask__title { display: block; overflow: hidden; font-family: var(--font-display); font-size: 19px; font-weight: 800; line-height: 1.2; color: var(--k-text); text-overflow: ellipsis; white-space: nowrap; }
+.wait-ask__body { display: block; overflow: hidden; margin-top: 1px; font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--k-mute); text-overflow: ellipsis; white-space: nowrap; }
+.wait-ask__go { display: inline-flex; min-height: 44px; flex: none; align-items: center; gap: 8px; border-radius: 9999px; background: var(--k-water); padding: 0 18px; font-size: 16px; font-weight: 700; color: var(--k-on-water); white-space: nowrap; }
+@media (max-width: 760px) { .wait-ask__go { padding: 0 14px; font-size: 15px; } .wait-ask__title { font-size: 17px; } }
+@media (min-width: 880px) and (orientation: landscape) {
+  .pin-gate[data-ask] { max-width: 840px; flex-direction: row; align-items: center; gap: 44px; padding: 40px 48px 40px 52px; }
+  .pin-gate[data-ask] .pin-gate__pad { flex: none; margin-top: 0; }
+  .pin-ask { flex: 1; align-items: flex-start; gap: 20px; text-align: left; }
+  .pin-ask__lead { justify-content: flex-start; padding: 0; font-size: 19px; }
+  .pin-ask__thing { gap: 20px; }
+  .pin-ask__pic { width: 104px; height: 104px; font-size: 60px; }
+  .pin-ask__what { font-size: 36px; line-height: 1.08; }
+  .pin-ask__facts { justify-content: flex-start; }
+  .pin-ask__facts > li { padding: 9px 17px; font-size: 17px; }
+}
 @keyframes ksheet-out { to { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); } }
 
 /* ── Being shown around: the wall's tour and a kid's first time (components/kiosk/tour) ──────
@@ -1956,6 +1993,9 @@ html[data-motion] .tour__tap::after { animation: none; }
 .now-choice { min-height: clamp(74px, 23cqh, 118px); font-size: clamp(16px, 5.4cqw, 22px); }
 .now-part { min-height: clamp(48px, 14.5cqh, 64px); font-size: clamp(16px, 5.4cqw, 20px); }
 .now-parts { display: grid; gap: 8px; }
+/* ADHD support: "Still going", under the big button once the bell has rung. */
+.now-still { display: flex; width: 100%; min-height: 46px; margin-top: 10px; align-items: center; justify-content: center; border-radius: 16px; background: color-mix(in srgb, var(--k-beacon) 13%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-beacon) 48%, transparent); font-size: 17px; font-weight: 700; color: var(--k-text); }
+.now-card--dense .now-still { display: none; }
 /* Chores still to do, as tiles: side by side when there's room for their names, else stacked. */
 /* (Wide enough for a long word beside its picture and its stars: "Empty dishwasher" never loses its last letter.) */
 .now-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(236px, 100%), 1fr)); }
@@ -2168,7 +2208,11 @@ html[data-motion="still"] .gpath__you::after { animation: none; }
 .fold > div { min-height: 0; overflow: hidden; }
 @media (min-width: 700px) {
   .kid-dock { grid-template-columns: 1.35fr 1fr 1fr 1fr; }
+  .kid-dock[data-n="3"] { grid-template-columns: 1.35fr 1fr 1fr; }
+  .kid-dock[data-n="5"] { grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr; }
 }
+/* ADHD support: while a routine is under way the day's list steps aside and the step has the screen. */
+.kid-body.kid-body--solo { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 899px) {
   .kid-home { display: none; }
   .kid-pill:has(.kid-home) { width: 48px; justify-content: center; padding: 0; }

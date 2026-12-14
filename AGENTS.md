@@ -552,6 +552,50 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   (`&fresh=1` = a wall with nobody added yet, `&solo=1`), `/dev/wall?view=child&now=1&intro=1`.
   The wall's Settings also says whether it's on the newest version (`VersionLine`: "Load it now" is the
   same plain reload the wall does by itself), and its Done button is the sheet's footer.
+- **What a PIN is for (2026-12)**: kids fetch a grown-up, say "I need the PIN" and have forgotten why.
+  So `ParentGate` takes an `ask` (`lib/kiosk/pinAsk.ts` → `PinAsk`: `whoId`, `lead` "Milo is asking for",
+  `what`, `pic`/`icon`, `facts` ["10 stars", "290 left after"], `does`, `resume`) plus a `face`, and shows
+  it before the keys (wide wall: reason left, pad right — `.pin-gate[data-ask]`, `.pin-ask*`). EVERY prompt
+  passes one (store reward, time off, an approval step on a kid's screen / the Today board / a bedside
+  screen, an approval chore, medicine, `SETTINGS_ASK`): a new PIN prompt without an `ask` is a bug.
+  While a pad with a kid's ask is up the wall holds off resting for five minutes (`askPadOpen` in
+  KioskShell's idle rule). A pad swept away unanswered (the wall went back to Today) is kept for half an
+  hour (sessionStorage) and shown by `wall/WaitingAsks.tsx` above every tab: "Milo is waiting for a
+  grown-up · Movie night · 10 stars · asked 6 minutes ago" → *Enter PIN* → `resume` (`PinResume`) opens
+  that kid's screen with the same pad up (ChildView `resume`: step/chore → `approving`, reward →
+  StoreView `resumeItemId`, time off → `timeOff.ask()`; a grown-up's chore just opens Chores). X (or
+  closing the pad) puts it away. Preview: `/dev/wall?view=today&waiting=1`; the whole flow:
+  scratch `ask-idle.mjs` (six minutes).
+- **ADHD support (2026-12)** — one switch per kid: `children.settings.focus` (phone: Family → the kid →
+  About → *ADHD support*, `KidFocusCard`; under it `focusClock` = *Time ring and bell* (on unless
+  switched off: many of these kids are anxious too) and `focusTell` = *Tell me when they're stuck*;
+  `setFocusForEveryKid`). It's off by default and **the wall never prints the word**.
+  **The rules are pure** (`lib/kiosk/focus.ts`; its header says how sure the research is about each
+  piece — one step said aloud and self-monitoring are well supported, the ring / bell / if-then plan are
+  reasonable and less tested, and a short move break is NOT shown to help focus (≈20 minutes of exercise
+  is): **say no more than that anywhere**, never "treats"). `node scripts/check-focus.mjs` checks them.
+  **What changes for that kid**: (1) a routine starts with *Let's go* (`focus/FocusStart.tsx`;
+  `markStarted`) — nothing is timed for a kid who isn't there; (2) the step is said aloud as it arrives;
+  (3) timed kids get a clock per step (`lib/kiosk/focusClock.ts`, one per kid, held by the wall;
+  `stepAllowMin`: the step's own minutes + 1, else a fair share of the routine's time, 2–5 minutes; none
+  for a fun step or one done with a grown-up) drawn by `StepStage clock` as a ring + "4 min" (whole
+  minutes, never seconds); (4) **the bell** (`focus/useFocusWatch.ts`, mounted in KioskShell and
+  OutpostShell, so it works on any tab and wakes a resting wall): when the time is used up it plays the
+  bell and says "<Name>. <step>", the card shows "Still doing this?" + *Still going* (answering = more
+  time; a touch on their step answers too), three bells at most, three minutes apart, then ONE system
+  request `focus_stuck` (`SYSTEM_REQUEST_KINDS`; once per kid, routine and day; `notify-request` →
+  category `routines`; Today's Needs you shows it with *Got it*; only news for 45 minutes; never counts
+  against the kid's asks, never pops on the wall). Quiet hours: seen, not heard; nothing rings during a
+  calm-down. (5) Praise is for what they DID: `FOCUS_ONTIME`, or `FOCUS_BACK` after a bell ("You came
+  back to it") — drifting is never named (`howItWent`; a tick inside 20 seconds gets the plain cheer).
+  (6) On their own screen the day's list steps aside (`.kid-body--solo`; *My day* brings it back for 25
+  seconds), the dock is Break · Move · My day while a routine step is up, and the Learn switch is gone
+  while a routine comes first. (7) *Move* (`focus/MoveBreak.tsx`, `MOVES`): one counted move, slow ones
+  from 6 PM or in Bedtime/Quiet mode, then the step is said again; it rests four minutes. The Today board
+  (`RightNow`) does 1–5 on each kid's card (`FocusKeep` keeps a card's step timed). New spoken lines go
+  in coach.ts (`check-coach --write`, then `gen-voice-kokoro`). Preview:
+  `/dev/wall?view=child|today&now=1&focus=1` (`&zero=1` nobody has begun, `&bell=1` the bell rings a few
+  seconds in), `/dev/kid?tab=about&focus=1`.
 - **Guides and What's new (phone)**: `lib/help.ts` = every how-to (two to four steps that name the REAL
   buttons, written `*like this*` so they print bold, one `note`, one `go` link), shown by
   `components/app/help/HelpGuide.tsx` at `/app/help` (`?open=<id>` opens one), found from More's search

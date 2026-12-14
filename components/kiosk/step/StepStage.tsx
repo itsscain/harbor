@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { ShieldCheck, Timer, Undo2, Users, Volume2 } from "lucide-react";
+import { BellRing, ShieldCheck, Timer, Undo2, Users, Volume2 } from "lucide-react";
 import type { KioskStep } from "@/lib/kiosk/types";
 import { stepMinutes, stepOptions } from "@/lib/kiosk/steps";
 import { memberInk, memberTint, onColor } from "@/lib/kiosk/colors";
@@ -13,6 +13,8 @@ import { DrawCheck } from "../fx/DrawCheck";
 import { UNDO_MS } from "./useStepBook";
 import { cn } from "@/lib/cn";
 import { HoldButton } from "../fx/HoldButton";
+import { clockShare, clockWords, type FocusClock } from "@/lib/kiosk/focus";
+import { useClock } from "@/lib/kiosk/kidTimer";
 
 /* One step, big — the same on the Today board and on a kid's own screen, so a kid only ever
    learns it once: the picture, the words, and one thing to press. Sized from its box (the
@@ -33,11 +35,17 @@ export function StepStage({
   sound,
   hear = true,
   hold = false,
+  clock = null,
+  onStill,
   onDone,
   onTick,
   onSpeak,
 }: {
   step: KioskStep;
+  /** ADHD support (lib/kiosk/focus.ts): this step's time, drawn as a ring round its picture.
+   *  When the bell has rung and nobody has answered, "Still going" sits under the button. */
+  clock?: FocusClock | null;
+  onStill?: () => void;
   tone: string;
   /** Names this step's timer, so it keeps running wherever the step is shown. */
   timerId: string;
@@ -66,7 +74,7 @@ export function StepStage({
   return (
     <div className="step-in now-step" style={{ animationDelay: `${delay}ms` }}>
       <div className="now-words">
-        <StepPicture step={step} tone={tone} id={timerId} minutes={minutes} sound={sound} hear={hear} small={parts.length > 2 && !narrow} dense={dense} onSpeak={onSpeak} />
+        <StepPicture step={step} tone={tone} id={timerId} minutes={minutes} sound={sound} hear={hear} small={parts.length > 2 && !narrow} dense={dense} clock={clock} onSpeak={onSpeak} />
         <div className="now-text">
           {step.kind === "together" && (
             <p className="mb-1 inline-flex items-center gap-1.5 text-[14px] font-bold text-kmute">
@@ -146,6 +154,11 @@ export function StepStage({
           )}
         </Pressable>
       )}
+      {clock?.waiting && onStill && (
+        <button type="button" onClick={onStill} className="now-still tide-in">
+          Still going
+        </button>
+      )}
       </div>
     </div>
   );
@@ -174,11 +187,13 @@ function StepPicture({
   small,
   dense,
   hear,
+  clock,
   onSpeak,
 }: {
   step: KioskStep;
   tone: string;
   id: string;
+  clock: FocusClock | null;
   minutes: number | null;
   sound: boolean;
   small: boolean;
@@ -214,6 +229,9 @@ function StepPicture({
     feedback("select", { sound });
   };
   const photo = step.photo_url && img ? step.photo_url : null;
+  // ADHD support: the step's own time, running by itself (nothing to start, nothing to stop).
+  const tickNow = useClock(!!clock, 1000);
+  const share = clock ? clockShare(clock, tickNow) : null;
   return (
     <div className="now-picbtn relative inline-flex flex-col items-center">
       <button
@@ -223,7 +241,13 @@ function StepPicture({
         className={cn("now-pic step-float", small && "now-pic--small")}
         style={{ background: `radial-gradient(circle at 50% 34%, ${memberTint(tone, 14)}, ${memberTint(tone, 26)})` }}
       >
-        {t && (
+        {clock && share != null && (
+          <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
+            <circle cx="50" cy="50" r="47" fill="none" stroke={clock.waiting ? "color-mix(in srgb, var(--k-beacon) 62%, transparent)" : memberTint(tone, 30)} strokeWidth="5" style={{ transition: "stroke 900ms var(--ease-tide)" }} />
+            <circle cx="50" cy="50" r="47" fill="none" stroke={tone} strokeWidth="5" strokeLinecap="round" pathLength={1} strokeDasharray="1" style={{ strokeDashoffset: 1 - share, opacity: share > 0.004 ? 1 : 0, transition: "stroke-dashoffset 1s linear, opacity 600ms var(--ease-tide)" }} />
+          </svg>
+        )}
+        {t && !clock && (
           <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>
             <circle cx="50" cy="50" r="47" fill="none" stroke={memberTint(tone, 30)} strokeWidth="5" />
             <circle
@@ -254,7 +278,29 @@ function StepPicture({
           </span>
         )}
       </button>
-      {minutes != null && (
+      {clock && (
+        <span
+          key={clock.waiting ? "ask" : "go"}
+          className="now-timer tide-fade"
+          role="status"
+          style={
+            clock.waiting
+              ? { color: "var(--k-text)", boxShadow: "inset 0 0 0 1.5px color-mix(in srgb, var(--k-beacon) 70%, transparent), 0 6px 16px -10px color-mix(in srgb, var(--k-beacon) 80%, transparent)" }
+              : { color: memberInk(tone, 55), boxShadow: `inset 0 0 0 1.5px ${memberTint(tone, 45)}, 0 6px 16px -10px ${memberTint(tone, 80)}` }
+          }
+        >
+          {clock.waiting ? (
+            <>
+              <BellRing className="h-4 w-4 text-kbeacon" strokeWidth={2.4} /> {dense ? "Still on it?" : "Still doing this?"}
+            </>
+          ) : (
+            <>
+              <Timer className="h-4 w-4" strokeWidth={2.4} /> <span className="tabular-nums">{clockWords(clock, tickNow)}</span>
+            </>
+          )}
+        </span>
+      )}
+      {minutes != null && !clock && (
         <button
           type="button"
           onClick={() => {

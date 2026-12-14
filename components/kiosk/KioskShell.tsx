@@ -49,6 +49,9 @@ import { resumeRestOnce, useAutoUpdate } from "@/lib/kiosk/autoUpdate";
 import { useKidTimers } from "@/lib/kiosk/kidTimer";
 import { WallTour, wallTourSteps } from "./tour/WallTour";
 import { wallTourDone, wallTourWaiting } from "@/lib/kiosk/tour";
+import { ASK_HOLDS_MS, askPadOpen, dropWaiting, SETTINGS_ASK, type PinResume, type WaitingAsk } from "@/lib/kiosk/pinAsk";
+import { WaitingAsks } from "./wall/WaitingAsks";
+import { useFocusWatch } from "./focus/useFocusWatch";
 
 /** Whether `nowMs` falls in quiet hours, in the FAMILY time zone (handles overnight). */
 function inQuietHours(start: string | undefined, end: string | undefined, nowMs: number, tz: string): boolean {
@@ -123,6 +126,8 @@ export function KioskShell({
   // replayed from Settings. `introFor` = a kid whose first-time guide a grown-up asked to see.
   const [tour, setTour] = useState<"offer" | "replay" | null>(() => initialTour ?? (wallTourWaiting() ? "offer" : null));
   const [introFor, setIntroFor] = useState<string | null>(initialIntro ?? null);
+  // An ask that was waiting for a grown-up (wall/WaitingAsks): its screen opens with the PIN pad up.
+  const [resume, setResume] = useState<PinResume | null>(null);
   const prefs = useWallPrefs();
   const lastActivity = useRef(0); // stamped when the idle watcher starts
   const lastTab = useRef<WallTab>(initialView?.k === "wall" ? initialView.tab : "today");
@@ -281,7 +286,8 @@ export function KioskShell({
     window.addEventListener("keydown", onActivity);
     window.addEventListener("touchstart", onActivity, { passive: true });
     const id = window.setInterval(() => {
-      const idle = Date.now() - lastActivity.current > (learnActive ? Math.max(idleMs, 10 * 60_000) : idleMs);
+      // (A PIN pad with a kid's ask on it holds the wall a while: they've gone to find a grown-up.)
+      const idle = Date.now() - lastActivity.current > (learnActive ? Math.max(idleMs, 10 * 60_000) : askPadOpen() ? Math.max(idleMs, ASK_HOLDS_MS) : idleMs);
       // Never sleep mid-Anchor — co-regulation completes first (§9.1).
       if (anchorActive || !idle) return;
       // Only "sleep" when something will actually render (screensaver on, or in
@@ -301,6 +307,7 @@ export function KioskShell({
       // there again when the wall wakes.)
       setTour((t) => (t === "offer" ? t : null));
       setIntroFor(null);
+      setResume(null);
     }, 5000);
     return () => {
       window.clearInterval(id);
@@ -319,7 +326,14 @@ export function KioskShell({
     setView({ k: "wall", tab });
   }, []);
   // A kid's world opens out of the face that was tapped, like a porthole, and closes the same way.
-  const goBack = useCallback(() => moveScreens("close", () => setView({ k: "wall", tab: lastTab.current })), []);
+  const goBack = useCallback(
+    () =>
+      moveScreens("close", () => {
+        setResume(null);
+        setView({ k: "wall", tab: lastTab.current });
+      }),
+    [],
+  );
   const openMember = useCallback((m: Member) => {
     moveScreens("open", () => setView(m.kind === "child" ? { k: "child", id: m.id } : { k: "parent", id: m.id }));
   }, []);
@@ -337,6 +351,18 @@ export function KioskShell({
 
   // At rest: asleep in quiet hours (or when someone pressed Sleep), otherwise photos or the harbor.
   // It lingers a moment as it fades, so the touch that wakes the wall can't land on what's under it.
+  // ADHD support: the bell that calls a kid back to their step, whatever the wall is showing.
+  // (A resting wall wakes for it, on that kid's own screen unless the routine board is up.)
+  useFocusWatch(kiosk, {
+    quiet: quietNow,
+    hush: anchorActive || calmOpen,
+    onRing: (id) => {
+      if (!asleep || manualSleep) return;
+      lastActivity.current = Date.now();
+      setAsleep(false);
+      if (!boardLive) setView({ k: "child", id });
+    },
+  });
   const rest = useLinger<"sleep" | "rest">(manualSleep || (asleep && quietNow) ? "sleep" : asleep && screensaverOn ? "rest" : null, 650);
   const wake = useCallback(() => {
     setAsleep(false);
@@ -406,6 +432,19 @@ export function KioskShell({
                 greeting={greeting}
                 online={kiosk.online}
                 syncStatus={kiosk.syncStatus}
+              />
+              <WaitingAsks
+                byId={byId}
+                now={now}
+                onOpen={(w: WaitingAsk) => {
+                  const r = w.ask.resume;
+                  if (!r || r.k === "chores") {
+                    dropWaiting(w.key);
+                    return goTab("chores");
+                  }
+                  setResume(r);
+                  openKid(r.childId);
+                }}
               />
               <main key={tab} data-tour="main" data-from={tabFrom ?? undefined} className="tab-in relative min-h-0 flex-1">
                 {tab === "today" && solo && (
@@ -480,6 +519,7 @@ export function KioskShell({
             learnAsleepUntil={quietNow && eff.learnRestsAtNight !== false ? (quietEnd ?? null) : null}
             intro={introFor === view.id ? "show" : "auto"}
             onIntroDone={() => setIntroFor(null)}
+            resume={resume && resume.k !== "chores" && resume.childId === view.id ? resume : null}
           />
         )}
 
@@ -511,6 +551,7 @@ export function KioskShell({
         {gate && (
           <ParentGate
             verify={kiosk.verifyPin}
+            ask={SETTINGS_ASK}
             onSuccess={() => {
               setGate(false);
               setMenu(true);

@@ -16,7 +16,7 @@ import { runsToday, withinWindow, formatClock, eventsForDay } from "@/lib/kiosk/
 import { choreIsFor, choreRunsToday } from "@/lib/kiosk/chores";
 import { dayOffOn, dayOffSpan, daysOffFrom, tidyDaysOff } from "@/lib/kiosk/dayOff";
 import { routinePhase } from "@/lib/kiosk/personDay";
-import { readHouseMode, requestSummary, requestKindMeta, type HouseModeState } from "@/lib/command";
+import { FOCUS_STUCK_FRESH_MS, readHouseMode, requestSummary, requestKindMeta, type HouseModeState } from "@/lib/command";
 import { routineEmoji } from "@/lib/routine-emoji";
 import type { KioskChore, KioskEvent, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
 import { groundingInForce, untilWords } from "@/lib/kiosk/grounding";
@@ -460,6 +460,8 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     }
   }
   for (const r of requests ?? []) {
+    // (A "stuck on a step" notice from the wall is only news for a while.)
+    if (r.kind === "focus_stuck" && Date.now() - Date.parse(r.created_at) > FOCUS_STUCK_FRESH_MS) continue;
     const kid = kidById.get(r.child_id);
     needs.push({
       kind: "request",

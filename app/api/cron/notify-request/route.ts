@@ -32,7 +32,7 @@ async function handle(req: Request) {
   const admin = createAdminClient();
   const { data: r } = await admin
     .from("requests")
-    .select("id, household_id, child_id, kind, amount, body, status")
+    .select("id, household_id, child_id, kind, amount, body, status, created_at")
     .eq("id", requestId)
     .maybeSingle();
   if (!r) return Response.json({ ok: true, skipped: "not found" });
@@ -43,6 +43,23 @@ async function handle(req: Request) {
   const summary = requestSummary(r.kind, r.amount, r.body);
 
   const grounded = r.kind === "grounded_done";
+  // ADHD support: the wall's bell rang three times on one step and nobody answered. News, not a
+  // question — and only while it's fresh (a wall that was offline sends it late: say nothing then).
+  if (r.kind === "focus_stuck") {
+    if (Date.now() - Date.parse(r.created_at) > 15 * 60_000) return Response.json({ ok: true, skipped: "stale" });
+    if (!(await claimOnce(admin, r.household_id, "focus_stuck", r.child_id, String(Math.floor(Date.now() / 600_000))))) {
+      return Response.json({ ok: true, skipped: "told a moment ago" });
+    }
+    await notify({
+      householdId: r.household_id,
+      category: "routines",
+      childId: r.child_id,
+      title: `${name} is stuck on a step`,
+      body: `${name} has been on ${summary}. The wall has rung three times.`,
+      route: "/app#needs-you",
+    });
+    return Response.json({ ok: true, notified: true });
+  }
   if (!grounded && !(await claimOnce(admin, r.household_id, `ask:${r.kind}`, r.child_id, String(Math.floor(Date.now() / 300_000))))) {
     return Response.json({ ok: true, skipped: "asked a moment ago" });
   }

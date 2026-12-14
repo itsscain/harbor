@@ -121,7 +121,35 @@ export function NeedsYou({ items }: { items: NeedItem[] }) {
             </>
           )}
 
-          {item.kind === "request" && item.requestKind !== "grounded_done" && (
+          {item.kind === "request" && item.requestKind === "focus_stuck" && (
+            <div className="flex items-center gap-3">
+              <MiniAvatar kid={{ id: item.id, name: item.childName, avatar: item.childAvatar, color: item.childColor }} size={40} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] leading-snug text-fg">
+                  <span className="font-semibold">{item.childName}</span> has been on <span className="font-semibold">{item.summary}</span>
+                </p>
+                <p className="mt-0.5 text-sm text-fg-muted">The wall&apos;s bell rang three times · {ago(item.at)}</p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={pending}
+                onClick={() =>
+                  run(
+                    async () => {
+                      const r = await decideRequest({ id: item.id, decision: "approved" });
+                      return r.ok ? { ok: true } : { ok: false, error: "That one's already put away." };
+                    },
+                    { optimistic: () => hide(item.key), success: false },
+                  )
+                }
+              >
+                Got it
+              </Button>
+            </div>
+          )}
+
+          {item.kind === "request" && item.requestKind !== "grounded_done" && item.requestKind !== "focus_stuck" && (
             <>
               <div className="flex items-start gap-3">
                 <MiniAvatar kid={{ id: item.id, name: item.childName, avatar: item.childAvatar, color: item.childColor }} size={40} />

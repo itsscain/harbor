@@ -10,7 +10,7 @@ import { SetTopBarTitle } from "@/components/app/AppTopBar";
 import type { KidBasics, KidDay, KidRoutineRow, KidChoreRow, TemplateCard, EditorStep } from "@/lib/kid";
 
 // Development-only: the redesigned kid page + routine editor with mock data (404s in production).
-// /dev/kid?tab=today|routines|chores|learn|about  ·  &state=new (welcome) | status (break + grounding)
+// /dev/kid?tab=today|routines|chores|learn|about  ·  &state=new (welcome) | status (break + grounding)  ·  &focus=1 (About: ADHD support on)
 // /dev/kid?tab=editor  ·  &type=ft (a First/Then board)
 export const dynamic = "force-dynamic";
 
@@ -141,7 +141,7 @@ function learnMock(fresh: boolean): KidLearnData {
 const LEARN = learnMock(false);
 const LEARN_NEW = learnMock(true);
 
-export default async function DevKidPage({ searchParams }: { searchParams: Promise<{ tab?: string; state?: string; type?: string; until?: string }> }) {
+export default async function DevKidPage({ searchParams }: { searchParams: Promise<{ tab?: string; state?: string; type?: string; until?: string; focus?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
 
@@ -180,7 +180,7 @@ export default async function DevKidPage({ searchParams }: { searchParams: Promi
       {tab === "routines" && <KidRoutinesView kid={KID} routines={sp.state === "new" ? [] : ROUTINES} siblings={[{ id: KIDS[1].id, name: "Mia", routines: [{ id: "x1", name: "Morning", emoji: "🌅", steps: 5 }, { id: "x2", name: "Piano practice", emoji: "📋", steps: 3 }] }]} templates={TEMPLATES} autoAdd={false} />}
       {tab === "chores" && <KidChoresView kid={KID} chores={sp.state === "new" ? [] : CHORES} kids={KIDS} storeCount={6} />}
       {tab === "learn" && <KidLearnView kid={KID} data={sp.state === "new" ? LEARN_NEW : LEARN} now={nowDate()} />}
-      {tab === "about" && <KidAboutView kid={KID} />}
+      {tab === "about" && <KidAboutView kid={sp.focus === "1" ? { ...KID, settings: { ...KID.settings, focus: true } } : KID} />}
       </div>
     </DevShell>
   );

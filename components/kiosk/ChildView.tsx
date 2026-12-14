@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Cake, Compass, Gift, Heart, Home as HomeIcon, ListChecks, Lock, Moon, Pill, Sprout, Star, Timer as TimerIcon, Volume2, Waves } from "lucide-react";
+import { Cake, Compass, Gift, Heart, Home as HomeIcon, ListChecks, Lock, Moon, Pill, Sprout, Star, Timer as TimerIcon, Volume2, Waves, Activity } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { useKiosk } from "./useKiosk";
 import type { KioskChild, KioskChore, KioskMedication, KioskRoutine, KioskStep } from "@/lib/kiosk/types";
@@ -43,7 +43,7 @@ import { effectiveHouseMode, houseModeMeta, readHouseMode } from "@/lib/command"
 import { HOUSE_MODE_ICON } from "./HouseModeLayer";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { speak, cheer, greetLine, feedback } from "@/lib/kiosk/feedback";
-import { ageBand, GROUNDED_FRUSTRATED, GROUNDED_OPEN, GROUNDED_PAUSED } from "@/lib/kiosk/coach";
+import { ageBand, FOCUS_BACK, FOCUS_ONTIME, FOCUS_PLAN, FOCUS_STILL, GROUNDED_FRUSTRATED, GROUNDED_OPEN, GROUNDED_PAUSED, pickLine } from "@/lib/kiosk/coach";
 import { activeStreak } from "@/lib/kiosk/streak";
 import { StreakBadge } from "./StreakBadge";
 import { AskGrownup } from "./AskGrownup";
@@ -60,6 +60,11 @@ import { KidIntro } from "./tour/KidIntro";
 import { kidIntroSeen, markKidIntroSeen } from "@/lib/kiosk/tour";
 import { cn } from "@/lib/cn";
 import { formatTimeInTz } from "@/lib/tz";
+import { earnFact, type PinResume } from "@/lib/kiosk/pinAsk";
+import { focusOn, focusTimes } from "@/lib/kiosk/focus";
+import { answerClock, finishClock, markStarted, moveRestLeft, startKey, useFocusClocks, useStarted } from "@/lib/kiosk/focusClock";
+import { FocusKeep, FocusStart } from "./focus/FocusStart";
+import { MoveBreak } from "./focus/MoveBreak";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -125,8 +130,11 @@ export function ChildView({
   ownRibbon = false,
   intro = "auto",
   onIntroDone,
+  resume = null,
 }: {
   kiosk: Kiosk;
+  /** Something of theirs that was waiting for a grown-up's PIN: its pad comes straight back. */
+  resume?: PinResume | null;
   /** Their first-time guide: "auto" = once, for a kid who is new to Harbor; "show" = a grown-up
    *  asked for it (the wall's Settings → Show me around). */
   intro?: "auto" | "show";
@@ -217,7 +225,7 @@ export function ChildView({
     return best?.id ?? null;
   }, [state, child, routines, tz, dayTick]);
 
-  const [routineId, setRoutineId] = useState<string | null>(null);
+  const [routineId, setRoutineId] = useState<string | null>(() => (resume?.k === "step" ? (state?.snapshot.steps.find((s) => s.id === resume.stepId)?.routine_id ?? null) : null));
   // A manual tab pick wins; otherwise the time-of-day choice; otherwise the first routine.
   const activeRoutine =
     (routineId ? routines.find((r) => r.id === routineId) : undefined) ??
@@ -292,7 +300,7 @@ export function ChildView({
       return false;
     }
   });
-  const [storeOpen, setStoreOpen] = useState(false);
+  const [storeOpen, setStoreOpen] = useState(resume?.k === "reward");
   // Their timer keeps going when its page is closed (the Timer button counts down), and the
   // page comes back by itself when it's over.
   const [timerOpen, setTimerOpen] = useState(false);
@@ -359,7 +367,7 @@ export function ChildView({
       () => {
         // By itself it only starts with a step on the screen: the big button is the first thing
         // to show, and without it the guide would miss its point (it tries again next time).
-        if (intro !== "show" && !document.querySelector(".kiosk-root .kid-card .now-ctl")) return;
+        if (intro !== "show" && !document.querySelector(".kiosk-root .kid-card .now-ctl:not([data-start])")) return;
         setIntroOpen(true);
       },
       intro === "show" ? 1200 : 2000,
@@ -368,13 +376,34 @@ export function ChildView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId, intro]);
   const book = useStepBook(kiosk);
+  // ADHD support (lib/kiosk/focus.ts): the step's clock, the routines they've begun today, the
+  // whole-day list (it steps aside while a routine is under way) and the move break.
+  const clocks = useFocusClocks();
+  const startedSet = useStarted();
+  const [listOpen, setListOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  useEffect(() => {
+    if (!listOpen) return;
+    const t = window.setTimeout(() => setListOpen(false), 25_000);
+    return () => window.clearTimeout(t);
+  }, [listOpen]);
   const today = state ? serviceDay(state) : ""; // family-tz day → matches what completeStep writes
   const ticks = useSubTicks(today);
   // Something tapped in the list goes on the big card; otherwise the card shows what's next.
   const [focus, setFocus] = useState<Focus | null>(null);
   const [leaving, setLeaving] = useState<{ icon: string | null; label: string; points: number; n: number; pet: { mood: "cheer"; k: number } } | null>(null);
   // Waiting for a grown-up's PIN.
-  const [approving, setApproving] = useState<{ step?: KioskStep; chore?: KioskChore } | null>(null);
+  const [approving, setApproving] = useState<{ step?: KioskStep; chore?: KioskChore } | null>(() => {
+    if (!state || (resume?.k !== "step" && resume?.k !== "chore")) return null;
+    const day = serviceDay(state);
+    const ticked = state.progress[childId]?.date === day ? state.progress[childId].completed : [];
+    if (resume.k === "step") {
+      const step = state.snapshot.steps.find((s) => s.id === resume.stepId);
+      return step && !ticked.includes(step.id) ? { step } : null;
+    }
+    const chore = (state.snapshot.chores ?? []).find((c) => c.id === resume.choreId);
+    return chore && !ticked.includes(chore.id) ? { chore } : null;
+  });
   const [arrived, setArrived] = useState<{ n: number; title: string } | null>(null);
   const closeArrived = useCallback(() => setArrived(null), []);
   const resting = useRef(0); // until when taps on the card are ignored
@@ -398,6 +427,17 @@ export function ChildView({
     setCoachMsg({ text: timeOffLine(r), n: offerNow });
     window.setTimeout(() => setCoachMsg((c) => (c?.n === offerNow ? null : c)), 4400);
   });
+  // (Time off that was waiting for a grown-up: the trade's PIN pad comes back once they're here.)
+  const askTimeOff = useRef(timeOff.ask);
+  useEffect(() => {
+    askTimeOff.current = timeOff.ask;
+  });
+  useEffect(() => {
+    if (resume?.k !== "timeoff") return;
+    const t = window.setTimeout(() => askTimeOff.current(), 500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!state || !child || !settings) return null;
 
@@ -470,6 +510,22 @@ export function ChildView({
   const stepNow = choreNow ? null : (pickedStep ?? (routineLocked ? null : plan.now));
   const onCard = choreNow ? choreStep(choreNow) : stepNow;
   const thenNext = !choreNow && !pickedStep ? plan.then : null;
+
+  // ── ADHD support ──────────────────────────────────────────────────────────
+  // It times the routine step that's on the card (never a chore, never a routine that's waiting
+  // to open or being caught up after its time), once they've begun: "Let's go".
+  const guided = focusOn(child);
+  const timed = focusTimes(child);
+  const focusStep = guided && !corner && !catchUp ? stepNow : null;
+  const begun = !guided || !activeRoutine || doneCount > 0 || startedSet.has(startKey(today, child.id, activeRoutine.id));
+  const clock = timed && focusStep && begun && clocks.get(child.id)?.stepId === focusStep.id ? (clocks.get(child.id) ?? null) : null;
+  // One thing on the screen: the day's list steps aside until they ask for it.
+  const solo = !!focusStep && !listOpen;
+  const stillGoing = () => {
+    if (!answerClock(child.id, stamp())) return;
+    feedback("select", fx);
+    if (settings.readAloud) speak(FOCUS_STILL);
+  };
 
   // ── Their day, down the side ──────────────────────────────────────────────
   const rows: KidRoutineRow[] = routines
@@ -582,15 +638,19 @@ export function ChildView({
     const p = book.finishStep({ child, routine: activeRoutine, grounded }, step, done, approved);
     if (!p) return;
     const arrives = p.routineDone && !plan.finished;
-    feedback(arrives ? "arrival" : "step-complete", { ...fx, progress: (doneCount + 1) / Math.max(1, todo.length), say: settings.readAloud ? p.line : undefined });
+    // ADHD support: what gets said is what they DID — stayed with it, or came back to it.
+    const how = guided ? finishClock(child.id, step.id, n) : null;
+    const line = how && !grounded && !p.routineDone ? pickLine(how === "back" ? FOCUS_BACK : FOCUS_ONTIME) : p.line;
+    feedback(arrives ? "arrival" : "step-complete", { ...fx, progress: (doneCount + 1) / Math.max(1, todo.length), say: settings.readAloud ? line : undefined });
     lift(step.icon, step.label, step.reward_points);
     if (grounded) coach(p.line, arrives ? 4600 : 2800);
     else if (rush && !arrives) coach("Press and hold when it's really done.", 3600);
+    else if (how === "back" && !arrives) coach(line, 3600);
     // celebration_style (§8.2): 'calm'/'voyage' keep the finish quiet (the boat coming home is
     // the moment); anything else gets the big one.
     const style = activeRoutine.celebration_style;
     if (arrives && style !== "calm" && style !== "voyage") later(() => setArrived({ n, title: activeRoutine.name }), 1000);
-    if (settings.autoRead && settings.readAloud && !p.routineDone) {
+    if ((settings.autoRead || guided) && settings.readAloud && !p.routineDone) {
       const next = stepPlan(todo, p.done).now;
       if (next) later(() => speak(spoken(next)), 2200);
     }
@@ -600,6 +660,7 @@ export function ChildView({
   /** One little part of a step. The ticks stay on this device; finishing the step is what syncs. */
   const tickPart = (step: KioskStep, i: number) => {
     if (stamp() < resting.current || refused(step)) return;
+    answerClock(child.id, stamp()); // (a touch on their step answers the bell)
     const cur = ticks[tickKey(child.id, step.id)] ?? [];
     const next = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i];
     setSubTicks(today, child.id, step.id, next);
@@ -779,11 +840,31 @@ export function ChildView({
     <div className="no-scrollbar absolute inset-0 overflow-y-auto">
       <CornerTimer corner={corner} childName={name} readAloud={settings.readAloud} reducedMotion={still} onBreathe={() => setAnchorOpen(true)} />
     </div>
+  ) : focusStep && !begun && activeRoutine ? (
+    <FocusStart
+      key="start"
+      name={activeRoutine.name}
+      steps={todo.length}
+      until={inWindow && activeWindow?.end_time ? formatClock(activeWindow.end_time) : null}
+      tone={tone}
+      bell={timed}
+      onGo={() => {
+        // Pinned from here on, so the time-of-day pick can't move them to another routine.
+        if (!routineId) setRoutineId(activeRoutine.id);
+        markStarted(today, child.id, activeRoutine.id);
+        feedback("navigate-in", fx);
+        if (!settings.readAloud) return;
+        if (timed) speak(FOCUS_PLAN);
+        later(() => speak(spoken(focusStep)), timed ? 2800 : 500);
+      }}
+    />
   ) : onCard ? (
     <StepStage
       key={onCard.id}
       step={onCard}
       tone={tone}
+      clock={choreNow ? null : clock}
+      onStill={stillGoing}
       timerId={`${today}:${child.id}:${onCard.id}`}
       eyebrow={eyebrow}
       delay={leaving ? 860 : 0}
@@ -793,7 +874,10 @@ export function ChildView({
       hold={!!book.rushing[child.id]}
       onDone={() => (choreNow ? doChore(choreNow) : doStep(onCard))}
       onTick={(i) => tickPart(onCard, i)}
-      onSpeak={() => speak(spoken(onCard), settings.sound)}
+      onSpeak={() => {
+        answerClock(child.id, stamp());
+        speak(spoken(onCard), settings.sound);
+      }}
     />
   ) : routineLocked && activeRoutine && !plan.finished ? (
     <KidResting
@@ -864,7 +948,7 @@ export function ChildView({
               <h1 className="kid-name truncate font-display text-[27px] font-extrabold leading-tight tracking-tight text-ktext">{name}</h1>
             </button>
           </div>
-          {learnOn && <ModeSwitch mode="day" onChange={switchMode} tone="dark" badge={learnBadge} />}
+          {learnOn && !(guided && comesFirst) && <ModeSwitch mode="day" onChange={switchMode} tone="dark" badge={learnBadge} />}
           {firstNote && (
             <KSheet
               title={comesFirst ? `${comesFirst.name} comes first` : "Your routine comes first"}
@@ -924,7 +1008,7 @@ export function ChildView({
           </div>
         </header>
 
-        <div className="kid-body">
+        <div className={cn("kid-body", solo && "kid-body--solo")}>
           <main className="kid-main">
             {groundingOver != null && (
               <div className="kid-strip tide-in" style={{ "--strip": "var(--k-good)", "--i": 1 } as CSSProperties} role="status">
@@ -1032,6 +1116,7 @@ export function ChildView({
                   still={still}
                   boat={boat}
                   title={
+                    focusStep && !begun ? null : (
                     <>
                       <p className="truncate font-display text-[23px] font-extrabold leading-tight tracking-tight">{activeRoutine.name}</p>
                       <p className="mt-0.5 truncate text-[15px] font-semibold text-white/85">{skyNote}</p>
@@ -1041,6 +1126,7 @@ export function ChildView({
                         </span>
                       )}
                     </>
+                    )
                   }
                 />
               )}
@@ -1063,7 +1149,12 @@ export function ChildView({
                   {leaving && !still && <StepLeaving key={leaving.n} icon={leaving.icon} label={leaving.label} tone={tone} count={scaleCount(24, intensity)} spread={200} />}
                 </div>
                 <footer className="kid-foot">
-                  {thenNext && onCard ? (
+                  {focusStep && !begun ? (
+                    <p key="first" className="tide-fade flex min-w-0 items-center gap-2 text-[16px] font-medium text-kmute">
+                      First <StepPic e={focusStep.icon} className="h-[26px] w-[26px] text-[20px]" />
+                      <span className="min-w-0 truncate font-semibold text-ktext/85">{focusStep.label}</span>
+                    </p>
+                  ) : thenNext && onCard ? (
                     <p key={thenNext.id} className="tide-fade flex min-w-0 items-center gap-2 text-[16px] font-medium text-kmute">
                       Then <StepPic e={thenNext.icon} className="h-[26px] w-[26px] text-[20px]" />
                       <span className="min-w-0 truncate font-semibold text-ktext/85">{thenNext.label}</span>
@@ -1080,23 +1171,52 @@ export function ChildView({
               </div>
             </article>
 
-            <nav className="kid-dock tide-in" style={{ "--i": 4 } as CSSProperties} aria-label="Help and tools">
+            <nav className="kid-dock tide-in" data-n={guided ? (focusStep ? 3 : 5) : undefined} style={{ "--i": 4 } as CSSProperties} aria-label="Help and tools">
               {/* The always-there break door (§6). */}
               <DockButton tour="kid-break" icon={Waves} primary haptics={settings.haptics} fx="break" sound={settings.sound} onClick={() => setAnchorOpen(true)}>
                 I need a break
               </DockButton>
-              <DockButton icon={Heart} haptics={settings.haptics} sound={settings.sound} onClick={onOpenCalm}>
-                Calm tools
-              </DockButton>
-              <DockButton icon={TimerIcon} haptics={settings.haptics} sound={settings.sound} onClick={() => setTimerOpen(true)}>
-                {timer ? <span className="tabular-nums">{clockLeft(timerLeft)}</span> : "Timer"}
-              </DockButton>
-              <DockButton icon={Gift} haptics={settings.haptics} sound={settings.sound} onClick={() => setStoreOpen(true)}>
-                Store
-              </DockButton>
+              {guided && (
+                <DockButton
+                  icon={Activity}
+                  haptics={settings.haptics}
+                  sound={settings.sound}
+                  onClick={() => {
+                    // (A move break is a reset, not a way out: it comes back after a few minutes.)
+                    if (moveRestLeft(child.id, stamp()) > 0) {
+                      feedback("soft-error", fx);
+                      coach("Your next move break is in a few minutes.", 3200);
+                      return;
+                    }
+                    setMoveOpen(true);
+                  }}
+                >
+                  Move
+                </DockButton>
+              )}
+              {focusStep ? (
+                // While a routine is under way that's all there is: the store and the rest come back when it's done.
+                <DockButton icon={ListChecks} haptics={settings.haptics} sound={settings.sound} onClick={() => setListOpen((v) => !v)}>
+                  {listOpen ? "One step" : "My day"}
+                </DockButton>
+              ) : (
+                <>
+                  <DockButton icon={Heart} haptics={settings.haptics} sound={settings.sound} onClick={onOpenCalm}>
+                    Calm tools
+                  </DockButton>
+                  <DockButton icon={TimerIcon} haptics={settings.haptics} sound={settings.sound} onClick={() => setTimerOpen(true)}>
+                    {timer ? <span className="tabular-nums">{clockLeft(timerLeft)}</span> : "Timer"}
+                  </DockButton>
+                  <DockButton icon={Gift} haptics={settings.haptics} sound={settings.sound} onClick={() => setStoreOpen(true)}>
+                    Store
+                  </DockButton>
+                </>
+              )}
             </nav>
+            <FocusKeep on={timed && !!focusStep && begun} day={today} childId={child.id} routineId={activeRoutine?.id ?? null} step={focusStep} closesIn={closeMin} left={Math.max(1, todo.length - doneCount)} />
           </main>
 
+          {!solo && (
           <KidList
             rows={rows}
             open={activeRoutine?.id ?? null}
@@ -1123,6 +1243,7 @@ export function ChildView({
           >
             {settings.bedtime && <BedtimeCountdown bedtime={bedMoved ? settings.groundedBedtime! : settings.bedtime} variant="full" tz={tz} onSpeak={(t) => speak(t, settings.readAloud)} />}
           </KidList>
+          )}
         </div>
       </div>
 
@@ -1164,8 +1285,30 @@ export function ChildView({
       {approving && (
         <ParentGate
           verify={kiosk.verifyPin}
-          title="A grown-up's OK?"
-          subtitle={`Enter your PIN to finish "${approving.step?.label ?? approving.chore?.title}".`}
+          ask={
+            approving.step
+              ? {
+                  whoId: child.id,
+                  lead: `${name} says this is done`,
+                  what: approving.step.label,
+                  pic: approving.step.icon,
+                  icon: "check",
+                  facts: [state.snapshot.routines.find((r) => r.id === approving.step?.routine_id)?.name, ...earnFact(approving.step.reward_points)].filter((f): f is string => !!f),
+                  does: "Have a look, then enter your PIN.",
+                  resume: { k: "step", childId: child.id, stepId: approving.step.id },
+                }
+              : {
+                  whoId: child.id,
+                  lead: `${name} says this is done`,
+                  what: approving.chore?.title ?? "",
+                  pic: approving.chore?.icon,
+                  icon: "check",
+                  facts: ["Chore", ...earnFact(Math.max(0, approving.chore?.points ?? 0))],
+                  does: "Have a look, then enter your PIN.",
+                  resume: { k: "chore", childId: child.id, choreId: approving.chore?.id ?? "" },
+                }
+          }
+          face={<ChildAvatar child={child} size={40} rounded="rounded-full" />}
           onSuccess={() => {
             const a = approving;
             setApproving(null);
@@ -1191,7 +1334,20 @@ export function ChildView({
       {arrived && <KidArrived key={arrived.n} child={child} title={arrived.title} stars={points} tone={tone} count={scaleCount(52, intensity)} still={still} onClose={closeArrived} />}
 
       {/* Their first time here: four short things, lit one at a time. Never over something else. */}
-      {introOpen && !anchorOpen && !storeOpen && !gameOpen && !timerOpen && !medOpen && !approving && !arrived && !firstNote && !napNote && !corner && (
+      {moveOpen && (
+        <MoveBreak
+          childId={child.id}
+          tone={tone}
+          sound={settings.sound}
+          readAloud={settings.readAloud}
+          calmOnly={minute >= 18 * 60 || houseMode.mode === "bedtime" || houseMode.mode === "quiet"}
+          back={focusStep?.label ?? null}
+          backSay={focusStep ? spoken(focusStep) : null}
+          onClose={() => setMoveOpen(false)}
+        />
+      )}
+
+      {introOpen && !anchorOpen && !storeOpen && !gameOpen && !timerOpen && !medOpen && !approving && !arrived && !firstNote && !napNote && !corner && !moveOpen && (
         <KidIntro
           name={name}
           tone={tone}
@@ -1204,7 +1360,7 @@ export function ChildView({
         />
       )}
 
-      {storeOpen && <StoreView kiosk={kiosk} childId={child.id} tone={tone} settings={settings} resting={playResting || houseMode.pausesRewards ? houseMode.label : null} onClose={() => setStoreOpen(false)} />}
+      {storeOpen && <StoreView kiosk={kiosk} childId={child.id} tone={tone} settings={settings} resting={playResting || houseMode.pausesRewards ? houseMode.label : null} resumeItemId={resume?.k === "reward" ? resume.itemId : null} onClose={() => setStoreOpen(false)} />}
       {(timerOpen || timerOver) && (
         <TransitionTimer
           kid={child.id}

@@ -13,6 +13,8 @@ import { KidTimers } from "./wall/KidTimers";
 import { KButton, KCard } from "./ui";
 import { LighthouseMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/cn";
+import { SETTINGS_ASK } from "@/lib/kiosk/pinAsk";
+import { useFocusWatch } from "./focus/useFocusWatch";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -34,6 +36,8 @@ export function OutpostShell({
   const [calmOpen, setCalmOpen] = useState(false);
   const [gate, setGate] = useState(false);
   const [menu, setMenu] = useState(false);
+  // ADHD support: the bell that calls this kid back to their step.
+  useFocusWatch(kiosk, { quiet: false, hush: calmOpen });
   if (!state) return null;
 
   const child = state.snapshot.children.find((c) => c.id === childId);
@@ -46,7 +50,7 @@ export function OutpostShell({
         <KButton variant="tonal" className="mt-6" onClick={() => setGate(true)}>
           <Lock className="h-4 w-4" /> Grown-up settings
         </KButton>
-        {gate && <ParentGate verify={kiosk.verifyPin} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />}
+        {gate && <ParentGate verify={kiosk.verifyPin} ask={SETTINGS_ASK} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />}
         {menu && <OutpostMenu kiosk={kiosk} onClose={() => setMenu(false)} />}
       </div>
     );
@@ -82,7 +86,7 @@ export function OutpostShell({
           />
         )}
         {gate && (
-          <ParentGate verify={kiosk.verifyPin} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />
+          <ParentGate verify={kiosk.verifyPin} ask={SETTINGS_ASK} onSuccess={() => { setGate(false); setMenu(true); }} onCancel={() => setGate(false)} />
         )}
         {menu && <OutpostMenu kiosk={kiosk} onClose={() => setMenu(false)} />}
       </div>

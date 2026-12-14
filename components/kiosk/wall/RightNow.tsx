@@ -23,6 +23,11 @@ import { Rolling } from "../fx/Rolling";
 import { WallPortal } from "../fx/WallPortal";
 import { NowBoat, NowLighthouse } from "./DayBar";
 import { cn } from "@/lib/cn";
+import { earnFact } from "@/lib/kiosk/pinAsk";
+import { focusOn, focusTimes } from "@/lib/kiosk/focus";
+import { answerClock, finishClock, markStarted, startKey, useFocusClocks, useStarted } from "@/lib/kiosk/focusClock";
+import { FOCUS_BACK, FOCUS_ONTIME, FOCUS_PLAN, FOCUS_STILL, pickLine } from "@/lib/kiosk/coach";
+import { FocusKeep, FocusStart } from "../focus/FocusStart";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -236,6 +241,13 @@ function KidCard({
   const tone = grounded ? GROUNDED : childColor(child);
   const member = childToMember(child);
   const allTicks = useSubTicks(today);
+  // ADHD support (lib/kiosk/focus.ts): this kid's step is timed, and the bell calls them back.
+  const focus = focusOn(child);
+  const timed = focusTimes(child);
+  const clocks = useFocusClocks();
+  const startedSet = useStarted();
+  // What the wall said about a step finished after the bell ("You came back to it").
+  const [praise, setPraise] = useState<{ text: string; n: number } | null>(null);
 
   const [leaving, setLeaving] = useState<{ step: KioskStep; n: number } | null>(null);
   const [gate, setGate] = useState<KioskStep | null>(null);
@@ -257,6 +269,22 @@ function KidCard({
   const doneCount = counted.filter((s) => done.includes(s.id)).length;
   const total = counted.length;
   const points = (state.points[child.id] ?? 0) + (pending && !saved.includes(pending.id) ? pending.points : 0);
+  // They've begun it once they press "Let's go" (or anything of it is already done).
+  const begun = !focus || doneCount > 0 || startedSet.has(startKey(today, child.id, kid.routine.id));
+  const clock = timed && begun && plan.now && clocks.get(child.id)?.stepId === plan.now.id ? (clocks.get(child.id) ?? null) : null;
+  const still = () => {
+    if (!answerClock(child.id, stamp())) return;
+    feedback("select", fx);
+    if (set.readAloud) speak(FOCUS_STILL);
+  };
+  function begin() {
+    markStarted(today, child.id, kid.routine.id);
+    feedback("navigate-in", fx);
+    if (!set.readAloud) return;
+    const first = plan.now;
+    if (timed) speak(FOCUS_PLAN);
+    if (first) timers.current.push(window.setTimeout(() => speak(spoken(first)), timed ? 2800 : 500));
+  }
 
   function complete(step: KioskStep, approved = false) {
     const now = stamp();
@@ -269,10 +297,17 @@ function KidCard({
     resting.current = now + REST_MS;
     const p = onFinish(step, approved);
     if (!p) return;
-    feedback(p.routineDone ? "arrival" : "step-complete", { ...fx, progress: (doneCount + 1) / Math.max(1, total), say: set.readAloud ? p.line : undefined });
+    // ADHD support: what gets said is what they DID — stayed with it, or came back to it.
+    const how = focus ? finishClock(child.id, step.id, now) : null;
+    const line = how && !grounded && !p.routineDone ? pickLine(how === "back" ? FOCUS_BACK : FOCUS_ONTIME) : p.line;
+    feedback(p.routineDone ? "arrival" : "step-complete", { ...fx, progress: (doneCount + 1) / Math.max(1, total), say: set.readAloud ? line : undefined });
+    if (how === "back" && !grounded && !p.routineDone) {
+      setPraise({ text: line, n: now });
+      timers.current.push(window.setTimeout(() => setPraise((v) => (v?.n === now ? null : v)), 4200));
+    }
     setLeaving({ step, n: now });
     timers.current.push(window.setTimeout(() => setLeaving((l) => (l?.n === now ? null : l)), REST_MS));
-    if (set.autoRead && set.readAloud && !p.routineDone) {
+    if ((set.autoRead || focus) && set.readAloud && !p.routineDone) {
       const next = stepPlan(kid.steps, p.done).now;
       if (next) timers.current.push(window.setTimeout(() => speak(spoken(next)), 2200));
     }
@@ -280,6 +315,7 @@ function KidCard({
 
   function tick(step: KioskStep, i: number) {
     if (stamp() < resting.current) return;
+    answerClock(child.id, stamp()); // (a touch on their step answers the bell)
     const parts = stepOptions(step.substeps).length;
     const cur = allTicks[tickKey(child.id, step.id)] ?? [];
     const next = cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i];
@@ -329,11 +365,15 @@ function KidCard({
           <StepList kid={kid} done={done} tone={tone} strict={kid.routine.strict_order === true} now={plan.now} onTap={complete} onBack={() => setListing(false)} />
         ) : plan.finished ? (
           <Finished key={plan.treat?.id ?? "done"} kid={kid} treat={plan.treat} tone={tone} delay={leaving ? 900 : 0} onTreat={() => plan.treat && complete(plan.treat)} onOpen={onOpen} />
+        ) : plan.now && !begun ? (
+          <FocusStart key="start" name={kid.routine.name} steps={total} until={kid.closesAt} tone={tone} bell={timed} onGo={begin} />
         ) : plan.now ? (
           <StepStage
             key={plan.now.id}
             step={plan.now}
             tone={tone}
+            clock={clock}
+            onStill={still}
             timerId={`${today}:${child.id}:${plan.now.id}`}
             eyebrow={kid.routine.type === "first_then" && plan.now.step_type === "first" ? "First" : null}
             delay={leaving ? 860 : 0}
@@ -344,9 +384,13 @@ function KidCard({
             hold={hold}
             onDone={() => complete(plan.now!)}
             onTick={(i) => tick(plan.now!, i)}
-            onSpeak={() => speak(spoken(plan.now!), set.sound)}
+            onSpeak={() => {
+              answerClock(child.id, stamp());
+              speak(spoken(plan.now!), set.sound);
+            }}
           />
         ) : null}
+        <FocusKeep on={timed && begun && !plan.finished} day={today} childId={child.id} routineId={kid.routine.id} step={plan.now} closesIn={kid.closesIn} left={Math.max(1, total - doneCount)} />
 
         {/* the step just finished lifts away */}
         {leaving && !set.still && (
@@ -357,9 +401,18 @@ function KidCard({
       {/* what's next, a way back, and how far along */}
       <footer className={cn("shrink-0", dense && "flex items-center gap-2")}>
         <div className={cn("flex items-center justify-between gap-2", dense ? "order-2" : "min-h-11")}>
-          {dense ? null : pending && grounded && leaving == null ? (
+          {dense ? null : praise ? (
+            <p key={praise.n} className="tide-in line-clamp-2 min-w-0 text-[15px] font-semibold leading-snug text-kbeacon" aria-live="polite">
+              {praise.text}
+            </p>
+          ) : pending && grounded && leaving == null ? (
             <p key={pending.line} className="tide-in line-clamp-2 min-w-0 text-[15px] font-semibold leading-snug text-kwarn" aria-live="polite">
               {pending.line}
+            </p>
+          ) : !begun && plan.now && !plan.finished && !listing ? (
+            <p key="first" className="tide-fade flex min-w-0 items-center gap-1.5 text-[15px] font-medium text-kmute">
+              First <StepPic e={plan.now.icon} className="h-[22px] w-[22px] text-[17px]" />
+              <span className="min-w-0 truncate font-semibold text-ktext/80">{plan.now.label}</span>
             </p>
           ) : plan.then && !plan.finished && !listing ? (
             <p key={plan.then.id} className="tide-fade flex min-w-0 items-center gap-1.5 text-[15px] font-medium text-kmute">
@@ -397,8 +450,17 @@ function KidCard({
         <WallPortal>
           <ParentGate
             verify={kiosk.verifyPin}
-            title="A grown-up's OK?"
-            subtitle={`Enter your PIN to finish "${gate.label}".`}
+            ask={{
+              whoId: child.id,
+              lead: `${firstName(child.name)} says this is done`,
+              what: gate.label,
+              pic: gate.icon,
+              icon: "check",
+              facts: [kid.routine.name, ...earnFact(gate.reward_points)],
+              does: "Have a look, then enter your PIN.",
+              resume: { k: "step", childId: child.id, stepId: gate.id },
+            }}
+            face={<MemberAvatar member={{ ...member, color: tone }} size={40} />}
             onSuccess={() => {
               const s = gate;
               setGate(null);

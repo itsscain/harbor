@@ -114,7 +114,8 @@ export function WallCommandLayer({
       // reconnect rows (decided before mount) never replay.
       const freshDecision =
         decided && r.decided_at != null && Date.parse(r.decided_at) >= mountedAt.current - 5000;
-      const shouldToast = decided && (prev === "pending" || (prev === undefined && freshDecision));
+      // (A "stuck on a step" notice was the wall's own: putting it away on a phone isn't an answer to a kid.)
+      const shouldToast = decided && r.kind !== "focus_stuck" && (prev === "pending" || (prev === undefined && freshDecision));
       seenReq.current.set(r.id, r.status);
       if (shouldToast) {
         const yes = r.status === "approved";

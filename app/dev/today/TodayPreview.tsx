@@ -23,6 +23,7 @@ const MODEL: TodayModel = {
   needs: [
     { kind: "overdue", key: "late1", personId: "00000000-0000-0000-0000-0000000000a9", personName: "Grandma June", personAvatar: "👵", personPhoto: null, personColor: "#2F8F86", stepId: "n6", label: "Afternoon pills", dueLabel: "Afternoon · was due by 3:00 PM", more: 1 },
     { kind: "request", key: "r0", id: "r0", requestKind: "grounded_done", childName: "Sam", childAvatar: "🐸", childColor: "#5FCB8E", emoji: "🌱", summary: "to be ungrounded — every routine is done today", at: new Date(Date.now() - 2 * 60000).toISOString() },
+    { kind: "request", key: "r2", id: "r2", requestKind: "focus_stuck", childName: "Mia", childAvatar: "🦄", childColor: "#B79CED", emoji: "🔔", summary: "Brush my teeth for 12 minutes", at: new Date(Date.now() - 60000).toISOString() },
     { kind: "request", key: "r1", id: "r1", requestKind: "screen_time", childName: "Leo", childAvatar: "🦊", childColor: "#36C6D6", emoji: "📺", summary: "30 min of screen time", at: new Date(Date.now() - 4 * 60000).toISOString() },
     { kind: "med", key: "m1", medicationId: "m1", childId: KIDS[1].id, childName: "Mia", name: "Melatonin", dose: "1 mg", time: "20:00", timeLabel: "8:00 PM", overdue: false, parentGives: true },
     { kind: "reminder", key: "rem1", id: "rem1", title: "Return library books", overdue: true, dueLabel: "was due Oct 1" },

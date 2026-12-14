@@ -102,6 +102,14 @@ export function MedMoment({
       {gate && (
         <ParentGate
           verify={verifyPin}
+          ask={{
+            lead: "For a grown-up",
+            what: med.name,
+            pic: med.icon,
+            icon: "medicine",
+            facts: [med.dose, `Due at ${formatClock(doseTime)}`].filter((f): f is string => !!f),
+            does: "Enter your PIN once it's been given.",
+          }}
           onSuccess={() => {
             setGate(false);
             confirm("parent");

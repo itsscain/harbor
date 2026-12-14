@@ -23,6 +23,7 @@ import { useSoftChecks } from "./fx/useSoftChecks";
 import { WallPortal } from "./fx/WallPortal";
 import { KColumns, KEmpty, KMeter, KPageHead, KSegmented, KSheet } from "./ui";
 import { cn } from "@/lib/cn";
+import { earnFact } from "@/lib/kiosk/pinAsk";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type Mode = "today" | "week";
@@ -261,8 +262,17 @@ export function ChoresView({
         <WallPortal>
           <ParentGate
             verify={kiosk.verifyPin}
-            title="A grown-up's OK?"
-            subtitle={`Enter your PIN to check off "${approving.chore.title}".`}
+            ask={{
+              whoId: approving.member.id,
+              lead: `${firstName(approving.member.name)} says this is done`,
+              what: approving.chore.title,
+              pic: approving.chore.icon,
+              icon: "check",
+              facts: ["Chore", ...earnFact(Math.max(0, approving.chore.points))],
+              does: "Have a look, then enter your PIN.",
+              resume: approving.member.kind === "child" ? { k: "chore", childId: approving.member.id, choreId: approving.chore.id } : { k: "chores" },
+            }}
+            face={<MemberAvatar member={approving.member} size={40} />}
             onSuccess={() => {
               const a = approving;
               setApproving(null);

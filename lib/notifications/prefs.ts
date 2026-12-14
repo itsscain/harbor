@@ -59,7 +59,7 @@ export const CATEGORY_DESC: Record<NotifCategory, string> = {
   distress: "SOS and calm-corner alerts. Always on.",
   approvals: "A chore or reward is waiting for your OK.",
   grownups: "Someone you look after is past a routine's time with steps left. Also when they finish it.",
-  routines: "When a child finishes their day — or a window closes unfinished.",
+  routines: "A child finishes their day, a window closes unfinished, or (with ADHD support) they're stuck on a step.",
   moments: "Streaks, big wins, and points milestones.",
   learning: "A lesson you assigned is done, the daily goal is hit, or a unit is finished.",
   medication: "A dose is coming up, or was missed.",
