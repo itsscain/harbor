@@ -138,7 +138,7 @@ export function LanternSetup({ onAdopt }: { onAdopt: (res: PairResult) => Promis
           <span className={"h-2 w-2 rounded-full " + (offline ? "bg-amber-400" : "bg-kwater animate-pulse")} aria-hidden />
           {offline ? "Waiting for the internet…" : "Waiting for a grown-up…"}
         </p>
-        <p className="mt-6 text-xs text-kmute">
+        <p className="mt-6 text-[14px] text-kmute">
           Once it&apos;s set up, the Lantern works on its own — even without the internet.
         </p>
       </KCard>

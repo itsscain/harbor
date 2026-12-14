@@ -51,7 +51,8 @@ picture key has a drawing; no emoji written into the interface). New drawings go
 - **The wall is a family organizer (Harbor 3)** — `KioskShell` = a left rail (`wall/WallRail.tsx`:
   Today · Calendar · Chores · Lists · Meals · Photos · Kids; Sleep + the grown-up lock at the bottom) + a top bar
   (`wall/WallTopBar.tsx`: clock/date in the family tz, weather now + hi/lo, and EVERY member as a
-  filter chip). Home is `wall/TodayView.tsx` (today's schedule with titles + now/next + a tomorrow
+  filter chip; when the names don't fit beside the clock "Everyone" becomes its icon, then the chips become
+  faces — measured, so nobody's chip is ever cut off). Home is `wall/TodayView.tsx` (today's schedule with titles + now/next + a tomorrow
   peek · a row per member with routine/chores progress and their next event · dinner/groceries/
   countdown/notes tiles). `wall/KidsView.tsx` is the door into each kid's world. A kid's world
   (ChildView/Learn/Anchor) and a grown-up's ParentView open full-screen, outside the rail.
@@ -154,7 +155,9 @@ picture key has a drawing; no emoji written into the interface). New drawings go
 - **Meals + recipes (0091, P4b)**: `recipes` (title, emoji, `ingredients` = jsonb array of lines, steps =
   a line per step, notes, link, servings, minutes; synced as `snapshot.recipes`); `meals.recipe_id` +
   `meals.cook_ids` (any members); meal types breakfast | lunch | dinner | snack. Wall: `MealsView` (Meals
-  tab) = Mon–Sun × meal rows (Dinner always), tonight in the header, a meal card with the recipe whose
+  tab) = the menu board, looking AHEAD: tonight as the big card (who's cooking, minutes, "See the recipe"),
+  the next six days as a list (a day's main meal = dinner, else the first thing planned; other meals as
+  chips; "Nothing planned" rows), arrows page by seven days; a meal sheet with the recipe whose
   ingredients go onto the first Groceries list via the normal `addListItem` (already-listed ones show ✓ —
   no new push category). Phone: `/app/meals` (More → Meals) = this week / next week by day + the recipe
   box (`meals/meal-actions.ts`: `saveMealPlan`, `saveRecipe`, `addRecipeToGroceries` skips what's
@@ -430,7 +433,8 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   slower than a breath and transform/opacity only, nothing flashes or turns red. A grown-up can turn it
   down per wall (Settings (behind the PIN; "Parent menu" in older notes) → Movement: `lib/kiosk/wallPrefs.ts` → `html[data-motion="gentle|still"]`; new
   ambient animations must be added to that list in globals.css) and switch the routine bells off.
-  **Kit** (`components/kiosk/ui.tsx`): `KPageHead` (every tab's title row), `KMeter`, `KColumns` (cards
+  **Kit** (`components/kiosk/ui.tsx`; its small size is 44px tall like everything else; `KEmpty` is the one
+  empty state, sized to read from across the room): `KPageHead` (every tab's title row), `KMeter`, `KColumns` (cards
   flow into columns and STAY in their column), button variant `panel` (a button sitting on the sky),
   `KSheet` (portals to the wall root). **fx/**: `CheckDot` (the one checkbox) + `useSoftChecks` (a tick can
   be taken back for 5s, then it's saved), `DrawCheck`, `Ring`, `Rolling`, `useGlide`, `useBox` (measure),
@@ -448,7 +452,8 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   (`lib/kiosk/kidTimer.ts`, `TransitionTimer`, `wall/KidTimers.tsx`) keep running on any screen; calm
   (`calm/*`: a sea that breathes). **Tabs**: Chores (`ChoresBoard`: a card per person), Kids (doors with
   each kid's boat + Learn), Lists (a long grocery list sorts by aisle — `lib/aisles.ts`, shared with the
-  phone), Meals (a menu board), Calendar (the whole day fits; "now" is a tide line; swipe), Photos
+  phone), Meals (a menu board), Calendar (the whole day fits, with room under the last thing; "now" is a tide line
+  and its boat sits beside the hours, never on an event's words; swipe), Photos
   (`photos/PhotoStage.tsx`: never more than two photos decoded; a photo grows out of its tile).
   **At rest** (`components/kiosk/rest/*`, replaces the old screensaver): `RestScreen` = the family's
   photos, or `HarborScene` — the sky that's really outside (`lib/kiosk/sky.ts`: sunrise/sunset for the
@@ -532,8 +537,11 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   so the app runs keyless. Webhook → `plus_subscriptions` + `households.plus_active`.
   What Plus includes lives in ONE list: `PLUS_FEATURES` in `app/app/(parent)/billing/page.tsx` (extras only —
   phone editing, calendar sync and photos are free). Marketing copy (`app/page.tsx`, `/founders`, the
-  founder intake) must say the same; the hero's `components/marketing/KioskMockup.tsx` is a static drawing of
-  the wall's Today (day look) — redraw it when Today changes shape.
+  founder intake) must say the same; the site shows REAL screens
+  (`components/marketing/Shot.tsx` → `public/site/*.webp`): captured from the dev previews with their made-up
+  family by `node scripts/site-shots.mjs` (dev server running; headless Edge/Chrome; each picture at a set
+  time of day, under ~100 KB) — re-run it when a pictured screen changes shape, look, and commit. The
+  pictures never show a medicine reminder (Harbor is an organizer).
 - **Types**: `lib/database.types.ts` is generated from the live schema (Supabase MCP
   `generate_typescript_types`); convenience aliases in `lib/types.ts`.
 

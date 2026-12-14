@@ -1734,7 +1734,7 @@ html[data-sheet-open] .toast-host {
 .hold--row { display: flex; align-items: center; text-align: left; touch-action: pan-y; }
 .hold__label { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.45em; line-height: 1.05; }
 .hold--row .hold__label { display: flex; min-width: 0; flex: 1 1 auto; justify-content: flex-start; gap: inherit; line-height: inherit; }
-.hold__caption { position: relative; z-index: 1; margin-top: 0.36em; font-size: max(13px, 0.44em); font-weight: 700; letter-spacing: 0.01em; line-height: 1; opacity: 0.8; transition: opacity 420ms var(--ease-tide); }
+.hold__caption { position: relative; z-index: 1; margin-top: 0.36em; font-size: max(14px, 0.44em); font-weight: 700; letter-spacing: 0.01em; line-height: 1; opacity: 0.8; transition: opacity 420ms var(--ease-tide); }
 .hold--row .hold__caption { margin: 0 0 0 12px; flex: none; font-size: 14px; color: var(--k-mute); opacity: 1; }
 .hold[data-hold="filling"] .hold__caption,
 .hold[data-hold="done"] .hold__caption { opacity: 0.45; }
@@ -2002,7 +2002,7 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 .gpath__go { display: inline-flex; min-height: 46px; flex: none; flex-direction: row; align-items: center; gap: 10px; border-radius: 9999px; padding: 0 16px 0 6px; background: color-mix(in srgb, var(--me) 22%, var(--k-panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--me) 55%, transparent); font-size: 15px; font-weight: 800; color: var(--k-text); }
 .gpath__go .hold__label { gap: 10px; }
 .gpath__go:disabled { opacity: 0.6; }
-.gpath__price { display: inline-flex; min-height: 34px; align-items: center; gap: 4px; border-radius: 9999px; padding: 0 11px; background: color-mix(in srgb, var(--k-beacon) 20%, transparent); font-variant-numeric: tabular-nums; color: var(--k-beacon); }
+.gpath__price { display: inline-flex; min-height: 34px; align-items: center; gap: 4px; border-radius: 9999px; padding: 0 11px; background: color-mix(in srgb, var(--k-beacon) 16%, transparent); font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--k-beacon) 74%, #fff); }
 .gpath__save { display: flex; width: 220px; max-width: 46%; flex: none; flex-direction: column; gap: 6px; }
 .gpath__saveline { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; line-height: 1.15; color: var(--k-mute); }
 .gpath__saveline b { color: var(--k-text); }
@@ -2148,7 +2148,7 @@ html[data-motion="still"] .gpath__you::after { animation: none; }
 /* The rail's empty middle: running timers. Whatever doesn't fit wraps out of sight. */
 .rail-middle { display: flex; min-height: 0; width: 100%; flex: 1 1 0; flex-direction: column; flex-wrap: wrap; align-content: flex-start; align-items: center; justify-content: flex-end; overflow: hidden; padding: 6px 0; }
 /* A house mode a grown-up switched on, named in the rail (above Sleep). */
-.rail-mode { display: flex; width: 76px; flex: none; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 6px; border-radius: 20px; padding: 9px 2px 8px; text-align: center; font-size: 11.5px; font-weight: 700; line-height: 1.1; background: color-mix(in srgb, var(--tone) 18%, transparent); color: color-mix(in srgb, var(--tone) 62%, var(--k-text)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 40%, transparent); }
+.rail-mode { display: flex; width: 76px; flex: none; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 6px; border-radius: 20px; padding: 9px 2px 8px; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; background: color-mix(in srgb, var(--tone) 18%, transparent); color: color-mix(in srgb, var(--tone) 62%, var(--k-text)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 40%, transparent); }
 /* A card that settles down from the top. */
 .drop-in { animation: drop-in 820ms var(--spring-soft) backwards; }
 @keyframes drop-in { from { opacity: 0; transform: translate3d(0, -130%, 0) scale(0.94); } to { opacity: 1; transform: none; } }
@@ -2174,6 +2174,7 @@ html[data-motion="still"] .gpath__you::after { animation: none; }
 .cal-bar--fine::before { top: 4px; bottom: 4px; }
 .cal-bar--on { padding-left: 10px; }
 .cal-bar--on::before { display: none; }
+.cal-now { transition: top 1.2s linear; }
 .cal-tide { position: absolute; inset: 0 0 auto; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--k-water) 13%, transparent)); transition: height 1.2s linear; }
 /* ── The Kids tab: a door into each kid's world ── */
 .doors { display: flex; min-height: 100%; flex-wrap: wrap; align-content: stretch; justify-content: center; gap: 14px; --cols: var(--wide); }
@@ -2302,7 +2303,7 @@ html[data-vt="zoom"]::view-transition-new(zoom-photo) { width: 100%; height: 100
 .store-feature__ear { width: 22px; height: 22px; flex: none; color: var(--k-mute); }
 .store-feature__pic { display: flex; width: 84px; height: 84px; flex: none; align-items: center; justify-content: center; border-radius: 9999px; background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--strip) 38%, transparent), color-mix(in srgb, var(--strip) 14%, transparent)); color: color-mix(in srgb, var(--strip) 62%, #fff); }
 .store-feature__pic svg { width: 40px; height: 40px; }
-.store-feature__eyebrow { display: block; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; line-height: 1.2; text-transform: uppercase; color: color-mix(in srgb, var(--strip) 74%, #fff); }
+.store-feature__eyebrow { display: block; font-size: 14px; font-weight: 800; letter-spacing: 0.08em; line-height: 1.2; text-transform: uppercase; color: color-mix(in srgb, var(--strip) 74%, #fff); }
 .store-feature__title { display: block; margin-top: 4px; text-wrap: balance; font-family: var(--font-display); font-size: 30px; font-weight: 800; line-height: 1.08; letter-spacing: -0.015em; color: var(--k-text); }
 .store-feature__sub { display: block; margin-top: 6px; font-size: 17px; line-height: 1.3; color: var(--k-mute); }
 .store-feature__sub b { font-weight: 700; color: color-mix(in srgb, var(--me) 62%, #fff); }

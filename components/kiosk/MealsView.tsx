@@ -12,7 +12,7 @@ import { MemberStack } from "./Member";
 import { Pressable } from "./Pressable";
 import { StepPic } from "./StepPic";
 import { CheckDot } from "./fx/CheckDot";
-import { KButton, KEmpty, KIconButton, KPageHead, KSheet } from "./ui";
+import { KButton, KCard, KEmpty, KIconButton, KPageHead, KSheet } from "./ui";
 import { cn } from "@/lib/cn";
 
 type Kiosk = ReturnType<typeof useKiosk>;
@@ -20,29 +20,36 @@ type Kiosk = ReturnType<typeof useKiosk>;
 /** Eaten in this order. */
 const TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
 const TYPE_NAME: Record<string, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack" };
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function weekFrom(day: string, offset: number): string[] {
+/** Seven days from today (offset 0), or the seven before / after them. The wall looks AHEAD:
+ *  on a Sunday the calendar week is six days of what's already been eaten. */
+function daysFrom(day: string, offset: number): string[] {
   const n = dayNumOfKey(day) + offset * 7;
-  const monday = n - ((weekdayOf(n) + 6) % 7);
-  return Array.from({ length: 7 }, (_, i) => keyOfDay(monday + i));
+  return Array.from({ length: 7 }, (_, i) => keyOfDay(n + i));
 }
 const short = (key: string) => `${MONTH[Number(key.slice(5, 7)) - 1]} ${Number(key.slice(8))}`;
+/** The meal a day is known for: dinner, else the first thing planned. */
+const starOf = (list: KioskMeal[]) => list.find((m) => m.meal_type === "dinner") ?? list[0] ?? null;
 
-/** MEALS — the week's menu board: a card per day, today's the widest. Tap a meal for its recipe;
- *  its ingredients go onto Groceries in a tap. Planned on the phone. */
+/** MEALS — the menu board. Tonight is the big thing; the days ahead are a list you can read from
+ *  the table. Tap a meal for its recipe; its ingredients go onto Groceries in a tap. Planned on
+ *  the phone. */
 export function MealsView({ kiosk, byId }: { kiosk: Kiosk; byId: Map<string, Member> }) {
   const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<KioskMeal | null>(null);
   const state = kiosk.state;
   const today = state ? serviceDay(state) : "";
-  const days = useMemo(() => (today ? weekFrom(today, offset) : []), [today, offset]);
+  const days = useMemo(() => (today ? daysFrom(today, offset) : []), [today, offset]);
   if (!state) return null;
-  const meals = (state.snapshot.meals ?? []).filter((m) => days.includes(m.date));
+  const all = state.snapshot.meals ?? [];
   const recipes = new Map((state.snapshot.recipes ?? []).map((r) => [r.id, r]));
-  const tonight = (state.snapshot.meals ?? []).filter((m) => m.date === today && m.meal_type === "dinner");
-  const when = offset === 0 ? "This week" : offset === 1 ? "Next week" : offset === -1 ? "Last week" : `${short(days[0])} – ${short(days[6])}`;
+  const mealsOn = (d: string) => TYPES.flatMap((t) => all.filter((m) => m.date === d && m.meal_type === t).sort((x, y) => x.sort_order - y.sort_order));
+  const planned = days.some((d) => all.some((m) => m.date === d));
+  const tonight = all.filter((m) => m.date === today && m.meal_type === "dinner");
+  const when = offset === 0 ? "Next 7 days" : `${short(days[0])} – ${short(days[6])}`;
+  const rows = offset === 0 ? days.slice(1) : days;
 
   return (
     <div className="flex h-full flex-col gap-3.5 overflow-hidden px-5 pb-5 pt-1">
@@ -51,42 +58,34 @@ export function MealsView({ kiosk, byId }: { kiosk: Kiosk; byId: Map<string, Mem
         sub={tonight.length ? `Tonight: ${tonight.map((m) => m.title).join(" and ")}` : "Nothing planned for tonight yet"}
         right={
           <div className="flex items-center gap-2">
-            <KIconButton variant="panel" onClick={() => setOffset((o) => Math.max(-4, o - 1))} aria-label="The week before">
+            <KIconButton variant="panel" onClick={() => setOffset((o) => Math.max(-4, o - 1))} aria-label="The seven days before">
               <ChevronLeft className="h-5 w-5" />
             </KIconButton>
-            <span key={offset} className="tide-fade min-w-[112px] text-center text-[17px] font-semibold text-ktext">
+            <span key={offset} className="tide-fade min-w-[132px] text-center text-[17px] font-semibold tabular-nums text-ktext">
               {when}
             </span>
-            <KIconButton variant="panel" onClick={() => setOffset((o) => Math.min(8, o + 1))} aria-label="The week after">
+            <KIconButton variant="panel" onClick={() => setOffset((o) => Math.min(8, o + 1))} aria-label="The seven days after">
               <ChevronRight className="h-5 w-5" />
             </KIconButton>
           </div>
         }
       />
 
-      {meals.length === 0 ? (
+      {!planned ? (
         <div key={offset} className="tide-fade grid min-h-0 flex-1 place-items-center">
-          <KEmpty icon={UtensilsCrossed} title={offset === 0 ? "Nothing planned this week yet" : "Nothing planned that week"} hint="Plan meals in the Harbor app and they show up here." />
+          <KEmpty icon={UtensilsCrossed} title={offset === 0 ? "Nothing planned for the week ahead" : "Nothing planned for those days"} hint="Plan meals in the Harbor app and they show up here." />
         </div>
       ) : (
-      <div
-        key={offset}
-        className="soft-scroll -mx-2 -my-1 grid min-h-0 flex-1 auto-rows-fr grid-cols-[var(--days)] gap-3 overflow-y-auto px-2 py-2 portrait:auto-rows-auto portrait:grid-cols-2"
-        style={{ "--days": days.map((d) => (d === today ? "minmax(0,1.55fr)" : "minmax(0,1fr)")).join(" ") } as CSSProperties}
-      >
-        {days.map((d, i) => (
-          <DayCard
-            key={d}
-            i={i}
-            day={d}
-            today={today}
-            meals={TYPES.flatMap((t) => meals.filter((m) => m.date === d && m.meal_type === t).sort((a, b) => a.sort_order - b.sort_order))}
-            recipes={recipes}
-            byId={byId}
-            onOpen={setOpen}
-          />
-        ))}
-      </div>
+        <div key={offset} className={cn("grid min-h-0 flex-1 gap-4 portrait:grid-cols-1 portrait:grid-rows-[auto_minmax(0,1fr)]", offset === 0 ? "grid-cols-[minmax(0,44fr)_minmax(0,56fr)]" : "grid-cols-1")}>
+          {offset === 0 && <Tonight meals={mealsOn(today)} recipes={recipes} byId={byId} onOpen={setOpen} />}
+          <KCard className="tide-in flex min-h-0 flex-col rounded-[24px]" style={{ "--i": 1 } as CSSProperties}>
+            <ol className={cn("soft-scroll min-h-0 flex-1 overflow-y-auto px-2 py-1", offset === 0 ? "flex flex-col" : "grid grid-flow-col grid-cols-2 grid-rows-4 gap-x-3 portrait:flex portrait:flex-col")}>
+              {rows.map((d, i) => (
+                <DayRow key={d} i={i} day={d} today={today} meals={mealsOn(d)} recipes={recipes} byId={byId} onOpen={setOpen} />
+              ))}
+            </ol>
+          </KCard>
+        </div>
       )}
 
       {open && <MealSheet meal={open} recipe={open.recipe_id ? recipes.get(open.recipe_id) : undefined} byId={byId} kiosk={kiosk} onClose={() => setOpen(null)} />}
@@ -94,66 +93,118 @@ export function MealsView({ kiosk, byId }: { kiosk: Kiosk; byId: Map<string, Mem
   );
 }
 
-function DayCard({
-  i,
-  day,
-  today,
-  meals,
-  recipes,
-  byId,
-  onOpen,
-}: {
-  i: number;
-  day: string;
-  today: string;
-  meals: KioskMeal[];
-  recipes: Map<string, KioskRecipe>;
-  byId: Map<string, Member>;
-  onOpen: (m: KioskMeal) => void;
-}) {
-  const now = day === today;
+const picOf = (m: KioskMeal, recipes: Map<string, KioskRecipe>) => m.emoji ?? (m.recipe_id ? recipes.get(m.recipe_id)?.emoji : null) ?? "🍽️";
+const cooksOf = (m: KioskMeal, byId: Map<string, Member>) => (m.cook_ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Member[];
+const names = (list: Member[]) => (list.length <= 2 ? list.map((c) => firstName(c.name)).join(" and ") : `${list.slice(0, -1).map((c) => firstName(c.name)).join(", ")} and ${firstName(list[list.length - 1].name)}`);
+
+/** Today, big: what's for dinner, who's cooking and how long it takes; the day's other meals under it. */
+function Tonight({ meals, recipes, byId, onOpen }: { meals: KioskMeal[]; recipes: Map<string, KioskRecipe>; byId: Map<string, Member>; onOpen: (m: KioskMeal) => void }) {
+  const main = starOf(meals);
+  const rest = meals.filter((m) => m !== main);
+  const recipe = main?.recipe_id ? recipes.get(main.recipe_id) : undefined;
+  const cooks = main ? cooksOf(main, byId) : [];
   return (
-    <section
-      aria-label={now ? "Today" : `${WEEKDAY[weekdayOf(dayNumOfKey(day))]} ${short(day)}`}
-      className={cn("tide-in flex min-h-0 min-w-0 flex-col rounded-[24px] p-2 shadow-k ring-1", now ? "bg-kpanel ring-kwater/45 portrait:col-span-2" : "bg-kpanel/80 ring-kline/40")}
-      style={{ "--i": i } as CSSProperties}
-    >
-      <p className={cn("flex items-baseline justify-center gap-2 pb-1.5 pt-2", day < today && "opacity-50")}>
-        <span className={cn("text-[16px] font-semibold", now ? "text-kwater" : "text-kmute")}>{now ? "Today" : WEEKDAY[weekdayOf(dayNumOfKey(day))]}</span>
-        <span className="font-display text-[22px] font-bold tabular-nums leading-none text-ktext">{Number(day.slice(8))}</span>
+    <KCard className="tide-in flex min-h-0 flex-col overflow-hidden rounded-[24px] ring-1 ring-kwater/35" style={{ "--i": 0 } as CSSProperties} aria-label="Today">
+      {main ? (
+        <Pressable haptics fx="tap" onClick={() => onOpen(main)} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-6 pb-5 pt-6 text-center">
+          <span className="grid aspect-square w-[min(42%,190px)] shrink place-items-center rounded-full bg-kwater/10">
+            <StepPic e={picOf(main, recipes)} className="h-[62%] w-[62%] text-[84px]" />
+          </span>
+          <span className="mt-2 text-[16px] font-bold text-kwater">{main.meal_type === "dinner" ? "Tonight" : `Today's ${(TYPE_NAME[main.meal_type] ?? "meal").toLowerCase()}`}</span>
+          <span className="line-clamp-3 max-w-full text-balance break-words font-display text-[34px] font-extrabold leading-[1.08] tracking-tight text-ktext">{main.title}</span>
+          {(cooks.length > 0 || recipe?.minutes) && (
+            <span className="mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[17px] font-medium text-kmute">
+              {cooks.length > 0 && (
+                <span className="inline-flex items-center gap-2">
+                  <MemberStack members={cooks} size={30} max={3} /> {names(cooks)} {cooks.length === 1 ? "is" : "are"} cooking
+                </span>
+              )}
+              {recipe?.minutes ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="h-[18px] w-[18px]" /> {recipe.minutes} minutes
+                </span>
+              ) : null}
+            </span>
+          )}
+          {recipe && (
+            <span className="mt-3 inline-flex min-h-12 items-center gap-1.5 rounded-full bg-kwater px-6 text-[17px] font-bold text-konwater shadow-k">
+              See the recipe <ChevronRight className="h-5 w-5" />
+            </span>
+          )}
+        </Pressable>
+      ) : (
+        <div className="grid min-h-0 flex-1 place-items-center px-6">
+          <KEmpty icon={UtensilsCrossed} title="Nothing planned for today" hint="Plan today's meals in the Harbor app." />
+        </div>
+      )}
+      {rest.length > 0 && (
+        <div className="flex shrink-0 flex-wrap justify-center gap-2 border-t border-kline-soft px-4 py-3">
+          {rest.map((m) => (
+            <MealChip key={m.id} meal={m} recipes={recipes} onOpen={onOpen} />
+          ))}
+        </div>
+      )}
+    </KCard>
+  );
+}
+
+/** A smaller meal on a day (breakfast under tonight's dinner, a packed lunch): its picture, its name, what it is. */
+function MealChip({ meal, recipes, onOpen }: { meal: KioskMeal; recipes: Map<string, KioskRecipe>; onOpen: (m: KioskMeal) => void }) {
+  return (
+    <Pressable haptics fx="tap" onClick={() => onOpen(meal)} className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-kraise py-1 pl-2 pr-4 text-left">
+      <StepPic e={picOf(meal, recipes)} className="h-8 w-8 shrink-0 text-[24px]" />
+      <span className="min-w-0 truncate text-[16px] font-semibold text-ktext">{meal.title}</span>
+      <span className="shrink-0 text-[14px] font-medium text-kmute">{TYPE_NAME[meal.meal_type] ?? ""}</span>
+    </Pressable>
+  );
+}
+
+/** One day on the board: the day, its main meal with who's cooking, and anything else planned. */
+function DayRow({ i, day, today, meals, recipes, byId, onOpen }: { i: number; day: string; today: string; meals: KioskMeal[]; recipes: Map<string, KioskRecipe>; byId: Map<string, Member>; onOpen: (m: KioskMeal) => void }) {
+  const n = dayNumOfKey(day);
+  const main = starOf(meals);
+  const rest = meals.filter((m) => m !== main);
+  const cooks = main ? cooksOf(main, byId) : [];
+  const name = day === today ? "Today" : n === dayNumOfKey(today) + 1 ? "Tomorrow" : WEEKDAY_LONG[weekdayOf(n)];
+  return (
+    <li className={cn("tide-in flex min-h-[78px] flex-[1_0_auto] items-center gap-2 border-b border-kline-soft last:border-b-0", day < today && "opacity-60")} style={{ "--i": Math.min(i + 2, 9) } as CSSProperties}>
+      <p className="w-[104px] shrink-0 pl-3 leading-tight">
+        <span className={cn("block text-[15px] font-semibold", day === today ? "text-kwater" : "text-kmute")}>{name}</span>
+        <span className="block font-display text-[22px] font-bold tabular-nums text-ktext">
+          {MONTH[Number(day.slice(5, 7)) - 1]} {Number(day.slice(8))}
+        </span>
       </p>
-      <div className={cn("flex min-h-0 flex-1 flex-col gap-1.5", day < today && "opacity-50")}>
-        {meals.length === 0 ? (
-          <div className="grid flex-1 place-items-center text-kmute/40 portrait:min-h-[90px]">
-            <UtensilsCrossed className="h-7 w-7" strokeWidth={1.6} aria-label="Nothing planned" />
-          </div>
-        ) : (
-          meals.map((m) => {
-            const cooks = (m.cook_ids ?? []).map((id) => byId.get(id)).filter(Boolean) as Member[];
-            const pic = m.emoji ?? (m.recipe_id ? recipes.get(m.recipe_id)?.emoji : null) ?? "🍽️";
-            const main = m.meal_type === "dinner";
-            return (
-              <Pressable
-                key={m.id}
-                haptics
-                fx="tap"
-                onClick={() => onOpen(m)}
-                className={cn(
-                  "flex min-h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-2 py-3 text-center",
-                  main ? "flex-[2_1_0%]" : "flex-[1_1_0%]",
-                  now && main && "bg-kwater/10",
-                )}
-              >
-                <StepPic e={pic} className={cn(now && main ? "h-[76px] w-[76px] text-[58px]" : main ? "h-14 w-14 text-[42px]" : "h-10 w-10 text-[30px]")} />
-                <span className={cn("line-clamp-3 max-w-full shrink-0 break-words font-semibold leading-tight text-ktext", now && main ? "font-display text-[22px]" : "text-[16px]")}>{m.title}</span>
-                <span className="text-[14px] font-medium leading-none text-kmute">{TYPE_NAME[m.meal_type] ?? ""}</span>
-                {cooks.length > 0 && <MemberStack members={cooks} size={26} max={3} />}
-              </Pressable>
-            );
-          })
-        )}
-      </div>
-    </section>
+      {main ? (
+        <div className={cn("min-w-0 flex-1", rest.length > 0 ? "py-2.5" : "py-1.5")}>
+          <Pressable haptics fx="tap" onClick={() => onOpen(main)} className="flex min-h-[58px] w-full min-w-0 items-center gap-3.5 rounded-[18px] px-2.5 py-1 text-left">
+            <StepPic e={picOf(main, recipes)} className="h-12 w-12 shrink-0 text-[38px]" />
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 break-words text-[20px] font-semibold leading-tight text-ktext">{main.title}</span>
+              <span className="mt-0.5 block truncate text-[15px] font-medium text-kmute">
+                {TYPE_NAME[main.meal_type] ?? ""}
+                {cooks.length > 0 && ` · ${names(cooks)} cooking`}
+              </span>
+            </span>
+            {cooks.length > 0 && <MemberStack members={cooks} size={32} max={3} />}
+            <ChevronRight className="h-5 w-5 shrink-0 text-ksubtle" />
+          </Pressable>
+          {rest.length > 0 && (
+            <div className="flex flex-wrap gap-2 pb-1 pl-2.5 pt-1">
+              {rest.map((m) => (
+                <MealChip key={m.id} meal={m} recipes={recipes} onOpen={onOpen} />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <p className="flex min-w-0 flex-1 items-center gap-3 px-2.5 text-[17px] font-medium text-kmute">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-kraise/70 text-kmute/70">
+            <UtensilsCrossed className="h-5 w-5" strokeWidth={1.8} />
+          </span>
+          Nothing planned
+        </p>
+      )}
+    </li>
   );
 }
 

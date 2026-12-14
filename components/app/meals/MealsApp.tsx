@@ -1,7 +1,7 @@
 "use client";
 
-import { useOptimistic, useState } from "react";
-import { BookOpen, ChevronRight, Clock, Plus, ShoppingCart } from "lucide-react";
+import { Fragment, useOptimistic, useState } from "react";
+import { BookOpen, ChevronDown, ChevronRight, Clock, Plus, ShoppingCart } from "lucide-react";
 import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -60,6 +60,10 @@ export function MealsApp({ today, days, meals, recipes, members }: { today: stri
   const byId = new Map(members.map((m) => [m.id, m]));
   const recipeById = new Map(recipes.map((r) => [r.id, r]));
   const shown = week === "this" ? days.slice(0, 7) : days.slice(7, 14);
+  // This week opens on today: the days already behind fold away under it (planning looks ahead).
+  const [showEarlier, setShowEarlier] = useState(false);
+  const earlier = week === "this" ? shown.filter((d) => d < today) : [];
+  const ahead = week === "this" ? shown.filter((d) => d >= today) : shown;
   const live = meals.filter((m) => !gone.includes(m.id));
   const chips = members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, photo_url: m.photoUrl, color: m.color }));
 
@@ -77,11 +81,19 @@ export function MealsApp({ today, days, meals, recipes, members }: { today: stri
       </div>
 
       <div className="mb-8 space-y-3">
-        {shown.map((d) => {
+        {[...ahead, ...(showEarlier ? earlier : [])].map((d, at) => {
           const dayMeals = live.filter((m) => m.date === d).sort((a, b) => (ORDER[a.meal_type] ?? 9) - (ORDER[b.meal_type] ?? 9) || a.sort_order - b.sort_order);
           const past = d < today;
+          const fold =
+            at === ahead.length && earlier.length > 0 ? (
+              <p key="earlier-head" className="row-settle px-1 pt-3 text-eyebrow text-fg-muted">
+                Earlier this week
+              </p>
+            ) : null;
           return (
-            <section key={d} className={cn("overflow-hidden rounded-2xl border bg-surface", d === today ? "border-accent/60" : "border-line", past && "opacity-70")}>
+            <Fragment key={d}>
+            {fold}
+            <section className={cn("overflow-hidden rounded-2xl border bg-surface", d === today ? "border-accent/60" : "border-line", past && "row-settle opacity-70")}>
               <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
                 <h2 className="text-[15px] font-semibold text-fg">
                   {dayLabel(d)}
@@ -90,7 +102,7 @@ export function MealsApp({ today, days, meals, recipes, members }: { today: stri
                 <button
                   type="button"
                   onClick={() => setEditing({ kind: "meal", meal: null, date: d, type: dayMeals.some((m) => m.meal_type === "dinner") ? "lunch" : "dinner" })}
-                  className="tap inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 text-sm font-semibold text-accent"
+                  className="tap -mr-1.5 inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold text-accent"
                   aria-label={`Add a meal on ${dayLabel(d)}`}
                 >
                   <Plus className="h-4 w-4" /> Meal
@@ -135,8 +147,21 @@ export function MealsApp({ today, days, meals, recipes, members }: { today: stri
                 </ul>
               )}
             </section>
+            </Fragment>
           );
         })}
+        {earlier.length > 0 && !showEarlier && (
+          <button type="button" onClick={() => setShowEarlier(true)} className="tap flex min-h-12 w-full items-center gap-2 rounded-2xl border border-dashed border-line px-4 text-left text-[15px] font-semibold text-fg-muted">
+            <ChevronDown className="h-4 w-4" />
+            <span className="flex-1">Earlier this week</span>
+            <span className="font-normal">
+              {(() => {
+                const n = live.filter((m) => earlier.includes(m.date)).length;
+                return n === 0 ? "Nothing was planned" : `${n} ${n === 1 ? "meal" : "meals"}`;
+              })()}
+            </span>
+          </button>
+        )}
       </div>
 
       <section>

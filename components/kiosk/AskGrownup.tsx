@@ -121,7 +121,7 @@ export function AskGrownup({ kiosk, childId, childName, haptics = true, sound = 
                           <span className="min-w-0">
                             <span className="block">{k.label}</span>
                             {asked != null && (
-                              <span className="mt-1 flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold leading-none text-kmute">
+                              <span className="mt-1 flex items-center gap-1 whitespace-nowrap text-[14px] font-semibold leading-none text-kmute">
                                 <Clock3 className="h-3.5 w-3.5 shrink-0" /> Asked {formatTimeInTz(asked, tz)}
                               </span>
                             )}

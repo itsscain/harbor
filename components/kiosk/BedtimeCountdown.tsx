@@ -55,7 +55,7 @@ export function BedtimeCountdown({
         <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-kraise" role="img" aria-label={p.label}>
           <span className="fill-tide absolute inset-0 origin-left rounded-full bg-kwater" style={{ transform: `scaleX(${1 - p.at})` }} />
         </span>
-        <span className="whitespace-nowrap text-xs font-semibold tabular-nums">{p.short}</span>
+        <span className="whitespace-nowrap text-[14px] font-semibold tabular-nums">{p.short}</span>
       </div>
     );
   }

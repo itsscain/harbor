@@ -58,7 +58,7 @@ export function LoginForm({ next }: { next?: string }) {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-harbor-100 bg-seafog px-4 py-3 text-ink outline-none focus:border-water"
+          className="mt-1.5 min-h-12 w-full rounded-xl border border-harbor-100 bg-seafog px-4 py-3 text-base text-ink outline-none transition focus:border-water focus:ring-2 focus:ring-water/25"
         />
       </div>
       <div>
@@ -72,7 +72,7 @@ export function LoginForm({ next }: { next?: string }) {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-harbor-100 bg-seafog px-4 py-3 text-ink outline-none focus:border-water"
+          className="mt-1.5 min-h-12 w-full rounded-xl border border-harbor-100 bg-seafog px-4 py-3 text-base text-ink outline-none transition focus:border-water focus:ring-2 focus:ring-water/25"
         />
       </div>
 
@@ -85,7 +85,7 @@ export function LoginForm({ next }: { next?: string }) {
       <button
         type="submit"
         disabled={loading}
-        className="w-full rounded-xl bg-harbor px-4 py-3 font-semibold text-white transition hover:bg-harbor-700 disabled:opacity-60"
+        className="min-h-12 w-full rounded-xl bg-harbor px-4 py-3 font-display text-[17px] font-bold text-white shadow-button transition hover:bg-harbor-700 active:translate-y-px disabled:opacity-60"
       >
         {loading ? "Signing in…" : "Sign in"}
       </button>

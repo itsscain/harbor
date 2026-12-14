@@ -1,8 +1,9 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Anchor, Shield, Heart, WifiOff, Wrench, BadgeCheck, Star } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
-import { HarborScene } from "@/components/brand/illustrations";
+import { WallShot } from "@/components/marketing/Shot";
 import { FounderIntake } from "@/components/marketing/FounderIntake";
 import { getFounderStatus, getPublicBuilds } from "@/lib/actions/founder";
 
@@ -49,7 +50,7 @@ export default async function FoundersPage({ searchParams }: { searchParams: Pro
   const hubBuilds = builds.filter((b) => !/lantern/i.test(b.name));
   const lanternBase = lanternBuild ? Number(lanternBuild.founder_price) : undefined;
 
-  const Scarcity = ({ className = "" }: { className?: string }) => (
+  const scarcity = (className = "") => (
     <span className={"inline-flex items-center gap-2 rounded-full bg-beacon-soft px-3.5 py-1.5 text-sm font-semibold text-harbor " + className}>
       <Star className="h-4 w-4 fill-beacon text-beacon" />
       {soldOut ? "Founding spots are full — join the waitlist" : `Only ${status.remaining} of ${status.cap} founder spots left`}
@@ -60,17 +61,20 @@ export default async function FoundersPage({ searchParams }: { searchParams: Pro
     <main className="bg-seafog text-ink">
       {/* header */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-[#0b0f14] px-5 py-3 text-white">
-        <Wordmark />
-        <Link href="#claim" className="rounded-xl bg-beacon px-4 py-2 text-sm font-semibold text-harbor">
+        {/* (The wordmark is ink by default: on this dark bar it has to be white.) */}
+        <Link href="/" className="text-white [&_*]:!text-white" aria-label="Harbor home">
+          <Wordmark />
+        </Link>
+        <Link href="#claim" className="inline-flex min-h-11 items-center rounded-xl bg-beacon px-4 text-sm font-bold text-harbor shadow-button transition hover:brightness-105 active:translate-y-px">
           Claim your spot
         </Link>
       </header>
 
       {/* hero */}
       <section className="bg-[#0b0f14] px-5 pb-16 pt-10 text-white">
-        <div className="mx-auto grid max-w-5xl items-center gap-10 lg:grid-cols-2">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <div>
-            <Scarcity className="mb-5" />
+            {scarcity("mb-5")}
             <h1 className="font-display text-4xl font-extrabold leading-tight sm:text-5xl">
               A calm wall for families raising kids who need a little more.
             </h1>
@@ -79,14 +83,19 @@ export default async function FoundersPage({ searchParams }: { searchParams: Pro
               in the hard moments — so mornings and bedtimes get gentler.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link href="#claim" className="rounded-xl bg-beacon px-6 py-3 font-display text-lg font-bold text-harbor">
+              <Link href="#claim" className="inline-flex min-h-[52px] items-center rounded-2xl bg-beacon px-6 font-display text-lg font-bold text-harbor shadow-button transition hover:brightness-105 active:translate-y-px">
                 Claim your founder spot
               </Link>
               <span className="text-sm text-white/60">Founding rate — $249 installed · save $150</span>
             </div>
           </div>
-          <div className="text-water">
-            <HarborScene className="mx-auto w-full max-w-sm" />
+          <div className="animate-enter mx-auto w-full max-w-[620px] lg:max-w-none" style={{ animationDelay: "120ms" }}>
+            <WallShot
+              src="wall-now"
+              priority
+              sizes="(min-width: 1024px) 600px, 92vw"
+              alt="The Harbor wall during the school-morning routine: a card for each of three kids with their next step and a button to check it off."
+            />
           </div>
         </div>
       </section>
@@ -138,7 +147,7 @@ export default async function FoundersPage({ searchParams }: { searchParams: Pro
             <h2 className="font-display text-3xl font-bold text-harbor">Choose your Harbor</h2>
             <p className="mt-2 text-muted">A central hub for the family — and a Lantern in each child&apos;s room. We install it all.</p>
           </div>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mx-auto mt-10 grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ "--n": Math.max(1, Math.min(4, hubBuilds.length)) } as CSSProperties}>
             {hubBuilds.map((b) => (
               <div key={b.id} className={"rounded-2xl border bg-white p-6 " + (b.is_default ? "border-beacon shadow-card" : "border-harbor-100")}>
                 {b.is_default && <span className="text-eyebrow text-beacon">Most popular</span>}
@@ -180,7 +189,7 @@ export default async function FoundersPage({ searchParams }: { searchParams: Pro
                 ? "Founding spots are full right now — leave your info and we'll reach out the moment one opens."
                 : "No payment now — reserve your spot, we schedule your install, you're invoiced later."}
             </p>
-            <div className="mt-3 flex justify-center"><Scarcity /></div>
+            <div className="mt-3 flex justify-center">{scarcity()}</div>
           </div>
           <FounderIntake builds={hubBuilds} lanternBase={lanternBase} utm={utm} />
         </div>

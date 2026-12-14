@@ -244,6 +244,8 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
           { id: "m4", date: dayKey(0), meal_type: "breakfast", title: "Pancakes", emoji: "🥞", notes: "Make a double batch", sort_order: 0, cook_ids: [JESS] },
           { id: "m5", date: dayKey(2), meal_type: "dinner", title: "Sheet-pan salmon", emoji: "🐟", notes: null, sort_order: 0 },
           { id: "m6", date: dayKey(3), meal_type: "lunch", title: "Picnic at the park", emoji: "🧺", notes: null, sort_order: 0 },
+          { id: "m7", date: dayKey(3), meal_type: "dinner", title: "Chicken noodle soup", emoji: "🍲", notes: null, sort_order: 0, cook_ids: [MARCUS] },
+          { id: "m8", date: dayKey(5), meal_type: "dinner", title: "Homemade pizza night", emoji: "🍕", notes: null, sort_order: 0, cook_ids: [JESS, CADE, LEO] },
         ],
     recipes: empty
       ? []

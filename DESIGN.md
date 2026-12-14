@@ -72,7 +72,9 @@ reads as unfinished.
 
 - **Radii:** wall cards 24px, wall controls 18–22px, pills fully round; phone cards 16px
   (`rounded-2xl`), sheets 28px on top.
-- **Targets:** 44px minimum everywhere; a kid's primary action is 68–88px. Rows are 56–64px.
+- **Targets:** 44px minimum everywhere (the wall kit's small button included); a kid's primary
+  action is 68–88px. Rows are 56–64px. The one exception is a calendar event, which is as tall
+  as its time.
 - **Spacing:** the wall's page padding is 20px, gaps 14–16px; the phone's is 16px. Let things
   breathe before adding a divider.
 - **One card** (`KCard` / `mat-obsidian` on the wall, `rounded-2xl border border-line bg-surface`
@@ -129,8 +131,9 @@ reads as unfinished.
 - **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More.
 - **Harbor Learn** is a kid's playful world with its own brighter kit (`components/kiosk/learn`);
   it follows the same picture rule and its own art guide.
-- **Marketing** (`/`, `/founders`) uses the same lighthouse, type and colors, and says only what
-  the product does.
+- **Marketing** (`/`, `/founders`) uses the same lighthouse, type and colors, shows the real
+  screens (never a mock-up that could drift from the product), and says only what the product
+  does.
 
 ## 8. Before shipping a screen
 

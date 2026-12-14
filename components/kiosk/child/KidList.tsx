@@ -114,7 +114,7 @@ export function KidList({
                   <span className="min-w-0 flex-1">
                     <span className={cn("kid-row__label font-semibold", done ? "text-kmute line-through decoration-2" : "text-ktext")}>{chore.title}</span>
                     {anyone && !done && (
-                      <span className="flex items-center gap-1 text-[13px] font-medium text-kmute">
+                      <span className="flex items-center gap-1 text-[14px] font-medium text-kmute">
                         <Users className="h-3.5 w-3.5" /> Anyone can
                       </span>
                     )}
@@ -199,7 +199,7 @@ function StepPath({ steps, tone, quiet, onStep }: { steps: KidStepRow[]; tone: s
               {step.label}
             </span>
             {state === "paused" && (
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-[13px] font-bold text-kwarn">
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-[14px] font-bold text-kwarn">
                 <Lock className="h-3.5 w-3.5" /> Paused
               </span>
             )}

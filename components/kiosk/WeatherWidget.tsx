@@ -70,7 +70,7 @@ export function WeatherChip({ lat, lon, label }: { lat: number; lon: number; lab
       <div className="leading-none">
         <p className="font-display text-[26px] font-bold tabular-nums text-ktext">{w.tempF}°</p>
         {hasRange && (
-          <p className="mt-1 text-[13px] font-semibold tabular-nums text-kmute">
+          <p className="mt-1 text-[14px] font-semibold tabular-nums text-kmute">
             {w.hiF}° / {w.loF}°
           </p>
         )}

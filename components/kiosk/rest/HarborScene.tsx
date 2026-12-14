@@ -89,10 +89,9 @@ export function HarborScene({
   const inOrder = boats.map((b, i) => ({ id: b.id, lane: laneOf(i), i, want: 8 + Math.max(0, Math.min(1, b.at)) * 54 })).sort((a, b) => a.want - b.want || a.i - b.i);
   for (const o of inOrder) {
     let at = o.want;
-    for (const q of placed) {
-      const apart = Math.abs(q.lane - o.lane);
-      if (apart < 2) at = Math.max(at, q.x + (apart ? 7 : 12.5));
-    }
+    // Room for a whole boat in its own lane, a sail's width from the lane beside it, and enough
+    // from the far lane that no name sits on another boat's mast (a big family sails as a fleet).
+    for (const q of placed) at = Math.max(at, q.x + [12.5, 9, 5.5][Math.min(2, Math.abs(q.lane - o.lane))]);
     placed.push({ lane: o.lane, x: at });
     x.set(o.id, at);
   }

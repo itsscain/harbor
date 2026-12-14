@@ -379,7 +379,7 @@ function KidCard({
               setListing((v) => !v);
             }}
             aria-label={listing ? "Back to one step" : `All ${total} steps`}
-            className={cn("flex min-w-0 items-center gap-2.5", dense ? "h-11 flex-1" : "w-full py-2")}
+            className={cn("flex min-h-11 min-w-0 items-center gap-2.5", dense ? "flex-1" : "w-full")}
           >
             <span className="flex min-w-0 flex-1 items-center gap-1.5">
               {counted.map((s) => {

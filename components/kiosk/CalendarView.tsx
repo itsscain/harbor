@@ -363,30 +363,42 @@ function TimeGrid({
 }) {
   let from = 7;
   let to = 20;
+  let latest = 0;
   for (const c of columns)
     for (const it of c.items) {
       const b = blockOn(it, c.key, tz);
       if (!b) continue;
       from = Math.min(from, Math.floor(b.start / 60));
       to = Math.max(to, Math.min(24, Math.ceil(b.end / 60)));
+      latest = Math.max(latest, b.end);
     }
-  const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const nowMin = minutesIntoDayInTz(now, tz);
+  const todayIndex = columns.findIndex((c) => c.key === todayKey);
+  // Room under the last thing (and under "now" on today), so nothing sits on the bottom edge.
+  if (todayIndex >= 0 && nowMin >= from * 60) latest = Math.max(latest, nowMin);
+  if (latest > to * 60 - 45) to = Math.min(24, to + 1);
+  const hours = Array.from({ length: to - from }, (_, i) => from + i);
 
   // The whole day on one screen when there's room for it (nobody should have to scroll to find
   // out about tonight); otherwise hours you can still read.
   const [host, box] = useBox();
-  const hourH = box ? Math.max(40, Math.min(84, box.h / hours.length)) : 48;
+  const hourH = box ? Math.max(36, Math.min(84, box.h / hours.length)) : 48;
+  // Where "now" is down the grid (today only, while it's inside the hours shown).
+  const nowY = todayIndex >= 0 && nowMin >= from * 60 && nowMin <= to * 60 ? ((nowMin - from * 60) / 60) * hourH : null;
   const laid = columns.map((c) => layout(c.items, c.key, tz, Math.ceil((MIN_BLOCK / hourH) * 60)));
 
-  // Open scrolled to the first thing (or now, whichever is earlier).
+  // Open scrolled to the first thing (or now, whichever is earlier). When the hours don't all fit
+  // and it's already afternoon today, open on "now" instead: tonight matters more than this morning.
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstMin = laid.flat().reduce((m, b) => Math.min(m, b.start), Number.POSITIVE_INFINITY);
-  const scrollTarget = Math.min(columns.some((c) => c.key === todayKey) ? nowMin : 24 * 60, Number.isFinite(firstMin) ? firstMin : 9 * 60);
+  const scrollTarget = Math.min(todayIndex >= 0 ? nowMin : 24 * 60, Number.isFinite(firstMin) ? firstMin : 9 * 60);
   const scrollKey = columns.map((c) => `${c.id}@${c.key}`).join("|");
+  const fits = !box || (to - from) * hourH <= box.h + 1;
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = Math.max(0, ((scrollTarget - from * 60) / 60) * hourH - 40);
+    if (!el) return;
+    if (nowY != null && nowMin >= 12 * 60 && box) el.scrollTop = Math.max(0, nowY - box.h * 0.55);
+    else el.scrollTop = Math.max(0, ((scrollTarget - from * 60) / 60) * hourH - 40);
     // Only when the shown days/people change — not on every tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrollKey, from, hourH]);
@@ -445,7 +457,7 @@ function TimeGrid({
       {/* All-day in person columns: each person's own all-day things under their name */}
       {laneCount > 0 && columns.some((c) => c.label) && (
         <div className="flex shrink-0 border-b border-kline/50" style={{ paddingRight: 6 }}>
-          <div className="flex w-16 shrink-0 items-start justify-end pr-2.5 pt-3 text-[13px] font-semibold leading-tight text-kmute">All day</div>
+          <div className="flex w-16 shrink-0 items-start justify-end pr-2.5 pt-3 text-[14px] font-semibold leading-tight text-kmute">All day</div>
           {columns.map((c) => {
             const mine = c.items.filter((it) => isBar(it.o));
             return (
@@ -454,13 +466,13 @@ function TimeGrid({
                   <button
                     key={it.o.key}
                     onClick={() => onOpen(it)}
-                    className="cal-bar relative block h-8 w-full rounded-[10px] text-[15px] leading-[32px]"
+                    className="cal-bar relative block h-9 w-full rounded-[11px] text-[15px] leading-[36px]"
                     style={{ "--tone": it.color } as CSSProperties}
                   >
                     {wallTitle(it.o.event)}
                   </button>
                 ))}
-                {mine.length > 3 && <p className="px-1.5 text-[13px] font-semibold text-kmute">{mine.length - 3} more</p>}
+                {mine.length > 3 && <p className="px-1.5 text-[14px] font-semibold text-kmute">{mine.length - 3} more</p>}
               </div>
             );
           })}
@@ -470,8 +482,8 @@ function TimeGrid({
       {/* Spanning bars: all-day and multi-day */}
       {laneCount > 0 && !columns.some((c) => c.label) && (
         <div className="flex shrink-0 border-b border-kline/50" style={{ paddingRight: 6 }}>
-          <div className="flex w-16 shrink-0 items-start justify-end pr-2.5 pt-3 text-[13px] font-semibold leading-tight text-kmute">All day</div>
-          <div className="relative min-w-0 flex-1 py-1.5" style={{ height: shownLanes * 36 + 12 + (laneCount > shownLanes ? 20 : 0) }}>
+          <div className="flex w-16 shrink-0 items-start justify-end pr-2.5 pt-3 text-[14px] font-semibold leading-tight text-kmute">All day</div>
+          <div className="relative min-w-0 flex-1 py-1.5" style={{ height: shownLanes * 40 + 8 + (laneCount > shownLanes ? 22 : 0) }}>
             {bars
               .filter((b) => b.lane < shownLanes)
               .map((b) => {
@@ -484,14 +496,14 @@ function TimeGrid({
                   <button
                     key={b.it.o.key}
                     onClick={() => onOpen(b.it)}
-                    className={cn("cal-bar absolute h-8 text-[15px] leading-[32px]", startsBefore && "cal-bar--on")}
+                    className={cn("cal-bar absolute h-9 text-[15px] leading-[36px]", startsBefore && "cal-bar--on")}
                     style={
                       {
-                        top: 6 + b.lane * 36,
+                        top: 6 + b.lane * 40,
                         left: `calc(${left}% + 3px)`,
                         width: `calc(${width}% - 6px)`,
                         "--tone": b.it.color,
-                        borderRadius: `${startsBefore ? 0 : 10}px ${endsAfter ? 0 : 10}px ${endsAfter ? 0 : 10}px ${startsBefore ? 0 : 10}px`,
+                        borderRadius: `${startsBefore ? 0 : 11}px ${endsAfter ? 0 : 11}px ${endsAfter ? 0 : 11}px ${startsBefore ? 0 : 11}px`,
                       } as CSSProperties
                     }
                   >
@@ -501,7 +513,7 @@ function TimeGrid({
                 );
               })}
             {laneCount > shownLanes && (
-              <p className="absolute bottom-0.5 left-2 text-[13px] font-semibold text-kmute">{bars.filter((b) => b.lane >= shownLanes).length} more</p>
+              <p className="absolute bottom-0.5 left-2 text-[14px] font-semibold text-kmute">{bars.filter((b) => b.lane >= shownLanes).length} more</p>
             )}
           </div>
         </div>
@@ -509,18 +521,29 @@ function TimeGrid({
 
       {/* The hours */}
       <div ref={host} className="min-h-0 flex-1">
-      <div ref={scrollRef} className="no-scrollbar relative h-full overflow-y-auto" style={{ touchAction: "pan-y" }}>
+      <div ref={scrollRef} className={cn("relative h-full overflow-y-auto", fits ? "no-scrollbar" : "soft-scroll")} style={{ touchAction: "pan-y" }}>
         <div className="flex" style={{ height: (to - from) * hourH, paddingRight: 6 }}>
+          {/* The hours, and the boat that marks "now" beside them: out here it never sits on an event's words. */}
           <div className="relative w-16 shrink-0">
             {hours.map((h, i) => (
-              <div key={h} className="absolute right-2.5 -translate-y-1/2 text-[13px] font-semibold text-kmute" style={{ top: i * hourH }}>
-                {i === 0 ? "" : fmtHour(h)}
+              <div
+                key={h}
+                className={cn("absolute right-2.5 -translate-y-1/2 text-[14px] font-semibold tabular-nums text-kmute transition-opacity duration-700", (i === 0 || (nowY != null && i * hourH > nowY - 40 && i * hourH < nowY + 13)) && "opacity-0")}
+                style={{ top: i * hourH }}
+              >
+                {fmtHour(h)}
               </div>
             ))}
+            {nowY != null && (
+              <div className="cal-now pointer-events-none absolute inset-x-0 z-10" style={{ top: nowY }}>
+                <NowBoat size={30} className="boat-bob absolute -top-[27px] right-1.5" />
+                <span className="absolute left-[calc(100%-14px)] right-0 top-0 border-t-2 border-kwater" />
+              </div>
+            )}
           </div>
           {columns.map((c, ci) => {
             const isToday = c.key === todayKey;
-            const showNow = isToday && nowMin >= from * 60 && nowMin <= to * 60;
+            const showNow = isToday && nowY != null;
             return (
               <div key={c.id} className="relative min-w-0 flex-1 border-l border-kline-soft">
                 {/* The part of today that's gone: the tide has come up to now. */}
@@ -542,11 +565,11 @@ function TimeGrid({
                       className={cn("cal-event", !roomy && "cal-event--low", Math.max(it.o.endMs, it.o.startMs + 1_800_000) < now && "cal-event--past")}
                       style={{ top, height, left: `calc(${col * w}% + 3px)`, width: `calc(${w}% - 6px)`, "--tone": it.color } as CSSProperties}
                     >
-                      <span className={cn("block font-semibold text-ktext", cols > 2 ? "text-[13px]" : cols > 1 || !roomy ? "text-[15px]" : "text-[16px]", "leading-[1.2]", height >= 66 ? "line-clamp-2" : "truncate")}>
+                      <span className={cn("block font-semibold text-ktext", cols > 2 ? "text-[14px]" : cols > 1 || !roomy ? "text-[15px]" : "text-[16px]", "leading-[1.2]", height >= 66 ? "line-clamp-2" : "truncate")}>
                         {wallTitle(it.o.event)}
                       </span>
                       {tall && (
-                        <span className={cn("block truncate font-medium text-kmute", roomy ? "mt-0.5 text-[14px]" : "text-[13px]", "leading-[1.2]")}>
+                        <span className={cn("block truncate font-medium text-ktext/75", roomy ? "mt-0.5" : "", "text-[14px] leading-[1.2]")}>
                           {formatTimeInTz(it.o.startMs, tz)}
                           {!isWeek && !c.label && it.who.length > 0 && ` · ${it.who.map((m) => firstName(m.name)).join(", ")}`}
                         </span>
@@ -559,13 +582,9 @@ function TimeGrid({
                     </button>
                   );
                 })}
-                {showNow && (
-                  <div className="pointer-events-none absolute inset-x-0 z-10" style={{ top: ((nowMin - from * 60) / 60) * hourH }}>
-                    <div className="relative h-0 border-t-2 border-kwater">
-                      {(isWeek || ci === 0) && <NowBoat size={30} className="boat-bob absolute -top-[26px] left-1" />}
-                    </div>
-                  </div>
-                )}
+                {/* The tide line: solid across today, a faint wake over the days already behind it. */}
+                {showNow && <div className="cal-now pointer-events-none absolute inset-x-0 z-10 border-t-2 border-kwater" style={{ top: nowY ?? 0 }} />}
+                {!showNow && nowY != null && ci < todayIndex && <div className="cal-now pointer-events-none absolute inset-x-0 z-[5] border-t-2 border-dotted border-kwater/40" style={{ top: nowY }} />}
               </div>
             );
           })}
@@ -646,7 +665,7 @@ function MonthGrid({
                       >
                         {c.d}
                       </span>
-                      {hidden > 0 && <span className="pr-1 text-[13px] font-semibold text-kmute">{hidden} more</span>}
+                      {hidden > 0 && <span className="pr-1 text-[14px] font-semibold text-kmute">{hidden} more</span>}
                     </span>
                     {/* room for the bar lanes drawn over the row */}
                     <span className="shrink-0" style={{ height: shownBarLanes * line }} />

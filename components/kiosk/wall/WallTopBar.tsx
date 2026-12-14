@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { CloudOff } from "lucide-react";
 import type { Member } from "@/lib/members";
 import { formatInTz } from "@/lib/tz";
@@ -36,7 +37,32 @@ export function WallTopBar({
   const time = formatInTz(now, tz, { hour: "numeric", minute: "2-digit" });
   const [clock, ampm] = time.split(/\s+/);
   const date = formatInTz(now, tz, { weekday: "long", month: "long", day: "numeric" });
-  const compact = members.length > 5;
+  // Everyone's chip has to be on screen. When the names don't all fit beside the clock (a
+  // narrower tablet, longer names) "Everyone" becomes its icon; if that isn't enough, the chips
+  // fall back to faces. Measured, not guessed, and it steps back when there's room again.
+  const sig = members.map((m) => m.name).join("|");
+  const rowRef = useRef<HTMLDivElement>(null);
+  const spareRef = useRef<HTMLDivElement>(null);
+  const need = useRef<number[]>([0, 0]);
+  const [fit, setFit] = useState<{ sig: string; level: 0 | 1 | 2 }>({ sig, level: 0 });
+  const level = fit.sig === sig ? fit.level : 0;
+  useEffect(() => {
+    const row = rowRef.current;
+    const spare = spareRef.current;
+    if (!row || !spare) return;
+    const ro = new ResizeObserver(() => {
+      if (level < 2 && row.scrollWidth > row.clientWidth + 1) {
+        need.current[level] = row.scrollWidth;
+        setFit({ sig, level: (level + 1) as 1 | 2 });
+      } else if (level > 0 && need.current[level - 1] && row.clientWidth + spare.clientWidth >= need.current[level - 1] + 6) {
+        setFit({ sig, level: (level - 1) as 0 | 1 });
+      }
+    });
+    ro.observe(row);
+    ro.observe(spare);
+    return () => ro.disconnect();
+  }, [sig, level, showFilter]);
+  const compact = members.length > 5 || level === 2;
 
   return (
     <header className="relative z-[1] flex h-[82px] shrink-0 items-center gap-5 pl-5 pr-5 pt-1">
@@ -56,11 +82,11 @@ export function WallTopBar({
         </div>
       )}
 
-      <div className="min-w-0 flex-1" />
+      <div ref={spareRef} className="min-w-0 flex-1" />
 
       {showFilter && members.length > 1 ? (
-        <div key="show" className="no-scrollbar tide-fade -my-2 flex min-w-0 items-center gap-2 overflow-x-auto py-2" role="group" aria-label="Show">
-          <EveryoneChip selected={filter === null} compact={compact} onClick={() => onFilter(null)} />
+        <div ref={rowRef} key="show" className="no-scrollbar tide-fade -my-2 flex min-w-0 items-center gap-2 overflow-x-auto py-2" role="group" aria-label="Show">
+          <EveryoneChip selected={filter === null} compact={compact || level >= 1} onClick={() => onFilter(null)} />
           {members.map((m) => (
             <MemberChip
               key={m.id}

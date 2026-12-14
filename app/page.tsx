@@ -18,11 +18,12 @@ import {
   WifiOff,
   Lock,
   MicOff,
+  Plus,
 } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
 import { HarborScene } from "@/components/brand/illustrations";
 import { WaitlistForm } from "@/components/marketing/WaitlistForm";
-import { KioskMockup } from "@/components/marketing/KioskMockup";
+import { PhoneShot, WallShot } from "@/components/marketing/Shot";
 import { Card } from "@/components/ui/primitives";
 
 export const metadata = {
@@ -64,6 +65,46 @@ const BASICS = [
   { icon: ListChecks, label: "Visual routines & first-then boards" },
   { icon: Gift, label: "Stars, rewards & a cooperative family goal" },
   { icon: HeartHandshake, label: "A grandparent's day, too — what's done, and when" },
+];
+
+// The product, shown: real screens with a made-up family. Each line says only what that screen does.
+const TOUR: { src: string; title: string; body: string; alt: string }[] = [
+  {
+    src: "wall-now",
+    title: "Every kid sees their one next step",
+    body: "When a routine's time opens, the wall becomes the routine: one step each, one big button, and the time left shown as water instead of a countdown.",
+    alt: "The wall during the school-morning routine: a card for each of three kids with their next step and a button to check it off.",
+  },
+  {
+    src: "wall-kid",
+    title: "A screen of their own",
+    body: "One step at a time, their own boat sailing toward the lighthouse, and the whole day down the side. A break is always one tap away.",
+    alt: "A child's own screen: the step they're on, their boat partway to the lighthouse, and the rest of their day in a list.",
+  },
+  {
+    src: "wall-chores",
+    title: "Chores for everyone",
+    body: "Kids and grown-ups, each in their own color. Turns rotate by themselves, and anyone can claim the shared ones.",
+    alt: "The chores board: a card for each family member with today's chores and stars.",
+  },
+  {
+    src: "wall-meals",
+    title: "What's for dinner",
+    body: "Tonight's meal up front, the days ahead in a list, and a recipe's ingredients onto the grocery list in a tap.",
+    alt: "The meals board: tonight's dinner with who is cooking, and the next six days listed beside it.",
+  },
+  {
+    src: "wall-calendar",
+    title: "The family calendar",
+    body: "Day, week and month, color-coded by person, in step with Google, iCloud, Outlook and school calendars.",
+    alt: "The calendar's week view with each person's events in their own color.",
+  },
+  {
+    src: "wall-rest",
+    title: "Calm when nobody's using it",
+    body: "Your family's photos, or the harbor under the real sky, with each kid's boat as far along as their day.",
+    alt: "The wall at rest in the evening: a lighthouse, the time, and three small boats on the water.",
+  },
 ];
 
 const COMPARE: { feature: string; harbor: string; skylight: string; harborWins: boolean }[] = [
@@ -109,12 +150,12 @@ export default function Landing() {
             <Wordmark />
           </span>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10">
+            <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold text-white/80 transition hover:bg-white/10">
               Sign in
             </Link>
             <Link
               href="#waitlist"
-              className="rounded-xl bg-beacon px-4 py-2 text-sm font-bold text-harbor shadow-button transition hover:brightness-105 active:translate-y-px"
+              className="inline-flex min-h-11 items-center rounded-xl bg-beacon px-4 text-sm font-bold text-harbor shadow-button transition hover:brightness-105 active:translate-y-px"
             >
               Join the waitlist
             </Link>
@@ -132,7 +173,7 @@ export default function Landing() {
               "radial-gradient(60% 50% at 78% 0%, rgba(246,178,61,0.16), transparent 60%), radial-gradient(55% 50% at 10% 100%, rgba(60,188,217,0.12), transparent 65%)",
           }}
         />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 sm:py-28 lg:grid-cols-2">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-x-12 gap-y-14 px-5 pb-24 pt-16 sm:pb-28 sm:pt-24 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
           <div className="animate-enter text-center lg:text-left">
             <p className="text-eyebrow text-beacon">The family wall, reimagined</p>
             <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-5xl lg:text-[3.4rem]">
@@ -163,8 +204,17 @@ export default function Landing() {
             <p className="mt-4 text-sm text-white/45">Founding rate · first 15 households · $249 installed</p>
           </div>
 
-          <div className="animate-enter" style={{ animationDelay: "120ms" }}>
-            <KioskMockup />
+          {/* The product itself: the wall's Today, and the phone that changes it. */}
+          <div className="animate-enter relative mx-auto w-full max-w-[680px] lg:max-w-none" style={{ animationDelay: "120ms" }}>
+            <WallShot
+              src="wall-today"
+              width={1800}
+              height={1251}
+              priority
+              sizes="(min-width: 1024px) 700px, 92vw"
+              alt="The Harbor wall's Today screen: the day's plans, each person's routines and chores, tonight's dinner and the grocery list."
+            />
+            <PhoneShot src="phone-today" alt="The Harbor app on a phone, listing what needs a grown-up right now." className="absolute -bottom-12 -right-2 w-[24%] sm:-right-3" />
           </div>
         </div>
 
@@ -182,6 +232,36 @@ export default function Landing() {
                 <span className="text-sm font-semibold text-white/80">{label}</span>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── See it: the real screens ─────────────────────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-5 py-20">
+        <p className="text-eyebrow text-center text-water">See it</p>
+        <h2 className="mt-2 text-balance text-center font-display text-3xl font-extrabold tracking-tight text-harbor sm:text-4xl">One wall for the whole day.</h2>
+        <p className="mx-auto mt-3 max-w-2xl text-pretty text-center text-muted">These are the real screens, shown with a made-up family.</p>
+        <div className="mt-12 grid gap-x-7 gap-y-12 md:grid-cols-2">
+          {TOUR.map(({ src, title, body, alt }) => (
+            <figure key={src}>
+              <WallShot src={src} alt={alt} />
+              <figcaption className="mt-5 px-1">
+                <h3 className="text-title text-harbor">{title}</h3>
+                <p className="mt-1.5 text-pretty text-muted">{body}</p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+
+        {/* For a grown-up who needs it too */}
+        <div className="mt-14 grid items-center gap-8 rounded-3xl border border-harbor-100 bg-white p-6 shadow-card sm:p-9 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <WallShot src="wall-grandparent" sizes="(min-width: 768px) 560px, 92vw" alt="A grandparent's own wall in larger print: the one next thing with a Done button, and the morning's finished steps with the times they were done." />
+          <div>
+            <p className="text-eyebrow text-water">Not only for kids</p>
+            <h3 className="mt-2 text-balance font-display text-2xl font-extrabold tracking-tight text-harbor sm:text-3xl">For a parent or grandparent who wants it simpler.</h3>
+            <p className="mt-3 text-pretty text-muted">
+              One clear next thing in bigger print, and every check-off stamped with the time it was done, so nobody has to wonder. You can see their day from your own phone.
+            </p>
           </div>
         </div>
       </section>
@@ -243,7 +323,27 @@ export default function Landing() {
           Harbor vs. Skylight
         </h2>
         <p className="mt-2 text-center text-muted">The honest contrast — we respect what they do well.</p>
-        <div className="mt-8 overflow-hidden rounded-3xl border border-harbor-100 bg-white shadow-card">
+        {/* On a phone: one card per row, so nothing runs off the screen. */}
+        <ul className="mt-8 space-y-3 sm:hidden">
+          {COMPARE.map((r) => (
+            <li key={r.feature} className="rounded-2xl border border-harbor-100 bg-white p-4 shadow-card">
+              <p className="font-display text-[17px] font-bold text-harbor">{r.feature}</p>
+              <p className="mt-2.5 flex items-start gap-2 rounded-xl bg-seafoam/30 px-3 py-2.5 text-[15px] text-harbor">
+                {r.harborWins ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <span className="w-4 shrink-0" />}
+                <span>
+                  <span className="font-bold">Harbor:</span> {r.harbor}
+                </span>
+              </p>
+              <p className="mt-1.5 flex items-start gap-2 px-3 py-1.5 text-[15px] text-muted">
+                {r.harborWins ? <X className="mt-0.5 h-4 w-4 shrink-0 text-red-400" /> : <Check className="mt-0.5 h-4 w-4 shrink-0 text-muted" />}
+                <span>
+                  <span className="font-semibold">Skylight:</span> {r.skylight}
+                </span>
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-8 hidden overflow-hidden rounded-3xl border border-harbor-100 bg-white shadow-card sm:block">
           <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-px bg-harbor-100 text-sm">
             <div className="bg-harbor px-4 py-3 font-bold text-white">&nbsp;</div>
             <div className="bg-harbor px-4 py-3 text-center font-bold text-beacon">Harbor</div>
@@ -312,7 +412,7 @@ export default function Landing() {
             <details key={q} className="group rounded-2xl border border-harbor-100 bg-white p-5 shadow-card">
               <summary className="flex cursor-pointer items-center justify-between gap-3 text-title text-harbor">
                 {q}
-                <span className="text-muted transition-transform group-open:rotate-45">+</span>
+                <Plus className="h-5 w-5 shrink-0 text-muted transition-transform duration-300 group-open:rotate-45" aria-hidden />
               </summary>
               <p className="mt-3 text-pretty text-muted">{a}</p>
             </details>

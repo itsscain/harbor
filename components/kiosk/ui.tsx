@@ -37,7 +37,7 @@ export function KCard({
 /** Small uppercase eyebrow above a group of content. */
 export function KEyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <p className={cn("text-xs font-bold uppercase tracking-[0.16em] text-kmute", className)}>
+    <p className={cn("text-[14px] font-bold uppercase tracking-[0.14em] text-kmute", className)}>
       {children}
     </p>
   );
@@ -79,7 +79,7 @@ const BTN_BASE =
   "pressable inline-flex items-center justify-center select-none whitespace-nowrap font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kwater/70 focus-visible:ring-offset-2 focus-visible:ring-offset-kbg disabled:pointer-events-none disabled:opacity-40";
 
 const BTN_SIZES = {
-  sm: "h-10 rounded-lg px-3.5 text-sm gap-1.5",
+  sm: "h-11 rounded-[14px] px-4 text-[15px] gap-1.5",
   md: "h-12 rounded-xl px-5 text-[15px] gap-2",
   lg: "h-14 rounded-xl px-6 text-base gap-2.5",
 } as const;
@@ -117,7 +117,7 @@ export function KButton({ variant = "tonal", size = "md", haptics, className, ch
 }
 
 const ICON_SIZES = {
-  sm: "h-10 w-10 rounded-lg",
+  sm: "h-11 w-11 rounded-[14px]",
   md: "h-12 w-12 rounded-xl",
   lg: "h-14 w-14 rounded-xl",
 } as const;
@@ -241,7 +241,7 @@ export function KSegmented<T extends string>({
   const { host, pill } = useGlide(value);
   return (
     <div ref={host} role="tablist" aria-label={label} className={cn("relative inline-flex items-center gap-1 rounded-xl bg-kraise p-1", className)}>
-      <span ref={pill} aria-hidden className="glide rounded-lg bg-klift shadow-k ring-1 ring-kline/50" />
+      <span ref={pill} aria-hidden className="glide rounded-[12px] bg-klift shadow-k ring-1 ring-kline/50" />
       {items.map((it) => {
         const on = it.key === value;
         const Icon = it.icon;
@@ -256,8 +256,8 @@ export function KSegmented<T extends string>({
               onChange(it.key);
             }}
             className={cn(
-              "kiosk-tap relative inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors duration-300",
-              size === "sm" ? "min-h-10 px-3 text-sm" : "min-h-11 px-4 text-[15px]",
+              "kiosk-tap relative inline-flex items-center justify-center gap-1.5 rounded-[12px] font-semibold transition-colors duration-300",
+              size === "sm" ? "min-h-11 px-3.5 text-[15px]" : "min-h-11 px-4 text-[15px]",
               on ? "text-ktext" : "text-kmute hover:text-ktext",
             )}
           >
@@ -384,11 +384,11 @@ export function KSectionHeader({
 export function KEmpty({ icon: Icon, title, hint, className }: { icon: LucideIcon; title: string; hint?: string; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-8 text-center", className)}>
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-kraise text-kmute">
-        <Icon className="h-6 w-6" />
+      <span className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-kraise text-kmute">
+        <Icon className="h-7 w-7" strokeWidth={1.9} />
       </span>
-      <p className="mt-3 font-display text-base font-bold text-ktext">{title}</p>
-      {hint && <p className="mt-1 max-w-xs text-balance text-sm text-kmute">{hint}</p>}
+      <p className="mt-3.5 text-balance font-display text-[20px] font-bold leading-tight text-ktext">{title}</p>
+      {hint && <p className="mt-1.5 max-w-sm text-balance text-[16px] leading-snug text-kmute">{hint}</p>}
     </div>
   );
 }

@@ -35,7 +35,7 @@ export function ThemeToggle({ initial }: { initial: "dark" | "light" }) {
           onClick={() => apply(key)}
           aria-pressed={theme === key}
           className={cn(
-            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition",
+            "inline-flex min-h-10 items-center gap-2 rounded-[10px] px-4 text-sm font-semibold transition",
             theme === key ? "bg-surface text-fg shadow-card" : "text-fg-muted hover:text-fg",
           )}
         >

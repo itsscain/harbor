@@ -913,11 +913,11 @@ export function ChildView({
                   {grounding.endsAt != null ? (
                     // How much longer is the headline; when it ends sits small above it.
                     <>
-                      <span className="block truncate text-[13px] font-bold leading-tight text-kwarn">Grounded until {untilWords(grounding.endsAt, now, tz)}</span>
+                      <span className="block truncate text-[14px] font-bold leading-tight text-kwarn">Grounded until {untilWords(grounding.endsAt, now, tz)}</span>
                       <span className="block truncate font-display text-[21px] font-extrabold leading-tight tracking-tight text-ktext">
                         {leftWords(grounding.endsAt, now)} to go
                         {(grounding.g.earned_back_min ?? 0) > 0 && (
-                          <span className="ml-2 align-middle font-sans text-[13px] font-bold tracking-normal" style={{ color: memberInk(childColor(child), 55) }}>
+                          <span className="ml-2 align-middle font-sans text-[14px] font-bold tracking-normal" style={{ color: memberInk(childColor(child), 55) }}>
                             {spanWords(grounding.g.earned_back_min ?? 0)} earned back
                           </span>
                         )}

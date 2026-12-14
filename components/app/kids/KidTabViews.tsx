@@ -100,7 +100,7 @@ export function KidTodayView({ kid, day }: { kid: KidBasics; day: KidDay }) {
         <>
           <SectionTitle
             action={
-              <Link href={`/app/children/${kid.id}?tab=chores`} className="text-sm font-semibold text-accent">
+              <Link href={`/app/children/${kid.id}?tab=chores`} className="tap -my-2 -mr-2 inline-flex min-h-10 items-center rounded-full px-2 text-sm font-semibold text-accent">
                 Manage
               </Link>
             }

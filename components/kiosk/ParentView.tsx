@@ -118,11 +118,12 @@ export function ParentView({ kiosk, personId, onHome, embedded = false, footer }
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,56fr)_minmax(0,44fr)] gap-4 portrait:grid-cols-1 portrait:grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="flex min-h-0 flex-col gap-4">
+      {/* Cards on the sky: each is as tall as what's in it (and scrolls inside when that's a lot). */}
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,56fr)_minmax(0,44fr)] items-start gap-4 portrait:grid-cols-1 portrait:grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="flex max-h-full min-h-0 flex-col gap-4">
           {total > 0 && <NextUp next={upNext} just={justDid} justTime={formatTimeInTz(now, tz)} last={day.last} lastTime={clock(day.last?.at ?? null)} hold={hold} onDone={tick} onUndo={(id) => soft.undo(id)} />}
 
-          <KCard className="tide-in flex min-h-0 flex-1 flex-col rounded-[24px]" style={{ "--i": 1 } as CSSProperties}>
+          <KCard className="tide-in flex min-h-0 flex-[0_1_auto] flex-col rounded-[24px]" style={{ "--i": 1 } as CSSProperties}>
             <div className="soft-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
               {total === 0 && day.anyone.length === 0 && <KEmpty icon={Leaf} title="Nothing on your list today" hint="Add a routine or a chore for yourself in the Harbor app." className="h-full" />}
               {day.groups.map((g, n) => (
@@ -143,7 +144,7 @@ export function ParentView({ kiosk, personId, onHome, embedded = false, footer }
           </KCard>
         </div>
 
-        <KCard className="tide-in flex min-h-0 flex-col rounded-[24px]" style={{ "--i": 2 } as CSSProperties}>
+        <KCard className="tide-in flex max-h-full min-h-0 flex-col rounded-[24px]" style={{ "--i": 2 } as CSSProperties}>
           <div className="px-5 pb-2 pt-4">
             <KSectionHeader title={embedded ? "Today" : "Your plans"} icon={CalendarDays} className="min-h-11" />
             {agenda.allDay.length > 0 && (

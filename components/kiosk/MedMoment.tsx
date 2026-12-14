@@ -93,7 +93,7 @@ export function MedMoment({
                   Not yet
                 </button>
               </div>
-              <p className="mt-3 text-[13px] leading-relaxed text-ksubtle">A gentle reminder, not medical advice. A grown-up is in charge of medicine.</p>
+              <p className="mt-3 text-[14px] leading-relaxed text-kmute">A gentle reminder, not medical advice. A grown-up is in charge of medicine.</p>
             </div>
           )}
         </KSheet>

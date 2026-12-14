@@ -100,9 +100,9 @@ function RailButton({
       )}
     >
       <Icon className={cn("h-[26px] w-[26px] transition-transform duration-500 ease-[var(--ease-tide)]", active && "scale-110")} strokeWidth={active ? 2.3 : 1.9} />
-      <span className={cn("text-[12.5px] leading-none", active ? "font-bold" : "font-semibold")}>{label}</span>
+      <span className={cn("text-[14px] leading-none tracking-[-0.01em] transition-colors duration-500", active ? "font-bold text-ktext" : "font-semibold")}>{label}</span>
       {badge ? (
-        <span className="absolute right-1.5 top-1 min-w-[20px] rounded-full bg-kwater px-1.5 text-center text-[11px] font-bold leading-5 text-konwater tabular-nums">
+        <span className="absolute right-1.5 top-1 min-w-[24px] rounded-full bg-kwater px-1.5 text-center text-[14px] font-bold leading-[24px] text-konwater tabular-nums">
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}

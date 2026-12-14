@@ -218,7 +218,7 @@ function QuietMinutes({ config, onDone }: { config: Record<string, unknown>; onD
           <>
             <Ring value={left / total} size={128} stroke={8} color="rgba(255,226,170,.9)" track="rgba(255,255,255,.14)" className="tide-in">
               <span className="font-display text-[34px] font-bold tabular-nums leading-none">{left >= 60 ? mins : left}</span>
-              <span className="absolute bottom-[25px] text-[13px] font-semibold text-white/60">{left >= 60 ? "min" : "sec"}</span>
+              <span className="absolute bottom-[25px] text-[14px] font-semibold text-white/60">{left >= 60 ? "min" : "sec"}</span>
             </Ring>
             <h2 className="calm-title tide-in" style={{ ["--i" as string]: 1 }}>
               Take your time

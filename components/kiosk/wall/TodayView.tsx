@@ -437,9 +437,9 @@ type Phase = AgendaItem["phase"];
 /** "in 45 min" — only for the very next thing, and only once it's close enough to matter. */
 function NextPill({ phase, start, nowMin }: { phase: Phase; start: number; nowMin: number }) {
   if (phase === "now")
-    return <span className="shrink-0 rounded-full bg-kwater px-2.5 py-0.5 text-[13px] font-bold text-konwater">Now</span>;
+    return <span className="shrink-0 rounded-full bg-kwater px-2.5 py-0.5 text-[14px] font-bold text-konwater">Now</span>;
   if (phase === "next" && start - nowMin <= 180)
-    return <span className="shrink-0 rounded-full bg-kwater/14 px-2.5 py-0.5 text-[13px] font-bold tabular-nums text-kwater">{untilLabel(start - nowMin)}</span>;
+    return <span className="shrink-0 rounded-full bg-kwater/14 px-2.5 py-0.5 text-[14px] font-bold tabular-nums text-ktext">{untilLabel(start - nowMin)}</span>;
   return null;
 }
 
@@ -845,7 +845,7 @@ function Tile({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-[14px] font-bold leading-tight text-kmute">
           <span className="truncate">{label}</span>
-          {count != null && <span className="ml-auto rounded-full bg-kraise px-2 text-[13px] tabular-nums text-ktext">{count}</span>}
+          {count != null && <span className="ml-auto rounded-full bg-kraise px-2 text-[14px] tabular-nums text-ktext">{count}</span>}
         </span>
         <span className="mt-1 block min-w-0">{children}</span>
       </span>

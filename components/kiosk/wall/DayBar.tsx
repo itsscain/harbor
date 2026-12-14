@@ -74,7 +74,7 @@ export function DayBar({ nowMin, spans }: { nowMin: number; spans: DaySpan[] }) 
         return (
           <span
             key={h}
-            className="absolute top-[34px] text-[12px] font-semibold leading-none text-ksubtle"
+            className="absolute top-[34px] text-[14px] font-semibold leading-none text-kmute"
             style={{ left: `${p}%`, transform: p < 2 ? undefined : p > 98 ? "translateX(-100%)" : "translateX(-50%)" }}
           >
             {hourLabel(h)}
