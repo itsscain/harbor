@@ -528,8 +528,42 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   fetched) becomes the harbor after 7s. **Birthdays** are said on Today, at rest and on the kid's own
   screen. **After touching schedule.ts, dayOff.ts or `runsToday` run `node scripts/check-schedule.mjs`.**
 - **First run** (`PairingScreen` → `LightingMoment` → `PinSetup`) sits on `rest/NightHarbor` (the
-  `HarborScene` with `lamp` forced dark, then lit). `HouseRules` is a real page; a pop from a phone is
-  `.wall-pop` (line icon or the family's picture, never an emoji).
+  `HarborScene` with `lamp` forced dark, then lit). The lighthouse is lit for every tablet connected in
+  this sitting (`justPaired` in KioskApp), also when the family already has a PIN and there's no PIN
+  step. `HouseRules` is a real page; a pop from a phone is `.wall-pop` (line icon or the family's
+  picture, never an emoji).
+- **Harbor shows people around (2026-12)** — `components/kiosk/tour/*`, flags in `lib/kiosk/tour.ts`
+  (kept on the device, like wallPrefs). ONE mechanism (`tour/spot.tsx`): `useSpot(selector)` finds a
+  named part of the screen (parts carry `data-tour="tabs|utilities|people|main|kid-door|kid-stars|
+  kid-break"`; several elements with one name are lit as one), `Lens` glides a clear window onto it
+  while the rest dims, `TourCard` stands beside it (`place`: beside a small part, inside the corner of
+  a big one, the middle when there's no part). CSS `.tour*` in globals.css; nothing pulses, the lens
+  moving is the attention; the one moving extra (`.tour__tap`) is off under Movement gentle/still.
+  **The wall's look around** (`WallTour`, steps built for THIS family by `wallTourSteps`: no people
+  step for a home of one, no kids step without kids): offered once on a tablet that was just connected
+  (`offerWallTour` at pairing → `wallTourWaiting`), replayed from the wall's Settings → "Show me
+  around"; the wall underneath can't be touched meanwhile, idle steps it aside, and it counts as busy
+  for the self-update. **A kid's first time** (`KidIntro`, in ChildView): four short lines (the button,
+  the boat, the stars, the break), each read aloud and kept in `KID_INTRO_LINES` (lib/kiosk/coach.ts,
+  so `check-coach` holds them in the voice library); automatic only for a kid with no stars, no streak
+  and nothing ticked today who hasn't seen it on this tablet, or when a grown-up picks "<kid>'s screen"
+  under Show me around; parts that aren't on screen are left out. A new part worth showing = a
+  `data-tour` name + a step; never a second overlay system. Preview: `/dev/wall?tour=offer|replay`
+  (`&fresh=1` = a wall with nobody added yet, `&solo=1`), `/dev/wall?view=child&now=1&intro=1`.
+  The wall's Settings also says whether it's on the newest version (`VersionLine`: "Load it now" is the
+  same plain reload the wall does by itself), and its Done button is the sheet's footer.
+- **Guides and What's new (phone)**: `lib/help.ts` = every how-to (two to four steps that name the REAL
+  buttons, written `*like this*` so they print bold, one `note`, one `go` link), shown by
+  `components/app/help/HelpGuide.tsx` at `/app/help` (`?open=<id>` opens one), found from More's search
+  ("How to" results), linked from a page's header with `GuideLink` and from the setup card's "Show me
+  how". `lib/whats-new.ts` = what a family would notice, newest first (`/app/whats-new`; the newest
+  shows once on Today as `NewsNote`, per phone) — **write an entry whenever a release changes what the
+  wall does for a family without being asked** (a new guard, a new default) and say where to switch it.
+  **After changing a button's label, a guide or What's new, run `node scripts/check-help.mjs`** (every
+  bold name is a label in the app, every link is a page, every guide id that's pointed at exists).
+  help.ts carries icon components: client components import it themselves. The setup card
+  (`today/SetupCard.tsx`) shows the ONE next step with why it matters; steps are built in lib/today.ts
+  (`cta`, `guide`). Previews: `/dev/settings?view=help|news`, `/dev/today?settled=1|first=1`.
 - **Phone polish**: `Sheet` slides away on close (it keeps its last children for the 270ms) and can be
   pulled down by its handle on phones; the bottom nav has one gliding marker (`useGlide`); `Toggle`
   springs; `RealtimeRefresh` also refreshes when the app is looked at again (visibility/focus/online).

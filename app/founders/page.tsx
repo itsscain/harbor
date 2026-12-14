@@ -62,7 +62,7 @@ export default async function FoundersPage({ searchParams }: { searchParams: Pro
       {/* header */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-[#0b0f14] px-5 py-3 text-white">
         {/* (The wordmark is ink by default: on this dark bar it has to be white.) */}
-        <Link href="/" className="text-white [&_*]:!text-white" aria-label="Harbor home">
+        <Link href="/" className="inline-flex min-h-11 items-center text-white [&_*]:!text-white" aria-label="Harbor home">
           <Wordmark />
         </Link>
         <Link href="#claim" className="inline-flex min-h-11 items-center rounded-xl bg-beacon px-4 text-sm font-bold text-harbor shadow-button transition hover:brightness-105 active:translate-y-px">

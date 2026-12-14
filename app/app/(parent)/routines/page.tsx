@@ -54,7 +54,7 @@ export default async function RoutinesPage() {
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate font-semibold text-fg">{r.name}</span>
-                            {!r.active && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-fg-muted">Off</span>}
+                            {!r.active && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-bold text-fg-muted">Off</span>}
                           </span>
                           <span className={cn("block truncate text-sm", r.stepCount === 0 ? "font-semibold text-beacon" : "text-fg-muted")}>
                             {r.stepCount === 0 ? "No steps yet — tap to add some" : r.when}

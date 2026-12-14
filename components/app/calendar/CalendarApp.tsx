@@ -217,7 +217,7 @@ export function CalendarApp({
                     </span>
                     <span className="hidden min-w-0 space-y-0.5 md:block">
                       {list.slice(0, 3).map((it) => (
-                        <span key={it.o.key} className="block truncate rounded px-1 text-left text-[11px] font-semibold leading-[18px] text-fg" style={{ background: it.color + "26" }}>
+                        <span key={it.o.key} className="block truncate rounded px-1 text-left text-[12px] font-semibold leading-[18px] text-fg" style={{ background: it.color + "26" }}>
                           {it.o.event.title}
                         </span>
                       ))}

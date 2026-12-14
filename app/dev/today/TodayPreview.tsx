@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { QuickAddProvider } from "@/components/app/quick/QuickAdd";
 import { ParentNav } from "@/components/app/ParentNav";
 import { AppTopBarProvider } from "@/components/app/AppTopBar";
+import { FirstRunWelcome } from "@/components/app/FirstRunWelcome";
 import { TodayView } from "@/components/app/today/TodayView";
 import type { TodayModel } from "@/lib/today";
 
@@ -90,16 +91,16 @@ const MODEL: TodayModel = {
   setup: {
     show: true,
     steps: [
-      { label: "Add your kids", hint: "Name, picture, and color", done: true, href: "#" },
-      { label: "Give them a routine", hint: "Start from a ready-made one", done: true, href: "#" },
-      { label: "Add a reward", hint: "Something to spend stars on", done: true, href: "#" },
-      { label: "Set a wall PIN", hint: "Keeps little hands out of settings", done: false, href: "#" },
-      { label: "Connect your wall", hint: "Show your family on the tablet", done: false, href: "#" },
+      { label: "Add your family", hint: "Kids, or a grown-up who wants a routine. Each gets a color and a face.", cta: "Add someone", done: true, href: "#", guide: "family" },
+      { label: "Give them a routine", hint: "Morning, after school, bedtime. Start from a ready-made one and change any step.", cta: "Make a routine", done: true, href: "#", guide: "routine" },
+      { label: "Add a reward", hint: "Something to spend stars on: a movie night, a later bedtime, a trip for ice cream.", cta: "Add a reward", done: true, href: "#", guide: "reward" },
+      { label: "Set a wall PIN", hint: "Four numbers that keep settings, and everyone's stars, safe from little hands.", cta: "Set the PIN", done: false, href: "#", guide: "pin" },
+      { label: "Connect your wall", hint: "Put your family on the tablet. It takes about a minute.", cta: "Connect a tablet", done: false, href: "#", guide: "wall" },
     ],
   },
 };
 
-export function TodayPreview() {
+export function TodayPreview({ settled = false, first = false }: { settled?: boolean; first?: boolean }) {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   return (
     <div data-theme={theme} data-app-theme-root className="min-h-dvh bg-bg text-fg">
@@ -110,7 +111,7 @@ export function TodayPreview() {
           </button>
           <AppTopBarProvider unread={2} householdName="Rivera Family">
             <main className="mx-auto w-full max-w-2xl p-4 pb-32">
-              <TodayView m={MODEL} />
+              {first ? <FirstRunWelcome defaultColor="#36C6D6" /> : <TodayView m={settled ? { ...MODEL, setup: { ...MODEL.setup, show: false } } : MODEL} />}
             </main>
           </AppTopBarProvider>
           <ParentNav at="/app" />

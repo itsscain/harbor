@@ -68,7 +68,7 @@ export function KidTodayView({ kid, day }: { kid: KidBasics; day: KidDay }) {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate font-semibold text-fg">{r.name}</span>
-                          <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", st.cls)}>{st.label}</span>
+                          <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold", st.cls)}>{st.label}</span>
                         </span>
                         <span className="mt-1.5 flex items-center gap-2 text-sm text-fg-muted">
                           {r.total > 0 ? (
@@ -167,7 +167,7 @@ export function KidRoutinesView({
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate font-semibold text-fg">{r.name}</span>
-                    {!r.active && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-fg-muted">Off</span>}
+                    {!r.active && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-bold text-fg-muted">Off</span>}
                   </span>
                   <span className={cn("mt-0.5 block truncate text-sm", r.stepCount === 0 ? "font-semibold text-beacon" : "text-fg-muted")}>
                     {r.stepCount === 0 ? "No steps yet — tap to add some" : r.when}
@@ -324,7 +324,7 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-fg">{sub.title}</p>
-                  <p className="truncate text-sm text-fg-muted">{cur ? `${cur.title} · ${cur.done} of ${cur.total}${sub.where ? ` · ${sub.where}` : ""}` : "Every island finished"}</p>
+                  <p className="line-clamp-2 text-sm leading-snug text-fg-muted">{cur ? `${cur.title} · ${cur.done} of ${cur.total}${sub.where ? ` · ${sub.where}` : ""}` : "Every island finished"}</p>
                 </div>
                 <span className="shrink-0 text-right text-xs text-fg-muted">
                   <span className="block text-base font-bold tabular-nums text-fg">{sub.lessonsDone}</span>

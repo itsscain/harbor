@@ -55,7 +55,7 @@ export function WallRail({
       <span ref={pill} aria-hidden className="glide rounded-[20px] bg-kwater/14" />
       <LighthouseMark className="mb-2 h-8 w-8 shrink-0 text-kwater" />
       {WALL_TABS.filter((t) => !hidden?.includes(t.key)).map((t) => (
-        <RailButton key={t.key} id={t.key} icon={t.icon} label={t.label} active={current === t.key} badge={badges?.[t.key]} onClick={() => onSelect(t.key)} />
+        <RailButton key={t.key} id={t.key} tour="tabs" icon={t.icon} label={t.label} active={current === t.key} badge={badges?.[t.key]} onClick={() => onSelect(t.key)} />
       ))}
       <div className="rail-middle">{children}</div>
       {mode && (
@@ -64,14 +64,15 @@ export function WallRail({
           <span>{mode.label}</span>
         </div>
       )}
-      {onSleep && <RailButton icon={Moon} label="Sleep" onClick={onSleep} quiet />}
-      <RailButton icon={Lock} label="Settings" onClick={onParent} quiet />
+      {onSleep && <RailButton tour="utilities" icon={Moon} label="Sleep" onClick={onSleep} quiet />}
+      <RailButton tour="utilities" icon={Lock} label="Settings" onClick={onParent} quiet />
     </nav>
   );
 }
 
 function RailButton({
   id,
+  tour,
   icon: Icon,
   label,
   active = false,
@@ -80,6 +81,8 @@ function RailButton({
   onClick,
 }: {
   id?: string;
+  /** The part of the rail this belongs to, for the look around (components/kiosk/tour). */
+  tour?: "tabs" | "utilities";
   icon: LucideIcon;
   label: string;
   active?: boolean;
@@ -93,6 +96,7 @@ function RailButton({
       fx={quiet ? undefined : "tab-switch"}
       onClick={onClick}
       data-glide={id}
+      data-tour={tour}
       aria-current={active ? "page" : undefined}
       className={cn(
         "kiosk-tap relative flex w-[76px] shrink-0 flex-col items-center justify-center gap-1 rounded-[20px] py-2",

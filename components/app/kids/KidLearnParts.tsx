@@ -33,7 +33,8 @@ const SUBJECT_OPTIONS = [
 export function LearnSettingsRow({ kidId, kidName, profile, saved }: { kidId: string; kidName: string; profile: LearnProfile; saved: boolean }) {
   const [open, setOpen] = useState(false);
   const grade = GRADES.find((g) => g.id === profile.grade);
-  const subjects = profile.subjects.map((s) => COURSES[s].title).join(", ");
+  const names = profile.subjects.map((s) => COURSES[s].title);
+  const subjects = names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.join(", ");
   return (
     <>
       <button
@@ -48,7 +49,7 @@ export function LearnSettingsRow({ kidId, kidName, profile, saved }: { kidId: st
           <span className="block font-semibold text-fg">
             {grade?.label ?? "Kindergarten"} · {profile.daily_goal} a day{profile.daily_limit ? ` (max ${profile.daily_limit})` : ""}
           </span>
-          <span className="mt-0.5 block truncate text-sm text-fg-muted">
+          <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-fg-muted">
             {saved ? `${subjects} · ${profile.earn_stars ? "stars on" : "stars off"}` : `Guessed from ${kidName}'s age — tap to set`}
           </span>
         </span>
@@ -135,7 +136,7 @@ export function MissionsCard({ kidId, kidName, grade, missions, bestStars, shaky
                 <Pic e={l?.emoji ?? "🗂️"} className="h-8 w-8" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-fg">{l ? `${l.kind === "lesson" ? `${l.label} ` : ""}${l.title}` : "An older lesson"}</span>
-                  <span className="mt-0.5 block truncate text-sm text-fg-muted">
+                  <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-fg-muted">
                     {l ? `${COURSES[l.subject].title} · ${m.note ? `“${m.note}”` : `assigned ${m.when}`}` : "Learn was updated — remove this and pick a new level"}
                   </span>
                 </span>

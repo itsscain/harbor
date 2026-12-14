@@ -98,7 +98,7 @@ export function GrownUpsView({
             .map((m) => (
               <li key={m.profileId} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
                 <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-fg">{m.email}</span>
-                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", m.isOwner ? "bg-beacon/15 text-beacon" : "bg-surface-2 text-fg-muted")}>
+                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold", m.isOwner ? "bg-beacon/15 text-beacon" : "bg-surface-2 text-fg-muted")}>
                   {m.isOwner ? "Owner" : "Grown-up"}
                 </span>
                 {isOwner && !m.isOwner && (

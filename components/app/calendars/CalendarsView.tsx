@@ -163,7 +163,7 @@ export function CalendarsView({
             }}
             options={[{ value: "", label: "Harbor only" }, ...writable.map((c) => ({ value: c.id, label: c.name }))]}
           />
-          <p className="mt-2 px-1 text-sm text-fg-subtle">You can still pick a different calendar on any event.</p>
+          <p className="mt-2 px-1 text-sm text-fg-muted">You can still pick a different calendar on any event.</p>
         </section>
       )}
 
@@ -192,7 +192,7 @@ export function CalendarsView({
                     <span className="flex items-center gap-1.5 font-semibold text-fg">
                       <span className="truncate">{s.name}</span>
                       {s.kind === "google" ? (
-                        <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-fg-muted">GOOGLE</span>
+                        <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 text-[12px] font-bold tracking-wide text-fg-muted">GOOGLE</span>
                       ) : (
                         <Link2 className="h-3.5 w-3.5 shrink-0 text-fg-subtle" aria-label="Subscribed by link" />
                       )}
@@ -204,7 +204,7 @@ export function CalendarsView({
                         <span className="truncate">{s.lastError ?? "Couldn't update"}</span>
                       </span>
                     ) : (
-                      <span className="block truncate text-sm text-fg-muted">
+                      <span className="line-clamp-2 text-sm leading-snug text-fg-muted">
                         {[
                           s.who.length ? nameOf(s.who) : "Whole family",
                           s.kind === "google" && s.readOnly ? "view only" : null,

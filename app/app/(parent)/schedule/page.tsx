@@ -13,6 +13,7 @@ import { FamilyScheduleGrid, type GridRow } from "@/components/app/FamilySchedul
 import { FamilyTimes, type FamilyTime } from "@/components/app/schedule/FamilyTimes";
 import { cn } from "@/lib/cn";
 import { Pic } from "@/components/ui/Pic";
+import { GuideLink } from "@/components/app/help/GuideLink";
 
 export const metadata = { title: "Routine times" };
 export const dynamic = "force-dynamic";
@@ -83,7 +84,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Routine times" subtitle="Who does what, and when it shows on the wall." />
+      <PageHeader title="Routine times" subtitle="Who does what, and when it shows on the wall." actions={<GuideLink guide="routine-times" />} />
 
       <nav aria-label="Day" className="mb-4 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1 [scrollbar-width:none]">
         {DOW.map((d, i) => (

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyHousehold } from "@/lib/household";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ScreensView, type Screen } from "@/components/app/devices/ScreensView";
+import { GuideLink } from "@/components/app/help/GuideLink";
 
 export const metadata = { title: "Screens" };
 export const dynamic = "force-dynamic";
@@ -50,6 +51,7 @@ function toScreens(rows: Row[], kids: { id: string; name: string }[]): Screen[] 
       statusLabel,
       code: d.code,
       stale: d.status === "paired" && !!d.app_version && d.app_version !== CURRENT_BUILD,
+      current: d.status === "paired" && !!d.app_version && d.app_version === CURRENT_BUILD,
       sleep: {
         screensaver: ds.screensaver !== false,
         idleSeconds: typeof ds.idleSeconds === "number" ? ds.idleSeconds : null,
@@ -78,7 +80,7 @@ export default async function ScreensPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Screens" subtitle="Your family wall and any bedroom screens — see what's online, rename, or add another." />
+      <PageHeader title="Screens" subtitle="The wall and any bedroom screens." actions={<GuideLink guide="wall" />} />
       <ScreensView screens={screens} kids={kids ?? []} autoAdd={add === "1"} />
     </>
   );

@@ -46,7 +46,7 @@ export function ParentRail({ householdName, unread = 0 }: { householdName?: stri
         <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-accent" : "text-fg-subtle")} />
         <span className="flex-1 truncate">{label}</span>
         {href === "/app/notifications" && unread > 0 && (
-          <span className="min-w-[20px] rounded-full bg-beacon px-1.5 text-center text-[11px] font-extrabold leading-5 text-fg">
+          <span className="min-w-[20px] rounded-full bg-beacon px-1.5 text-center text-[12px] font-extrabold leading-5 text-fg">
             {unread > 99 ? "99+" : unread}
           </span>
         )}

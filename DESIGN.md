@@ -128,6 +128,12 @@ reads as unfinished.
   their day down the side) and a grown-up's day (the one next thing, then the record with times).
 - **At rest:** the family's photos, or the harbor under the real sky. Asleep: a dim clock.
 - **First run:** the harbor at night; connecting the wall lights the lighthouse.
+- **Being shown around:** one soft lens glides from part to part while the rest dims, and a card
+  beside it says what the part is for, in a sentence or two. A grown-up gets a look around a new
+  wall (and again from Settings); a kid new to Harbor gets four short lines on their own screen,
+  read aloud. It always has Skip, never interrupts something in progress, and is never shown to
+  someone who already knows the screen. On the phone, guidance is words: the setup card's one
+  next step, Guides (steps that name the real buttons) and What's new.
 - **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More. Today is
   short: the state of the house in two chips, the everyday tools one tap away, what needs you,
   then a row per person that opens its actions in place. Anything can be found from More's
@@ -145,4 +151,7 @@ reads as unfinished.
    (390×844), by day and at night, for a family of one, three and eight.
 3. Motion follows Tide; Movement "gentle" and "still" still make sense.
 4. Words follow section 6.
-5. `npx tsc --noEmit`, `npx eslint`, `npm run build`, `node scripts/check-pictures.mjs`.
+5. `npx tsc --noEmit`, `npx eslint`, `npm run build`, `node scripts/check-pictures.mjs`,
+   `node scripts/check-help.mjs` (a renamed button must not leave a guide pointing at nothing).
+6. If it changes what the wall does for a family without being asked, it has an entry in
+   `lib/whats-new.ts` that says where to switch it.

@@ -85,7 +85,7 @@ export function WallTopBar({
       <div ref={spareRef} className="min-w-0 flex-1" />
 
       {showFilter && members.length > 1 ? (
-        <div ref={rowRef} key="show" className="no-scrollbar tide-fade -my-2 flex min-w-0 items-center gap-2 overflow-x-auto py-2" role="group" aria-label="Show">
+        <div ref={rowRef} key="show" data-tour="people" className="no-scrollbar tide-fade -my-2 flex min-w-0 items-center gap-2 overflow-x-auto py-2" role="group" aria-label="Show">
           <EveryoneChip selected={filter === null} compact={compact || level >= 1} onClick={() => onFilter(null)} />
           {members.map((m) => (
             <MemberChip

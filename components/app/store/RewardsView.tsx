@@ -62,7 +62,7 @@ export function RewardsView({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
               <span className="truncate font-semibold text-fg">{goal?.label ?? "Set a goal everyone works toward"}</span>
-              {goal && !goal.active && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-fg-muted">Off</span>}
+              {goal && !goal.active && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-bold text-fg-muted">Off</span>}
             </span>
             {goal ? (
               <span className="mt-1.5 flex items-center gap-2 text-sm text-fg-muted">
@@ -88,7 +88,7 @@ export function RewardsView({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
               <span className="truncate font-semibold text-fg">Time off for stars</span>
-              {!timeOff.on && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-fg-muted">Off</span>}
+              {!timeOff.on && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-bold text-fg-muted">Off</span>}
             </span>
             <span className="block text-sm text-fg-muted">
               {timeOff.on ? `${timeOff.stars} stars takes ${timeOffWhat} off a grounding` : "A grounded kid can trade stars for time off"}
@@ -136,7 +136,7 @@ export function RewardsView({
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="truncate font-semibold text-fg">{r.label}</span>
-                      {!r.enabled && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-fg-muted">Off</span>}
+                      {!r.enabled && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-bold text-fg-muted">Off</span>}
                     </span>
                     <span className="block truncate text-sm text-fg-muted">
                       {nameOf(r.childId)}

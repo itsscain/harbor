@@ -26,6 +26,8 @@ import {
   CreditCard,
   LayoutGrid,
   Compass,
+  BookOpen,
+  Sparkles,
 } from "lucide-react";
 import { FEATURES } from "@/lib/features";
 
@@ -57,7 +59,7 @@ export const DAILY_GROUP: NavGroup = {
     { href: "/app/lists", label: "Lists", desc: "Groceries, to-dos and any list you make", icon: ClipboardList, find: "grocery groceries shopping todo to-do store" },
     { href: "/app/chores", label: "Chores", desc: "Everyone's chores — kids and grown-ups", icon: ClipboardCheck, find: "jobs tasks rotate turns stars" },
     { href: "/app/meals", label: "Meals", desc: "The week's menu and your recipes", icon: UtensilsCrossed, find: "dinner breakfast lunch recipe recipes menu food cook" },
-    { href: "/app/photos", label: "Photos", desc: "Family photos for the wall and its photo frame", icon: Images, find: "pictures frame album upload" },
+    { href: "/app/photos", label: "Photos", desc: "Photos for the wall and its frame", icon: Images, find: "pictures frame album upload" },
   ],
 };
 
@@ -66,8 +68,8 @@ export const DAILY_GROUP: NavGroup = {
 export const PLAN_GROUP: NavGroup = {
   heading: "Plan the days",
   items: [
-    { href: "/app/plan", label: "Agenda", desc: "Events, reminders and dinners — two weeks", icon: CalendarClock, find: "reminder reminders event events to do upcoming" },
-    { href: "/app/calendars", label: "Calendars", desc: "Google, iCloud, Outlook, school and team calendars", icon: CalendarPlus, find: "sync connect link ics subscribe apple" },
+    { href: "/app/plan", label: "Agenda", desc: "The next two weeks, day by day", icon: CalendarClock, find: "reminder reminders event events to do upcoming" },
+    { href: "/app/calendars", label: "Calendars", desc: "Google, iCloud, Outlook and school", icon: CalendarPlus, find: "sync connect link ics subscribe apple" },
     { href: "/app/routines", label: "All routines", desc: "Every kid's routines in one place", icon: ListChecks, find: "morning bedtime steps routine" },
     { href: "/app/schedule", label: "Routine times", desc: "When each routine shows", icon: CalendarRange, find: "schedule when time window weekdays" },
     { href: "/app/medication", label: "Medicine", desc: "Doses, times and a dose log", icon: Pill, find: "medication meds dose pills vitamins" },
@@ -99,9 +101,11 @@ export const INSIGHTS_GROUP: NavGroup = {
 export const ASSISTANT_GROUP: NavGroup = {
   heading: "Help",
   items: [
+    { href: "/app/help", label: "Guides", desc: "How to do anything, step by step", icon: BookOpen, find: "help how to tutorial instructions faq guide questions support" },
     { href: "/app/ask", label: "Ask Harbor", desc: "Talk or type — grounded help & drafts", icon: MessageCircleHeart },
     { href: "/app/notifications", label: "Notifications", desc: "Things Harbor flagged for you", icon: Bell, find: "alerts inbox bell" },
-    { href: "/app?setup=1", label: "Getting started", desc: "Your setup checklist", icon: Compass, find: "setup checklist help start" },
+    { href: "/app?setup=1", label: "Getting started", desc: "Your setup checklist", icon: Compass, find: "setup checklist start" },
+    { href: "/app/whats-new", label: "What's new", desc: "What changed in Harbor lately", icon: Sparkles, find: "new update release changes changelog version" },
   ],
 };
 

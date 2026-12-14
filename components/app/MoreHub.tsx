@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, Search, X } from "lucide-react";
+import { BookOpen, ChevronRight, Search, X } from "lucide-react";
 import { MORE_GROUPS, type NavItem } from "@/lib/app-nav";
+import { searchHelp } from "@/lib/help";
 
 /** More — everything that isn't a tab, findable in a second. A search box that looks through
  *  every destination (by its name, what it's for, and the words a parent would type: "PIN",
@@ -23,6 +24,8 @@ export function MoreHub({ unread = 0 }: { unread?: number }) {
         .sort((a, b) => b.at - a.at)
         .map((x) => x.i)
     : null;
+  // "How do I ground a kid?" is a question, not a place: the guides answer it.
+  const guides = query.length > 1 ? searchHelp(query, 4) : [];
   const [daily, ...rest] = groups;
 
   return (
@@ -47,8 +50,26 @@ export function MoreHub({ unread = 0 }: { unread?: number }) {
       </label>
 
       {found ? (
-        found.length > 0 ? (
-          <Rows key={query} items={found} unread={unread} />
+        found.length > 0 || guides.length > 0 ? (
+          <div key={query} className="space-y-5">
+            {found.length > 0 && <Rows items={found} unread={unread} />}
+            {guides.length > 0 && (
+              <section>
+                <h2 className="mb-2 px-1 text-sm font-semibold text-fg-muted">How to</h2>
+                <ul className="row-settle divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+                  {guides.map((g) => (
+                    <li key={g.id}>
+                      <Link href={`/app/help?open=${g.id}`} className="flex min-h-[3.25rem] items-center gap-3 px-4 py-2.5 transition hover:bg-surface-2">
+                        <BookOpen className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+                        <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug text-fg">{g.title}</span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         ) : (
           <p className="row-settle rounded-2xl border border-dashed border-line bg-surface px-4 py-5 text-[15px] text-fg-muted">Nothing called that. Try a plain word, like &ldquo;stars&rdquo; or &ldquo;calendar&rdquo;.</p>
         )
@@ -113,7 +134,7 @@ function Rows({ items, unread }: { items: NavItem[]; unread: number }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold text-fg">{label}</span>
-              <span className="block truncate text-sm text-fg-muted">{desc}</span>
+              <span className="line-clamp-2 text-sm leading-snug text-fg-muted">{desc}</span>
             </span>
             {href === "/app/notifications" && unread > 0 && (
               <span className="min-w-6 shrink-0 rounded-full bg-beacon px-1.5 text-center text-xs font-extrabold leading-6 text-[#3a2a06]">{unread > 99 ? "99+" : unread}</span>

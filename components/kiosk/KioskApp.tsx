@@ -11,6 +11,7 @@ import { LighthouseMark } from "@/components/brand/Logo";
 import { TouchWater } from "./fx/TouchWater";
 import { PressFeel } from "./fx/PressFeel";
 import { useWakeLock } from "@/lib/kiosk/wakeLock";
+import { offerWallTour } from "@/lib/kiosk/tour";
 
 export function KioskApp() {
   useWakeLock(); // a wall that locks itself is a dark wall
@@ -26,6 +27,9 @@ export function KioskApp() {
 function KioskScreens() {
   const kiosk = useKiosk();
   const [lightingDone, setLightingDone] = useState(false);
+  // Connected in this sitting: the lighthouse is lit for them (even when the family already has
+  // a PIN, so there's no PIN step) and the wall then offers its look around.
+  const [justPaired, setJustPaired] = useState(false);
 
   if (kiosk.status === "loading") {
     return (
@@ -55,18 +59,30 @@ function KioskScreens() {
   }
 
   if (kiosk.status === "unpaired") {
-    return <PairingScreen onPair={kiosk.pair} />;
+    return (
+      <PairingScreen
+        onPair={async (code) => {
+          setJustPaired(true);
+          try {
+            await kiosk.pair(code);
+            offerWallTour();
+          } catch (e) {
+            setJustPaired(false);
+            throw e;
+          }
+        }}
+      />
+    );
   }
 
-  if (!kiosk.state?.pinHash) {
-    // First boot: light the lighthouse (§12.3) before the grown-up code setup.
-    if (!lightingDone) {
-      const raw = kiosk.state?.snapshot.household.name ?? "";
-      const fam = raw.replace(/('s)?\s+(home|household|family)$/i, "").trim() || null;
-      return <LightingMoment familyName={fam} onDone={() => setLightingDone(true)} />;
-    }
-    return <PinSetup onDone={kiosk.setPin} />;
+  const needsPin = !kiosk.state?.pinHash;
+  // First boot: light the lighthouse (§12.3) before anything else.
+  if ((needsPin || justPaired) && !lightingDone) {
+    const raw = kiosk.state?.snapshot.household.name ?? "";
+    const fam = raw.replace(/('s)?\s+(home|household|family)$/i, "").trim() || null;
+    return <LightingMoment familyName={fam} onDone={() => setLightingDone(true)} />;
   }
+  if (needsPin || !kiosk.state) return <PinSetup onDone={kiosk.setPin} />;
 
   // A device paired as an outpost shows a single child's room-device mode.
   if (kiosk.state.kind === "outpost" && kiosk.state.outpostChildId) {

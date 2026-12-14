@@ -90,7 +90,7 @@ export function RoutinePreview({
         {/* header */}
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50">On the wall</p>
+            <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-white/50">On the wall</p>
             <h3 className="truncate font-display text-lg font-bold">{routine.name || "Routine"}</h3>
           </div>
           <div className="flex items-center gap-1">

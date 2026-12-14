@@ -6,6 +6,7 @@ import { CalendarsView, type SourceRow, type AccountRow } from "@/components/app
 import { toMembers } from "@/lib/members";
 import { isGoogleConfigured } from "@/lib/google/oauth";
 import { defaultCalendarId } from "@/lib/calendar/writable";
+import { GuideLink } from "@/components/app/help/GuideLink";
 
 export const metadata = { title: "Calendars" };
 export const dynamic = "force-dynamic";
@@ -72,7 +73,7 @@ export default async function CalendarsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Calendars" subtitle="Google, iCloud, Outlook, school and team calendars — each on the wall in its own color." />
+      <PageHeader title="Calendars" subtitle="Each one shows on the wall in its own color." actions={<GuideLink guide="calendars" />} />
       <CalendarsView
         sources={rows}
         accounts={accountRows}

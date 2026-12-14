@@ -107,8 +107,18 @@ export const STEP_PRAISE = [
   "That's taking care of yourself",
 ];
 
+/** A kid's first time on their own screen (components/kiosk/tour/KidIntro): four things, each
+ *  short enough to say in a breath, said as the part it's about lights up. */
+export const KID_INTRO_LINES = {
+  do: "Do the step. Then tap here.",
+  boat: "Your boat sails closer every time.",
+  stars: "These are your stars. Spend them in the store.",
+  break: "Need a minute? Tap I need a break.",
+} as const;
+
 /** Every line the coach can say — the voice library must hold each one. */
 export const COACH_LINES: string[] = [
+  ...Object.values(KID_INTRO_LINES),
   ...Object.values(GROUNDED_STEP).flat(),
   ...GROUNDED_ROUTINE_DONE,
   GROUNDED_DAY_DONE,

@@ -72,7 +72,7 @@ function Row({ icon: Icon, label, value, onClick, href, trailing }: { icon: Luci
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-fg">{label}</span>
-        {value && <span className="block truncate text-sm text-fg-muted">{value}</span>}
+        {value && <span className="line-clamp-2 text-sm leading-snug text-fg-muted">{value}</span>}
       </span>
       {trailing ?? <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />}
     </>

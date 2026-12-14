@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Wrench } from "lucide-react";
+import { Bell, Compass, RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Wrench } from "lucide-react";
 import { VoiceDebug } from "./VoiceDebug";
+import { VersionLine } from "./VersionLine";
 import { IdentifyFlash } from "./IdentifyFlash";
 import { HouseModeLayer, HOUSE_MODE_ICON } from "./HouseModeLayer";
 import { houseModeMeta, readHouseMode } from "@/lib/command";
@@ -46,6 +47,8 @@ import { forgetPhotosExcept } from "@/lib/kiosk/media";
 import { cn } from "@/lib/cn";
 import { resumeRestOnce, useAutoUpdate } from "@/lib/kiosk/autoUpdate";
 import { useKidTimers } from "@/lib/kiosk/kidTimer";
+import { WallTour, wallTourSteps } from "./tour/WallTour";
+import { wallTourDone, wallTourWaiting } from "@/lib/kiosk/tour";
 
 /** Whether `nowMs` falls in quiet hours, in the FAMILY time zone (handles overnight). */
 function inQuietHours(start: string | undefined, end: string | undefined, nowMs: number, tz: string): boolean {
@@ -86,11 +89,16 @@ export function KioskShell({
   kiosk,
   initialView,
   forceTheme,
+  initialTour,
+  initialIntro,
 }: {
   kiosk: Kiosk;
   /** Dev mocks only — open on a given screen / pin the look. */
   initialView?: WallView;
   forceTheme?: WallTheme;
+  /** Dev mocks only — start the look around / a kid's first-time guide. */
+  initialTour?: "offer" | "replay";
+  initialIntro?: string;
 }) {
   const { state } = kiosk;
   const [view, setView] = useState<WallView>(initialView ?? HOME);
@@ -111,6 +119,10 @@ export function KioskShell({
   const [learnActive, setLearnActive] = useState(false);
   // Today shows the routine board while a routine is open; a tap flips it to the schedule.
   const [todayMode, setTodayMode] = useState<TodayMode>("now");
+  // The look around (components/kiosk/tour): offered once on a tablet that was just connected,
+  // replayed from Settings. `introFor` = a kid whose first-time guide a grown-up asked to see.
+  const [tour, setTour] = useState<"offer" | "replay" | null>(() => initialTour ?? (wallTourWaiting() ? "offer" : null));
+  const [introFor, setIntroFor] = useState<string | null>(initialIntro ?? null);
   const prefs = useWallPrefs();
   const lastActivity = useRef(0); // stamped when the idle watcher starts
   const lastTab = useRef<WallTab>(initialView?.k === "wall" ? initialView.tab : "today");
@@ -213,7 +225,7 @@ export function KioskShell({
   const boardLive = !!board?.live;
   // A newer release loads itself, but only while the wall is resting and nothing is in progress.
   const runningTimers = useKidTimers();
-  useAutoUpdate({ resting: asleep || manualSleep, busy: anchorActive || learnActive || boardLive || runningTimers.size > 0 });
+  useAutoUpdate({ resting: asleep || manualSleep, busy: anchorActive || learnActive || boardLive || runningTimers.size > 0 || !!tour });
   const dayKey = state ? serviceDay(state) : "";
   const unfinished = board ? board.kids.filter((k) => !k.finished) : [];
   // (A grown-up's routine opening wakes the wall and rings the same soft bell.)
@@ -285,6 +297,10 @@ export function KioskShell({
       setHouseRulesOpen(false);
       setMenu(false);
       setGate(false);
+      // (A look around nobody is following steps aside. An offer nobody answered waits: it's
+      // there again when the wall wakes.)
+      setTour((t) => (t === "offer" ? t : null));
+      setIntroFor(null);
     }, 5000);
     return () => {
       window.clearInterval(id);
@@ -391,7 +407,7 @@ export function KioskShell({
                 online={kiosk.online}
                 syncStatus={kiosk.syncStatus}
               />
-              <main key={tab} data-from={tabFrom ?? undefined} className="tab-in relative min-h-0 flex-1">
+              <main key={tab} data-tour="main" data-from={tabFrom ?? undefined} className="tab-in relative min-h-0 flex-1">
                 {tab === "today" && solo && (
                   <ParentView
                     kiosk={kiosk}
@@ -462,6 +478,8 @@ export function KioskShell({
             autoAnchor={view.anchor}
             startIn={view.learn ? "learn" : "day"}
             learnAsleepUntil={quietNow && eff.learnRestsAtNight !== false ? (quietEnd ?? null) : null}
+            intro={introFor === view.id ? "show" : "auto"}
+            onIntroDone={() => setIntroFor(null)}
           />
         )}
 
@@ -510,6 +528,30 @@ export function KioskShell({
             onQuickAnchor={(id) => {
               setMenu(false);
               setView({ k: "child", id, anchor: true });
+            }}
+            onTour={() => {
+              setMenu(false);
+              lastTab.current = "today";
+              setView(HOME);
+              setTour("replay");
+            }}
+            onKidIntro={(id) => {
+              setMenu(false);
+              setIntroFor(id);
+              setView({ k: "child", id });
+            }}
+          />
+        )}
+
+        {tour && view.k === "wall" && !rest.shown && !gate && !menu && (
+          <WallTour
+            key={tour}
+            offer={tour === "offer"}
+            steps={wallTourSteps({ solo: !!solo, kids: children.length > 0, people: !solo && members.length > 1, offer: tour === "offer" })}
+            onTab={goTab}
+            onDone={() => {
+              wallTourDone();
+              setTour(null);
             }}
           />
         )}
@@ -579,12 +621,18 @@ function ParentMenu({
   onLook,
   onClose,
   onQuickAnchor,
+  onTour,
+  onKidIntro,
 }: {
   kiosk: Kiosk;
   look: Look;
   onLook: (l: Look) => void;
   onClose: () => void;
   onQuickAnchor: (childId: string) => void;
+  /** Play the look around the wall. */
+  onTour: () => void;
+  /** Open a kid's screen and show them how it works. */
+  onKidIntro: (childId: string) => void;
 }) {
   const [confirmUnpair, setConfirmUnpair] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -592,6 +640,7 @@ function ParentMenu({
   const [pointsErr, setPointsErr] = useState(false);
   const [resettingPoints, setResettingPoints] = useState(false);
   const [anchorPick, setAnchorPick] = useState(false);
+  const [tourPick, setTourPick] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
   const prefs = useWallPrefs();
   const children = kiosk.state?.snapshot.children ?? [];
@@ -601,6 +650,12 @@ function ParentMenu({
     <>
     <KSheet
       onClose={onClose}
+      footer={
+        // (Always in reach: the list above it scrolls.)
+        <KButton variant="primary" size="lg" className="w-full" onClick={onClose}>
+          Done
+        </KButton>
+      }
       title={
         <>
           <h2 className="font-display text-2xl font-bold text-ktext">Wall settings</h2>
@@ -611,7 +666,7 @@ function ParentMenu({
         </>
       }
     >
-      <div className="px-5 pb-5 pt-2">
+      <div className="px-5 pb-3 pt-2">
         <div className="divide-y divide-kline/50 rounded-2xl bg-kraise/50">
           <MenuChoice label="Look">
             <KSegmented<Look>
@@ -654,6 +709,31 @@ function ParentMenu({
         </div>
 
         <div className="mt-3 space-y-2.5">
+          {/* Being shown around: the wall, or one kid's own screen. */}
+          {children.length === 0 ? (
+            <MenuRow icon={Compass} label="Show me around" onClick={onTour} />
+          ) : !tourPick ? (
+            <MenuRow icon={Compass} label="Show me around" onClick={() => setTourPick(true)} />
+          ) : (
+            <div className="tide-fade rounded-xl bg-kraise p-3">
+              <p className="px-1 pb-2 text-[15px] font-semibold text-kmute">Show me around…</p>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={onTour} className="kiosk-tap min-h-11 rounded-xl bg-kwater/14 px-4 py-2.5 font-semibold text-ktext ring-1 ring-kwater/40">
+                  The wall
+                </button>
+                {children.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => onKidIntro(c.id)}
+                    className="kiosk-tap min-h-11 rounded-xl px-4 py-2.5 font-semibold text-ktext ring-1 ring-kline/55"
+                    style={{ background: `${childColor(c)}22` }}
+                  >
+                    {c.name}&apos;s screen
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {!confirmReset ? (
             <MenuRow icon={RotateCcw} label="Clear today's checkmarks for the kids" onClick={() => setConfirmReset(true)} />
           ) : (
@@ -732,9 +812,7 @@ function ParentMenu({
           )}
         </div>
 
-        <KButton variant="primary" size="lg" className="mt-5 w-full" onClick={onClose}>
-          Done
-        </KButton>
+        <VersionLine />
       </div>
     </KSheet>
       {debugOpen && (

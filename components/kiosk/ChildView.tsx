@@ -56,6 +56,8 @@ import { ChildAvatar } from "./ChildAvatar";
 import { ModeSwitch, type WallMode } from "./learn/ModeSwitch";
 import { lightLearnBadge, useLearnModule } from "./learn/lazy";
 import { KButton, KSheet } from "./ui";
+import { KidIntro } from "./tour/KidIntro";
+import { kidIntroSeen, markKidIntroSeen } from "@/lib/kiosk/tour";
 import { cn } from "@/lib/cn";
 import { formatTimeInTz } from "@/lib/tz";
 
@@ -121,8 +123,14 @@ export function ChildView({
   hideHome = false,
   learnAsleepUntil = null,
   ownRibbon = false,
+  intro = "auto",
+  onIntroDone,
 }: {
   kiosk: Kiosk;
+  /** Their first-time guide: "auto" = once, for a kid who is new to Harbor; "show" = a grown-up
+   *  asked for it (the wall's Settings → Show me around). */
+  intro?: "auto" | "show";
+  onIntroDone?: () => void;
   childId: string;
   onHome: () => void;
   onOpenCalm: () => void;
@@ -333,6 +341,32 @@ export function ChildView({
     speak(grounded && state ? GROUNDED_OPEN[ageBand(child.birthday, serviceDay(state))] : greetLine(), settings.readAloud);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
+  // Their first time here (tour/KidIntro): shown once to a kid who's new to Harbor (no stars, no
+  // streak, nothing ticked today, so a kid who already knows their screen never gets it), or
+  // when a grown-up asks. It waits for the screen to arrive and the hello to be said.
+  const [introOpen, setIntroOpen] = useState(false);
+  useEffect(() => {
+    if (!openId || !state) return;
+    if (intro !== "show") {
+      if (kidIntroSeen(openId)) return;
+      const known = (state.points[openId] ?? 0) > 0 || activeStreak(state.streaks, openId) > 0 || (state.progress[openId]?.completed ?? []).length > 0;
+      if (known) {
+        markKidIntroSeen(openId);
+        return;
+      }
+    }
+    const id = window.setTimeout(
+      () => {
+        // By itself it only starts with a step on the screen: the big button is the first thing
+        // to show, and without it the guide would miss its point (it tries again next time).
+        if (intro !== "show" && !document.querySelector(".kiosk-root .kid-card .now-ctl")) return;
+        setIntroOpen(true);
+      },
+      intro === "show" ? 1200 : 2000,
+    );
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, intro]);
   const book = useStepBook(kiosk);
   const today = state ? serviceDay(state) : ""; // family-tz day → matches what completeStep writes
   const ticks = useSubTicks(today);
@@ -878,7 +912,7 @@ export function ChildView({
             )}
             <AskGrownup kiosk={kiosk} childId={child.id} childName={name} haptics={settings.haptics} sound={settings.sound} />
             <StreakBadge count={streak} compact className="kid-pill kid-streak !bg-beacon/15 !text-beacon" />
-            <span className="kid-pill relative" aria-label={`${points} stars`}>
+            <span className="kid-pill relative" data-tour="kid-stars" aria-label={`${points} stars`}>
               <Star className="h-5 w-5 fill-current text-kbeacon" />
               <Rolling value={points} className="font-display text-[20px] font-bold" />
               {leaving && leaving.points > 0 && !still && (
@@ -1048,7 +1082,7 @@ export function ChildView({
 
             <nav className="kid-dock tide-in" style={{ "--i": 4 } as CSSProperties} aria-label="Help and tools">
               {/* The always-there break door (§6). */}
-              <DockButton icon={Waves} primary haptics={settings.haptics} fx="break" sound={settings.sound} onClick={() => setAnchorOpen(true)}>
+              <DockButton tour="kid-break" icon={Waves} primary haptics={settings.haptics} fx="break" sound={settings.sound} onClick={() => setAnchorOpen(true)}>
                 I need a break
               </DockButton>
               <DockButton icon={Heart} haptics={settings.haptics} sound={settings.sound} onClick={onOpenCalm}>
@@ -1156,6 +1190,20 @@ export function ChildView({
 
       {arrived && <KidArrived key={arrived.n} child={child} title={arrived.title} stars={points} tone={tone} count={scaleCount(52, intensity)} still={still} onClose={closeArrived} />}
 
+      {/* Their first time here: four short things, lit one at a time. Never over something else. */}
+      {introOpen && !anchorOpen && !storeOpen && !gameOpen && !timerOpen && !medOpen && !approving && !arrived && !firstNote && !napNote && !corner && (
+        <KidIntro
+          name={name}
+          tone={tone}
+          sound={settings.sound}
+          onDone={() => {
+            markKidIntroSeen(child.id);
+            setIntroOpen(false);
+            onIntroDone?.();
+          }}
+        />
+      )}
+
       {storeOpen && <StoreView kiosk={kiosk} childId={child.id} tone={tone} settings={settings} resting={playResting || houseMode.pausesRewards ? houseMode.label : null} onClose={() => setStoreOpen(false)} />}
       {(timerOpen || timerOver) && (
         <TransitionTimer
@@ -1185,9 +1233,9 @@ function ModePill({ mode }: { mode: ReturnType<typeof houseModeMeta> }) {
   );
 }
 
-function DockButton({ icon: Icon, primary = false, children, ...press }: { icon: LucideIcon; primary?: boolean; children: ReactNode; haptics: boolean; sound: boolean; fx?: "break"; onClick: () => void }) {
+function DockButton({ icon: Icon, primary = false, tour, children, ...press }: { icon: LucideIcon; primary?: boolean; tour?: string; children: ReactNode; haptics: boolean; sound: boolean; fx?: "break"; onClick: () => void }) {
   return (
-    <Pressable {...press} className={cn("kid-dock__btn", primary && "kid-dock__btn--primary")}>
+    <Pressable {...press} data-tour={tour} className={cn("kid-dock__btn", primary && "kid-dock__btn--primary")}>
       <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={2.2} />
       <span className="truncate">{children}</span>
     </Pressable>

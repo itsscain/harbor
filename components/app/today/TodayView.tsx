@@ -7,6 +7,7 @@ import { KidsNow } from "./KidNow";
 import { GrownupNow } from "./GrownupNow";
 import { TodayStatus } from "./TodayStatus";
 import { SetupCard } from "./SetupCard";
+import { NewsNote } from "./NewsNote";
 import { QuickAddButton } from "@/components/app/quick/QuickAddButton";
 import { Pic } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
@@ -27,7 +28,8 @@ export function TodayView({ m }: { m: TodayModel }) {
       <TodayStatus mode={m.houseMode} daysOff={m.daysOff} kids={kidChips} todayKey={m.todayKey} />
       <Shortcuts groceries={m.shortcuts?.groceries ?? null} dinner={m.dinner?.title ?? null} />
 
-      {m.setup.show && <SetupCard steps={m.setup.steps} />}
+      {/* A family still setting up gets the guide; everyone else, once, what's new. */}
+      {m.setup.show ? <SetupCard steps={m.setup.steps} /> : <NewsNote />}
 
       <Section title="Needs you" count={m.needs.length} id="needs-you">
         <NeedsYou items={m.needs} />
@@ -69,7 +71,7 @@ function Shortcuts({ groceries, dinner }: { groceries: number | null; dinner: st
         <Link key={href} href={href} className="tap flex min-h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-surface px-1.5 py-2 text-center transition hover:bg-surface-2 active:scale-[0.97]">
           <Icon className="h-[22px] w-[22px] text-accent" aria-hidden />
           <span className="text-[13px] font-semibold leading-none text-fg">{label}</span>
-          {says[href] && <span className="w-full truncate text-[12px] leading-none text-fg-muted">{says[href]}</span>}
+          {says[href] && <span className="line-clamp-2 w-full text-[12px] leading-[1.15] text-fg-muted">{says[href]}</span>}
         </Link>
       ))}
     </nav>
@@ -82,7 +84,7 @@ function Section({ title, count, id, children }: { title: string; count?: number
       <h2 className="text-eyebrow mb-2.5 flex items-center gap-2 text-fg-muted">
         {title}
         {!!count && (
-          <span className="min-w-5 rounded-full bg-beacon px-1.5 text-center text-[11px] font-extrabold leading-5 text-[#3a2a06]">{count}</span>
+          <span className="min-w-5 rounded-full bg-beacon px-1.5 text-center text-[12px] font-extrabold leading-5 text-[#3a2a06]">{count}</span>
         )}
       </h2>
       {children}

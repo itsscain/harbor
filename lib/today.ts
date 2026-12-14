@@ -150,7 +150,7 @@ export type TodayModel = {
   tomorrow: AgendaItem[];
   dinner: { title: string; emoji: string | null } | null;
   houseMode: HouseModeState;
-  setup: { steps: { label: string; hint: string; done: boolean; href: string }[]; show: boolean };
+  setup: { steps: { label: string; hint: string; cta?: string; done: boolean; href: string; guide?: string }[]; show: boolean };
   /** What the shortcuts say under their names: how many groceries are still to get. */
   shortcuts?: { groceries: number };
 };
@@ -534,17 +534,19 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
   const noKids = kids.length === 0 && people.length > 0;
   const steps = [
     noKids
-      ? { label: "Add who lives here", hint: "Name, picture, and color", done: true, href: "/app/family" }
-      : { label: "Add your family", hint: "Kids, or a grown-up who wants a routine", done: kids.length > 0, href: "/app/children" },
+      ? { label: "Add who lives here", hint: "A name, a picture and a color for each person.", cta: "Add someone", done: true, href: "/app/family", guide: "family" }
+      : { label: "Add your family", hint: "Kids, or a grown-up who wants a routine. Each gets a color and a face.", cta: "Add someone", done: kids.length > 0, href: "/app/children", guide: "family" },
     {
       label: "Give them a routine",
-      hint: noKids ? "Morning, pills, meals — with a time of day" : "Start from a ready-made one",
+      hint: noKids ? "Morning, pills, meals. Give it a time of day and the wall rings softly when it starts." : "Morning, after school, bedtime. Start from a ready-made one and change any step.",
+      cta: "Make a routine",
       done: (routines ?? []).some((r) => (noKids ? !!r.person_id : !r.person_id)),
-      href: noKids ? "/app/family" : kids[0] ? `/app/children/${kids[0].id}` : "/app/children",
+      href: noKids ? "/app/family" : kids[0] ? `/app/children/${kids[0].id}?tab=routines` : "/app/children",
+      guide: noKids ? "grandparent" : "routine",
     },
-    ...(noKids ? [] : [{ label: "Add a reward", hint: "Something to spend stars on", done: (storeCount ?? 0) > 0, href: "/app/store" }]),
-    { label: "Set a wall PIN", hint: "Keeps little hands out of settings", done: !!household.parent_pin_hash, href: "/app/settings?open=pin" },
-    { label: "Connect your wall", hint: "Show your family on the tablet", done: (pairings ?? []).some((p) => p.status === "paired"), href: "/app/devices?add=1" },
+    ...(noKids ? [] : [{ label: "Add a reward", hint: "Something to spend stars on: a movie night, a later bedtime, a trip for ice cream.", cta: "Add a reward", done: (storeCount ?? 0) > 0, href: "/app/store", guide: "reward" }]),
+    { label: "Set a wall PIN", hint: "Four numbers that keep settings, and everyone's stars, safe from little hands.", cta: "Set the PIN", done: !!household.parent_pin_hash, href: "/app/settings?open=pin", guide: "pin" },
+    { label: "Connect your wall", hint: "Put your family on the tablet. It takes about a minute.", cta: "Connect a tablet", done: (pairings ?? []).some((p) => p.status === "paired"), href: "/app/devices?add=1", guide: "wall" },
   ];
   const showSetup = (settings.onboardingDismissed !== true || !!opts?.forceSetup) && !steps.every((s) => s.done);
 

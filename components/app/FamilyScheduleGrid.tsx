@@ -62,7 +62,7 @@ export function FamilyScheduleGrid({ rows }: { rows: GridRow[] }) {
         {ticks.map((m) => (
           <span
             key={m}
-            className="absolute -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold tabular-nums text-fg-muted"
+            className="absolute -translate-x-1/2 whitespace-nowrap text-[12px] font-semibold tabular-nums text-fg-muted"
             style={{ left: `${pct(m)}%` }}
           >
             {formatClock(`${String(Math.floor(m / 60) % 24).padStart(2, "0")}:00`).replace(":00", "")}
@@ -95,7 +95,7 @@ export function FamilyScheduleGrid({ rows }: { rows: GridRow[] }) {
                     <span
                       key={b.id}
                       title={`${b.name}${b.start ? ` · ${formatClock(b.start)}` : ""}${b.end ? ` – ${formatClock(b.end)}` : ""}${b.disabled ? " (off for them)" : ""}`}
-                      className="absolute inset-y-1 flex items-center overflow-hidden rounded-lg px-2 text-xs font-bold"
+                      className="sched-block absolute inset-y-1 flex items-center overflow-hidden rounded-lg px-2 text-xs font-bold"
                       style={{
                         left: `${left}%`,
                         width: `${width}%`,
@@ -119,7 +119,7 @@ export function FamilyScheduleGrid({ rows }: { rows: GridRow[] }) {
                   {anytime.map((b) => (
                     <span
                       key={b.id}
-                      className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold text-fg-muted"
+                      className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-fg-muted"
                     >
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: color, opacity: b.disabled ? 0.3 : 1 }} />
                       {b.name} · anytime

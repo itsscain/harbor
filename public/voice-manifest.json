@@ -168,6 +168,10 @@
     "Time to put your toys to bed!": "/voice/a01ea267ae2092e72fcab955d79a8d86d407729d.wav",
     "Toys away": "/voice/324dc23508db4f233c1e78b0bc539fb594498786.wav",
     "Wash hands & snack": "/voice/f608da8a385c06959e928ad5ae898c31a37c0ab6.wav",
-    "Wiggle break!": "/voice/6c0a8cd5aadb818831aeb4a6f60c88f6ab13fa2b.wav"
+    "Wiggle break!": "/voice/6c0a8cd5aadb818831aeb4a6f60c88f6ab13fa2b.wav",
+    "Do the step. Then tap here.": "/voice/657c3137631bc2f861e6d74be85de17daac3e2ff.wav",
+    "Your boat sails closer every time.": "/voice/7d47f1bb45ec6c685ba7b412f4ff0bbf6b62728d.wav",
+    "These are your stars. Spend them in the store.": "/voice/863dee3e3322b219f20cadc04a642542d2b7a1c8.wav",
+    "Need a minute? Tap I need a break.": "/voice/fbd4ecd02614a9977bc5b727e94b954854fce063.wav"
   }
 }

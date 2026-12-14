@@ -1,0 +1,619 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Backpack,
+  BedDouble,
+  Bell,
+  BellRing,
+  CalendarDays,
+  CalendarPlus,
+  CheckCheck,
+  ClipboardCheck,
+  ClipboardList,
+  Clock,
+  Compass,
+  Gift,
+  Globe,
+  GraduationCap,
+  Hand,
+  HeartHandshake,
+  Home,
+  Hourglass,
+  Images,
+  KeyRound,
+  ListChecks,
+  Lock,
+  MessageSquare,
+  Moon,
+  MoonStar,
+  RefreshCw,
+  Sparkles,
+  Sprout,
+  Star,
+  Tablet,
+  UserPlus,
+  Users,
+  UtensilsCrossed,
+  Volume2,
+  Waves,
+  Wind,
+} from "lucide-react";
+
+// The phone's how-to guide (/app/help, and More's search). One short answer per thing a family
+// does: two to four steps in the app's own words, and a button that goes there.
+//
+// Rules for writing one:
+//   • the steps name the REAL buttons, wrapped in *stars* (they print in bold) — if a label
+//     changes in the app, change it here (scripts/check-help.mjs checks the ones it can);
+//   • plain and exact, one action per step, no "simply" or "just";
+//   • `note` is the one more thing worth knowing, never a repeat of a step.
+// This file carries icon components, so only client components may import it (a server page
+// can't hand it across).
+
+export type HelpGroup = "start" | "daily" | "kids" | "grownups" | "wall" | "plan" | "account";
+
+export type HelpTopic = {
+  id: string;
+  title: string;
+  group: HelpGroup;
+  icon: LucideIcon;
+  /** Other words someone might type for this. */
+  find?: string;
+  steps: string[];
+  note?: string;
+  go?: { href: string; label: string };
+};
+
+export const HELP_GROUPS: { key: HelpGroup; heading: string }[] = [
+  { key: "start", heading: "Getting started" },
+  { key: "daily", heading: "Every day" },
+  { key: "kids", heading: "Kids" },
+  { key: "grownups", heading: "Grown-ups and grandparents" },
+  { key: "wall", heading: "The wall" },
+  { key: "plan", heading: "Calendar, lists, meals and photos" },
+  { key: "account", heading: "This phone" },
+];
+
+export const HELP_TOPICS: HelpTopic[] = [
+  // ── Getting started ────────────────────────────────────────────────────────
+  {
+    id: "wall",
+    title: "Connect a tablet as your wall",
+    group: "start",
+    icon: Tablet,
+    find: "pair screen ipad code kiosk install set up setup",
+    steps: [
+      "Tap *More*, then *Screens*, then *Add a screen*, and pick *Family wall*.",
+      "On the tablet, open the address your phone shows. It ends in /kiosk.",
+      "Type the code from your phone on the tablet. It connects the moment the code is typed.",
+    ],
+    note: "The wall then asks for a grown-up PIN and offers a short look around.",
+    go: { href: "/app/devices?add=1", label: "Add a screen" },
+  },
+  {
+    id: "tablet",
+    title: "Keep the tablet awake and on Harbor",
+    group: "start",
+    icon: Lock,
+    find: "ipad auto-lock sleep dark screen guided access home screen kiosk lock awake",
+    steps: [
+      "On an iPad, open the wall in Safari, tap the Share button, then *Add to Home Screen*. Open Harbor from that icon so it fills the screen.",
+      "In the iPad's own Settings, open *Display & Brightness*, then *Auto-Lock*, and choose *Never*. A web page can't wake a tablet that has locked itself.",
+      "To keep little hands inside Harbor, switch on *Guided Access* in the iPad's Settings under *Accessibility*, then triple-click the top button while Harbor is open.",
+    ],
+    note: "Leave the tablet plugged in. Harbor rests and dims by itself.",
+  },
+  {
+    id: "family",
+    title: "Add a child or a grown-up",
+    group: "start",
+    icon: UserPlus,
+    find: "kid person member new baby add family",
+    steps: [
+      "For a child, tap *+*, then *Child*. Give them a name, a color and a face.",
+      "For a grown-up, tap *Family*, then *Manage* beside Grown-ups, then *Add*.",
+    ],
+    note: "Everyone you add gets their own color on the wall, the calendar and the chore board.",
+    go: { href: "/app/children", label: "Open Family" },
+  },
+  {
+    id: "routine",
+    title: "Make a routine",
+    group: "start",
+    icon: ListChecks,
+    find: "morning bedtime after school steps checklist ready-made",
+    steps: [
+      "Tap *Family*, pick who it's for, then *Routines*, then *Add a routine*.",
+      "Start from a *Ready-made* one, copy a sibling's, or *Start from scratch*.",
+      "Open the routine to change its steps. Each step can have a picture, stars and a tip.",
+    ],
+    note: "Short is better. Five steps a kid finishes beat twelve they don't.",
+    go: { href: "/app/children", label: "Open Family" },
+  },
+  {
+    id: "routine-times",
+    title: "Set when a routine opens and closes",
+    group: "start",
+    icon: Clock,
+    find: "schedule time hours window days weekdays weekend start end",
+    steps: [
+      "Tap *Family*, pick the kid, then *Routines*, and open the routine.",
+      "Under *When*, set *Opens* and *Closes*. Under *Days*, pick the days it runs.",
+    ],
+    note: "While a routine's time is open, the wall's Today shows each kid's next step, and it rings softly when the time starts and when it's nearly up. *More*, then *Routine times* shows every routine's hours on one page.",
+    go: { href: "/app/schedule", label: "Open Routine times" },
+  },
+
+  // ── Every day ──────────────────────────────────────────────────────────────
+  {
+    id: "stars",
+    title: "Give or take away stars",
+    group: "daily",
+    icon: Star,
+    find: "points reward praise bonus remove undo",
+    steps: [
+      "On *Today*, tap the kid's row.",
+      "Tap *+1*, *+2* or *+5*. Their wall says so right away, and the message at the bottom of your phone has *Undo*.",
+      "For another amount, a reason, or to take stars away, tap *More*.",
+    ],
+    go: { href: "/app", label: "Open Today" },
+  },
+  {
+    id: "asks",
+    title: "Answer what a kid asks for",
+    group: "daily",
+    icon: Hand,
+    find: "request approve deny screen time needs you ask",
+    steps: [
+      "A kid taps *Ask* on their own screen. It shows on your *Today* under *Needs you*, and your phone gets a notification.",
+      "Tap *Approve* or *Not now*. The wall tells them.",
+    ],
+    note: "A kid can have one of each kind of ask waiting, three at most, so the button can't be mashed.",
+    go: { href: "/app", label: "Open Today" },
+  },
+  {
+    id: "note",
+    title: "Send a message to the wall",
+    group: "daily",
+    icon: MessageSquare,
+    find: "note pin board pop tell remind",
+    steps: [
+      "Tap *+*, then *Message*.",
+      "Choose *Pop up now* to show it on the wall right away, or *Pin to the board* to leave it on the wall's Today.",
+    ],
+    note: "A message that pops up wakes a resting wall.",
+  },
+  {
+    id: "mode",
+    title: "Switch the house to Homework, Quiet, Bedtime or Screen-free",
+    group: "daily",
+    icon: Home,
+    find: "house mode focus quiet time no games screen free",
+    steps: [
+      "On *Today*, tap the first chip under the greeting. It says *Normal day* until a mode is on.",
+      "Pick a mode. *Homework*, *Bedtime* and *Screen-free* rest the games and the store. *Bedtime* rests rewards too.",
+      "The options let you set how long it lasts and leave someone out.",
+    ],
+    note: "Every screen names the mode, so nobody has to ask why the store is resting.",
+    go: { href: "/app", label: "Open Today" },
+  },
+  {
+    id: "dayoff",
+    title: "Tell Harbor there's no school",
+    group: "daily",
+    icon: Backpack,
+    find: "day off holiday break snow day sick home vacation weekend",
+    steps: [
+      "On *Today*, tap the *Days off* chip.",
+      "Switch on *No school today*, or add a break with its first and last day.",
+      "For one kid home sick, pick them under *Who's off?*",
+    ],
+    note: "School-day routines rest on a day off and weekend routines run instead. Grown-ups' routines don't change.",
+    go: { href: "/app", label: "Open Today" },
+  },
+  {
+    id: "calm",
+    title: "Help a kid calm down",
+    group: "daily",
+    icon: Wind,
+    find: "breathe meltdown break corner anchor upset feelings",
+    steps: [
+      "On *Today*, tap the kid's row, then *Calm*. Their wall starts a slow breath with them.",
+      "For a timed break, open the kid's page and tap *Break*, then pick 2, 5 or 10 minutes.",
+    ],
+    note: "A kid can start one too: *I need a break* is always on their own screen.",
+    go: { href: "/app", label: "Open Today" },
+  },
+
+  // ── Kids ───────────────────────────────────────────────────────────────────
+  {
+    id: "ground",
+    title: "Ground a kid, and set when it ends",
+    group: "kids",
+    icon: Sprout,
+    find: "grounded grounding consequence until end time punish",
+    steps: [
+      "On *Today*, tap the kid's row and switch on *Ground*.",
+      "Under *Until*, choose *I switch it off*, or *A set time* with a day and a time.",
+      "To end it early, switch *Ground* off. That's one tap.",
+    ],
+    note: "Their rewards and fun steps pause. Their screen shows how long is left, in words, never a countdown.",
+    go: { href: "/app", label: "Open Today" },
+  },
+  {
+    id: "timeoff",
+    title: "Let a grounded kid earn time off with stars",
+    group: "kids",
+    icon: Hourglass,
+    find: "grounded trade stars hour earn back shorten",
+    steps: [
+      "Tap *More*, then *Rewards*, then *Time off for stars*.",
+      "Switch on *Let a grounded kid trade stars for time off*.",
+      "Set what it *Costs* and what it *Takes off*: minutes, or a share of what's left.",
+    ],
+    note: "At most half of a grounding can be earned back, and it only shows when the grounding has an end time.",
+    go: { href: "/app/store", label: "Open Rewards" },
+  },
+  {
+    id: "grounded-bedtime",
+    title: "Set an earlier bedtime while grounded",
+    group: "kids",
+    icon: Moon,
+    find: "grounded bed early bedtime",
+    steps: [
+      "Tap *Family*, pick the kid, then *About*.",
+      "Set their *Bedtime*, then *Bedtime when grounded*.",
+    ],
+    note: "While they're grounded, their bedtime routine opens and ends that much sooner. Nothing else moves.",
+    go: { href: "/app/children", label: "Open Family" },
+  },
+  {
+    id: "reward",
+    title: "Add a reward kids can buy with stars",
+    group: "kids",
+    icon: Gift,
+    find: "store prize spend stars goal family goal",
+    steps: [
+      "Tap *More*, then *Rewards*, then *Add*.",
+      "Give it a name, a picture and what it costs.",
+      "With *A grown-up OKs each reward* on, the wall asks for your PIN before stars are spent, so nobody spends a sibling's.",
+    ],
+    note: "A *Family goal* is a reward everyone's stars fill together.",
+    go: { href: "/app/store", label: "Open Rewards" },
+  },
+  {
+    id: "chore",
+    title: "Add a chore",
+    group: "kids",
+    icon: ClipboardCheck,
+    find: "job task rotate turns anyone weekly stars",
+    steps: [
+      "Tap *+*, then *Chore*.",
+      "Pick who it's for. Under *How?* choose *Each of them*, *Take turns weekly* or *Whoever gets to it*.",
+      "Under *When?* pick its days, and set its *Stars*.",
+    ],
+    note: "Grown-ups can have chores too. Kids earn the stars; grown-ups don't.",
+    go: { href: "/app/chores", label: "Open Chores" },
+  },
+  {
+    id: "fun",
+    title: "Mark a step as fun",
+    group: "kids",
+    icon: Sparkles,
+    find: "free time story play paused grounded fun step",
+    steps: [
+      "Tap *Family*, pick the kid, then *Routines*. Open the routine and tap the step.",
+      "Switch on *Fun step*.",
+    ],
+    note: "Fun steps, like free time, are paused while a kid is grounded. They show locked and never hold the routine open.",
+    go: { href: "/app/children", label: "Open Family" },
+  },
+  {
+    id: "first",
+    title: "Keep Learn closed until routines are done",
+    group: "kids",
+    icon: CheckCheck,
+    find: "learn games first routines before play lock",
+    steps: [
+      "Tap *Family*, pick the kid, then *About*.",
+      "Under *On the wall*, *Routines come first* is on to begin with. Switch it off to let them into Learn any time.",
+    ],
+    note: "It only waits while a routine has its time open and steps left.",
+    go: { href: "/app/children", label: "Open Family" },
+  },
+  {
+    id: "learn",
+    title: "See what a kid is learning, and give them a mission",
+    group: "kids",
+    icon: GraduationCap,
+    find: "lessons reading math coding music subjects grade mission homework progress",
+    steps: [
+      "Tap *Family*, pick the kid, then *Learn*.",
+      "Pick their *Subjects* and *Grade level*, and a *Daily goal* if you'd like one.",
+      "Under *Missions*, assign a level or a practice. It waits at the top of their Learn screen.",
+    ],
+    go: { href: "/app/children", label: "Open Family" },
+  },
+  {
+    id: "aloud",
+    title: "Have steps read aloud",
+    group: "kids",
+    icon: Volume2,
+    find: "voice read speak sound non-reader little kid quiet",
+    steps: [
+      "Tap *Family*, pick the kid, then *About*.",
+      "Switch on *Read steps aloud*. *Happy sounds* and *Less motion* are there too.",
+    ],
+    note: "Good for a kid who isn't reading yet. Every step also has a picture.",
+    go: { href: "/app/children", label: "Open Family" },
+  },
+
+  // ── Grown-ups and grandparents ─────────────────────────────────────────────
+  {
+    id: "grandparent",
+    title: "Set Harbor up for a grandparent",
+    group: "grownups",
+    icon: HeartHandshake,
+    find: "grandma grandpa senior memory pills larger simple elder caregiver",
+    steps: [
+      "Tap *Family*, then *Manage* beside Grown-ups, then *Add*. Under *Who are they?* pick Grandparent.",
+      "Switch on *Larger, simpler screen* for bigger words and one thing at a time.",
+      "Add their routine, such as morning pills and breakfast, with a *Time of day*.",
+    ],
+    note: "Their page on the wall leads with the one next thing, and everything finished shows the time it was done.",
+    go: { href: "/app/family", label: "Open Grown-ups" },
+  },
+  {
+    id: "late",
+    title: "Get told when their routine runs late",
+    group: "grownups",
+    icon: BellRing,
+    find: "late alert push notify missed overdue caregiver",
+    steps: [
+      "Give their routine a *Time of day*, so Harbor knows when it's due.",
+      "Tap *Family*, then *Manage*, open the person, and switch on *Tell us when a routine runs late*.",
+    ],
+    note: "You get one notification per routine per day, and a second one when it's done. It also shows on *Today* under *Needs you*.",
+    go: { href: "/app/family", label: "Open Grown-ups" },
+  },
+  {
+    id: "markfor",
+    title: "Check something off for them from your phone",
+    group: "grownups",
+    icon: CheckCheck,
+    find: "mark done for grandma check tick remote",
+    steps: [
+      "On *Today*, tap their row under *Grown-ups*.",
+      "Tap a step to mark it, or tap it again to take it back. The wall changes with it.",
+    ],
+    go: { href: "/app", label: "Open Today" },
+  },
+  {
+    id: "hold",
+    title: "Stop little hands ticking a grown-up's steps",
+    group: "grownups",
+    icon: Hand,
+    find: "press hold kids tick grandma steps",
+    steps: [
+      "Tap *Family*, then *Manage*, and open the person.",
+      "Switch on *Press and hold to check off*. On the wall their steps then take a hold, not a tap.",
+    ],
+    go: { href: "/app/family", label: "Open Grown-ups" },
+  },
+  {
+    id: "invite",
+    title: "Invite another grown-up to the app",
+    group: "grownups",
+    icon: Users,
+    find: "co-parent partner spouse share login account email",
+    steps: [
+      "Tap *Family*, then *Manage* beside Grown-ups.",
+      "Under *Who has the app*, tap *Invite* and type their email. They get a message to make their own sign-in.",
+    ],
+    note: "Everyone signs in with their own email and sees the same family.",
+    go: { href: "/app/family", label: "Open Grown-ups" },
+  },
+
+  // ── The wall ───────────────────────────────────────────────────────────────
+  {
+    id: "pin",
+    title: "Set or change the wall PIN",
+    group: "wall",
+    icon: KeyRound,
+    find: "pin code password lock settings forgot",
+    steps: [
+      "Tap *More*, then *Settings*, then *Wall PIN*.",
+      "Type the new PIN twice. The wall picks it up within a moment.",
+    ],
+    note: "Forgot it? Set a new one here. You don't need the old one.",
+    go: { href: "/app/settings?open=pin", label: "Open Wall PIN" },
+  },
+  {
+    id: "rest",
+    title: "Choose when the wall rests, dims and changes its look",
+    group: "wall",
+    icon: MoonStar,
+    find: "sleep night dark bright day screensaver photo frame quiet hours dim rest",
+    steps: [
+      "Tap *More*, then *Settings*, then *When nobody's using it*.",
+      "*Rest after a while* shows your photos or the harbor. *Dim at night* shows a soft clock between the hours you pick.",
+      "*Look* sets when the wall is bright and when it goes dark.",
+    ],
+    note: "A touch wakes it. The *Sleep* button on the wall dims it right now.",
+    go: { href: "/app/settings", label: "Open Settings" },
+  },
+  {
+    id: "update",
+    title: "Get the newest version on a wall",
+    group: "wall",
+    icon: RefreshCw,
+    find: "update refresh version new release stale reload",
+    steps: [
+      "You don't have to do anything. A wall checks for a new version every ten minutes and loads it while it's resting.",
+      "To load it now, tap *More*, then *Screens*, open the screen and tap *Update now*.",
+    ],
+    note: "It never reloads in the middle of a routine, a lesson, a timer or a calm-down.",
+    go: { href: "/app/devices", label: "Open Screens" },
+  },
+  {
+    id: "around",
+    title: "Show someone around the wall",
+    group: "wall",
+    icon: Compass,
+    find: "tour tutorial how the wall works look around guide kids screen intro",
+    steps: [
+      "On the wall, tap *Settings* at the bottom of the left rail and type your PIN.",
+      "Tap *Show me around*, then pick the wall or one kid's screen.",
+    ],
+    note: "A new wall offers the look around by itself, and a kid new to Harbor is shown their screen the first time they open it.",
+  },
+  {
+    id: "motion",
+    title: "Make a wall move less, or switch its bells off",
+    group: "wall",
+    icon: Waves,
+    find: "motion animation still gentle bells sound quiet sensory calm",
+    steps: [
+      "On the wall, tap *Settings* at the bottom of the left rail and type your PIN.",
+      "Under *Movement*, pick *Gentle* (nothing moves by itself) or *Still*. *Routine bells* can be switched off there too.",
+    ],
+    note: "For one kid only, use *Less motion* on their *About* page.",
+  },
+  {
+    id: "bedroom",
+    title: "Add a bedroom screen or a Lantern",
+    group: "wall",
+    icon: BedDouble,
+    find: "second tablet kids room bedside outpost lantern",
+    steps: [
+      "Tap *More*, then *Screens*, then *Add a screen*.",
+      "Pick *Bedroom screen* for a spare tablet with one kid's routines, or *Lantern* for the bedside light, and choose whose it is.",
+    ],
+    note: "Each screen can rest and dim on its own hours: open it under *Screens*, then *Resting & night*.",
+    go: { href: "/app/devices?add=1", label: "Add a screen" },
+  },
+
+  // ── Calendar, lists, meals and photos ──────────────────────────────────────
+  {
+    id: "event",
+    title: "Add an event",
+    group: "plan",
+    icon: CalendarDays,
+    find: "calendar appointment practice game repeat weekly birthday",
+    steps: [
+      "Tap *+*, then *Event*.",
+      "Say what and when, and who it's for. Nobody picked means the whole family.",
+      "For something that repeats, pick how often.",
+    ],
+    note: "It's on the wall in about a second, in each person's color.",
+    go: { href: "/app/calendar", label: "Open Calendar" },
+  },
+  {
+    id: "calendars",
+    title: "Show a Google, iCloud, Outlook or school calendar",
+    group: "plan",
+    icon: CalendarPlus,
+    find: "sync connect google apple icloud outlook ics link subscribe sports school work busy",
+    steps: [
+      "Tap *More*, then *Calendars*.",
+      "For Google, connect the account and pick which calendars to bring in. Changes go both ways.",
+      "For iCloud, Outlook, school or a team app, paste its *Calendar link*.",
+    ],
+    note: "For a work calendar, switch on *Hide event names on the wall* and it shows as Busy.",
+    go: { href: "/app/calendars", label: "Open Calendars" },
+  },
+  {
+    id: "lists",
+    title: "Make a list, or keep one off the wall",
+    group: "plan",
+    icon: ClipboardList,
+    find: "grocery groceries shopping to-do todo packing new list hide",
+    steps: [
+      "Tap *Lists* on Today, then *New list* at the end of the list names.",
+      "To rename a list or keep it on phones only, open it, tap the settings mark on its name and switch *Show on the wall* off.",
+    ],
+    note: "Anyone can add to a list at the wall. A long grocery list sorts itself by aisle.",
+    go: { href: "/app/lists", label: "Open Lists" },
+  },
+  {
+    id: "meals",
+    title: "Plan dinner, and put a recipe on the grocery list",
+    group: "plan",
+    icon: UtensilsCrossed,
+    find: "meal dinner breakfast lunch menu recipe ingredients cook",
+    steps: [
+      "Tap *Meals* on Today, then *Meal* on a day. Say what's on the menu and who's cooking.",
+      "Save a dish under *Recipes* with its ingredients, one per line.",
+      "Open the recipe and tap *Add ingredients to Groceries*, on the phone or at the wall. What's already on the list is skipped.",
+    ],
+    go: { href: "/app/meals", label: "Open Meals" },
+  },
+  {
+    id: "photos",
+    title: "Put family photos on the wall",
+    group: "plan",
+    icon: Images,
+    find: "pictures frame album upload favorite slideshow",
+    steps: [
+      "Tap *Photos* on Today and add as many as you like.",
+      "Tap a photo to add a caption, mark it *Favorite*, or keep it off the wall.",
+    ],
+    note: "Photos stay private to your family. Favorites come first in the frame the wall shows while it rests.",
+    go: { href: "/app/photos", label: "Open Photos" },
+  },
+
+  // ── This phone ─────────────────────────────────────────────────────────────
+  {
+    id: "alerts",
+    title: "Choose what reaches your phone",
+    group: "account",
+    icon: Bell,
+    find: "notifications push alerts quiet mute bell",
+    steps: [
+      "Tap *More*, then *Settings*, then *Notifications*.",
+      "Switch each kind on or off: what kids ask for, routines running late, reminders and more.",
+    ],
+    note: "On an iPhone, add Harbor to your Home Screen first. iPhones only send notifications to an app that's on the Home Screen.",
+    go: { href: "/app/settings", label: "Open Settings" },
+  },
+  {
+    id: "timezone",
+    title: "Change the family's time zone",
+    group: "account",
+    icon: Globe,
+    find: "time zone clock wrong hour travel moved daylight",
+    steps: [
+      "Tap *More*, then *Settings*, then *Time zone*.",
+      "Search for a city near you and pick it.",
+    ],
+    note: "Routines, reminders and the daily reset follow it on every screen.",
+    go: { href: "/app/settings", label: "Open Settings" },
+  },
+];
+
+const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/** How well a guide answers what was typed (0 = not at all). Words match from their start;
+ *  several words must all be there. The title counts most, then its search words, then its text. */
+export function helpRank(t: HelpTopic, query: string): number {
+  const typed = words(query);
+  if (typed.length === 0) return 0;
+  const title = words(t.title);
+  const find = words(t.find ?? "");
+  const body = words([...t.steps, t.note ?? ""].join(" "));
+  let score = 0;
+  for (const w of typed) {
+    if (title.some((x) => x.startsWith(w))) score += 4;
+    else if (find.some((x) => x.startsWith(w))) score += 3;
+    else if (w.length > 2 && body.some((x) => x.startsWith(w))) score += 1;
+    else return 0;
+  }
+  return score;
+}
+
+export function searchHelp(query: string, limit = 50): HelpTopic[] {
+  return HELP_TOPICS.map((t) => ({ t, at: helpRank(t, query) }))
+    .filter((x) => x.at > 0)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, limit)
+    .map((x) => x.t);
+}

@@ -1,0 +1,125 @@
+// What's new — the changes a family would notice, in their words, newest first. The phone shows
+// the newest one once on Today (a slim note) and keeps them all under More → What's new.
+//
+// Write an entry when a release changes what a family SEES or what the wall DOES for them —
+// above all when it changes a behavior they didn't ask for (a new guard, a new default), and say
+// where to switch it. Not for fixes, polish or anything only we would notice. Plain words, no
+// version numbers. `guide` names a how-to in lib/help.ts; `href` goes straight to a screen.
+
+export type NewsItem = {
+  title: string;
+  body: string;
+  /** A how-to in lib/help.ts that shows how it works. */
+  guide?: string;
+  /** Or the screen where it lives / where it's switched. */
+  href?: string;
+  hrefLabel?: string;
+};
+
+export type Release = {
+  /** Stable id (the date it shipped) — the phone remembers the newest one it has shown. */
+  id: string;
+  /** Printed as it is: "December 14". */
+  when: string;
+  headline: string;
+  items: NewsItem[];
+};
+
+export const RELEASES: Release[] = [
+  {
+    id: "2026-12-14",
+    when: "December 14",
+    headline: "Harbor shows you around",
+    items: [
+      {
+        title: "A look around the wall",
+        body: "A new wall offers a one-minute look around: the tabs, the people, where settings live. Play it any time from the wall's Settings, under Show me around.",
+        guide: "around",
+      },
+      {
+        title: "A kid's first time on their own screen",
+        body: "A kid who is new to Harbor is shown four things the first time they open their screen: the button to tap, their boat, their stars, and how to ask for a break. It's read aloud for a kid who isn't reading yet.",
+        guide: "around",
+      },
+      {
+        title: "Guides",
+        body: "How to do anything in Harbor, in a few steps that name the real buttons. Search them from More: type what you want to do.",
+        href: "/app/help",
+        hrefLabel: "Open Guides",
+      },
+    ],
+  },
+  {
+    id: "2026-12-13",
+    when: "December 13",
+    headline: "A shorter phone app, and walls that update themselves",
+    items: [
+      {
+        title: "Today fits on a screen",
+        body: "The house mode and days off are two chips at the top. Lists, Chores, Meals and Photos are one tap away. Everyone is one row: tap it for their stars, notes and more.",
+        guide: "stars",
+      },
+      {
+        title: "Stars in one tap",
+        body: "Tap a kid's row on Today, then +1, +2 or +5. Their wall says so right away, and you can undo it.",
+        guide: "stars",
+      },
+      {
+        title: "Walls load new versions by themselves",
+        body: "A wall checks for a new version every ten minutes and loads it only while it's resting, never in the middle of a routine.",
+        guide: "update",
+      },
+      {
+        title: "A grounded kid's store opens",
+        body: "Their rewards wait on the shelf, marked paused with when they open again. Time off, if you allow it, is the one reward that's open.",
+        guide: "timeoff",
+      },
+    ],
+  },
+  {
+    id: "2026-12-12",
+    when: "December 12",
+    headline: "Grounding with an end in sight",
+    items: [
+      {
+        title: "Set when a grounding ends",
+        body: "Switching Ground on asks until when: until you switch it off, or a day and a time. The kid's screen says how long is left, in words.",
+        guide: "ground",
+      },
+      {
+        title: "Stars for time off",
+        body: "Your choice: a grounded kid can trade stars for time off their grounding, up to half of it. The path back is drawn on their screen.",
+        guide: "timeoff",
+      },
+    ],
+  },
+  {
+    id: "2026-12-11",
+    when: "December 11",
+    headline: "Harder to mash, easier to trust",
+    items: [
+      {
+        title: "Learn waits for routines",
+        body: "While a kid's routine has its time open and steps left, Learn stays closed for them. It's on for every kid to begin with; switch it per kid on their About page.",
+        guide: "first",
+      },
+      {
+        title: "Rewards ask for your PIN",
+        body: "In a home with two or more kids and a wall PIN, the wall asks for the PIN before stars are spent, so nobody spends a sibling's. Change it on the Rewards page.",
+        guide: "reward",
+      },
+      {
+        title: "Press and hold",
+        body: "A kid ticking steps in a rush gets a press and hold instead of a tap, until they slow down. A grown-up's steps can take a hold too.",
+        guide: "hold",
+      },
+      {
+        title: "Told when a grown-up's routine runs late",
+        body: "For a grandparent, or anyone you look after: one notification when their routine passes its time with steps left, and one when it's done.",
+        guide: "late",
+      },
+    ],
+  },
+];
+
+export const LATEST: Release = RELEASES[0];

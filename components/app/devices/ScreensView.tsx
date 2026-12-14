@@ -27,6 +27,8 @@ export type Screen = {
   statusLabel: string;
   code: string;
   stale: boolean;
+  /** It has reported the build that's live right now. */
+  current?: boolean;
   sleep: { screensaver: boolean; idleSeconds: number | null; quietStart: string | null; quietEnd: string | null };
 };
 
@@ -72,11 +74,11 @@ export function ScreensView({ screens, kids, autoAdd = false }: { screens: Scree
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate font-semibold text-fg">{s.name}</span>
-                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", s.stale ? "bg-beacon/15 text-beacon" : STATUS_CLS[s.status])}>
-                      {s.stale ? "Update needed" : s.statusLabel}
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold", s.stale ? "bg-beacon/15 text-beacon" : STATUS_CLS[s.status])}>
+                      {s.stale ? "Update waiting" : s.statusLabel}
                     </span>
                   </span>
-                  <span className="block truncate text-sm text-fg-muted">
+                  <span className="line-clamp-2 text-sm leading-snug text-fg-muted">
                     {s.status === "pending" ? `Code ${formatPairingCode(s.code)} · tap to see it` : s.stale ? `${s.typeLabel} · ${s.statusLabel}` : s.typeLabel}
                   </span>
                 </span>
@@ -254,7 +256,13 @@ function ScreenPanel({ screen, onRemoved }: { screen: Screen; onRemoved: () => v
     <div className="space-y-5 pb-1">
       <p className="text-sm text-fg-muted">
         {screen.typeLabel} · {screen.statusLabel}
+        {screen.current && " · Up to date"}
       </p>
+      {screen.stale && (
+        <p className="row-settle -mt-2 rounded-xl bg-beacon/10 px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+          A newer version is ready. This screen loads it by itself while it&apos;s resting, or you can load it now.
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={pending} onClick={() => run(() => screenCommand(screen.id, "identify"))}>
           <ScanSearch className="h-4 w-4" /> Find it

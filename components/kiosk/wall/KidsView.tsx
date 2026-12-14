@@ -165,7 +165,7 @@ function KidDoor({
   const name = firstName(kid.name);
   const note = kidNote(status);
   return (
-    <section className="door tide-in" aria-label={name} style={{ "--i": i, "--tone": tone, "--at": at, "--on-tone": onColor(tone) } as CSSProperties}>
+    <section className="door tide-in" data-tour="kid-door" aria-label={name} style={{ "--i": i, "--tone": tone, "--at": at, "--on-tone": onColor(tone) } as CSSProperties}>
       <Pressable haptics fx="navigate-in" onClick={onOpen} className="door__open" aria-label={`${name}: ${note}`}>
         <span className="door__sea" aria-hidden>
           <span className="door__wave door__wave--far" style={{ animationDelay: `${i * -7}s` }} />

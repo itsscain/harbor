@@ -76,11 +76,14 @@ function KidSummary({ kid, stars }: { kid: TodayKid; stars: number }) {
           <span className="max-w-[62%] shrink-0 truncate text-[16px] font-semibold text-fg">{kid.name}</span>
           {kid.status === "calm" && <span className="min-w-0 truncate rounded-full bg-[#7c6cf0]/15 px-2 py-0.5 text-xs font-semibold text-[#a99cf7]">Calm-down break</span>}
           {kid.status === "grounded" && (
-            <span className="min-w-0 truncate rounded-full bg-beacon/15 px-2 py-0.5 text-xs font-semibold text-beacon">
-              Grounded{kid.groundedUntilLabel ? ` until ${kid.groundedUntilLabel}` : kid.groundedDay && kid.groundedDay > 1 ? ` · day ${kid.groundedDay}` : ""}
+            <span className="shrink-0 rounded-full bg-beacon/15 px-2 py-0.5 text-xs font-semibold text-beacon">
+              Grounded{!kid.groundedUntilLabel && kid.groundedDay && kid.groundedDay > 1 ? ` · day ${kid.groundedDay}` : ""}
             </span>
           )}
         </span>
+        {/* (When it ends gets a line of its own: it never fits beside a name, and it's the thing a
+            grown-up looks for.) */}
+        {kid.status === "grounded" && kid.groundedUntilLabel && <span className="block truncate text-[13px] font-medium leading-snug text-beacon">until {kid.groundedUntilLabel}</span>}
         <span className="line-clamp-2 block text-sm leading-snug text-fg-muted">{line}</span>
         {(r || kid.allDone || kid.chores.total > 0) && (
           <span className="mt-1.5 flex items-center gap-2.5">

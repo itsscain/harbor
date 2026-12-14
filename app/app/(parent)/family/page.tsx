@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getMyHousehold } from "@/lib/household";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GrownUpsView, type AppMember, type Person } from "@/components/app/family/GrownUpsView";
+import { GuideLink } from "@/components/app/help/GuideLink";
 
 export const metadata = { title: "Grown-ups" };
 export const dynamic = "force-dynamic";
@@ -72,7 +73,7 @@ export default async function FamilyPage() {
 
   return (
     <>
-      <PageHeader title="Grown-ups" subtitle="Who can use Harbor, and who's on the wall." />
+      <PageHeader title="Grown-ups" subtitle="Who can use Harbor, and who's on the wall." actions={<GuideLink guide="grandparent" label="For a grandparent" />} />
       <GrownUpsView members={members} isOwner={isOwner} invitesAvailable={invitesAvailable} people={list} kids={kids ?? []} meId={authData.user?.id ?? null} />
     </>
   );

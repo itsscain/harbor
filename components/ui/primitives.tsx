@@ -177,7 +177,7 @@ export function StatChip({
         {value}
       </p>
       <p className="text-eyebrow mt-1 text-fg-muted">{label}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-fg-subtle">{hint}</p>}
+      {hint && <p className="mt-0.5 text-[12px] text-fg-subtle">{hint}</p>}
     </div>
   );
 }

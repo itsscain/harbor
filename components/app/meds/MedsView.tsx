@@ -86,7 +86,7 @@ export function MedsView({ kids, log }: { kids: MedKid[]; log: MedLogDay[] }) {
                           <span className="flex items-center gap-2">
                             <span className="truncate font-semibold text-fg">{m.name}</span>
                             {m.dose && <span className="shrink-0 text-sm text-fg-muted">{m.dose}</span>}
-                            {!m.active && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-fg-muted">Paused</span>}
+                            {!m.active && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-bold text-fg-muted">Paused</span>}
                           </span>
                           <span className="block truncate text-sm text-fg-muted">{m.scheduleLabel}</span>
                         </span>

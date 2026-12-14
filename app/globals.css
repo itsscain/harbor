@@ -835,6 +835,11 @@ h4,
    "done" instead of jumping there). */
 @keyframes app-tab { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .app-tab-enter { animation: app-tab 380ms var(--ease-tide) both; }
+/* Routine times: a block names its routine only when the name fits; a sliver of a block is just
+   its color (the name is one tap away, on the routine itself). Never "M…". */
+.sched-block { container-type: inline-size; }
+.sched-block > span { display: none; }
+@container (min-width: 58px) { .sched-block > span { display: block; } }
 @keyframes row-settle { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
 .row-settle { animation: row-settle 340ms var(--ease-tide) both; }
 @media (prefers-reduced-motion: reduce) {
@@ -1777,6 +1782,64 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 .pin-sway { animation: pin-sway 620ms var(--ease-drift); }
 @keyframes ksheet-out { to { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); } }
 
+/* ── Being shown around: the wall's tour and a kid's first time (components/kiosk/tour) ──────
+   One soft lens glides from part to part while the rest of the screen dims, and a card beside it
+   says what the part is for. Nothing pulses for attention: the lens moving IS the attention. */
+.tour { position: fixed; inset: 0; z-index: 60; animation: tide-fade 460ms var(--ease-tide) both; --tour-scrim: rgba(3, 8, 18, 0.66); }
+.kiosk-root[data-wall="day"] .tour:not([data-kid]) { --tour-scrim: rgba(22, 32, 44, 0.5); }
+.tour[data-leaving] { animation: ksheet-dim-out 260ms var(--ease-tide) both; pointer-events: none; }
+.tour__catch { position: absolute; inset: 0; }
+.tour__lens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 200vmax var(--tour-scrim);
+  transition: transform 700ms var(--ease-tide), width 700ms var(--ease-tide), height 700ms var(--ease-tide), border-radius 700ms var(--ease-tide);
+}
+.tour__lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--tour-tone, var(--k-water)) 84%, transparent), 0 0 46px -4px color-mix(in srgb, var(--tour-tone, var(--k-water)) 58%, transparent);
+  transition: opacity 460ms var(--ease-tide);
+}
+.tour__lens[data-empty]::after { opacity: 0; }
+.tour__card { position: absolute; left: 0; top: 0; width: min(440px, calc(100vw - 36px)); outline: none; transition: transform 700ms var(--ease-tide), opacity 380ms var(--ease-tide); }
+.tour__card[data-first] { transition: opacity 380ms var(--ease-tide); }
+.tour__panel { position: relative; border-radius: 28px; background: var(--k-panel); padding: 24px 24px 20px; color: var(--k-text); box-shadow: var(--k-shadow-pop), inset 0 0 0 1px color-mix(in srgb, var(--k-line) 70%, transparent); }
+/* A small corner on the card's edge, turned toward the part it's talking about. */
+.tour__panel::before { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 4px; background: var(--k-panel); transform: rotate(45deg); opacity: 0; transition: opacity 300ms var(--ease-tide); }
+.tour__card[data-side="right"] .tour__panel::before { opacity: 1; left: -7px; top: calc(var(--caret) - 9px); }
+.tour__card[data-side="left"] .tour__panel::before { opacity: 1; right: -7px; top: calc(var(--caret) - 9px); }
+.tour__card[data-side="below"] .tour__panel::before { opacity: 1; top: -7px; left: calc(var(--caret) - 9px); }
+.tour__card[data-side="above"] .tour__panel::before { opacity: 1; bottom: -7px; left: calc(var(--caret) - 9px); }
+/* How far along: one mark per part, the one being shown drawn long. */
+.tour__dots { display: flex; align-items: center; gap: 6px; height: 18px; }
+.tour__dots > li { height: 6px; width: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--k-text) 20%, transparent); transition: width 520ms var(--spring-soft), background-color 420ms var(--ease-tide); }
+.tour__dots > li[data-seen] { background: color-mix(in srgb, var(--tour-tone, var(--k-water)) 55%, transparent); }
+.tour__dots > li[data-on] { width: 24px; background: var(--tour-tone, var(--k-water)); }
+/* A kid's first time: bigger words, their own color, and a soft ring where to tap. */
+.tour[data-kid] .tour__card { width: min(470px, calc(100vw - 36px)); }
+/* A short wall (1280×720): a narrower card fits beside the part instead of on top of it. */
+@media (max-height: 760px) {
+  .tour[data-kid] .tour__card { width: min(410px, calc(100vw - 36px)); }
+  .tour[data-kid] .tour__card h2 { font-size: 26px; }
+  .tour__panel { padding: 20px 20px 16px; }
+}
+.tour__tap { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.tour__tap::before,
+.tour__tap::after { content: ""; position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 9999px; box-shadow: inset 0 0 0 3px color-mix(in srgb, #fff 86%, transparent); opacity: 0; animation: tour-tap 3200ms var(--ease-tide) infinite; }
+.tour__tap::after { animation-delay: 1600ms; }
+@keyframes tour-tap { 0% { opacity: 0; transform: scale(0.45); } 18% { opacity: 0.85; } 70%, 100% { opacity: 0; transform: scale(1.5); } }
+html[data-motion] .tour__tap::before,
+html[data-motion] .tour__tap::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tour__tap::before, .tour__tap::after { animation: none; }
+  .tour__lens, .tour__card { transition-duration: 1ms; }
+}
+
 /* ── The sky behind the wall by day: it follows the sun ──────────────────────── */
 @property --sky-1 { syntax: "<color>"; inherits: true; initial-value: #dcebee; }
 @property --sky-2 { syntax: "<color>"; inherits: true; initial-value: #f2f3ef; }
@@ -1894,7 +1957,9 @@ html[data-vt="close"]::view-transition-new(root) { animation-name: vt-return; an
 .now-part { min-height: clamp(48px, 14.5cqh, 64px); font-size: clamp(16px, 5.4cqw, 20px); }
 .now-parts { display: grid; gap: 8px; }
 /* Chores still to do, as tiles: side by side when there's room for their names, else stacked. */
-.now-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+/* (Wide enough for a long word beside its picture and its stars: "Empty dishwasher" never loses its last letter.) */
+.now-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(236px, 100%), 1fr)); }
+.now-tiles .now-part > span { overflow-wrap: anywhere; }
 .now-dot { height: 8px; min-width: 8px; border-radius: 9999px; transition: background-color 700ms var(--ease-tide), flex-grow 900ms var(--ease-tide); flex: 1 1 0; }
 /* Wide and short (one kid, or two rows): the picture sits beside the words. */
 @container now-stage (min-aspect-ratio: 1.36) {

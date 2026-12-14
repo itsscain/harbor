@@ -80,7 +80,7 @@ export function AddRoutineSheet({
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2 font-semibold text-fg">
                           {t.name}
-                          {t.saved && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-bold text-accent">Yours</span>}
+                          {t.saved && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[12px] font-bold text-accent">Yours</span>}
                         </span>
                         {t.description && <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-fg-muted">{t.description}</span>}
                         {t.steps.length > 0 && (

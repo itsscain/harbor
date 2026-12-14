@@ -418,7 +418,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null }: { ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false }: { fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -427,13 +427,15 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (!stocked) void (photos ? stockAlbum() : Promise.resolve()).finally(() => setStocked(true));
   }, [stocked, photos]);
   const [state, setState] = useState<KioskState>(() => {
-    let s = makeState(empty, photos, grounded);
+    let s = makeState(empty || fresh, photos, grounded);
     if (photos) s = { ...s, deviceSecret: s.deviceSecret || "dev", snapshot: { ...s.snapshot, photos: album() } };
     if (eight || (kidCount ?? 0) > 3) s = withEight(s);
     if (kidCount) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.slice(0, kidCount) } };
     if (nowOpen) s = withOpenRoutine(s);
     if (long) s = withLongList(s);
     if (solo) s = asSolo(s);
+    // ?fresh=1 — connected before anyone was added.
+    if (fresh) s = { ...s, points: {}, progress: {}, streaks: {}, snapshot: { ...s.snapshot, children: [], people: [], routines: [], steps: [], chores: [], chore_completions: [], store_items: [], house_rules: [] } };
     // ?off=1 — no school today (a snow day) · ?bday=1 — it's Ava's birthday.
     if (off) s = { ...s, snapshot: { ...s.snapshot, household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), days_off: [{ from: dayKey(0), to: dayKey(0), label: "Snow day" }] } } } };
     // ?mode=homework|bedtime|quiet|screen_free — a house mode a grown-up switched on from their phone.
@@ -655,7 +657,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
         ) : view === "outpost" ? (
           <OutpostShell kiosk={kiosk} childId={CADE} />
         ) : (
-          <KioskShell kiosk={kiosk} initialView={initial} forceTheme={theme} />
+          <KioskShell kiosk={kiosk} initialView={initial} forceTheme={theme} initialTour={tour ?? undefined} initialIntro={intro && initial?.k === "child" ? initial.id : undefined} />
         )}
       </div>
       {/* (As on a real wall: KioskApp mounts these beside every screen.) */}

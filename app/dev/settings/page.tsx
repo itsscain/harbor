@@ -4,6 +4,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SettingsList } from "@/components/app/settings/SettingsList";
 import { ScreensView, type Screen } from "@/components/app/devices/ScreensView";
 import { MoreHub } from "@/components/app/MoreHub";
+import { HelpGuide } from "@/components/app/help/HelpGuide";
+import { WhatsNew } from "@/components/app/WhatsNew";
+import { GuideLink } from "@/components/app/help/GuideLink";
 import { DEFAULT_PREFS } from "@/lib/notifications/prefs";
 import { RewardsView } from "@/components/app/store/RewardsView";
 import { NotesView } from "@/components/app/messages/NotesView";
@@ -18,7 +21,8 @@ import { PhotosApp } from "@/components/app/photos/PhotosApp";
 import { toMembers } from "@/lib/members";
 
 // Development-only: Settings, Screens and More with mock data (404s in production).
-// /dev/settings?view=settings|screens|more|rewards|notes|grownups|calm|rules|times|calendars|chores|photos
+// /dev/settings?view=settings|screens|more|help|news|rewards|notes|grownups|calm|rules|times|calendars|chores|photos
+// (help takes &open=<guide id>)
 export const dynamic = "force-dynamic";
 
 const KIDS = [
@@ -38,14 +42,14 @@ function minutesAgo(minutes: number): string {
 }
 
 const SCREENS: Screen[] = [
-  { id: "d1", name: "Kitchen wall", icon: "🖥️", typeLabel: "Family wall", status: "online", statusLabel: "Online", code: "ABCDEFGH", stale: false, sleep: { screensaver: true, idleSeconds: null, quietStart: null, quietEnd: null } },
+  { id: "d1", name: "Kitchen wall", icon: "🖥️", typeLabel: "Family wall", status: "online", statusLabel: "Online", code: "ABCDEFGH", stale: false, current: true, sleep: { screensaver: true, idleSeconds: null, quietStart: null, quietEnd: null } },
   { id: "d2", name: "Leo's screen", icon: "🛏️", typeLabel: "Leo's bedroom screen", status: "away", statusLabel: "Offline · 3 days ago", code: "JKLMNPQR", stale: true, sleep: { screensaver: true, idleSeconds: 300, quietStart: "19:30", quietEnd: "06:30" } },
   { id: "d3", name: "Family wall", icon: "🖥️", typeLabel: "Family wall", status: "pending", statusLabel: "Waiting", code: "STUVWXYZ", stale: false, sleep: { screensaver: true, idleSeconds: null, quietStart: null, quietEnd: null } },
 ];
 
-export default async function DevSettingsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default async function DevSettingsPage({ searchParams }: { searchParams: Promise<{ view?: string; open?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { view } = await searchParams;
+  const { view, open } = await searchParams;
   return (
     <DevShell kids={KIDS}>
       {view === "photos" ? (
@@ -98,7 +102,7 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
         </>
       ) : view === "calendars" ? (
         <>
-          <PageHeader title="Calendars" subtitle="Google, iCloud, Outlook, school and team calendars — each on the wall in its own color." />
+          <PageHeader title="Calendars" subtitle="Each one shows on the wall in its own color." actions={<GuideLink guide="calendars" />} />
           <CalendarsView
             members={toMembers({ children: KIDS.map((k, i) => ({ ...k, sort_order: i })), people: [] })}
             accounts={[
@@ -149,7 +153,7 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
         </>
       ) : view === "grownups" ? (
         <>
-          <PageHeader title="Grown-ups" subtitle="Who can use Harbor, and who's on the wall." />
+          <PageHeader title="Grown-ups" subtitle="Who can use Harbor, and who's on the wall." actions={<GuideLink guide="grandparent" label="For a grandparent" />} />
           <GrownUpsView
             isOwner
             invitesAvailable
@@ -189,7 +193,7 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
         </>
       ) : view === "times" ? (
         <>
-          <PageHeader title="Routine times" subtitle="Who does what, and when it shows on the wall." />
+          <PageHeader title="Routine times" subtitle="Who does what, and when it shows on the wall." actions={<GuideLink guide="routine-times" />} />
           <section className="mb-6 rounded-2xl border border-line bg-surface p-4">
             <FamilyScheduleGrid
               rows={[
@@ -202,13 +206,23 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
         </>
       ) : view === "screens" ? (
         <>
-          <PageHeader title="Screens" subtitle="Your family wall and any bedroom screens — see what's online, rename, or add another." />
+          <PageHeader title="Screens" subtitle="The wall and any bedroom screens." actions={<GuideLink guide="wall" />} />
           <ScreensView screens={SCREENS} kids={KIDS} />
         </>
       ) : view === "more" ? (
         <>
           <PageHeader title="More" />
           <MoreHub unread={2} />
+        </>
+      ) : view === "news" ? (
+        <>
+          <PageHeader title="What's new" subtitle="What changed in Harbor lately." />
+          <WhatsNew />
+        </>
+      ) : view === "help" ? (
+        <>
+          <PageHeader title="Guides" subtitle="How to do anything, in a few steps." />
+          <HelpGuide open={open ?? null} />
         </>
       ) : (
         <>
