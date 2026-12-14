@@ -50,9 +50,10 @@ export function HouseModeBar({
       {
         optimistic: () => setActive(next),
         success: next === "normal" ? "Back to normal on every screen" : `${meta.label} is on. Every screen shows it.`,
+        // (Once it's really switched: a failed change leaves the sheet open, with the reason.)
+        onDone: () => onApplied?.(),
       },
     );
-    onApplied?.();
   };
 
   const until = mode.until ? new Date(mode.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;

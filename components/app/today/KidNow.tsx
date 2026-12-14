@@ -116,7 +116,7 @@ function KidNow({ kid, open, onToggle }: { kid: TodayKid; open: boolean; onToggl
       </button>
 
       {open && (
-        <div className="row-settle space-y-2 px-4 pb-4 pt-0.5">
+        <div className="row-settle max-w-xl space-y-2 px-4 pb-4 pt-0.5">
           <QuickStars kidId={kid.id} kidName={kid.name} optimistic={addStars} />
           <div className="grid grid-cols-3 gap-2">
             <QuickButton icon={MessageSquare} onClick={() => quick.open("note", kid.id)} label={`Send ${kid.name} a note`}>
