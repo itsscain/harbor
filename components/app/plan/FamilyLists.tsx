@@ -102,7 +102,7 @@ export function FamilyList({
           className="min-h-14 min-w-0 flex-1 py-2 text-left"
         >
           <span className={cn("block truncate text-[15px]", i.checked ? "text-fg-muted line-through" : "font-medium text-fg")}>{i.name}</span>
-          {i.addedBy && i.addedBy !== "Phone" && <span className="block text-xs text-fg-subtle">Added on the {i.addedBy.toLowerCase()}</span>}
+          {i.addedBy && i.addedBy !== "Phone" && <span className="block text-xs text-fg-muted">Added on the {i.addedBy.toLowerCase()}</span>}
         </button>
         <button
           type="button"

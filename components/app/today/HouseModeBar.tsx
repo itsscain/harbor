@@ -20,7 +20,19 @@ const DURATIONS = [
 
 /** One tap flips every screen in the house into a mode. Options (auto-off, leave one kid out)
  *  live one tap further, in a sheet. */
-export function HouseModeBar({ mode, kids }: { mode: HouseModeState; kids: ChipChild[] }) {
+export function HouseModeBar({
+  mode,
+  kids,
+  bare = false,
+  onApplied,
+}: {
+  mode: HouseModeState;
+  kids: ChipChild[];
+  /** Inside a sheet: no card of its own, and the modes wrap instead of scrolling sideways. */
+  bare?: boolean;
+  /** A mode was just switched (the sheet that holds this can close). */
+  onApplied?: () => void;
+}) {
   const [active, setActive] = useOptimistic<HouseMode, HouseMode>(mode.mode, (_s, next) => next);
   const { run, pending } = useQuickAction();
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -40,14 +52,15 @@ export function HouseModeBar({ mode, kids }: { mode: HouseModeState; kids: ChipC
         success: next === "normal" ? "Back to normal on every screen" : `${meta.label} is on. Every screen shows it.`,
       },
     );
+    onApplied?.();
   };
 
   const until = mode.until ? new Date(mode.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
   const exceptName = mode.except[0] ? kids.find((k) => k.id === mode.except[0])?.name : null;
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+    <div className={bare ? undefined : "rounded-2xl border border-line bg-surface p-4"}>
+      <div className={cn("flex gap-2", bare ? "flex-wrap" : "overflow-x-auto pb-1 [scrollbar-width:none]")}>
         {HOUSE_MODES.map((m) => {
           const on = active === m.mode;
           const Icon = HOUSE_MODE_ICON[m.mode];

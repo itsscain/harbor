@@ -39,7 +39,7 @@ export default async function StorePage() {
 
   return (
     <>
-      <PageHeader title="Rewards" subtitle="What kids spend their stars on. It all shows on the wall." />
+      <PageHeader title="Rewards" subtitle="What kids spend their stars on." />
       <RewardsView
         rewards={rewards}
         kids={kids ?? []}

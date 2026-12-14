@@ -44,7 +44,7 @@ export default async function ListsPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Lists" subtitle="The same lists as the wall — add here or there." />
+      <PageHeader title="Lists" subtitle="The same lists as on the wall." />
       <ListsNav lists={tabs} currentId={current?.id ?? null} />
       {current ? (
         <FamilyList

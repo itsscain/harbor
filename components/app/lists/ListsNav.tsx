@@ -16,7 +16,8 @@ import { cn } from "@/lib/cn";
 
 export type ListTab = { id: string; name: string; icon: string | null; kind: "grocery" | "todo" | "custom"; showOnWall: boolean; open: number };
 
-/** The family's lists as one-tap chips, plus "New list" and the current list's settings. */
+/** The family's lists as one-tap chips, plus "New list". The list you're on carries its own
+ *  settings button (it used to be a row of its own under the chips). */
 export function ListsNav({ lists, currentId }: { lists: ListTab[]; currentId: string | null }) {
   const [sheet, setSheet] = useState<"new" | "edit" | null>(null);
   const current = lists.find((l) => l.id === currentId) ?? null;
@@ -25,6 +26,17 @@ export function ListsNav({ lists, currentId }: { lists: ListTab[]; currentId: st
       <nav aria-label="Lists" className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
         {lists.map((l) => {
           const on = l.id === currentId;
+          if (on)
+            return (
+              <span key={l.id} aria-current="page" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-accent bg-accent/15 pl-4 pr-1 text-[15px] font-semibold text-fg">
+                <Pic e={l.icon ?? "📝"} className="h-5 w-5" />
+                {l.name}
+                {l.open > 0 && <span className="rounded-full bg-surface-2 px-1.5 text-xs tabular-nums text-fg-muted">{l.open}</span>}
+                <button type="button" onClick={() => setSheet("edit")} aria-label={`${l.name}: list settings`} className="tap grid h-10 w-10 place-items-center rounded-full text-fg-muted transition hover:bg-surface-2 hover:text-fg">
+                  <Settings2 className="h-[18px] w-[18px]" />
+                </button>
+              </span>
+            );
           return (
             <Link
               key={l.id}
@@ -51,14 +63,6 @@ export function ListsNav({ lists, currentId }: { lists: ListTab[]; currentId: st
           <Plus className="h-4 w-4" /> New list
         </button>
       </nav>
-      {current && (
-        <div className="-mt-2 mb-4 flex justify-end">
-          <Button size="sm" variant="ghost" onClick={() => setSheet("edit")}>
-            <Settings2 className="h-4 w-4" /> List settings
-          </Button>
-        </div>
-      )}
-
       <Sheet open={sheet === "new"} onClose={() => setSheet(null)} title="New list">
         {sheet === "new" && <ListForm list={null} />}
       </Sheet>

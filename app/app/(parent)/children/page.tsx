@@ -6,7 +6,7 @@ import { buildTodayModel } from "@/lib/today";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MiniAvatar } from "@/components/ui/Chips";
 import { FirstRunWelcome } from "@/components/app/FirstRunWelcome";
-import { KidNow } from "@/components/app/today/KidNow";
+import { KidsDirectory } from "@/components/app/today/KidNow";
 import { AddChildLauncher } from "@/components/app/kids/AddChildSheet";
 import { pickColor } from "@/lib/kiosk/colors";
 
@@ -44,7 +44,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader
         title="Family"
-        subtitle="Everyone in your home — tap anyone for their day."
+        subtitle="Tap anyone for their day."
         actions={<AddChildLauncher nextColor={nextColor} autoOpen={add === "1"} variant="secondary" />}
       />
 
@@ -55,11 +55,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         {m.kids.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line bg-surface p-5 text-sm text-fg-muted">No kids yet — add one with the button above.</p>
         ) : (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {m.kids.map((k) => (
-              <KidNow key={k.id} kid={k} />
-            ))}
-          </div>
+          <KidsDirectory kids={m.kids} />
         )}
       </section>
 
@@ -68,7 +64,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           <h2 id="fam-grownups" className="text-eyebrow text-fg-muted">
             Grown-ups
           </h2>
-          <Link href="/app/family" className="tap inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-accent">
+          <Link href="/app/family" className="tap -my-2 -mr-2 inline-flex min-h-10 items-center gap-1 rounded-full px-2.5 text-sm font-semibold text-accent">
             <UserPlus className="h-4 w-4" /> Manage
           </Link>
         </div>
@@ -82,12 +78,12 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
             <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
           </Link>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {grownups.map((p) => (
               <Link
                 key={p.id}
                 href="/app/family"
-                className="tap flex items-center gap-3 rounded-2xl border border-line bg-surface p-4"
+                className="tap flex items-center gap-3 px-4 py-3 transition hover:bg-surface-2/50"
               >
                 <MiniAvatar kid={{ id: p.id, name: p.name, avatar: p.avatar, photo_url: p.photo_url, color: p.color }} size={44} />
                 <div className="min-w-0 flex-1">

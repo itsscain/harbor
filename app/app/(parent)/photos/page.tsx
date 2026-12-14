@@ -33,7 +33,7 @@ export default async function PhotosPage() {
   }));
   return (
     <>
-      <PageHeader title="Photos" subtitle="Your family's photos — on the wall's Photos tab and its photo frame." />
+      <PageHeader title="Photos" subtitle="On the wall's Photos tab and its photo frame." />
       <PhotosApp householdId={household.id} photos={photos} />
     </>
   );

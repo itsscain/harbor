@@ -15,7 +15,7 @@ import type { TodayModel } from "@/lib/today";
 /** Days off school — a snow day, a sick day, a whole break. One switch for today; a sheet for a
  *  stretch of days (or for one kid who's home). On a day off the school-day routines rest on every
  *  screen and the weekend ones run instead. */
-export function DaysOffCard({ daysOff, kids, todayKey }: { daysOff: TodayModel["daysOff"]; kids: ChipChild[]; todayKey: string }) {
+export function DaysOffCard({ daysOff, kids, todayKey, bare = false }: { daysOff: TodayModel["daysOff"]; kids: ChipChild[]; todayKey: string; /** Inside a sheet: no card of its own. */ bare?: boolean }) {
   const { run, pending } = useQuickAction();
   const [today, setToday] = useOptimistic(daysOff.today, (_: boolean, next: boolean) => next);
   const [gone, hide] = useOptimistic<string[], string>([], (cur, k) => [...cur, k]);
@@ -25,7 +25,7 @@ export function DaysOffCard({ daysOff, kids, todayKey }: { daysOff: TodayModel["
   const list = daysOff.list.filter((d) => !gone.includes(keyOf(d)) && !(d.from === todayKey && d.to === todayKey && d.who.length === 0));
 
   return (
-    <div className="rounded-2xl border border-line bg-surface px-4 py-1.5">
+    <div className={bare ? "-my-1.5" : "rounded-2xl border border-line bg-surface px-4 py-1.5"}>
       <Toggle
         checked={today}
         onChange={(on) => run(() => setDayOffToday(on), { optimistic: () => setToday(on), undo: () => setDayOffToday(!on) })}

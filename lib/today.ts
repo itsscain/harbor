@@ -151,6 +151,8 @@ export type TodayModel = {
   dinner: { title: string; emoji: string | null } | null;
   houseMode: HouseModeState;
   setup: { steps: { label: string; hint: string; done: boolean; href: string }[]; show: boolean };
+  /** What the shortcuts say under their names: how many groceries are still to get. */
+  shortcuts?: { groceries: number };
 };
 
 const toMin = (t: string): number => {
@@ -199,6 +201,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     { data: groundings },
     { data: pairings },
     { count: storeCount },
+    { count: groceryCount },
   ] = await Promise.all([
     kidIds.length ? supabase.from("rewards").select("child_id, points_total").in("child_id", kidIds) : none,
     supabase
@@ -260,6 +263,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       : none,
     supabase.from("device_pairings").select("status").eq("household_id", household.id),
     supabase.from("store_items").select("id", { count: "exact", head: true }).eq("household_id", household.id).is("deleted_at", null),
+    supabase.from("list_items").select("id", { count: "exact", head: true }).eq("household_id", household.id).eq("list_kind", "grocery").eq("checked", false).is("deleted_at", null),
   ]);
 
   const doneByKid = new Map<string, Set<string>>();
@@ -567,5 +571,6 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     dinner: dinnerRow ? { title: dinnerRow.title, emoji: dinnerRow.emoji } : null,
     houseMode: readHouseMode(settings, now),
     setup: { steps, show: showSetup },
+    shortcuts: { groceries: groceryCount ?? 0 },
   };
 }

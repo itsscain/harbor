@@ -573,6 +573,19 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   Chrome (rows, tiles, menus, empty states) uses lucide icons in the `bg-surface-2 text-accent` square —
   never emoji. A family's own pictures (a routine's, event's or screen's icon) are drawn with `Pic`, never
   printed as an emoji; empty states use `EmptyMark`; a score out of three is `Stars`.
+- **The phone is short on purpose (2026-12 rework).** Today (`components/app/today/TodayView.tsx`) reads top
+  to bottom: the state of the house as two chips (`TodayStatus`: house mode, days off — the same controls as
+  before, now in sheets), the everyday tools as four tiles (`DAILY_TOOLS` in `lib/app-nav.ts` = the wall's own
+  tabs: Lists, Chores, Meals, Photos; Lists says how many groceries are left, Meals says tonight's dinner),
+  "Needs you", then ONE row per person (`KidsNow` in `today/KidNow.tsx`: tap a row and its actions open under
+  it, one row open at a time; grown-ups are rows too), then today and tonight. Stars are ONE tap after that:
+  `components/app/kids/QuickStars.tsx` (+1 / +2 / +5 with Undo, "More" opens the full sheet), also on each
+  kid's page. The Family tab uses the same rows as links (`KidsDirectory`). More (`components/app/MoreHub.tsx`,
+  a client component that reads `MORE_GROUPS` itself — a server page can't pass icon components to it) has a
+  search box over every destination (name, description and each item's `find` words, matched from the start
+  of a word), the everyday tools as tiles, then short groups. The "+" sheet is eight one-word tiles in two
+  rows. A daily page's subtitle is one short line. Don't add a section to Today for something that's
+  switched rarely: give it a chip or put it in More.
 - Each `/app` area keeps its result-returning actions next to its page
   (`children/kid-actions.ts`, `plan/plan-actions.ts`, `medication/med-actions.ts`,
   `devices/device-actions.ts`, `settings/settings-actions.ts`, `quick-actions.ts` for Today and

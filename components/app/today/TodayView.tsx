@@ -1,26 +1,31 @@
 import Link from "next/link";
 import { CalendarPlus, ChevronRight } from "lucide-react";
 import type { AgendaItem, TodayModel } from "@/lib/today";
+import { DAILY_TOOLS } from "@/lib/app-nav";
 import { NeedsYou } from "./NeedsYou";
-import { KidNow } from "./KidNow";
+import { KidsNow } from "./KidNow";
 import { GrownupNow } from "./GrownupNow";
-import { DaysOffCard } from "./DaysOffCard";
-import { HouseModeBar } from "./HouseModeBar";
+import { TodayStatus } from "./TodayStatus";
 import { SetupCard } from "./SetupCard";
 import { QuickAddButton } from "@/components/app/quick/QuickAddButton";
 import { Pic } from "@/components/ui/Pic";
 import { cn } from "@/lib/cn";
 
-/** Today — the action center. It answers, in order: what needs me, how is each kid doing right
- *  now (with one-tap stars / note / calm), what's on today and tonight, and the house mode. */
+/** Today — the action center, short enough to take in without scrolling much. In order: the
+ *  state of the house (two chips) and the everyday tools one tap away; what needs me; everyone
+ *  right now (a row each, with stars / note / calm / grounding under the row you tap); and what's
+ *  on today and tonight. */
 export function TodayView({ m }: { m: TodayModel }) {
   const kidChips = m.kids.map((k) => ({ id: k.id, name: k.name, avatar: k.avatar, photo_url: k.photo_url, color: k.color }));
   return (
     <div className="animate-enter">
-      <header className="mb-5">
+      <header className="mb-3.5">
         <p className="text-sm font-medium text-fg-muted">{m.dateLabel}</p>
         <h1 className="text-display text-fg">{m.greeting}</h1>
       </header>
+
+      <TodayStatus mode={m.houseMode} daysOff={m.daysOff} kids={kidChips} todayKey={m.todayKey} />
+      <Shortcuts groceries={m.shortcuts?.groceries ?? null} dinner={m.dinner?.title ?? null} />
 
       {m.setup.show && <SetupCard steps={m.setup.steps} />}
 
@@ -30,21 +35,15 @@ export function TodayView({ m }: { m: TodayModel }) {
 
       {m.kids.length > 0 && (
         <Section title="Kids">
-          {/* grid-cols-1 (= minmax(0,1fr)) stops a long one-line status from blowing the column past
-              the screen edge — an implicit `auto` track grows to the text's full width. */}
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {m.kids.map((k) => (
-              <KidNow key={k.id} kid={k} />
-            ))}
-          </div>
+          <KidsNow kids={m.kids} />
         </Section>
       )}
 
       {m.grownups.length > 0 && (
         <Section title="Grown-ups">
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {m.grownups.map((g) => (
-              <GrownupNow key={g.id} person={g} />
+              <GrownupNow key={g.id} person={g} row />
             ))}
           </div>
         </Section>
@@ -54,16 +53,26 @@ export function TodayView({ m }: { m: TodayModel }) {
         <Agenda today={m.today} tomorrow={m.tomorrow} dinner={m.dinner} />
       </Section>
 
-      <Section title="House mode">
-        <HouseModeBar mode={m.houseMode} kids={kidChips} />
-      </Section>
-
-      {m.kids.length > 0 && (
-        <Section title="Days off school">
-          <DaysOffCard daysOff={m.daysOff} kids={kidChips} todayKey={m.todayKey} />
-        </Section>
-      )}
     </div>
+  );
+}
+
+/** The everyday tools (the wall's own tabs), one tap from the moment the app opens. */
+function Shortcuts({ groceries, dinner }: { groceries: number | null; dinner: string | null }) {
+  const says: Record<string, string | null> = {
+    "/app/lists": groceries == null ? null : groceries === 0 ? "All got" : `${groceries} to get`,
+    "/app/meals": dinner ?? "Plan dinner",
+  };
+  return (
+    <nav aria-label="Everyday tools" className="mb-5 mt-3 grid grid-cols-4 gap-2">
+      {DAILY_TOOLS.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={href} className="tap flex min-h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-surface px-1.5 py-2 text-center transition hover:bg-surface-2 active:scale-[0.97]">
+          <Icon className="h-[22px] w-[22px] text-accent" aria-hidden />
+          <span className="text-[13px] font-semibold leading-none text-fg">{label}</span>
+          {says[href] && <span className="w-full truncate text-[12px] leading-none text-fg-muted">{says[href]}</span>}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -97,7 +106,7 @@ function Agenda({
       ) : (
         today.map((e, i) => <AgendaRow key={e.id} e={e} first={i === 0} />)
       )}
-      <Link href="/app/plan" className="tap flex min-h-12 items-center gap-3 border-t border-line px-4 py-2.5 transition hover:bg-surface-2">
+      <Link href="/app/meals" className="tap flex min-h-12 items-center gap-3 border-t border-line px-4 py-2.5 transition hover:bg-surface-2">
         <span className="w-16 shrink-0 text-sm font-semibold text-fg-muted">Dinner</span>
         <span className="flex min-w-0 flex-1 items-center gap-2 text-[15px] text-fg">
           {dinner?.emoji && <Pic e={dinner.emoji} className="h-[22px] w-[22px]" />}
@@ -117,7 +126,7 @@ function Agenda({
         <QuickAddButton kind="event" size="sm" variant="ghost">
           <CalendarPlus className="h-4 w-4" /> Add event
         </QuickAddButton>
-        <Link href="/app/plan" className="flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-accent transition hover:bg-surface-2">
+        <Link href="/app/calendar" className="flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold text-accent transition hover:bg-surface-2">
           Full calendar
         </Link>
       </div>

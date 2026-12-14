@@ -3,8 +3,7 @@ import { DevShell } from "../kid/DevShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SettingsList } from "@/components/app/settings/SettingsList";
 import { ScreensView, type Screen } from "@/components/app/devices/ScreensView";
-import { NavHub } from "@/components/app/NavHub";
-import { MORE_GROUPS } from "@/lib/app-nav";
+import { MoreHub } from "@/components/app/MoreHub";
 import { DEFAULT_PREFS } from "@/lib/notifications/prefs";
 import { RewardsView } from "@/components/app/store/RewardsView";
 import { NotesView } from "@/components/app/messages/NotesView";
@@ -209,7 +208,7 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
       ) : view === "more" ? (
         <>
           <PageHeader title="More" />
-          <NavHub groups={MORE_GROUPS} />
+          <MoreHub unread={2} />
         </>
       ) : (
         <>

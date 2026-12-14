@@ -16,7 +16,7 @@ function Tab({ t, unread }: { t: NavTab; unread: number }) {
     <Link
       href={t.href}
       aria-current={t.active ? "page" : undefined}
-      className="group flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-semibold transition active:scale-90"
+      className="group flex flex-1 flex-col items-center gap-1 py-2 text-[12px] font-semibold transition active:scale-90"
     >
       <span data-glide={t.href} className={cn("relative flex h-9 w-14 items-center justify-center rounded-2xl transition-colors duration-300", !t.active && "group-hover:bg-surface-2")}>
         <Icon key={t.active ? "on" : "off"} className={cn("h-[22px] w-[22px] transition-colors", t.active ? "nav-pop text-accent" : "text-fg-muted")} />

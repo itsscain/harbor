@@ -1,15 +1,18 @@
 import { PageHeader } from "@/components/ui/PageHeader";
-import { NavHub } from "@/components/app/NavHub";
-import { MORE_GROUPS } from "@/lib/app-nav";
+import { MoreHub } from "@/components/app/MoreHub";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "More" };
 
-// More — everything that isn't a daily job: rewards and rules, a look back, help, and setup.
-export default function MorePage() {
+// More — everything that isn't a tab: search, the everyday tools, then planning, family, a look
+// back, help and setup.
+export default async function MorePage() {
+  const supabase = await createClient();
+  const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("status", "unread");
   return (
     <>
       <PageHeader title="More" />
-      <NavHub groups={MORE_GROUPS} />
+      <MoreHub unread={count ?? 0} />
     </>
   );
 }

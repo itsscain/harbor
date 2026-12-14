@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 /** One grown-up, right now — for whoever is looking after them, or for themselves: how far along
  *  their day is, the last thing they checked off (and when), and what's next. Tapping opens the
  *  whole day, where anything can be marked for them (it shows on their wall within a second). */
-export function GrownupNow({ person }: { person: TodayGrownup }) {
+export function GrownupNow({ person, row = false }: { person: TodayGrownup; /** One of several in a shared card (no card of its own). */ row?: boolean }) {
   const [open, setOpen] = useState(false);
   const { run, pending } = useQuickAction();
   // What was just tapped shows right away; the real answer follows.
@@ -37,9 +37,9 @@ export function GrownupNow({ person }: { person: TodayGrownup }) {
   };
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
+    <div className={row ? "px-4 py-3" : "rounded-2xl border border-line bg-surface p-4"}>
       <button type="button" onClick={() => setOpen(true)} className="tap -m-1 flex w-[calc(100%+0.5rem)] items-center gap-3 rounded-xl p-1 text-left" aria-label={`Open ${person.name}'s day`}>
-        <MiniAvatar kid={person} size={48} />
+        <MiniAvatar kid={person} size={row ? 44 : 48} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[17px] font-semibold text-fg">{person.name}</span>
           <span className="line-clamp-2 block text-sm leading-snug text-fg-muted">
@@ -58,11 +58,11 @@ export function GrownupNow({ person }: { person: TodayGrownup }) {
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
       </button>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={`${person.name}'s day`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cn("overflow-hidden rounded-full bg-surface-2", row ? "ml-[3.5rem] mt-1.5 h-1.5" : "mt-3 h-2")} role="progressbar" aria-label={`${person.name}'s day`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full origin-left rounded-full transition-transform duration-700 ease-[var(--ease-tide)]" style={{ transform: `scaleX(${pct / 100})`, background: tint }} />
       </div>
       {person.last && (
-        <p className="mt-2.5 flex items-center gap-1.5 text-sm text-fg-muted">
+        <p className={cn("flex items-center gap-1.5 text-sm text-fg-muted", row ? "ml-[3.5rem] mt-1.5" : "mt-2.5")}>
           <Check className="h-4 w-4 shrink-0 text-good" strokeWidth={2.6} aria-hidden />
           <span className="min-w-0 truncate">
             <span className="text-fg">{person.last.label}</span> · {person.last.time}

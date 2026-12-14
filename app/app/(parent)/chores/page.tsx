@@ -82,7 +82,7 @@ export default async function ChoresPage() {
 
   return (
     <>
-      <PageHeader title="Chores" subtitle="Everyone's chores — kids and grown-ups. Tick them off here or on the wall." />
+      <PageHeader title="Chores" subtitle="Tick them off here or on the wall." />
       <ChoresApp chores={rows} members={members} today={todays} />
     </>
   );

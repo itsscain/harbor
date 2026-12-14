@@ -86,26 +86,28 @@ export function QuickAddProvider({ kids, tz, children }: { kids: ChipChild[]; tz
 }
 
 // ── The menu ─────────────────────────────────────────────────────────────────
-const TILES: { kind: QuickKind | "routine" | "child"; icon: LucideIcon; label: string; sub: string }[] = [
-  { kind: "stars", icon: Star, label: "Give stars", sub: "Cheer someone on" },
-  { kind: "note", icon: MessageSquare, label: "Message the wall", sub: "Pop up or pin it" },
-  { kind: "event", icon: CalendarPlus, label: "Event", sub: "Practice, party, appointment" },
-  { kind: "todo", icon: Bell, label: "Reminder", sub: "Shows on the day it's due" },
-  { kind: "grocery", icon: ShoppingBasket, label: "Groceries", sub: "Add to the list" },
-  { kind: "chore", icon: ClipboardCheck, label: "Chore", sub: "A job that earns stars" },
-  { kind: "routine", icon: ListChecks, label: "Routine", sub: "Morning, bedtime…" },
-  { kind: "child", icon: UserPlus, label: "Add a child", sub: "Grow the family" },
+// Eight things, one word each, all within a thumb's reach: the sheet is short on purpose.
+const TILES: { kind: QuickKind | "routine" | "child"; icon: LucideIcon; label: string; says: string }[] = [
+  { kind: "stars", icon: Star, label: "Stars", says: "Give stars" },
+  { kind: "note", icon: MessageSquare, label: "Message", says: "Message the wall" },
+  { kind: "event", icon: CalendarPlus, label: "Event", says: "Add an event" },
+  { kind: "todo", icon: Bell, label: "Reminder", says: "Add a reminder" },
+  { kind: "grocery", icon: ShoppingBasket, label: "Groceries", says: "Add groceries" },
+  { kind: "chore", icon: ClipboardCheck, label: "Chore", says: "Add a chore" },
+  { kind: "routine", icon: ListChecks, label: "Routine", says: "Add a routine" },
+  { kind: "child", icon: UserPlus, label: "Child", says: "Add a child" },
 ];
 
 function AddMenu({ kids, childId, onPick }: { kids: ChipChild[]; childId?: string; onPick: (k: QuickKind) => void }) {
   const router = useRouter();
   const close = useSheetClose();
   return (
-    <div className="grid grid-cols-2 gap-2.5 pb-1">
+    <div className="grid grid-cols-4 gap-x-1.5 gap-y-3 pb-2">
       {TILES.map((t) => (
         <button
           key={t.kind}
           type="button"
+          aria-label={t.says}
           onClick={() => {
             if (t.kind === "routine") {
               close?.();
@@ -116,13 +118,12 @@ function AddMenu({ kids, childId, onPick }: { kids: ChipChild[]; childId?: strin
               router.push("/app/children?add=1");
             } else onPick(t.kind);
           }}
-          className="tap flex min-h-[5.5rem] flex-col items-start gap-1 rounded-2xl border border-line bg-surface-2/60 p-3.5 text-left transition hover:border-accent/50 hover:bg-surface-2 active:scale-[0.98]"
+          className="tap group flex min-w-0 flex-col items-center gap-1.5 rounded-2xl py-1.5 text-center transition active:scale-[0.96]"
         >
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-surface text-accent" aria-hidden>
-            <t.icon className="h-5 w-5" />
+          <span className="grid h-14 w-14 place-items-center rounded-[18px] border border-line bg-surface-2/70 text-accent transition group-hover:border-accent/50 group-hover:bg-surface-2" aria-hidden>
+            <t.icon className="h-6 w-6" />
           </span>
-          <span className="font-semibold text-fg">{t.label}</span>
-          <span className="text-xs leading-snug text-fg-muted">{t.sub}</span>
+          <span className="w-full truncate text-[13px] font-semibold text-fg">{t.label}</span>
         </button>
       ))}
     </div>

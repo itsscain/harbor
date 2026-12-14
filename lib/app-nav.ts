@@ -40,23 +40,37 @@ const live = (items: NavItem[]): NavItem[] => (FEATURES.ai ? items : items.filte
 // Backbone (Harbor 3): Today · Calendar · (+) · Family · More. Family = the kids AND the grown-ups;
 // the planning tools (agenda, lists, medicine, routines) lead the More hub.
 
-export type NavItem = { href: string; label: string; desc: string; icon: LucideIcon };
+export type NavItem = {
+  href: string;
+  label: string;
+  desc: string;
+  icon: LucideIcon;
+  /** Other words a parent might type to find this (More's search). */
+  find?: string;
+};
 export type NavGroup = { heading: string; items: NavItem[] };
+
+/** EVERY DAY — the same tools the wall has as tabs. One tap from Today and the top of More. */
+export const DAILY_GROUP: NavGroup = {
+  heading: "Every day",
+  items: [
+    { href: "/app/lists", label: "Lists", desc: "Groceries, to-dos and any list you make", icon: ClipboardList, find: "grocery groceries shopping todo to-do store" },
+    { href: "/app/chores", label: "Chores", desc: "Everyone's chores — kids and grown-ups", icon: ClipboardCheck, find: "jobs tasks rotate turns stars" },
+    { href: "/app/meals", label: "Meals", desc: "The week's menu and your recipes", icon: UtensilsCrossed, find: "dinner breakfast lunch recipe recipes menu food cook" },
+    { href: "/app/photos", label: "Photos", desc: "Family photos for the wall and its photo frame", icon: Images, find: "pictures frame album upload" },
+  ],
+};
 
 /** PLAN — the planning tools around the Calendar: the two-week agenda (events, reminders,
  *  dinners), the lists, medicine and routines. They lead the More hub. */
 export const PLAN_GROUP: NavGroup = {
   heading: "Plan the days",
   items: [
-    { href: "/app/plan", label: "Agenda", desc: "Events, reminders and dinners — two weeks", icon: CalendarClock },
-    { href: "/app/calendars", label: "Calendars", desc: "Google, iCloud, Outlook, school and team calendars", icon: CalendarPlus },
-    { href: "/app/chores", label: "Chores", desc: "Everyone's chores — kids and grown-ups", icon: ClipboardCheck },
-    { href: "/app/meals", label: "Meals", desc: "The week's menu and your recipes", icon: UtensilsCrossed },
-    { href: "/app/lists", label: "Lists", desc: "Groceries, to-dos and any list you make", icon: ClipboardList },
-    { href: "/app/photos", label: "Photos", desc: "Family photos for the wall and its photo frame", icon: Images },
-    { href: "/app/medication", label: "Medicine", desc: "Doses, times and a dose log", icon: Pill },
-    { href: "/app/routines", label: "All routines", desc: "Every kid's routines in one place", icon: ListChecks },
-    { href: "/app/schedule", label: "Routine times", desc: "When each routine shows", icon: CalendarRange },
+    { href: "/app/plan", label: "Agenda", desc: "Events, reminders and dinners — two weeks", icon: CalendarClock, find: "reminder reminders event events to do upcoming" },
+    { href: "/app/calendars", label: "Calendars", desc: "Google, iCloud, Outlook, school and team calendars", icon: CalendarPlus, find: "sync connect link ics subscribe apple" },
+    { href: "/app/routines", label: "All routines", desc: "Every kid's routines in one place", icon: ListChecks, find: "morning bedtime steps routine" },
+    { href: "/app/schedule", label: "Routine times", desc: "When each routine shows", icon: CalendarRange, find: "schedule when time window weekdays" },
+    { href: "/app/medication", label: "Medicine", desc: "Doses, times and a dose log", icon: Pill, find: "medication meds dose pills vitamins" },
     { href: "/app/pantry", label: "Pantry", desc: "On-hand ingredients for AI meals", icon: Carrot },
   ],
 };
@@ -65,10 +79,10 @@ export const PLAN_GROUP: NavGroup = {
 export const FAMILY_GROUP: NavGroup = {
   heading: "Your family",
   items: [
-    { href: "/app/store", label: "Rewards", desc: "What kids spend their stars on", icon: Gift },
-    { href: "/app/rules", label: "House rules", desc: "Rules, and what happens next", icon: ScrollText },
-    { href: "/app/calm", label: "Calm tools", desc: "Breathing, feelings, stories", icon: Wind },
-    { href: "/app/messages", label: "Message board", desc: "Notes pinned to the wall", icon: StickyNote },
+    { href: "/app/store", label: "Rewards", desc: "What kids spend their stars on", icon: Gift, find: "stars store prizes goal grounded time off" },
+    { href: "/app/rules", label: "House rules", desc: "Rules, and what happens next", icon: ScrollText, find: "consequences agreement" },
+    { href: "/app/calm", label: "Calm tools", desc: "Breathing, feelings, stories", icon: Wind, find: "breathe calm corner feelings anchor" },
+    { href: "/app/messages", label: "Message board", desc: "Notes pinned to the wall", icon: StickyNote, find: "note notes pin message" },
   ],
 };
 
@@ -76,8 +90,8 @@ export const FAMILY_GROUP: NavGroup = {
 export const INSIGHTS_GROUP: NavGroup = {
   heading: "Look back",
   items: [
-    { href: "/app/history", label: "Activity", desc: "Everything that happened", icon: History },
-    { href: "/app/insights", label: "Patterns", desc: "Gentle trends over the weeks", icon: BarChart3 },
+    { href: "/app/history", label: "Activity", desc: "Everything that happened", icon: History, find: "history log ledger stars earned spent" },
+    { href: "/app/insights", label: "Patterns", desc: "Gentle trends over the weeks", icon: BarChart3, find: "insights trends report week" },
   ],
 };
 
@@ -86,8 +100,8 @@ export const ASSISTANT_GROUP: NavGroup = {
   heading: "Help",
   items: [
     { href: "/app/ask", label: "Ask Harbor", desc: "Talk or type — grounded help & drafts", icon: MessageCircleHeart },
-    { href: "/app/notifications", label: "Notifications", desc: "Things Harbor flagged for you", icon: Bell },
-    { href: "/app?setup=1", label: "Getting started", desc: "Your setup checklist", icon: Compass },
+    { href: "/app/notifications", label: "Notifications", desc: "Things Harbor flagged for you", icon: Bell, find: "alerts inbox bell" },
+    { href: "/app?setup=1", label: "Getting started", desc: "Your setup checklist", icon: Compass, find: "setup checklist help start" },
   ],
 };
 
@@ -95,9 +109,9 @@ export const ASSISTANT_GROUP: NavGroup = {
 export const ACCOUNT_GROUP: NavGroup = {
   heading: "Setup",
   items: [
-    { href: "/app/devices", label: "Screens", desc: "The wall and bedroom screens", icon: Tablet },
-    { href: "/app/settings", label: "Settings", desc: "PIN, time zone, alerts", icon: Settings },
-    { href: "/app/billing", label: "Harbor Plus", desc: "Extras for your family", icon: CreditCard },
+    { href: "/app/devices", label: "Screens", desc: "The wall and bedroom screens", icon: Tablet, find: "tablet wall lantern bedside pair device update refresh code" },
+    { href: "/app/settings", label: "Settings", desc: "PIN, time zone, alerts", icon: Settings, find: "pin time zone theme dark light family name grown-ups invite notifications sleep quiet hours weather" },
+    { href: "/app/billing", label: "Harbor Plus", desc: "Extras for your family", icon: CreditCard, find: "subscription billing plan pay" },
   ],
 };
 
@@ -105,9 +119,11 @@ const withoutHidden = (g: NavGroup): NavGroup => ({ ...g, items: live(g.items) }
 
 /** The Plan hub page renders this. */
 export const PLAN_GROUPS: NavGroup[] = [PLAN_GROUP].map(withoutHidden);
-/** The More hub page renders these. */
+/** The everyday tools, as tiles (Today's shortcuts, the top of More). */
+export const DAILY_TOOLS: NavItem[] = live(DAILY_GROUP.items);
+/** The More hub page renders these (the everyday tools first, as tiles). */
 // (The old "Command" remote now lives on Today, so it's no longer a separate destination.)
-export const MORE_GROUPS: NavGroup[] = [PLAN_GROUP, FAMILY_GROUP, INSIGHTS_GROUP, ASSISTANT_GROUP, ACCOUNT_GROUP].map(withoutHidden);
+export const MORE_GROUPS: NavGroup[] = [DAILY_GROUP, PLAN_GROUP, FAMILY_GROUP, INSIGHTS_GROUP, ASSISTANT_GROUP, ACCOUNT_GROUP].map(withoutHidden);
 
 /** All routes that light up the "Calendar" / "More" primary tabs. */
 export const PLAN_ROUTES = ["/app/calendar"];

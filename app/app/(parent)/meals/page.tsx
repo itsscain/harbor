@@ -47,7 +47,7 @@ export default async function MealsPage() {
 
   return (
     <>
-      <PageHeader title="Meals" subtitle="Plan the week, keep your recipes, and send ingredients to Groceries." />
+      <PageHeader title="Meals" subtitle="This week, next week and your recipes." />
       <MealsApp
         today={today}
         days={days}

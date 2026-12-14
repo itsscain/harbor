@@ -84,6 +84,7 @@ const MODEL: TodayModel = {
   tomorrow: [{ id: "e3", title: "Dentist", emoji: "🦷", time: "9:00 AM", past: false, color: "#5FCB8E" }],
   dinner: { title: "Spaghetti night", emoji: "🍝" },
   houseMode: { mode: "normal", until: null, except: [], setAt: null },
+  shortcuts: { groceries: 5 },
   todayKey: "2026-10-03",
   daysOff: { today: false, list: [{ from: "2026-12-21", to: "2027-01-01", label: "Christmas break", span: "Dec 21 – Jan 1", who: [] }, { from: "2026-10-05", to: "2026-10-05", label: null, span: "Mon, Oct 5", who: ["Mia"] }] },
   setup: {

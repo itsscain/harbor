@@ -128,7 +128,10 @@ reads as unfinished.
   their day down the side) and a grown-up's day (the one next thing, then the record with times).
 - **At rest:** the family's photos, or the harbor under the real sky. Asleep: a dim clock.
 - **First run:** the harbor at night; connecting the wall lights the lighthouse.
-- **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More.
+- **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More. Today is
+  short: the state of the house in two chips, the everyday tools one tap away, what needs you,
+  then a row per person that opens its actions in place. Anything can be found from More's
+  search. The thing done most often on a screen takes one tap.
 - **Harbor Learn** is a kid's playful world with its own brighter kit (`components/kiosk/learn`);
   it follows the same picture rule and its own art guide.
 - **Marketing** (`/`, `/founders`) uses the same lighthouse, type and colors, shows the real

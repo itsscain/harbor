@@ -21,7 +21,7 @@ export default async function PlanPage() {
 
   return (
     <>
-      <PageHeader title="Agenda" subtitle="Events, reminders and dinners for the next two weeks. Tap anything to change it." />
+      <PageHeader title="Agenda" subtitle="The next two weeks. Tap anything to change it." />
       <PlanAgenda model={model} />
 
       <h2 className="mb-2 mt-8 text-title text-fg">More planning</h2>

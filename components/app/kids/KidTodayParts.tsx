@@ -3,7 +3,7 @@
 import { useOptimistic, useState } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Ban, LifeBuoy, MessageSquare, Sparkles, Star, Wind } from "lucide-react";
+import { Ban, LifeBuoy, MessageSquare, Sparkles, Wind } from "lucide-react";
 import { Sheet, SheetActions } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -12,6 +12,7 @@ import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
 import { calmBreath } from "@/app/app/(parent)/quick-actions";
+import { QuickStars } from "./QuickStars";
 import { addStarterRoutines } from "@/app/app/(parent)/children/kid-actions";
 import { startCorner, endCorner, adjustGrounding, groundUntil, setGrounded } from "@/app/app/(parent)/hub-actions";
 import { DateChips } from "@/components/ui/DateChips";
@@ -23,12 +24,13 @@ const ok = async (fn: () => Promise<unknown>) => {
   return { ok: true } as const;
 };
 
-function Tile({ icon: Icon, label, onClick, disabled }: { icon: LucideIcon; label: string; onClick: () => void; disabled?: boolean }) {
+function Tile({ icon: Icon, label, says, onClick, disabled }: { icon: LucideIcon; label: string; /** The whole of what it does, for a screen reader. */ says?: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-label={says}
       className="tap flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-surface px-1 text-center text-sm font-semibold leading-tight text-fg transition hover:border-accent/50 active:scale-[0.97] disabled:opacity-45"
     >
       <Icon className="h-5 w-5 text-accent" aria-hidden />
@@ -162,17 +164,21 @@ export function KidQuickActions({ kidId, kidName, inBreak, grounded }: { kidId: 
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        <Tile icon={Star} label="Stars" onClick={() => quick.open("stars", kidId)} />
-        <Tile icon={MessageSquare} label="Note" onClick={() => quick.open("note", kidId)} />
-        <Tile
-          icon={Wind}
-          label="Calm breath"
-          disabled={pending}
-          onClick={() => run(() => calmBreath({ childId: kidId }), { success: `Calm breath started on ${kidName}'s wall` })}
-        />
-        <Tile icon={LifeBuoy} label="Calm-down break" disabled={inBreak} onClick={() => setSheet("break")} />
-        <GroundSwitch kidId={kidId} kidName={kidName} grounded={grounded} />
+      {/* Stars in one tap; then the rest of what a parent does most, in one row. */}
+      <div className="space-y-2">
+        <QuickStars kidId={kidId} kidName={kidName} />
+        <div className="grid grid-cols-4 gap-2">
+          <Tile icon={MessageSquare} label="Note" says={`Send ${kidName} a note`} onClick={() => quick.open("note", kidId)} />
+          <Tile
+            icon={Wind}
+            label="Calm"
+            says={`Start a calm breath on ${kidName}'s wall`}
+            disabled={pending}
+            onClick={() => run(() => calmBreath({ childId: kidId }), { success: `Calm breath started on ${kidName}'s wall` })}
+          />
+          <Tile icon={LifeBuoy} label="Break" says={`Start a calm-down break for ${kidName}`} disabled={inBreak} onClick={() => setSheet("break")} />
+          <GroundSwitch kidId={kidId} kidName={kidName} grounded={grounded} compact />
+        </div>
       </div>
 
       <Sheet

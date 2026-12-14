@@ -56,7 +56,7 @@ export default async function CalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        subtitle="Everyone's plans in one place — tap anything to change it."
+        subtitle="Tap anything to change it."
         actions={
           <Link href="/app/calendars" className="tap inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-fg">
             <CalendarPlus className="h-4 w-4" /> Calendars
