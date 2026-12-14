@@ -10,10 +10,13 @@ import { LighthouseMark } from "@/components/brand/Logo";
 import { KButton } from "./ui";
 import { useWakeLock } from "@/lib/kiosk/wakeLock";
 import { PressFeel } from "./fx/PressFeel";
+import { useAutoUpdate } from "@/lib/kiosk/autoUpdate";
 
 /** The Lantern app (/lantern) — the single-child bedside device. Parallels KioskApp but
  *  uses the device-initiated setup (the Lantern shows a code, a parent claims it to a child)
  *  and always runs in single-child mode via LanternShell. */
+const LANTERN_UPDATE_HOURS: [number, number] = [9, 17];
+
 export function LanternApp() {
   return (
     <>
@@ -27,6 +30,9 @@ function LanternScreens() {
   useWakeLock(); // the bedside clock stays lit
   const kiosk = useKiosk();
   const [lightingDone, setLightingDone] = useState(false);
+  // A bedside screen stays open for weeks too: it loads a newer release after half an hour
+  // untouched, and only in the middle of the day (never while a kid is asleep beside it).
+  useAutoUpdate({ resting: false, busy: false, hours: LANTERN_UPDATE_HOURS });
 
   if (kiosk.status === "loading") {
     return (

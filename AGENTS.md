@@ -542,6 +542,17 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   family by `node scripts/site-shots.mjs` (dev server running; headless Edge/Chrome; each picture at a set
   time of day, under ~100 KB) — re-run it when a pictured screen changes shape, look, and commit. The
   pictures never show a medicine reminder (Harbor is an organizer).
+- **How a wall gets a new release**: a wall's page never closes, so nothing loads a new build into it by
+  itself (its service worker is registered as `/sw.js?v=<the build it started with>`, and re-checking that
+  file only finds something when `public/sw.js` itself changed). So the wall ASKS: `lib/kiosk/autoUpdate.ts`
+  (`useAutoUpdate` in KioskShell and the bedside LanternApp) reads `/api/version` every ten minutes and, when
+  the live build isn't its own, does a plain reload — only while resting and untouched for a minute (or
+  half an hour untouched on a wall that never rests), never with a routine open, a calm-down, a lesson or a
+  kid's timer running, never twice for the same build inside six hours, and it comes back resting
+  (`resumeRestOnce`). The rule is pure (`lib/kiosk/updateRule.ts`; `node scripts/check-update.mjs`). A
+  bedside screen only does it between 9 AM and 5 PM. The phone's Screens → "Update now" (`nukeAndReload`)
+  is still the manual way. When telling a family a release is "live", check `device_pairings.app_version`
+  before saying their wall has it.
 - **Types**: `lib/database.types.ts` is generated from the live schema (Supabase MCP
   `generate_typescript_types`); convenience aliases in `lib/types.ts`.
 

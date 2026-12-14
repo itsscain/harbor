@@ -3,9 +3,12 @@
    left untouched; the kiosk's sync layer handles being offline gracefully. */
 
 // Self-versioning: the page registers this worker as `/sw.js?v=<BUILD_ID>` (the deploy's
-// git SHA). Each deploy → a new script URL → the browser installs a NEW worker even on a
-// kiosk whose tab never closes, and the cache name changes so old caches are purged on
-// activate. This is what kills Safari/iOS stale-build strandings (Safari-Cache-Fix §4.2/4.4).
+// git SHA). A page loaded from a new deploy registers a new script URL, so the browser installs
+// a NEW worker and the cache name changes (old caches are purged on activate). This is what
+// kills Safari/iOS stale-build strandings (Safari-Cache-Fix §4.2/4.4).
+// It does NOT reach a wall whose page never reloads: that page keeps asking for the URL it
+// started with. The wall notices a new release itself (lib/kiosk/autoUpdate.ts → /api/version)
+// and reloads into it while it's resting; that reload is what brings the new worker in.
 const BUILD = new URL(self.location.href).searchParams.get("v") || "v11";
 const CACHE = "harbor-kiosk-" + BUILD;
 const PRECACHE = [

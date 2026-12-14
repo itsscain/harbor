@@ -44,6 +44,8 @@ import { minutesIntoDayInTz } from "@/lib/tz";
 import { FEATURES } from "@/lib/features";
 import { forgetPhotosExcept } from "@/lib/kiosk/media";
 import { cn } from "@/lib/cn";
+import { resumeRestOnce, useAutoUpdate } from "@/lib/kiosk/autoUpdate";
+import { useKidTimers } from "@/lib/kiosk/kidTimer";
 
 /** Whether `nowMs` falls in quiet hours, in the FAMILY time zone (handles overnight). */
 function inQuietHours(start: string | undefined, end: string | undefined, nowMs: number, tz: string): boolean {
@@ -97,7 +99,8 @@ export function KioskShell({
   const [houseRulesOpen, setHouseRulesOpen] = useState(false);
   const [gate, setGate] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [asleep, setAsleep] = useState(false);
+  // (After a release loaded itself while the wall was resting, it comes straight back to rest.)
+  const [asleep, setAsleep] = useState(() => resumeRestOnce());
   const [manualSleep, setManualSleep] = useState(false);
   const [look, setLook] = useState<Look>("auto");
   // True while a child's Anchor session is open — ducks the ambient depth layers and
@@ -208,6 +211,9 @@ export function KioskShell({
   // board — and the wall stays lit on it instead of drifting off to photos or sleep.
   const board = state ? nowBoard(state) : null;
   const boardLive = !!board?.live;
+  // A newer release loads itself, but only while the wall is resting and nothing is in progress.
+  const runningTimers = useKidTimers();
+  useAutoUpdate({ resting: asleep || manualSleep, busy: anchorActive || learnActive || boardLive || runningTimers.size > 0 });
   const dayKey = state ? serviceDay(state) : "";
   const unfinished = board ? board.kids.filter((k) => !k.finished) : [];
   // (A grown-up's routine opening wakes the wall and rings the same soft bell.)
