@@ -3,7 +3,7 @@
 // On-device multi-sensory feedback: text-to-speech, a soft success chime, and
 // haptics. All best-effort and gated by per-child settings; zero network.
 
-import { playHarborVoice, stopHarborVoice } from "./voice";
+import { playHarborVoice, playHarborVoiceAfter, stopHarborVoice } from "./voice";
 import { getAudioCtx } from "./audioctx";
 import { STEP_PRAISE, pickLine } from "./coach";
 
@@ -34,6 +34,13 @@ export function greetLine() {
 /** A warm library line for finishing a whole routine. */
 export function doneLine() {
   return DONES[Math.floor(Math.random() * DONES.length)];
+}
+
+/** Say this after what's being said now has finished (a line that follows another, like the next
+ *  step after "Nice work"), instead of on a timer that can cut the first one off. */
+export function speakAfter(text: string, enabled = true, gapMs = 350) {
+  if (!enabled) return;
+  playHarborVoiceAfter(text, gapMs);
 }
 
 export function stopSpeaking() {
@@ -167,7 +174,7 @@ export function play(name: SoundName, enabled = true, gain = 1, progress = 0) {
   }
   curGain = Math.max(0.35, Math.min(1.4, gain)); // intensity → gentle loudness scaling
   try {
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state !== "running") void ctx.resume().catch(() => {}); // ("suspended", or Safari's "interrupted")
     switch (name) {
       case "step": {
         // Two warm notes; the pair climbs as the routine fills up.
@@ -283,7 +290,7 @@ export function startBreathSea(): BreathSea | null {
   const ctx = getAudioCtx();
   if (!ctx) return null;
   try {
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state !== "running") void ctx.resume().catch(() => {}); // ("suspended", or Safari's "interrupted")
     const src = softNoise(ctx);
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
@@ -327,7 +334,7 @@ export function startSoundMachine(): (() => void) | null {
   const ctx = getAudioCtx();
   if (!ctx) return null;
   try {
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state !== "running") void ctx.resume().catch(() => {}); // ("suspended", or Safari's "interrupted")
     const src = softNoise(ctx);
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";

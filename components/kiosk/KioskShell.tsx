@@ -52,6 +52,7 @@ import { wallTourDone, wallTourWaiting } from "@/lib/kiosk/tour";
 import { ASK_HOLDS_MS, askPadOpen, dropWaiting, SETTINGS_ASK, type PinResume, type WaitingAsk } from "@/lib/kiosk/pinAsk";
 import { WaitingAsks } from "./wall/WaitingAsks";
 import { useFocusWatch } from "./focus/useFocusWatch";
+import { useVoiceHealthReport } from "@/lib/kiosk/voiceHealth";
 
 /** Whether `nowMs` falls in quiet hours, in the FAMILY time zone (handles overnight). */
 function inQuietHours(start: string | undefined, end: string | undefined, nowMs: number, tz: string): boolean {
@@ -351,6 +352,8 @@ export function KioskShell({
 
   // At rest: asleep in quiet hours (or when someone pressed Sleep), otherwise photos or the harbor.
   // It lingers a moment as it fades, so the touch that wakes the wall can't land on what's under it.
+  // How the voice is doing on this screen, told to the server (nobody can hear a family's tablet from afar).
+  useVoiceHealthReport(kiosk.state?.deviceSecret);
   // ADHD support: the bell that calls a kid back to their step, whatever the wall is showing.
   // (A resting wall wakes for it, on that kid's own screen unless the routine board is up.)
   useFocusWatch(kiosk, {

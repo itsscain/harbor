@@ -24,17 +24,40 @@ export function getAudioCtx(): AudioContext | null {
   }
 }
 
-/** Resume the context (call on any user gesture so later sound/voice can play). */
+/** Resume the context (call on any user gesture so later sound/voice can play). Anything but
+ *  "running" needs it: "suspended", and Safari's "interrupted" (after the tablet locked, or
+ *  another app took the audio), which doesn't always wake by itself. */
 export function resumeAudioCtx(): void {
   const ctx = getAudioCtx();
-  if (ctx && ctx.state === "suspended") void ctx.resume();
+  if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
+}
+
+/** iPad Safari only lets the tablet's own voice speak once it has been asked to from inside a
+ *  touch. Harbor asks a moment AFTER the touch (it looks for a recorded clip first), so the first
+ *  touch after a load says an empty line: from then on the device voice may speak. */
+let speechPrimed = false;
+function primeSpeech(): void {
+  if (speechPrimed) return;
+  speechPrimed = true;
+  try {
+    const ss = window.speechSynthesis;
+    if (!ss || ss.speaking || ss.pending) return;
+    const u = new SpeechSynthesisUtterance("");
+    u.volume = 0;
+    ss.speak(u);
+  } catch {
+    /* no device voice here */
+  }
 }
 
 // Unlock audio on the first user gesture so the chime AND voice can play afterwards
 // (mobile/tablet browsers start the context suspended until a gesture).
 if (typeof window !== "undefined") {
   try {
-    const unlock = () => resumeAudioCtx();
+    const unlock = () => {
+      resumeAudioCtx();
+      primeSpeech();
+    };
     window.addEventListener("pointerdown", unlock, { passive: true });
     window.addEventListener("touchstart", unlock, { passive: true });
     window.addEventListener("keydown", unlock);

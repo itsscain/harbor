@@ -7,7 +7,7 @@ import type { KioskState, KioskStep } from "@/lib/kiosk/types";
 import { stepPlan, type KidNow, type NowBoard } from "@/lib/kiosk/routineDay";
 import { spoken, stepOptions } from "@/lib/kiosk/steps";
 import { setSubTicks, tickKey, useSubTicks } from "@/lib/kiosk/subTicks";
-import { feedback, speak } from "@/lib/kiosk/feedback";
+import { feedback, speak, speakAfter } from "@/lib/kiosk/feedback";
 import { childColor, memberInk, memberTint, onColor } from "@/lib/kiosk/colors";
 import { intensityOf, scaleCount } from "@/lib/kiosk/motion";
 import { serviceDay } from "@/lib/kiosk/time";
@@ -283,7 +283,7 @@ function KidCard({
     if (!set.readAloud) return;
     const first = plan.now;
     if (timed) speak(FOCUS_PLAN);
-    if (first) timers.current.push(window.setTimeout(() => speak(spoken(first)), timed ? 2800 : 500));
+    if (first) speakAfter(spoken(first), true, 450);
   }
 
   function complete(step: KioskStep, approved = false) {
@@ -308,8 +308,9 @@ function KidCard({
     setLeaving({ step, n: now });
     timers.current.push(window.setTimeout(() => setLeaving((l) => (l?.n === now ? null : l)), REST_MS));
     if ((set.autoRead || focus) && set.readAloud && !p.routineDone) {
+      // (After the praise has finished, not on top of it.)
       const next = stepPlan(kid.steps, p.done).now;
-      if (next) timers.current.push(window.setTimeout(() => speak(spoken(next)), 2200));
+      if (next) speakAfter(spoken(next), true, 450);
     }
   }
 

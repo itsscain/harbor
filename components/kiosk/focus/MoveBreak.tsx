@@ -7,7 +7,7 @@ import { Ring } from "../fx/Ring";
 import { DrawCheck } from "../fx/DrawCheck";
 import { Pressable } from "../Pressable";
 import { solidFill } from "../step/StepStage";
-import { play, speak } from "@/lib/kiosk/feedback";
+import { play, speak, speakAfter } from "@/lib/kiosk/feedback";
 import { memberInk } from "@/lib/kiosk/colors";
 import { FOCUS_MOVED } from "@/lib/kiosk/coach";
 import { pickMove, type Move } from "@/lib/kiosk/focus";
@@ -79,13 +79,13 @@ function Count({ childId, move, tone, sound, readAloud, back, backSay }: { child
       return;
     }
     play("step", sound, 1, 1);
-    if (readAloud) speak(FOCUS_MOVED);
-    const say = backSay && readAloud ? window.setTimeout(() => speak(backSay), 2400) : 0;
-    const out = window.setTimeout(leave, 5600);
-    return () => {
-      window.clearTimeout(say);
-      window.clearTimeout(out);
-    };
+    if (readAloud) {
+      speak(FOCUS_MOVED);
+      // (The step they go back to, once that line has finished.)
+      if (backSay) speakAfter(backSay, true, 350);
+    }
+    const out = window.setTimeout(leave, 6400);
+    return () => window.clearTimeout(out);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
 

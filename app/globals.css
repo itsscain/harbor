@@ -1996,6 +1996,9 @@ html[data-motion] .tour__tap::after { animation: none; }
 /* ADHD support: "Still going", under the big button once the bell has rung. */
 .now-still { display: flex; width: 100%; min-height: 46px; margin-top: 10px; align-items: center; justify-content: center; border-radius: 16px; background: color-mix(in srgb, var(--k-beacon) 13%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-beacon) 48%, transparent); font-size: 17px; font-weight: 700; color: var(--k-text); }
 .now-card--dense .now-still { display: none; }
+/* (The bell's line and "Still going" need room on a tall card: the picture gives some up, the tip steps aside.) */
+.now-step[data-asking] .now-pic { --pic: min(32cqh, 52cqw, 210px); }
+.now-step[data-asking] .now-hint { display: none; }
 /* Chores still to do, as tiles: side by side when there's room for their names, else stacked. */
 /* (Wide enough for a long word beside its picture and its stars: "Empty dishwasher" never loses its last letter.) */
 .now-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(236px, 100%), 1fr)); }

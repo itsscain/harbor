@@ -59,7 +59,7 @@ function getBus(): Bus | null {
 function ready(): Bus | null {
   const b = getBus();
   if (!b) return null;
-  if (b.ctx.state === "suspended") void b.ctx.resume();
+  if (b.ctx.state !== "running") void b.ctx.resume().catch(() => {}); // ("suspended", or Safari's "interrupted")
   b.master.gain.value = sfxOn() ? 0.9 * sfxLevel() : 0;
   return b;
 }

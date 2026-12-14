@@ -81,7 +81,7 @@ export function note(name: string, dur = 0.55) {
   const f = NOTE_HZ[name];
   if (!ctx || !f) return;
   try {
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state !== "running") void ctx.resume().catch(() => {}); // ("suspended", or Safari's "interrupted")
     bell(ctx, f, 0, dur, 0.17);
   } catch {
     /* ignore */
@@ -94,7 +94,7 @@ export function sfx(name: Sfx, n = 0) {
   const ctx = getAudioCtx();
   if (!ctx) return;
   try {
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state !== "running") void ctx.resume().catch(() => {}); // ("suspended", or Safari's "interrupted")
     switch (name) {
       case "tap":
         tone(ctx, 880, 0, 0.07, 0.05);
@@ -250,7 +250,7 @@ export function petVoice(v: PetVoice) {
   const ctx = getAudioCtx();
   if (!ctx) return;
   try {
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state !== "running") void ctx.resume().catch(() => {}); // ("suspended", or Safari's "interrupted")
     switch (v) {
       case "squawk":
         tone(ctx, 900, 0, 0.13, 0.07, "sawtooth", 1500);
@@ -326,7 +326,7 @@ export function boatSound(s: BoatSound) {
   const ctx = getAudioCtx();
   if (!ctx) return;
   try {
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state !== "running") void ctx.resume().catch(() => {}); // ("suspended", or Safari's "interrupted")
     switch (s) {
       case "horn":
         tone(ctx, 110, 0, 0.9, 0.12, "sawtooth", 108);

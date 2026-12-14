@@ -5,6 +5,7 @@ import { Volume2, RefreshCw, ChevronDown, ArrowLeft } from "lucide-react";
 import { KButton, KCard } from "./ui";
 import {
   getVoiceStatus,
+  voiceHealthNote,
   voiceCacheCount,
   speakDiag,
   reloadVoiceEngine,
@@ -43,7 +44,9 @@ export function VoiceDebug({ onBack, sync }: { onBack: () => void; sync?: SyncHe
   const [confirmClear, setConfirmClear] = useState(false);
   const [advanced, setAdvanced] = useState(false);
 
+  const [health, setHealth] = useState("");
   const refresh = useCallback(() => {
+    setHealth(voiceHealthNote());
     setStatus(getVoiceStatus());
     void voiceCacheCount().then(setCacheN);
   }, []);
@@ -134,6 +137,8 @@ export function VoiceDebug({ onBack, sync }: { onBack: () => void; sync?: SyncHe
         </div>
 
         {result && <p className="mt-3 rounded-xl bg-kraise px-3 py-2.5 text-sm text-ktext">{result}</p>}
+        {/* How the voice has been doing since this screen loaded (the same line the server is told). */}
+        {health && <p className="mt-2 rounded-xl bg-kraise px-3 py-2.5 text-sm leading-snug text-kmute">{health}</p>}
         {status?.lastError && (
           <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Note: {status.lastError}</p>
         )}

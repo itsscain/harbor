@@ -288,7 +288,9 @@ function playClips(list: Part[], my: number): Promise<boolean> {
     const ctx = getAudioCtx();
     if (!ctx) return res(true);
     void (async () => {
-      if (ctx.state === "suspended") await ctx.resume().catch(() => {});
+      // Wake it ("suspended", or Safari's "interrupted"), but never wait for good: an audio
+      // system that can't wake must not leave a lesson waiting on a line that never ends.
+      if (ctx.state !== "running") await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => window.setTimeout(r, 800))]);
       if (my !== seq) return res(false);
       let t = ctx.currentTime + 0.03;
       const t0 = t;

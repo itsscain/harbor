@@ -15,6 +15,7 @@ import { LighthouseMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/cn";
 import { SETTINGS_ASK } from "@/lib/kiosk/pinAsk";
 import { useFocusWatch } from "./focus/useFocusWatch";
+import { useVoiceHealthReport } from "@/lib/kiosk/voiceHealth";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -36,6 +37,7 @@ export function OutpostShell({
   const [calmOpen, setCalmOpen] = useState(false);
   const [gate, setGate] = useState(false);
   const [menu, setMenu] = useState(false);
+  useVoiceHealthReport(kiosk.state?.deviceSecret);
   // ADHD support: the bell that calls this kid back to their step.
   useFocusWatch(kiosk, { quiet: false, hush: calmOpen });
   if (!state) return null;

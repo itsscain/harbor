@@ -42,7 +42,7 @@ import { daysOffFrom } from "@/lib/kiosk/dayOff";
 import { effectiveHouseMode, houseModeMeta, readHouseMode } from "@/lib/command";
 import { HOUSE_MODE_ICON } from "./HouseModeLayer";
 import { nextBirthday } from "@/lib/kiosk/birthday";
-import { speak, cheer, greetLine, feedback } from "@/lib/kiosk/feedback";
+import { speak, speakAfter, stopSpeaking, cheer, greetLine, feedback } from "@/lib/kiosk/feedback";
 import { ageBand, FOCUS_BACK, FOCUS_ONTIME, FOCUS_PLAN, FOCUS_STILL, GROUNDED_FRUSTRATED, GROUNDED_OPEN, GROUNDED_PAUSED, pickLine } from "@/lib/kiosk/coach";
 import { activeStreak } from "@/lib/kiosk/streak";
 import { StreakBadge } from "./StreakBadge";
@@ -651,8 +651,9 @@ export function ChildView({
     const style = activeRoutine.celebration_style;
     if (arrives && style !== "calm" && style !== "voyage") later(() => setArrived({ n, title: activeRoutine.name }), 1000);
     if ((settings.autoRead || guided) && settings.readAloud && !p.routineDone) {
+      // (After the praise has finished, not on top of it.)
       const next = stepPlan(todo, p.done).now;
-      if (next) later(() => speak(spoken(next)), 2200);
+      if (next) speakAfter(spoken(next), true, 450);
     }
     setFocus(null);
   };
@@ -708,6 +709,7 @@ export function ChildView({
     setLeaving(null);
     setArrived(null);
     resting.current = 0;
+    stopSpeaking(); // (the praise, and the next step that was about to be read)
     book.undo(child.id);
   };
 
@@ -855,7 +857,7 @@ export function ChildView({
         feedback("navigate-in", fx);
         if (!settings.readAloud) return;
         if (timed) speak(FOCUS_PLAN);
-        later(() => speak(spoken(focusStep)), timed ? 2800 : 500);
+        speakAfter(spoken(focusStep), true, 450);
       }}
     />
   ) : onCard ? (

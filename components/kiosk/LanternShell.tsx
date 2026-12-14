@@ -20,6 +20,7 @@ import { childSettings } from "@/lib/lantern/day";
 import { speak } from "@/lib/kiosk/feedback";
 import { cn } from "@/lib/cn";
 import { SETTINGS_ASK } from "@/lib/kiosk/pinAsk";
+import { useVoiceHealthReport } from "@/lib/kiosk/voiceHealth";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 type View = { k: "home" } | { k: "routine"; id: string } | { k: "chores" };
@@ -44,6 +45,7 @@ export function LanternShell({ kiosk, childId }: { kiosk: Kiosk; childId: string
   const [resting, setResting] = useState(false);
   const [anchorOpen, setAnchorOpen] = useState(false);
   const [gate, setGate] = useState(false);
+  useVoiceHealthReport(kiosk.state?.deviceSecret);
   const [menu, setMenu] = useState(false);
   const lastActivity = useRef(Date.now());
 

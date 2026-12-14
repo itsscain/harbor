@@ -9,7 +9,6 @@ import { withinWindow } from "@/lib/kiosk/calendar";
 import { serviceDay, trustedNow, tzOf } from "@/lib/kiosk/time";
 import { spoken } from "@/lib/kiosk/steps";
 import { play, speak } from "@/lib/kiosk/feedback";
-import { firstName } from "@/lib/members";
 import { focusPhase, focusTells, focusTimes, minutesOn, stepAllowMin } from "@/lib/kiosk/focus";
 import { claimTell, dropClock, ensureClock, focusClocks, holdClock, isStarted, lastFinishedAt, ringClock, toldClock } from "@/lib/kiosk/focusClock";
 
@@ -24,8 +23,8 @@ const SETTLE_MS = 8000;
 
 /** The bell for kids with ADHD support (lib/kiosk/focus.ts), whatever the wall is showing.
  *
- *  It keeps each kid's step timed, rings when the time is used up and says the step again by
- *  name ("Milo. Brush your teeth."), three times at most, then tells a grown-up's phone once.
+ *  It keeps each kid's step timed, rings when the time is used up and says the step again (its
+ *  card lights up, so it's plain whose it is), three times at most, then tells a grown-up's phone once.
  *  The screens only draw what it decides (the ring, "Still going"). Nothing rings for a routine
  *  a kid hasn't started, in the wall's quiet hours (`quiet`), or while someone is taking a
  *  breath (`hush`). */
@@ -76,7 +75,9 @@ export function useFocusWatch(kiosk: Kiosk, opts: { quiet: boolean; hush: boolea
             const sound = s.sound !== false && !o.quiet;
             play("bell", sound, 0.85);
             if (!o.quiet) o.onRing?.(child.id);
-            if (sound && s.readAloud !== false) window.setTimeout(() => speak(`${firstName(child.name)}. ${spoken(step)}`), 950);
+            // (The step's own line, so it's the recorded Harbor voice wherever there is one. A
+            // name in front would be words nobody recorded: the tablet's own voice, or silence.)
+            if (sound && s.readAloud !== false) window.setTimeout(() => speak(spoken(step)), 950);
           } else if (phase === "tell") {
             toldClock(child.id);
             if (focusTells(child) && claimTell(day, child.id, c.routineId)) k.requestSomething(child.id, "focus_stuck", { amount: minutesOn(c, now), body: step.label });

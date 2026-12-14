@@ -72,7 +72,7 @@ export function StepStage({
   const parts = all.every((_, i) => ticks.includes(i)) ? [] : all;
   const minutes = stepMinutes(step);
   return (
-    <div className="step-in now-step" style={{ animationDelay: `${delay}ms` }}>
+    <div className="step-in now-step" data-asking={clock?.waiting || undefined} style={{ animationDelay: `${delay}ms` }}>
       <div className="now-words">
         <StepPicture step={step} tone={tone} id={timerId} minutes={minutes} sound={sound} hear={hear} small={parts.length > 2 && !narrow} dense={dense} clock={clock} onSpeak={onSpeak} />
         <div className="now-text">

@@ -20,8 +20,8 @@
 //     2022); nobody has tested a ring like this one. It is OPTIONAL ("Time ring and bell",
 //     children.settings.focusClock): many kids with ADHD are anxious too, and a clock can press.
 //     It has no numbers to race, nothing red, no way to fail, and "Still going" buys more time.
-//   • The bell — when a step's time is used up the wall rings and says the step again, by name,
-//     three times at most, then tells a grown-up once. Remembering "at a time" is the weak spot;
+//   • The bell — when a step's time is used up the wall rings and says the step again, three
+//     times at most, then tells a grown-up once. Remembering "at a time" is the weak spot;
 //     remembering "when something cues me" is not (Talbot et al. 2018: a small set of studies).
 //   • A plan made before they start — "When the bell rings, come back here", an if-then plan
 //     (Gawrilow & Gollwitzer 2008: one lab, single sessions).

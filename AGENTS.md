@@ -581,7 +581,8 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   for a fun step or one done with a grown-up) drawn by `StepStage clock` as a ring + "4 min" (whole
   minutes, never seconds); (4) **the bell** (`focus/useFocusWatch.ts`, mounted in KioskShell and
   OutpostShell, so it works on any tab and wakes a resting wall): when the time is used up it plays the
-  bell and says "<Name>. <step>", the card shows "Still doing this?" + *Still going* (answering = more
+  bell and says the step again (the step's own line, so it's the recorded voice; never a name in front,
+  which nobody recorded), the card shows "Still doing this?" + *Still going* (answering = more
   time; a touch on their step answers too), three bells at most, three minutes apart, then ONE system
   request `focus_stuck` (`SYSTEM_REQUEST_KINDS`; once per kid, routine and day; `notify-request` →
   category `routines`; Today's Needs you shows it with *Got it*; only news for 45 minutes; never counts
@@ -596,6 +597,23 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   in coach.ts (`check-coach --write`, then `gen-voice-kokoro`). Preview:
   `/dev/wall?view=child|today&now=1&focus=1` (`&zero=1` nobody has begun, `&bell=1` the bell rings a few
   seconds in), `/dev/kid?tab=about&focus=1`.
+- **The Harbor voice heals itself (2026-12-14)** — `lib/kiosk/voice.ts`: a spoken line tries the tablet's
+  saved copy (IndexedDB `harbor-voice`), then the shared library (`/voice-manifest.json` → `/voice/*.wav`,
+  Kokoro "Bella", recorded by `scripts/gen-voice-kokoro.mjs`), then the tablet's own voice. Every tier must
+  really PLAY or the next one is tried (`playBuffer` → played | stale | bad | blocked): a saved clip that
+  won't read is dropped and fetched again. It used to be trusted, so one unreadable copy meant that step
+  was silent for good — and Safari can hand back an unreadable saved Blob after a reload, which walls now
+  do for every release. So: clips are saved as plain bytes (`ArrayBuffer`, never a Blob; old Blobs are
+  converted or dropped on first read); the manifest is asked for by build (`?v=<BUILD>`, `no-cache`), so a
+  new release's lines are known at once; audio is resumed from ANY state but "running" (Safari's
+  "interrupted" too) and never awaited for good; the first touch after a load primes the device voice
+  (`primeSpeech` in audioctx.ts). **A screen reports how its voice is doing**: `voiceHealthNote()` →
+  `lib/kiosk/voiceHealth.ts` → `/api/kiosk/health` → `device_pairings.status_note` ("voice: said 14 (saved
+  9, library 5, device voice 0) · replaced 31 unreadable · blocked 0 · … · iPadOS 17.5 Safari 17.5,
+  installed") — READ THAT before guessing what a family's tablet is doing; nobody can hear it from here.
+  Words the wall says by itself should be lines in the library (a made-up sentence falls to the device
+  voice). To see what a screen says and when: scratch `voice-probe.mjs`; the unreadable-clip case:
+  `voice-break.mjs`.
 - **Guides and What's new (phone)**: `lib/help.ts` = every how-to (two to four steps that name the REAL
   buttons, written `*like this*` so they print bold, one `note`, one `go` link), shown by
   `components/app/help/HelpGuide.tsx` at `/app/help` (`?open=<id>` opens one), found from More's search
