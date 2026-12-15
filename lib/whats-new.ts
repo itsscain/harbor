@@ -29,7 +29,7 @@ export const RELEASES: Release[] = [
   {
     id: "2026-12-15",
     when: "December 15",
-    headline: "Slips: what went wrong, and how it gets made right",
+    headline: "Slips, and making it right",
     items: [
       {
         title: "Slips",

@@ -149,8 +149,8 @@ function KidNow({ kid, slipKit, open, onToggle }: { kid: TodayKid; slipKit?: Sli
             <GroundSwitch kidId={kid.id} kidName={kid.name} grounded={kid.grounded} until={kid.groundedUntilLabel ?? null} compact />
           </div>
           {kid.slips && (kid.slips.today > 0 || kid.slips.open > 0 || kid.slips.bin) && (
-            <Link href={`/app/children/${kid.id}?tab=slips`} className="tap flex min-h-11 items-center justify-between gap-3 rounded-xl bg-surface-2/60 px-3.5 text-[15px] font-semibold text-fg transition hover:bg-surface-2">
-              <span className="min-w-0 truncate">
+            <Link href={`/app/children/${kid.id}?tab=slips`} className="tap flex min-h-11 items-center justify-between gap-3 rounded-xl bg-surface-2/60 px-3.5 py-2 text-[15px] font-semibold leading-snug text-fg transition hover:bg-surface-2">
+              <span className="min-w-0">
                 {kid.slips.today === 0 ? "No slips today" : kid.slips.today === 1 ? "1 slip today" : `${kid.slips.today} slips today`}
                 <span className={cn("font-medium", kid.slips.over ? "text-beacon" : "text-fg-muted")}>
                   {kid.slips.open > 0 ? ` · ${kid.slips.open} to make right` : kid.slips.over ? " · past the good-day line" : ""}
