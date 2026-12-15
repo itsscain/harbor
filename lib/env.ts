@@ -51,6 +51,11 @@ export const serverEnv = {
   get vapidSubject() {
     return process.env.VAPID_SUBJECT ?? "";
   },
+  // The Claude API key behind the slips coach (lib/ai/slips.ts), for every family on this
+  // server unless one has set its own. Server-only: it never reaches a browser or a wall.
+  get anthropicApiKey() {
+    return process.env.ANTHROPIC_API_KEY ?? "";
+  },
 };
 
 /** True only when the VAPID keys needed to send web push are present. The app runs fine

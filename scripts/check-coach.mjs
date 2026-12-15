@@ -3,13 +3,16 @@
 //   node scripts/check-coach.mjs          → reports any line missing from the library
 //   node scripts/check-coach.mjs --write  → adds missing lines to scripts/voice-phrases.json
 //                                           ("coach"); then run node scripts/gen-voice-kokoro.mjs
+import { createJiti } from "jiti";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
-const { COACH_LINES } = await import(pathToFileURL(join(ROOT, "lib/kiosk/coach.ts")).href);
+// (jiti, as the other checks use: coach.ts imports the starter slips through the "@/" alias.)
+const jiti = createJiti(import.meta.url, { alias: { "@/": ROOT.split("\\").join("/") + "/" } });
+const { COACH_LINES } = await jiti.import(pathToFileURL(join(ROOT, "lib/kiosk/coach.ts")).href);
 
 // MUST stay byte-identical to normalizeForSpeech in lib/kiosk/voice.ts + gen-voice-kokoro.mjs.
 const EMOJI_RE =

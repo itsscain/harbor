@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useOptimistic, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Check, ChevronDown, ChevronRight, MessageSquare, Star, Wind } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, MessageSquare, Star, Ticket, Wind } from "lucide-react";
 import { MiniAvatar } from "@/components/ui/Chips";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
@@ -11,19 +11,26 @@ import { calmBreath } from "@/app/app/(parent)/quick-actions";
 import { QuickStars } from "@/components/app/kids/QuickStars";
 import { GroundSwitch } from "@/components/app/kids/KidTodayParts";
 import type { TodayKid } from "@/lib/today";
+import { SlipSheet } from "@/components/app/slips/SlipSheet";
+import { slipChoices } from "@/lib/slips";
+import { firstName } from "@/lib/members";
+
+/** What a grown-up logs a slip from (the family's named slips and rules), and whether the AI
+ *  helper is set up. The same for every row. */
+export type SlipKit = { rules: NonNullable<import("@/lib/today").TodayModel["slipRules"]>; coach: boolean };
 import { cn } from "@/lib/cn";
 
 /** Every kid, right now, as one short list: a row each (what they're on and how far, their
  *  chores, their stars). Tap a row and the things a parent does most open right under it —
  *  stars in ONE more tap, a note, a calm breath, the grounding switch, their whole day. One row
  *  is open at a time, so a family of six still fits on a screen. */
-export function KidsNow({ kids }: { kids: TodayKid[] }) {
+export function KidsNow({ kids, slipKit }: { kids: TodayKid[]; slipKit?: SlipKit }) {
   // (An only child has nothing to fold away for.)
   const [open, setOpen] = useState<string | null>(kids.length === 1 ? kids[0].id : null);
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
       {kids.map((k) => (
-        <KidNow key={k.id} kid={k} open={open === k.id} onToggle={() => setOpen((o) => (o === k.id ? null : k.id))} />
+        <KidNow key={k.id} kid={k} slipKit={slipKit} open={open === k.id} onToggle={() => setOpen((o) => (o === k.id ? null : k.id))} />
       ))}
     </ul>
   );
@@ -105,8 +112,9 @@ function KidSummary({ kid, stars }: { kid: TodayKid; stars: number }) {
   );
 }
 
-function KidNow({ kid, open, onToggle }: { kid: TodayKid; open: boolean; onToggle: () => void }) {
+function KidNow({ kid, slipKit, open, onToggle }: { kid: TodayKid; slipKit?: SlipKit; open: boolean; onToggle: () => void }) {
   const quick = useQuickAdd();
+  const [slipping, setSlipping] = useState(false);
   const { run, pending } = useQuickAction();
   // Stars given from here show at once; the real total follows.
   const [stars, addStars] = useOptimistic(kid.stars, (cur: number, d: number) => cur + d);
@@ -121,7 +129,7 @@ function KidNow({ kid, open, onToggle }: { kid: TodayKid; open: boolean; onToggl
       {open && (
         <div className="row-settle max-w-xl space-y-2 px-4 pb-4 pt-0.5">
           <QuickStars kidId={kid.id} kidName={kid.name} optimistic={addStars} />
-          <div className="grid grid-cols-3 gap-2">
+          <div className={cn("grid gap-2", slipKit ? "grid-cols-4" : "grid-cols-3")}>
             <QuickButton icon={MessageSquare} onClick={() => quick.open("note", kid.id)} label={`Send ${kid.name} a note`}>
               Note
             </QuickButton>
@@ -133,12 +141,32 @@ function KidNow({ kid, open, onToggle }: { kid: TodayKid; open: boolean; onToggl
             >
               Calm
             </QuickButton>
+            {slipKit && (
+              <QuickButton icon={Ticket} onClick={() => setSlipping(true)} label={`Log a slip for ${kid.name}, or a star for doing it right`}>
+                Slip
+              </QuickButton>
+            )}
             <GroundSwitch kidId={kid.id} kidName={kid.name} grounded={kid.grounded} until={kid.groundedUntilLabel ?? null} compact />
           </div>
+          {kid.slips && (kid.slips.today > 0 || kid.slips.open > 0 || kid.slips.bin) && (
+            <Link href={`/app/children/${kid.id}?tab=slips`} className="tap flex min-h-11 items-center justify-between gap-3 rounded-xl bg-surface-2/60 px-3.5 text-[15px] font-semibold text-fg transition hover:bg-surface-2">
+              <span className="min-w-0 truncate">
+                {kid.slips.today === 0 ? "No slips today" : kid.slips.today === 1 ? "1 slip today" : `${kid.slips.today} slips today`}
+                <span className={cn("font-medium", kid.slips.over ? "text-beacon" : "text-fg-muted")}>
+                  {kid.slips.open > 0 ? ` · ${kid.slips.open} to make right` : kid.slips.over ? " · past the good-day line" : ""}
+                  {kid.slips.bin ? ` · ${kid.slips.bin}` : ""}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
+            </Link>
+          )}
           <Link href={`/app/children/${kid.id}`} className="tap flex min-h-11 items-center justify-between rounded-xl bg-surface-2/60 px-3.5 text-[15px] font-semibold text-fg transition hover:bg-surface-2">
             {kid.name}&apos;s day, routines and chores <ChevronRight className="h-4 w-4 text-fg-subtle" aria-hidden />
           </Link>
         </div>
+      )}
+      {slipKit && (
+        <SlipSheet open={slipping} onClose={() => setSlipping(false)} kid={{ id: kid.id, name: firstName(kid.name) }} choices={slipChoices(slipKit.rules, kid.slips?.focus ?? [])} today={kid.slips?.today ?? 0} goal={kid.slips?.goal ?? 3} allowed={kid.slips?.allowed ?? true} coach={slipKit.coach} />
       )}
     </li>
   );

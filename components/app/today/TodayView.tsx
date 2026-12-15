@@ -37,7 +37,7 @@ export function TodayView({ m }: { m: TodayModel }) {
 
       {m.kids.length > 0 && (
         <Section title="Kids">
-          <KidsNow kids={m.kids} />
+          <KidsNow kids={m.kids} slipKit={m.slipRules ? { rules: m.slipRules, coach: m.slipCoach === true } : undefined} />
         </Section>
       )}
 

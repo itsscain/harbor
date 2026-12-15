@@ -597,6 +597,51 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   in coach.ts (`check-coach --write`, then `gen-voice-kokoro`). Preview:
   `/dev/wall?view=child|today&now=1&focus=1` (`&zero=1` nobody has begun, `&bell=1` the bell rings a few
   seconds in), `/dev/kid?tab=about&focus=1`.
+- **Slips, and the bin (0100, 2026-12-15)** — for a kid who keeps breaking rules or forgetting
+  things. **ONE set of rules: `lib/slips.ts`** (pure; its header says how sure the research is about
+  each piece — a few named daily goals with a reward are well supported; a visible list of mistakes,
+  streaks and multi-day earn-backs are NOT tested; **say no more than that anywhere**, never "proven",
+  never a treatment, the log is "a family's notes"). `node scripts/check-slips.mjs` checks them.
+  **A slip** (`slips`: label + picture + `fix` = what makes it right, a grown-up's `note` that never
+  reaches a wall, `happened_at`, `fixed_at`/`fixed_by`, `sent_back_at`) is a RECORD: it takes nothing
+  away and never a star. A family's named slips are `house_rules` rows of kind **`slip`** (title =
+  what happened, detail = what makes it right); a slip can name an ordinary rule too; a family with
+  none gets `SLIP_STARTERS` (`slipChoices`). **A good day** = the family day at or under the kid's
+  goal (`children.settings.slipGoal`, default 3); it pays the SAME evening (`goodDayMinute`: half an
+  hour before bedtime, else 7 PM; `slipStars` default 2, +1 for a day with none; the pulse →
+  `settleSlips` → `slip_good_day`, once per kid and day) for EVERY kid of a family that is using
+  slips (`slipsInUse`: any slip in 14 days). A slip nobody fixed lapses from the kid's screen after 3
+  days (`SLIP_OPEN_DAYS`); never more than 8 a day (`SLIP_DAY_MOST`, also in `slip_apply`); from 5
+  the phone offers a calm breath instead. **The bin** (`bin_items`) ALWAYS has a clock: `ends_at`
+  (3 days at most; the DB refuses more than 4), one decision of up to 3 things, nothing added while
+  one runs, and `early_on_fix` brings it back once something was made right since it went in and
+  nothing is left (`bin_settle` + the `slips_settle_bin_t` trigger = every writer; `binStatus` reads
+  the rule the same way, so an offline wall is right too). A kid's things are
+  `children.settings.things`; never a need. **Private**: slips show on the kid's OWN screen
+  (`slips/SlipStrip` in ChildView → `slips/SlipsView`: cards with a press-and-hold "I made it right",
+  today against the good-day line, good days as dots, "Working on" = `settings.slipFocus`, the bin
+  `slips/Bin`); the Today board shows a count of what's left to make right ONLY when
+  `households.settings.slipsOnBoard` (`slipsOnBoard`, off by default). **Sync**: the snapshot carries
+  `slips` (15 days) and `bin_items` as COMPLETE lists every pull, without the note (`withUnsentSlips`
+  keeps what the wall did and hasn't sent); push categories **`slip_ops:fix`** (the kid) and
+  **`slip_ops:add`** (a grown-up at the wall: Settings → *Log a slip*, or the Slips page behind the
+  PIN) are in `categoryOf` AND the RPC's `accepts`. **Phone**: Today row → *Slip* (`SlipSheet`:
+  one tap per named slip with a *+1* star for "caught doing it right" beside each; *Something else*),
+  kid page → *Slips* tab (`KidSlipsView` over `lib/slips-load.ts`: to act on, the bin `BinSheet`,
+  *Keeps slipping* → a routine step `applyCue`, two weeks of patterns, a goal suggested from the
+  kid's own numbers `suggestGoal`, *Share the notes*), House rules → *Slips* + the Today-board
+  switch; actions in `app/app/(parent)/slips/slip-actions.ts`. Notification kind **`slips`**
+  (`/api/cron/notify-slip` from the `slips_notify` trigger for a kid's fix and wall-logged slips;
+  the action tells the other grown-ups; the pulse tells when a thing is due back and a good day).
+  **The AI helper** (`lib/ai/slips.ts`, `/api/ai/slips`, UI `components/app/slips/Coach.tsx`): for the
+  grown-up only; "Write it up" (a parent's own words → the two lines for the kid's screen, a guess at
+  why, what to say, what to set up next time with one-tap applies checked against the kid's own
+  routines) and "Read these two weeks". It only suggests; nothing is logged or changed by the model.
+  Key: the family's `ai_config` or the server's **`ANTHROPIC_API_KEY`** (`serverEnv.anthropicApiKey`;
+  `coachOn`), model `claude-opus-5-5` with structured output and a server-side fallback, 40 asks a
+  day per family, the kid's name is never sent (`{name}`). New spoken lines: `SLIP_LINES` in coach.ts.
+  Previews: `/dev/wall?view=child&slips=2&fixed=1&week=1&bin=1|2|back&board=1`,
+  `/dev/kid?tab=slips&coach=1&bin=1`, `/dev/today`.
 - **The Harbor voice heals itself (2026-12-14)** — `lib/kiosk/voice.ts`: a spoken line tries the tablet's
   saved copy (IndexedDB `harbor-voice`), then the shared library (`/voice-manifest.json` → `/voice/*.wav`,
   Kokoro "Bella", recorded by `scripts/gen-voice-kokoro.mjs`), then the tablet's own voice. Every tier must

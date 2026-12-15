@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, Compass, RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Wrench } from "lucide-react";
+import { Bell, Compass, RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Ticket, Wrench } from "lucide-react";
 import { VoiceDebug } from "./VoiceDebug";
 import { VersionLine } from "./VersionLine";
 import { IdentifyFlash } from "./IdentifyFlash";
@@ -20,6 +20,7 @@ import { CalmCorner } from "./CalmCorner";
 import { ParentGate } from "./ParentGate";
 import { VoiceButton } from "./VoiceButton";
 import { HouseRules } from "./HouseRules";
+import { SlipLog } from "./slips/SlipLog";
 import { KButton, KSegmented, KSheet } from "./ui";
 import { moveScreens } from "./fx/transition";
 import { RestLayer, RestScreen } from "./rest/RestScreen";
@@ -109,6 +110,7 @@ export function KioskShell({
   const [filter, setFilter] = useState<string | null>(null);
   const [calmOpen, setCalmOpen] = useState(false);
   const [houseRulesOpen, setHouseRulesOpen] = useState(false);
+  const [slipFor, setSlipFor] = useState<string | null>(null);
   const [gate, setGate] = useState(false);
   const [menu, setMenu] = useState(false);
   // (After a release loaded itself while the wall was resting, it comes straight back to rest.)
@@ -302,6 +304,7 @@ export function KioskShell({
       setFilter(null);
       setCalmOpen(false);
       setHouseRulesOpen(false);
+      setSlipFor(null);
       setMenu(false);
       setGate(false);
       // (A look around nobody is following steps aside. An offer nobody answered waits: it's
@@ -380,6 +383,7 @@ export function KioskShell({
   if (!state || !snap) return null;
 
   const children = snap.children;
+  const slipChild = slipFor ? (children.find((c) => c.id === slipFor) ?? null) : null;
   // (Re-read each time the clock ticks, so a mode that was set "for an hour" ends on its own.)
   const houseMode = houseModeMeta(readHouseMode(settings, new Date(now)).mode);
   // A household of one grown-up (a grandparent's own wall): Today IS their day.
@@ -499,7 +503,7 @@ export function KioskShell({
                     members={members}
                     onOpenMember={openMember}
                     onOpenLearn={openLearn}
-                    onOpenRules={(snap.house_rules ?? []).length ? () => setHouseRulesOpen(true) : null}
+                    onOpenRules={(snap.house_rules ?? []).some((r) => r.kind !== "slip") ? () => setHouseRulesOpen(true) : null}
                   />
                 )}
               </main>
@@ -584,8 +588,14 @@ export function KioskShell({
               setIntroFor(id);
               setView({ k: "child", id });
             }}
+            onSlip={(id) => {
+              setMenu(false);
+              setSlipFor(id);
+            }}
           />
         )}
+        {/* A grown-up logs a slip at the wall (the PIN was just asked for Settings). */}
+        {slipChild && <SlipLog kiosk={kiosk} child={slipChild} onClose={() => setSlipFor(null)} />}
 
         {tour && view.k === "wall" && !rest.shown && !gate && !menu && (
           <WallTour
@@ -667,7 +677,10 @@ function ParentMenu({
   onQuickAnchor,
   onTour,
   onKidIntro,
+  onSlip,
 }: {
+  /** Log a slip for this kid. */
+  onSlip: (childId: string) => void;
   kiosk: Kiosk;
   look: Look;
   onLook: (l: Look) => void;
@@ -685,6 +698,7 @@ function ParentMenu({
   const [resettingPoints, setResettingPoints] = useState(false);
   const [anchorPick, setAnchorPick] = useState(false);
   const [tourPick, setTourPick] = useState(false);
+  const [slipPick, setSlipPick] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
   const prefs = useWallPrefs();
   const children = kiosk.state?.snapshot.children ?? [];
@@ -773,6 +787,21 @@ function ParentMenu({
                     style={{ background: `${childColor(c)}22` }}
                   >
                     {c.name}&apos;s screen
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {/* A slip, logged here in the kitchen: it lands on that kid's own screen. */}
+          {children.length === 0 ? null : !slipPick ? (
+            <MenuRow icon={Ticket} label="Log a slip" onClick={() => (children.length === 1 ? onSlip(children[0].id) : setSlipPick(true))} />
+          ) : (
+            <div className="tide-fade rounded-xl bg-kraise p-3">
+              <p className="px-1 pb-2 text-[15px] font-semibold text-kmute">A slip for…</p>
+              <div className="flex flex-wrap gap-2">
+                {children.map((c) => (
+                  <button key={c.id} onClick={() => onSlip(c.id)} className="kiosk-tap min-h-11 rounded-xl px-4 py-2.5 font-semibold text-ktext ring-1 ring-kline/55" style={{ background: `${childColor(c)}22` }}>
+                    {c.name}
                   </button>
                 ))}
               </div>

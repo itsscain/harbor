@@ -7,6 +7,8 @@ import { KidHeader, KidTabs, parseKidTab } from "@/components/app/kids/KidChrome
 import { KidTodayView, KidRoutinesView, KidChoresView, KidAboutView, KidLearnView } from "@/components/app/kids/KidTabViews";
 import { loadKidLearn, nowDate } from "@/lib/learn/parent";
 import { tzFromSettings } from "@/lib/tz";
+import { loadKidSlips } from "@/lib/slips-load";
+import { KidSlipsView } from "@/components/app/slips/KidSlipsView";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 // A kid's page: their face and stars up top, then plain tabs — Today, Routines, Chores & stars,
-// Learn, About. Each tab loads only what it shows.
+// Slips, Learn, About. Each tab loads only what it shows.
 export default async function KidPage({
   params,
   searchParams,
@@ -41,6 +43,10 @@ export default async function KidPage({
   } else if (tab === "chores") {
     const d = await loadKidChores(supabase, household, kid.id);
     body = <KidChoresView kid={kid} chores={d.chores} kids={d.kids} storeCount={d.storeCount} />;
+  } else if (tab === "slips") {
+    const data = await loadKidSlips(supabase, household, kid.id);
+    if (!data) notFound();
+    body = <KidSlipsView data={data} />;
   } else if (tab === "learn") {
     const tz = tzFromSettings(household.settings as Record<string, unknown> | null);
     body = <KidLearnView kid={kid} data={await loadKidLearn(supabase, kid, tz)} now={nowDate()} />;

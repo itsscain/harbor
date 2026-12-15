@@ -82,7 +82,7 @@ export const FAMILY_GROUP: NavGroup = {
   heading: "Your family",
   items: [
     { href: "/app/store", label: "Rewards", desc: "What kids spend their stars on", icon: Gift, find: "stars store prizes goal grounded time off" },
-    { href: "/app/rules", label: "House rules", desc: "Rules, and what happens next", icon: ScrollText, find: "consequences agreement" },
+    { href: "/app/rules", label: "House rules", desc: "Rules, slips, and what happens next", icon: ScrollText, find: "consequences agreement slips slip behavior behaviour bin" },
     { href: "/app/calm", label: "Calm tools", desc: "Breathing, feelings, stories", icon: Wind, find: "breathe calm corner feelings anchor" },
     { href: "/app/messages", label: "Message board", desc: "Notes pinned to the wall", icon: StickyNote, find: "note notes pin message" },
   ],

@@ -21,6 +21,7 @@ import { memberMap, toMembers } from "@/lib/members";
 import { dayKeyInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 import { activeGroundingFor, readTimeOff, timeOffOffer } from "@/lib/kiosk/grounding";
 import { trustedNow } from "@/lib/kiosk/time";
+import { SLIP_STARTERS } from "@/lib/slips";
 import { focusClocks, ringClock } from "@/lib/kiosk/focusClock";
 
 // Development-only mock wall for Harbor 3: the real KioskShell over an in-memory family —
@@ -419,7 +420,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false }: { /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false }: { /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -436,6 +437,34 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     // ?focus=1 — ADHD support is on for every kid · ?zero=1 — nobody has begun ("Let's go").
     if (focus) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.map((c) => ({ ...c, settings: { ...(c.settings as Record<string, unknown>), focus: true } })) } };
     if (zero) s = { ...s, progress: {} };
+    // ?slips=N &fixed=N &week=1 &bin=1|2|back &board=1 — Milo's slips and his bin.
+    if (slips != null || fixed != null || week || bin) {
+      const ago = (min: number) => new Date(clock - min * 60_000).toISOString();
+      const mk = (i: number, minAgo: number, done: boolean, kid = CADE) => {
+        const t = SLIP_STARTERS[i % SLIP_STARTERS.length];
+        return { id: `sl-${kid.slice(-2)}-${i}-${minAgo}`, child_id: kid, rule_id: null, label: t.title, emoji: t.emoji, fix: t.fix, happened_at: ago(minAgo), fixed_at: done ? ago(Math.max(1, minAgo - 12)) : null, fixed_by: done ? "kid" : null, via: "phone" };
+      };
+      const list = [
+        ...Array.from({ length: Math.max(0, slips ?? 0) }, (_, i) => mk(i, 14 + i * 47, false)),
+        ...Array.from({ length: Math.max(0, fixed ?? 0) }, (_, i) => mk(i + 4, 190 + i * 55, true)),
+        ...(week ? [mk(2, 1440 + 200, true), mk(3, 2 * 1440 + 100, true), mk(1, 2 * 1440 + 300, false), mk(0, 2 * 1440 + 400, true), mk(5, 2 * 1440 + 500, true), mk(6, 4 * 1440 + 60, true), mk(1, 5 * 1440 + 60, true), mk(7, 5 * 1440 + 200, true)] : []),
+        ...(week ? [mk(1, 3 * 1440 + 90, true, s.snapshot.children[0]?.id ?? CADE)] : []),
+      ];
+      const tonight = new Date(clock + 4 * 3_600_000).toISOString();
+      const binItem = (id: string, name: string, emoji: string, o: Record<string, unknown> = {}) => ({ id, child_id: CADE, name, emoji, reason: null, started_at: ago(50), ends_at: tonight, early_on_fix: true, returned_at: null, ...o });
+      const bins = bin === "1" ? [binItem("b1", "Tablet", "📱")] : bin === "2" ? [binItem("b1", "Tablet", "📱", { reason: "Screens before chores" }), binItem("b2", "Game console", "🎮")] : bin === "back" ? [binItem("b1", "Tablet", "📱", { returned_at: ago(8), returned_how: "fixed" })] : [];
+      s = {
+        ...s,
+        snapshot: {
+          ...s.snapshot,
+          slips: list,
+          bin_items: bins,
+          house_rules: [...(s.snapshot.house_rules ?? []), ...SLIP_STARTERS.slice(0, 6).map((t, i) => ({ id: `hs${i}`, kind: "slip" as const, title: t.title, detail: t.fix, emoji: t.emoji, sort_order: 10 + i }))],
+          children: s.snapshot.children.map((c) => (c.id === CADE ? { ...c, settings: { ...(c.settings as Record<string, unknown>), slipFocus: ["hs0", "hs1", "hs2"] } } : c)),
+          ...(board ? { household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), slipsOnBoard: true } } } : {}),
+        },
+      };
+    }
     // ?waiting=1 — Milo asked for a reward, went to find a grown-up, and the wall went back to Today.
     if (waiting && typeof window !== "undefined") {
       const item = (s.snapshot.store_items ?? [])[0];
@@ -615,6 +644,13 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           const day = s.medProgress?.[childId]?.completed ?? [];
           return { ...s, medProgress: { ...(s.medProgress ?? {}), [childId]: { date: dayKey(0), completed: [...day, `${m.id}:${time}`] } } };
         }),
+      fixSlip: (id: string) =>
+        setState((s) => ({ ...s, snapshot: { ...s.snapshot, slips: (s.snapshot.slips ?? []).map((x) => (x.id === id ? { ...x, fixed_at: new Date().toISOString(), fixed_by: "kid" } : x)) } })),
+      addSlip: (childId: string, what: { rule_id?: string | null; label: string; emoji?: string | null; fix?: string | null }) =>
+        setState((s) => ({
+          ...s,
+          snapshot: { ...s.snapshot, slips: [...(s.snapshot.slips ?? []), { id: `sl${Date.now()}`, child_id: childId, rule_id: what.rule_id ?? null, label: what.label, emoji: what.emoji ?? null, fix: what.fix ?? null, happened_at: new Date().toISOString(), fixed_at: null, via: "wall" }] },
+        })),
       addListItem: (name: string, opts?: { list_kind?: string; list_id?: string | null }) =>
         setState((s) => ({
           ...s,

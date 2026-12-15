@@ -11,6 +11,8 @@
 // Every spoken line here is in the pre-recorded voice library (scripts/voice-phrases.json →
 // "coach"), so it is always the warm Harbor voice. `node scripts/check-coach.mjs` checks that.
 
+import { SLIP_FIX_DEFAULT, SLIP_STARTERS } from "@/lib/slips";
+
 export type AgeBand = "little" | "middle" | "big";
 
 /** Whole years from a "YYYY-MM-DD" birthday to a "YYYY-MM-DD" family day. */
@@ -141,7 +143,32 @@ export const MOVE_SAY = {
 } as const;
 
 /** Every line the coach can say — the voice library must hold each one. */
+// ── Slips, and the bin ──────────────────────────────────────────────────────────────────────
+// What happened is said once, plainly. Everything after that is about making it right. Never a
+// telling-off, never a name called out across the kitchen.
+
+/** A slip arrives on a kid's own screen. */
+export const SLIP_NEW = "A slip. Here is what makes it right.";
+/** Their slips page opens with something still to do. */
+export const SLIP_OPEN = "Here is what to make right.";
+/** They made one right. */
+export const SLIP_FIXED = ["Made right. Thank you.", "That is made right.", "Fixed. Nice."];
+/** That was the last one. */
+export const SLIP_ALL_FIXED = "All made right.";
+/** A grown-up looked and it isn't done yet. */
+export const SLIP_NOT_YET = "Not yet. Have another look.";
+/** A quick tap on a button that takes a hold. */
+export const SLIP_HOLD = "Press and hold when it is done.";
+/** The good day's stars land, the same evening. */
+export const SLIP_GOOD_DAY = "That was a good day.";
+/** A thing is in the bin. */
+export const BIN_IN = "It is in the bin for now. Here is when it comes back.";
+export const BIN_SOONER = "Make everything right and it comes back sooner.";
+export const BIN_BACK = "It is back.";
+export const SLIP_LINES: string[] = [SLIP_NEW, SLIP_OPEN, ...SLIP_FIXED, SLIP_ALL_FIXED, SLIP_NOT_YET, SLIP_HOLD, SLIP_GOOD_DAY, BIN_IN, BIN_SOONER, BIN_BACK];
+
 export const COACH_LINES: string[] = [
+  ...new Set([
   ...Object.values(KID_INTRO_LINES),
   FOCUS_PLAN,
   ...FOCUS_ONTIME,
@@ -156,6 +183,11 @@ export const COACH_LINES: string[] = [
   ...Object.values(GROUNDED_PAUSED),
   GROUNDED_FRUSTRATED,
   ...STEP_PRAISE,
+  ...SLIP_LINES,
+  // (The starter slips and what makes each right: a family that keeps them hears Harbor's voice.)
+  ...SLIP_STARTERS.flatMap((x) => [x.title, x.fix]),
+  SLIP_FIX_DEFAULT,
+  ]),
 ];
 
 const lastPick = new Map<readonly string[], number>();

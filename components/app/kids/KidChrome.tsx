@@ -28,6 +28,7 @@ const ALL_TABS = [
   { key: "today", label: "Today" },
   { key: "routines", label: "Routines" },
   { key: "chores", label: "Chores" },
+  { key: "slips", label: "Slips" },
   { key: "learn", label: "Learn" },
   { key: "about", label: "About" },
 ] as const;

@@ -51,6 +51,8 @@ import { FEATURES } from "@/lib/features";
 import { sensoryOf, intensityOf, scaleCount } from "@/lib/kiosk/motion";
 import { firstName } from "@/lib/members";
 import { StoreView } from "./StoreView";
+import { SlipStrip } from "./slips/SlipStrip";
+import { SlipsView } from "./slips/SlipsView";
 import { TransitionTimer } from "./TransitionTimer";
 import { ChildAvatar } from "./ChildAvatar";
 import { ModeSwitch, type WallMode } from "./learn/ModeSwitch";
@@ -301,6 +303,8 @@ export function ChildView({
     }
   });
   const [storeOpen, setStoreOpen] = useState(resume?.k === "reward");
+  // Their slips: a band on this screen (only theirs, only here) that opens a page of its own.
+  const [slipsOpen, setSlipsOpen] = useState(false);
   // Their timer keeps going when its page is closed (the Timer button counts down), and the
   // page comes back by itself when it's over.
   const [timerOpen, setTimerOpen] = useState(false);
@@ -1093,6 +1097,9 @@ export function ChildView({
             )}
             {timeOff.gate}
 
+            {/* Their slips, in one line: what to make right, what's in the bin, a good day. */}
+            <SlipStrip state={state} child={child} now={now} tz={tz} tone={tone} sound={settings.sound} readAloud={settings.readAloud} haptics={settings.haptics} onOpen={() => setSlipsOpen(true)} />
+
             {/* Medicine time (§4.3) — calm + separate from steps. No points, ever. */}
             {due.map(({ med, time }) => (
               <Pressable key={med.id + time} haptics={settings.haptics} onClick={() => setMedOpen({ med, time })} className="kid-strip tide-in" style={{ "--strip": tone, "--i": 1 } as CSSProperties}>
@@ -1349,7 +1356,7 @@ export function ChildView({
         />
       )}
 
-      {introOpen && !anchorOpen && !storeOpen && !gameOpen && !timerOpen && !medOpen && !approving && !arrived && !firstNote && !napNote && !corner && !moveOpen && (
+      {introOpen && !anchorOpen && !storeOpen && !slipsOpen && !gameOpen && !timerOpen && !medOpen && !approving && !arrived && !firstNote && !napNote && !corner && !moveOpen && (
         <KidIntro
           name={name}
           tone={tone}
@@ -1363,6 +1370,7 @@ export function ChildView({
       )}
 
       {storeOpen && <StoreView kiosk={kiosk} childId={child.id} tone={tone} settings={settings} resting={playResting || houseMode.pausesRewards ? houseMode.label : null} resumeItemId={resume?.k === "reward" ? resume.itemId : null} onClose={() => setStoreOpen(false)} />}
+      {slipsOpen && <SlipsView kiosk={kiosk} child={child} tone={childColor(child)} settings={settings} band={band} onClose={() => setSlipsOpen(false)} />}
       {(timerOpen || timerOver) && (
         <TransitionTimer
           kid={child.id}

@@ -16,6 +16,7 @@ import { nextStreak } from "@/lib/kiosk/streak";
 import { serviceDay, clockJumpedBack, trustedNow } from "@/lib/kiosk/time";
 import { withStamp } from "@/lib/kiosk/personDay";
 import { SKILL_THRESHOLD } from "@/lib/kiosk/skill";
+import { SLIP_FIX_DEFAULT } from "@/lib/slips";
 import { createClient } from "@/lib/supabase/client";
 import type {
   KioskState,
@@ -835,6 +836,48 @@ export function useKiosk() {
     [update],
   );
 
+  // Slips (0100). A kid says one is made right: marked here at once (it works offline) and
+  // sent with the next sync, promptly, so a thing waiting on it in the bin comes back.
+  const fixSlip = useCallback(
+    (id: string) => {
+      update((s) => {
+        const at = new Date(trustedNow(s)).toISOString();
+        const slip = (s.snapshot.slips ?? []).find((x) => x.id === id);
+        if (!slip || slip.fixed_at || !slip.fix) return s;
+        return {
+          ...s,
+          snapshot: { ...s.snapshot, slips: (s.snapshot.slips ?? []).map((x) => (x.id === id ? { ...x, fixed_at: at, fixed_by: "kid" } : x)) },
+          outbox: [...s.outbox, { kind: "slip_fix", op_id: crypto.randomUUID(), id, created_at: at }],
+        };
+      });
+      window.setTimeout(() => void runSync(), 60);
+    },
+    [update, runSync],
+  );
+  // A grown-up logs one at the wall, behind the PIN. The words come from the family's own rule
+  // when it names one (the server reads them again from its own copy).
+  const addSlip = useCallback(
+    (childId: string, what: { rule_id?: string | null; label: string; emoji?: string | null; fix?: string | null }) => {
+      const label = what.label.trim().slice(0, 80);
+      if (!label) return;
+      update((s) => {
+        const at = new Date(trustedNow(s)).toISOString();
+        const id = crypto.randomUUID();
+        const fix = (what.fix ?? "").trim().slice(0, 120) || SLIP_FIX_DEFAULT;
+        return {
+          ...s,
+          snapshot: {
+            ...s.snapshot,
+            slips: [...(s.snapshot.slips ?? []), { id, child_id: childId, rule_id: what.rule_id ?? null, label, emoji: what.emoji ?? null, fix, happened_at: at, fixed_at: null, via: "wall" }],
+          },
+          outbox: [...s.outbox, { kind: "slip_add", op_id: crypto.randomUUID(), id, child_id: childId, rule_id: what.rule_id ?? null, label, emoji: what.emoji ?? null, fix, created_at: at }],
+        };
+      });
+      window.setTimeout(() => void runSync(), 60);
+    },
+    [update, runSync],
+  );
+
   // Remove one item, or clear a list's checked-off items (Harbor 3 · P4a).
   const removeListItem = useCallback(
     (id: string) => {
@@ -900,6 +943,8 @@ export function useKiosk() {
     redeem,
     redeemStoreItem,
     groundTimeOff,
+    fixSlip,
+    addSlip,
     addListItem,
     removeListItem,
     clearCheckedItems,

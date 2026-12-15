@@ -22,11 +22,12 @@ async function ctx() {
 }
 const touch = () => revalidatePath("/app/rules");
 
-export async function saveRule(id: string | null, kind: "rule" | "consequence", formData: FormData): Promise<RuleResult> {
+export async function saveRule(id: string | null, kind: "rule" | "consequence" | "slip", formData: FormData): Promise<RuleResult> {
   const { household, supabase } = await ctx();
   const title = clip(formData.get("title"), 80);
-  if (!title) return { ok: false, error: kind === "rule" ? "Write the rule first." : "Write what happens first." };
-  const fields = { title, detail: clip(formData.get("detail"), 200), emoji: clip(formData.get("emoji"), 8) };
+  if (!title) return { ok: false, error: kind === "rule" ? "Write the rule first." : kind === "slip" ? "Say what happened first." : "Write what happens first." };
+  // (A named slip's detail is what makes it right: one thing to do, said on the kid's screen.)
+  const fields = { title, detail: clip(formData.get("detail"), kind === "slip" ? 120 : 200), emoji: clip(formData.get("emoji"), 8) };
   if (id) {
     const { error } = await supabase.from("house_rules").update(fields).eq("id", id).eq("household_id", household.id);
     if (error) return { ok: false, error: "Couldn't save that." };
@@ -43,7 +44,8 @@ export async function saveRule(id: string | null, kind: "rule" | "consequence", 
     if (error) return { ok: false, error: "Couldn't add that." };
   }
   touch();
-  return { ok: true, message: id ? "Saved" : "Added to the wall" };
+  if (kind === "slip") revalidatePath("/app");
+  return { ok: true, message: id ? "Saved" : kind === "slip" ? "Added to your slips" : "Added to the wall" };
 }
 
 export async function moveRule(id: string, dir: "up" | "down"): Promise<RuleResult> {

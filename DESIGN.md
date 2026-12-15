@@ -144,6 +144,16 @@ reads as unfinished.
   clock has no seconds to race, nothing red and no way to fail, and a grown-up can switch it off
   for a kid a clock makes anxious. Say about it only what `lib/kiosk/focus.ts` says the research
   supports: it's an organizer, never a treatment.
+- **Slips, and the bin:** a slip is drawn as a slip of paper (a stub with its picture, a
+  perforation, the words). One still to make right is warm amber; made right it takes the kid's
+  own color and a stamp. It is never red, never counts down and never names the kid across the
+  room: slips show on that kid's OWN screen, and the shared Today board shows nothing unless a
+  family switches it on (then only how many are left to make right). The screen leads with what
+  to DO, not a ledger: today against the good-day line, good days as filled dots (a day past the
+  line is simply not filled), and the bin as a crate with a clock on what's in it. Words say what
+  happened and what makes it right, never what the kid is. On the phone the star for "caught
+  doing it right" sits beside every slip, the same size. Say about it only what `lib/slips.ts`
+  says is supported; the AI helper's words are always labeled as a guess to try.
 - **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More. Today is
   short: the state of the house in two chips, the everyday tools one tap away, what needs you,
   then a row per person that opens its actions in place. Anything can be found from More's

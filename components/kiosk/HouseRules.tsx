@@ -27,7 +27,7 @@ export function HouseRules({ rules, onClose }: { rules: KioskHouseRule[]; onClos
           </KButton>
         }
       />
-      {list.length === 0 ? (
+      {ours.length + ladder.length === 0 ? (
         <div className="grid min-h-0 flex-1 place-items-center pb-16">
           <KEmpty icon={ScrollText} title="No house rules yet" hint="A grown-up can add them in the Harbor app." />
         </div>

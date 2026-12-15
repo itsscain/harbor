@@ -18,6 +18,7 @@ import {
   Star,
   Sun,
   Target,
+  Ticket,
   UtensilsCrossed,
   Users,
 } from "lucide-react";
@@ -28,7 +29,8 @@ import type { Member } from "@/lib/members";
 import { eventInvolves, eventMembers, firstName } from "@/lib/members";
 import { eventsInRange, spanOnDay, type Occurrence } from "@/lib/calendar/expand";
 import { childDayStatus, personDayStatus } from "@/lib/kiosk/childStatus";
-import { serviceDay, tzOf } from "@/lib/kiosk/time";
+import { serviceDay, trustedNow, tzOf } from "@/lib/kiosk/time";
+import { openSlips, slipsOnBoard } from "@/lib/slips";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
 import { memberInk, memberTint } from "@/lib/kiosk/colors";
@@ -633,6 +635,9 @@ function MemberRow({
     else line = { text: member.role === "caregiver" ? "Caregiver" : member.role === "sibling" ? "Big sibling" : member.role === "grandparent" ? "Grandparent" : "Grown-up", tone: "mute" };
   }
   const event = next?.kind === "event" ? next.item : null;
+  // Slips stay on a kid's own screen. Only a family that switched the board on sees this, and
+  // then only how many are still to make right: something to do, never a tally.
+  const toFix = isKid && slipsOnBoard(state.snapshot.household.settings) ? openSlips(state.snapshot.slips, member.id, trustedNow(state)).length : 0;
   const StatusIcon: LucideIcon | null = line.tone === "good" ? Check : line.tone === "calm" ? Heart : line.tone === "warn" ? Sprout : null;
   return (
     <li className={cn("tide-in min-w-0", !tight && "max-h-[112px] min-h-[62px] flex-1")} style={{ "--i": i + 2 } as CSSProperties}>
@@ -652,6 +657,12 @@ function MemberRow({
               <span className="flex shrink-0 items-center gap-1 text-kbeacon">
                 <Star className="h-[15px] w-[15px] fill-current" />
                 <Rolling value={state.points[member.id] ?? 0} className="text-[15px] font-bold" />
+              </span>
+            )}
+            {toFix > 0 && (
+              <span className="flex shrink-0 items-center gap-1 text-kwarn" role="img" aria-label={`${toFix} to make right`}>
+                <Ticket className="h-[16px] w-[16px]" strokeWidth={2.4} />
+                <span className="text-[15px] font-bold tabular-nums">{toFix}</span>
               </span>
             )}
           </span>

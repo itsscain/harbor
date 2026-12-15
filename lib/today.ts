@@ -20,6 +20,8 @@ import { FOCUS_STUCK_FRESH_MS, readHouseMode, requestSummary, requestKindMeta, t
 import { routineEmoji } from "@/lib/routine-emoji";
 import type { KioskChore, KioskEvent, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
 import { groundingInForce, untilWords } from "@/lib/kiosk/grounding";
+import { SLIP_OPEN_DAYS, binOf, binWordsShort, openSlips, readSlipSettings, slipsAllowed, tallyDay, type BinItem, type Slip } from "@/lib/slips";
+import { coachOn, loadSlipRules } from "@/lib/slips-load";
 
 // The Today screen's view model — "what needs me, how are the kids doing, what's tonight" —
 // computed server-side in the FAMILY time zone (not the server's UTC day, which used to reset
@@ -57,6 +59,9 @@ export type TodayKid = {
   routinesDone: number;
   chores: { done: number; total: number };
   allDone: boolean;
+  /** Slips (0100): today's count against their goal, what's still to make right, what's in the
+   *  bin, what they're working on, and whether they're old enough for slips at all. */
+  slips?: { today: number; goal: number; open: number; over: boolean; bin: string | null; focus: string[]; allowed: boolean };
 };
 
 export type NeedItem =
@@ -153,6 +158,10 @@ export type TodayModel = {
   setup: { steps: { label: string; hint: string; cta?: string; done: boolean; href: string; guide?: string }[]; show: boolean };
   /** What the shortcuts say under their names: how many groceries are still to get. */
   shortcuts?: { groceries: number };
+  /** Slips: the family's named slips and house rules (what a grown-up taps to log one), and
+   *  whether the AI helper is set up. */
+  slipRules?: { id: string; kind: string; title: string; detail: string | null; emoji: string | null; sort_order: number | null }[];
+  slipCoach?: boolean;
 };
 
 const toMin = (t: string): number => {
@@ -175,12 +184,20 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
 
   const { data: kidRows } = await supabase
     .from("children")
-    .select("id, name, avatar, photo_url, color, settings, sort_order")
+    .select("id, name, avatar, photo_url, color, birthday, settings, sort_order")
     .eq("household_id", household.id)
     .is("deleted_at", null)
     .order("sort_order");
   const kids = kidRows ?? [];
   const kidIds = kids.map((k) => k.id);
+  // Slips (0100): the last few days (today's count, what's still to make right), what's in the
+  // bin, and the list a grown-up logs from. Counted by lib/slips.ts, as the wall does.
+  const [{ data: slipRows }, { data: binRows }, slipRules, slipCoach] = await Promise.all([
+    supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, happened_at, fixed_at, deleted_at").eq("household_id", household.id).is("deleted_at", null).gte("happened_at", new Date(nowMs - (SLIP_OPEN_DAYS + 1) * 86_400_000).toISOString()),
+    supabase.from("bin_items").select("id, child_id, name, emoji, reason, ends_at, early_on_fix, started_at, returned_at, returned_how, deleted_at").eq("household_id", household.id).is("deleted_at", null).is("returned_at", null),
+    loadSlipRules(supabase, household.id),
+    coachOn(household.id),
+  ]);
   const kidById = new Map(kids.map((k) => [k.id, k]));
   const none = Promise.resolve({ data: [] as never[] });
 
@@ -428,6 +445,20 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       groundedUntil: groundedUntil.get(k.id) ?? null,
       groundedUntilLabel: groundedUntil.has(k.id) ? untilWords(Date.parse(groundedUntil.get(k.id)!), nowMs, tz) : null,
       groundedDay: groundedSince.has(k.id) ? Math.max(1, Math.round((Date.parse(`${todayKey}T12:00:00Z`) - Date.parse(`${groundedSince.get(k.id)}T12:00:00Z`)) / 86_400_000) + 1) : null,
+      slips: (() => {
+        const set = readSlipSettings(k.settings);
+        const tally = tallyDay((slipRows ?? []) as Slip[], k.id, todayKey, tz, set.goal);
+        const held = binOf((binRows ?? []) as BinItem[], k.id, { slips: (slipRows ?? []) as Slip[], now: nowMs });
+        return {
+          today: tally.count,
+          goal: set.goal,
+          open: openSlips((slipRows ?? []) as Slip[], k.id, nowMs).length,
+          over: tally.state === "over",
+          bin: held.length ? `${held.map((b) => b.item.name).join(" and ")} in the bin, ${binWordsShort(held[0], nowMs, tz).split(",")[0]}` : null,
+          focus: set.focus,
+          allowed: slipsAllowed(k.birthday, nowMs),
+        };
+      })(),
       routine,
       routinesToday: mine.length,
       routinesDone: mine.length - unfinished.length,
@@ -563,6 +594,8 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     tz,
     needs,
     kids: todayKids,
+    slipRules,
+    slipCoach,
     daysOff: {
       today: !!dayOffOn(daysOff, todayKey),
       list: daysOff.map((d) => ({ from: d.from, to: d.to, label: d.label ?? null, span: dayOffSpan(d, todayKey), who: (d.who ?? []).map((id) => kidById.get(id)?.name ?? "").filter(Boolean) })),

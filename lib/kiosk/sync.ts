@@ -5,6 +5,7 @@ import type { Json } from "@/lib/database.types";
 import type { LearnSnapshot } from "@/lib/learn/progress";
 import type { KioskSnapshot, KioskState, Mutation } from "./types";
 import { withStamp, withoutStamp } from "./personDay";
+import type { Slip } from "@/lib/slips";
 
 type Identified = { id: string; deleted_at?: string | null };
 
@@ -18,6 +19,23 @@ function mergeById<T extends Identified>(existing: T[], incoming: T[]): T[] {
     else map.set(row.id, row);
   }
   return Array.from(map.values());
+}
+
+/** The server's slips, plus what this wall did that hasn't landed yet: a slip a kid marked made
+ *  right stays marked, and one a grown-up just logged here stays on the list. Pure; exported
+ *  for tests. */
+export function withUnsentSlips(server: Slip[], local: Slip[], outbox: Mutation[]): Slip[] {
+  const fixes = new Map<string, string>();
+  const adds = new Set<string>();
+  for (const m of outbox) {
+    if (m.kind === "slip_fix") fixes.set(m.id, m.created_at);
+    else if (m.kind === "slip_add") adds.add(m.id);
+  }
+  if (!fixes.size && !adds.size) return server;
+  const have = new Set(server.map((s) => s.id));
+  const out = server.map((s) => (fixes.has(s.id) && !s.fixed_at ? { ...s, fixed_at: fixes.get(s.id)!, fixed_by: "kid" } : s));
+  for (const s of local) if (adds.has(s.id) && !have.has(s.id)) out.push(fixes.has(s.id) && !s.fixed_at ? { ...s, fixed_at: fixes.get(s.id)!, fixed_by: "kid" } : s);
+  return out;
 }
 
 /** Chore marks from the last 10 days only (the week chart + Today need no more). */
@@ -56,6 +74,10 @@ export function categoryOf(m: Mutation): string {
       return "list_ops:clear";
     case "request":
       return "requests";
+    case "slip_fix":
+      return "slip_ops:fix";
+    case "slip_add":
+      return "slip_ops:add";
   }
 }
 
@@ -116,6 +138,7 @@ function buildPayload(outbox: Mutation[]): Json {
   const redemptions: Json[] = [];
   const list_ops: Json[] = [];
   const requests: Json[] = [];
+  const slip_ops: Json[] = [];
   for (const m of outbox) {
     if (m.kind === "check_in")
       check_ins.push({ child_id: m.child_id, feeling: m.feeling, note: m.note, created_at: m.created_at });
@@ -202,8 +225,11 @@ function buildPayload(outbox: Mutation[]): Json {
         body: m.body,
         created_at: m.created_at,
       });
+    else if (m.kind === "slip_fix") slip_ops.push({ op: "fix", op_id: m.op_id, id: m.id, created_at: m.created_at });
+    else if (m.kind === "slip_add")
+      slip_ops.push({ op: "add", op_id: m.op_id, id: m.id, child_id: m.child_id, rule_id: m.rule_id, label: m.label, emoji: m.emoji, fix: m.fix, created_at: m.created_at });
   }
-  return { check_ins, completions, chore_dones, chore_marks, person_completions, med_logs, skill_progress, redemptions, list_ops, requests };
+  return { check_ins, completions, chore_dones, chore_marks, person_completions, med_logs, skill_progress, redemptions, list_ops, requests, slip_ops };
 }
 
 export function applyPull(state: KioskState, snap: KioskSnapshot, replace = false): KioskState {
@@ -247,6 +273,10 @@ export function applyPull(state: KioskState, snap: KioskSnapshot, replace = fals
       photos: pull(state.snapshot.photos ?? [], snap.photos),
       groundings: pull(state.snapshot.groundings ?? [], snap.groundings),
       corners: pull(state.snapshot.corners ?? [], snap.corners),
+      // Always the complete recent lists (0100): what the server has, plus what this wall did
+      // and hasn't sent yet. A server that doesn't send them yet leaves ours alone.
+      slips: Array.isArray(snap.slips) ? withUnsentSlips(snap.slips, state.snapshot.slips ?? [], state.outbox) : (state.snapshot.slips ?? []),
+      bin_items: Array.isArray(snap.bin_items) ? snap.bin_items : (state.snapshot.bin_items ?? []),
       server_time: snap.server_time,
     },
     lastSync: snap.server_time,

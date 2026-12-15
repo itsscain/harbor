@@ -8,6 +8,7 @@ import { AppTopBarProvider } from "@/components/app/AppTopBar";
 import { FirstRunWelcome } from "@/components/app/FirstRunWelcome";
 import { TodayView } from "@/components/app/today/TodayView";
 import type { TodayModel } from "@/lib/today";
+import { SLIP_STARTERS } from "@/lib/slips";
 
 const KIDS = [
   { id: "00000000-0000-0000-0000-00000000000a", name: "Leo", avatar: "🦊", photo_url: null, color: "#36C6D6" },
@@ -29,7 +30,7 @@ const MODEL: TodayModel = {
     { kind: "reminder", key: "rem1", id: "rem1", title: "Return library books", overdue: true, dueLabel: "was due Oct 1" },
   ],
   kids: [
-    { ...KIDS[0], stars: 42, status: null, grounded: false, groundedDay: null, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false },
+    { ...KIDS[0], stars: 42, status: null, grounded: false, groundedDay: null, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false, slips: { today: 2, goal: 3, open: 1, over: false, bin: "Tablet in the bin, back at 7:00 PM", focus: ["hs1"], allowed: true } },
     { ...KIDS[1], stars: 17, status: null, grounded: false, groundedDay: null, routine: null, routinesToday: 2, routinesDone: 2, chores: { done: 2, total: 2 }, allDone: true },
     { ...KIDS[2], stars: 8, status: "grounded", grounded: true, groundedDay: 3, groundedUntil: "2026-10-03T22:00:00.000Z", groundedUntilLabel: "tomorrow at 8:00 AM", routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
   ],
@@ -87,6 +88,11 @@ const MODEL: TodayModel = {
   dinner: { title: "Spaghetti night", emoji: "🍝" },
   houseMode: { mode: "normal", until: null, except: [], setAt: null },
   shortcuts: { groceries: 5 },
+  slipRules: [
+    ...SLIP_STARTERS.slice(0, 5).map((s, i) => ({ id: `hs${i}`, kind: "slip", title: s.title, detail: s.fix, emoji: s.emoji, sort_order: i })),
+    { id: "hr1", kind: "rule", title: "Be kind with words and hands", detail: null, emoji: "💛", sort_order: 0 },
+  ],
+  slipCoach: true,
   todayKey: "2026-10-03",
   daysOff: { today: false, list: [{ from: "2026-12-21", to: "2027-01-01", label: "Christmas break", span: "Dec 21 – Jan 1", who: [] }, { from: "2026-10-05", to: "2026-10-05", label: null, span: "Mon, Oct 5", who: ["Mia"] }] },
   setup: {

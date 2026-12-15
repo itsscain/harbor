@@ -9,6 +9,7 @@ export type NotifCategory =
   | "distress" // tier 1 — a child needs you (SOS / calm corner); always on
   | "approvals" // tier 2 — a chore/reward is waiting for your OK
   | "grownups" // tier 2 — a grown-up you look after has a routine past its time
+  | "slips" // tier 3 — a slip logged, one made right, the bin, a good day
   | "routines" // tier 3 — a routine finished, or was missed
   | "moments" // tier 3 — celebrations & milestones
   | "learning" // tier 3 — Harbor Learn: missions done, daily goal, units, streaks
@@ -30,6 +31,7 @@ export const CATEGORY_TIER: Record<NotifCategory, number> = {
   distress: 1,
   approvals: 2,
   grownups: 2,
+  slips: 3,
   routines: 3,
   moments: 3,
   learning: 3,
@@ -44,6 +46,7 @@ export const CATEGORY_LABEL: Record<NotifCategory, string> = {
   distress: "When your child needs you",
   approvals: "Approvals & requests",
   grownups: "A grown-up's routine runs late",
+  slips: "Slips and the bin",
   routines: "Routines — finished or missed",
   moments: "Moments & celebrations",
   learning: "Learning — missions & milestones",
@@ -59,6 +62,7 @@ export const CATEGORY_DESC: Record<NotifCategory, string> = {
   distress: "SOS and calm-corner alerts. Always on.",
   approvals: "A chore or reward is waiting for your OK.",
   grownups: "Someone you look after is past a routine's time with steps left. Also when they finish it.",
+  slips: "A slip is logged by someone else, a kid makes one right, a thing is due back from the bin, or it was a good day.",
   routines: "A child finishes their day, a window closes unfinished, or (with ADHD support) they're stuck on a step.",
   moments: "Streaks, big wins, and points milestones.",
   learning: "A lesson you assigned is done, the daily goal is hit, or a unit is finished.",
@@ -74,6 +78,7 @@ export const CATEGORY_ORDER: NotifCategory[] = [
   "distress",
   "approvals",
   "grownups",
+  "slips",
   "routines",
   "medication",
   "messages",
@@ -101,6 +106,7 @@ export const DEFAULT_PREFS: NotifPrefs = {
     distress: true,
     approvals: true,
     grownups: true,
+    slips: true,
     routines: true,
     moments: true,
     learning: true,

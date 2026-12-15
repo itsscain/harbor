@@ -27,6 +27,39 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-15",
+    when: "December 15",
+    headline: "Slips: what went wrong, and how it gets made right",
+    items: [
+      {
+        title: "Slips",
+        body: "When a rule is broken or something is forgotten, log a slip from Today. It shows on that kid's own screen with what makes it right, and they press and hold when it's fixed. A slip never takes a star away, and the star beside every slip is for catching them doing it right.",
+        guide: "slips",
+      },
+      {
+        title: "Good days pay off the same evening",
+        body: "Once your family logs a slip, every kid gets good days: 3 slips or fewer gives 2 stars half an hour before bedtime, 3 for a day with none. Change the number or the stars on a kid's Slips page (0 stars is none).",
+        guide: "slips-good-day",
+      },
+      {
+        title: "The bin",
+        body: "Take a thing away for a while, with a clock on it: until an exact time, three days at the most, and sooner once everything is made right. Their screen shows when it's back.",
+        guide: "bin",
+      },
+      {
+        title: "A helper for the hard ones",
+        body: "Say what happened in your own words and Harbor's helper writes the slip up, guesses why it happened and suggests what to set up so it goes better next time. It can read two weeks of a kid's slips too. It needs an AI key set up by whoever runs Harbor for you.",
+        guide: "slips-write",
+      },
+      {
+        title: "Private unless you say so",
+        body: "Slips stay on each kid's own screen. To also show how many each kid has to make right on the wall's Today, switch it on under House rules.",
+        href: "/app/rules",
+        hrefLabel: "Open House rules",
+      },
+    ],
+  },
+  {
     id: "2026-12-14-b",
     when: "December 14",
     headline: "ADHD support, and a PIN pad that says what it's for",

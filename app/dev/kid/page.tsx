@@ -8,10 +8,14 @@ import { skillsFromResults } from "@/lib/learn/skills";
 import { RoutineEditor } from "@/components/app/kids/RoutineEditor";
 import { SetTopBarTitle } from "@/components/app/AppTopBar";
 import type { KidBasics, KidDay, KidRoutineRow, KidChoreRow, TemplateCard, EditorStep } from "@/lib/kid";
+import { KidSlipsView } from "@/components/app/slips/KidSlipsView";
+import type { KidSlipsData } from "@/lib/slips-load";
+import { SLIP_STARTERS, readSlipSettings } from "@/lib/slips";
 
 // Development-only: the redesigned kid page + routine editor with mock data (404s in production).
 // /dev/kid?tab=today|routines|chores|learn|about  ·  &state=new (welcome) | status (break + grounding)  ·  &focus=1 (About: ADHD support on)
 // /dev/kid?tab=editor  ·  &type=ft (a First/Then board)
+// /dev/kid?tab=slips  ·  &state=new (nothing logged yet)  ·  &coach=1 (the AI helper is set up)  ·  &bin=1 (a thing in the bin)
 export const dynamic = "force-dynamic";
 
 const KIDS = [
@@ -141,7 +145,45 @@ function learnMock(fresh: boolean): KidLearnData {
 const LEARN = learnMock(false);
 const LEARN_NEW = learnMock(true);
 
-export default async function DevKidPage({ searchParams }: { searchParams: Promise<{ tab?: string; state?: string; type?: string; until?: string; focus?: string }> }) {
+/** Two made-up weeks of slips for the Slips tab. */
+function slipsMock(empty: boolean, coach: boolean, bin: boolean): KidSlipsData {
+  const now = nowDate().getTime();
+  const H = 3_600_000;
+  const rules = [
+    ...SLIP_STARTERS.slice(0, 6).map((s, i) => ({ id: `hs${i}`, kind: "slip", title: s.title, detail: s.fix, emoji: s.emoji, sort_order: i })),
+    { id: "hr1", kind: "rule", title: "Be kind with words and hands", detail: null, emoji: "💛", sort_order: 0 },
+    { id: "hr2", kind: "rule", title: "Listen the first time", detail: null, emoji: "👂", sort_order: 1 },
+  ];
+  const mk = (i: number, hoursAgo: number, o: { fixed?: number; note?: string; via?: string } = {}) => {
+    const t = SLIP_STARTERS[i];
+    return { id: `s${i}-${hoursAgo}`, child_id: KID.id, rule_id: `hs${i}`, label: t.title, emoji: t.emoji, fix: t.fix, note: o.note ?? null, happened_at: new Date(now - hoursAgo * H).toISOString(), fixed_at: o.fixed != null ? new Date(now - (hoursAgo - o.fixed) * H).toISOString() : null, fixed_by: o.fixed != null ? "kid" : null, via: o.via ?? "phone" };
+  };
+  const slips = empty
+    ? []
+    : [
+        mk(1, 0.4), mk(0, 2.1, { fixed: 0.3 }), mk(1, 5, { fixed: 0.2, note: "After being asked twice" }),
+        mk(1, 26, { fixed: 0.4 }), mk(2, 29, { fixed: 1 }),
+        mk(1, 50), mk(0, 52, { fixed: 0.1 }), mk(3, 54, { fixed: 0.5 }), mk(1, 56, { fixed: 0.2, via: "wall" }), mk(4, 58, { fixed: 2 }),
+        mk(1, 98, { fixed: 0.3 }), mk(5, 122, { fixed: 0.6 }), mk(0, 170, { fixed: 0.2 }), mk(2, 194), mk(1, 220, { fixed: 0.5 }), mk(0, 266, { fixed: 1.5 }),
+      ];
+  return {
+    now,
+    tz: "America/New_York",
+    kid: { id: KID.id, name: KID.name },
+    allowed: true,
+    settings: { ...readSlipSettings({}), things: [{ id: "t1", name: "Tablet", pic: "📱" }, { id: "t2", name: "Game console", pic: "🎮" }, { id: "t3", name: "Bike", pic: "🚲" }], focus: empty ? [] : ["hs1", "hs0"] },
+    landsAt: 19 * 60 + 30,
+    slips,
+    bin: bin && !empty ? [{ id: "b1", child_id: KID.id, name: "Tablet", emoji: "📱", reason: "Screens before chores", started_at: new Date(now - H).toISOString(), ends_at: new Date(now + 5 * H).toISOString(), early_on_fix: true, returned_at: null }] : [],
+    rules,
+    routines: [{ id: "rt1", name: "School morning" }, { id: "rt2", name: "After school" }, { id: "rt3", name: "Bedtime" }],
+    praise: empty ? 0 : 2,
+    coach,
+    onBoard: false,
+  };
+}
+
+export default async function DevKidPage({ searchParams }: { searchParams: Promise<{ tab?: string; state?: string; type?: string; until?: string; focus?: string; coach?: string; bin?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
 
@@ -179,6 +221,7 @@ export default async function DevKidPage({ searchParams }: { searchParams: Promi
       {tab === "today" && <KidTodayView kid={KID} day={day} />}
       {tab === "routines" && <KidRoutinesView kid={KID} routines={sp.state === "new" ? [] : ROUTINES} siblings={[{ id: KIDS[1].id, name: "Mia", routines: [{ id: "x1", name: "Morning", emoji: "🌅", steps: 5 }, { id: "x2", name: "Piano practice", emoji: "📋", steps: 3 }] }]} templates={TEMPLATES} autoAdd={false} />}
       {tab === "chores" && <KidChoresView kid={KID} chores={sp.state === "new" ? [] : CHORES} kids={KIDS} storeCount={6} />}
+      {tab === "slips" && <KidSlipsView data={slipsMock(sp.state === "new", sp.coach === "1", sp.bin === "1")} />}
       {tab === "learn" && <KidLearnView kid={KID} data={sp.state === "new" ? LEARN_NEW : LEARN} now={nowDate()} />}
       {tab === "about" && <KidAboutView kid={sp.focus === "1" ? { ...KID, settings: { ...KID.settings, focus: true } } : KID} />}
       </div>
