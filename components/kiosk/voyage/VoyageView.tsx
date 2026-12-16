@@ -176,7 +176,7 @@ function WeekCard({ week, stars }: { week: WeekStanding; stars: number }) {
   const words = week.made
     ? "A full week. That's the goal."
     : week.reachable
-      ? `${left} more good ${left === 1 ? "day" : "days"} makes a full week.`
+      ? `${left} more good ${left === 1 ? "day makes" : "days make"} a full week.`
       : "This week's goal is out of reach. A new week starts Monday.";
   return (
     <section className="voyage-card tide-in" style={{ "--i": 1 } as CSSProperties} aria-label={`This week: ${week.good} of ${week.goal} good days. ${words}`}>
