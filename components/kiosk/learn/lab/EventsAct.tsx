@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Play, Wrench } from "lucide-react";
+import { ArrowRight, Play, Wrench } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { EvAction, EvSprite } from "@/lib/learn/types";
 import { SAY } from "@/lib/learn/script";
 import { say } from "@/lib/learn/audio";
 import { note, sfx } from "@/lib/learn/sfx";
-import { Chunk } from "../kit";
+import { Chunk, To } from "../kit";
 import type { ActProps } from "../acts/common";
 import { PromptRow, useLater, usePrompt } from "../acts/common";
 import { Glyph, GlyphRow, WithGlyphs } from "../art/Glyph";
@@ -84,15 +84,15 @@ export function EventsAct({ act, fx, onDone }: ActProps<"events">) {
     <div className="flex w-full max-w-[1180px] flex-col gap-4">
       <PromptRow parts={[act.story]}>{act.prompt}</PromptRow>
       {/* What the app should do: pictures for pre-readers, the words for readers. */}
-      <div className="flex flex-wrap items-center justify-center gap-2 rounded-[20px] bg-white/95 px-4 py-2 shadow-[0_5px_0_rgba(0,40,80,0.14)]">
-        <span className="font-display text-lg font-extrabold text-[var(--l-ink-2)]"><Glyph e="🎯" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Goal:</span>
+      <div className="l-panel mx-auto flex w-fit flex-wrap items-center justify-center gap-2.5 !rounded-[24px] px-5 py-2.5" data-flat>
+        <span className="l-kicker mr-1">Goal</span>
         {fx.voice === "all" ? (
           act.goal.map((g) => {
             const s = act.sprites.find((x) => x.id === g.sprite);
             const a = actionOf(g.action);
             return (
-              <span key={g.sprite} className="flex items-center gap-1.5 rounded-full bg-[var(--l-card-2)] px-3 py-1 font-display text-lg font-extrabold text-[var(--l-ink)]">
-                <GlyphRow s={s?.emoji ?? ""} size={32} /><Glyph e="👆" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> → <GlyphRow s={a?.icon ?? ""} size={32} /> {a?.label}
+              <span key={g.sprite} className="flex items-center gap-1.5 rounded-full bg-[rgba(214,228,245,0.1)] px-3.5 py-1 font-display text-[18px] font-bold text-[var(--l-ink)]">
+                <GlyphRow s={s?.emoji ?? ""} size={32} /><Glyph e="👆" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> <To className="mx-0" /> <GlyphRow s={a?.icon ?? ""} size={32} /> {a?.label}
               </span>
             );
           })
@@ -102,8 +102,11 @@ export function EventsAct({ act, fx, onDone }: ActProps<"events">) {
       </div>
       <div className="flex w-full flex-col items-stretch gap-4 lg:flex-row">
         {/* The app */}
-        <div className={cn("relative flex min-h-[320px] flex-1 flex-wrap items-center justify-center gap-6 overflow-hidden rounded-[28px] p-6 shadow-[0_8px_0_rgba(0,40,80,0.16)]", mode === "build" ? "bg-[#e2e8f0]" : "bg-gradient-to-b from-[#bae6fd] to-[#e0f2fe]")}>
-          <span className="absolute left-4 top-3 rounded-full bg-white/80 px-3 py-1 font-display text-sm font-extrabold text-[var(--l-ink-2)]"><WithGlyphs text={mode === "build" ? "🔧 Building…" : "▶️ Your app is running — tap things!"} /></span>
+        <div className="l-appframe" data-live={mode !== "build" || undefined}>
+          <span className="l-appframe__bar">
+            <span className="l-appframe__dot" aria-hidden />
+            {mode === "build" ? "Building" : "Your app is running. Tap things"}
+          </span>
           {act.sprites.map((s) => {
             const st = fxState[s.id];
             const anim = st && st.k > 0 ? { jump: "l-hop", spin: "l-spin", grow: "l-grow", shake: "l-shake", glow: "l-pop-in", sing: "l-boing", hide: "", count: "l-pop-in", rain: "l-boing", color: "l-pop-in" }[st.fx] : "";
@@ -121,38 +124,38 @@ export function EventsAct({ act, fx, onDone }: ActProps<"events">) {
                 </span>
                 {st?.fx === "sing" && <span key={`n${st.k}`} className="l-float-num absolute -top-2 right-0 text-4xl"><Glyph e="🎵" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>}
                 {(st?.count ?? 0) > 0 && <span key={`c${st?.count}`} className="l-pop-in absolute -right-2 -top-2 flex h-10 min-w-10 items-center justify-center rounded-full bg-[var(--l-gold)] px-2 font-display text-xl font-extrabold text-[#5a3b00]">{st?.count}</span>}
-                <span className="rounded-full bg-white/80 px-3 py-0.5 font-display text-base font-extrabold text-[var(--l-ink)]">{s.name}</span>
+                <span className="rounded-full bg-[rgba(214,228,245,0.14)] px-3 py-1 font-display text-base font-bold text-[var(--l-ink)]">{s.name}</span>
               </button>
             );
           })}
         </div>
         {/* The event wiring */}
-        <div className="flex w-full flex-col gap-2 rounded-[28px] bg-white/95 p-3 shadow-[0_8px_0_rgba(0,40,80,0.18)] lg:w-[46%]">
-          <span className="px-1 font-display text-lg font-extrabold text-[var(--l-ink)]"><Glyph e="⚡" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Events</span>
+        <div className="l-panel l-console w-full lg:w-[47%]" data-flat>
+          <span className="flex items-center gap-2 px-1.5 font-display text-[19px] font-bold text-[var(--l-ink)]"><Glyph e="⚡" size={26} /> Events</span>
           {act.sprites.map((s) => {
             const a = actionOf(wires[s.id]);
             const bad = wrong.includes(s.id);
             return (
-              <div key={s.id} className={cn("flex flex-wrap items-center gap-2 rounded-2xl bg-[#fef9c3] px-3 py-2 shadow-[0_4px_0_#facc15]", bad && "l-shake bg-[#fee2e2] shadow-[0_4px_0_#f87171]")}>
-                <span className="font-display text-lg font-extrabold text-[#854d0e]">When</span>
-                <span className="rounded-xl bg-white px-2.5 py-1 font-display text-lg font-extrabold text-[var(--l-ink)]">
+              <div key={s.id} className={cn("l-rule", bad && "l-shake")} data-bad={bad || undefined}>
+                <span className="font-display text-[18px] font-bold text-[var(--l-gold-ink)]">When</span>
+                <span className="l-paper rounded-[14px] px-3 py-1.5 font-display text-[18px] font-bold">
                   <GlyphRow s={s.emoji} size={30} className="mr-1 align-[-0.3em]" />
                   {s.name} tapped
                 </span>
-                <span className="font-display text-xl font-extrabold text-[#854d0e]">→</span>
-                <Chunk tone={a ? "violet" : "white"} disabled={mode !== "build"} onClick={() => cycle(s.id)} className={cn("flex h-12 items-center px-3 font-display text-lg font-extrabold", !a && "border-[3px] border-dashed border-[var(--l-line)] text-[var(--l-ink-2)]")}>
-                  <WithGlyphs text={a ? `${a.icon} ${a.label}` : "tap to pick ❓"} />
+                <ArrowRight className="h-5 w-5 shrink-0 text-[var(--l-gold-ink)]" strokeWidth={2.8} aria-hidden />
+                <Chunk tone={a ? "violet" : "glass"} disabled={mode !== "build"} onClick={() => cycle(s.id)} className={cn("flex h-12 items-center gap-1.5 rounded-[16px] px-4 font-display text-[18px] font-bold", !a && "outline-dashed outline-2 -outline-offset-2 outline-[rgba(214,228,245,0.4)]")}>
+                  {a ? <WithGlyphs text={`${a.icon} ${a.label}`} /> : "Pick an action"}
                 </Chunk>
               </div>
             );
           })}
           {mode === "build" ? (
-            <Chunk tone="green" disabled={!ready} onClick={play} className={cn("mt-1 flex h-16 items-center justify-center gap-2 font-display text-2xl font-extrabold", ready && "l-pulse")}>
-              <Play className="h-8 w-8 fill-current" /> Play my app
+            <Chunk tone="green" disabled={!ready} onClick={play} className={cn("mt-1 flex h-16 items-center justify-center gap-2.5 rounded-full font-display text-[22px] font-extrabold", ready && "l-pulse")}>
+              <Play className="h-6 w-6 fill-current" strokeWidth={0} /> Play my app
             </Chunk>
           ) : (
-            <Chunk tone="white" disabled={mode === "won"} onClick={() => (sfx("tap"), setMode("build"), setTapped([]))} className="mt-1 flex h-14 items-center justify-center gap-2 font-display text-xl font-extrabold text-[var(--l-ink-2)]">
-              <Wrench className="h-6 w-6" /> Back to building
+            <Chunk tone="glass" disabled={mode === "won"} onClick={() => (sfx("tap"), setMode("build"), setTapped([]))} className="mt-1 flex h-14 items-center justify-center gap-2 rounded-full font-display text-[19px] font-bold">
+              <Wrench className="h-5 w-5" strokeWidth={2.4} /> Back to building
             </Chunk>
           )}
         </div>

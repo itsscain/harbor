@@ -35,7 +35,7 @@ const numeral = (max: number): Topic => ({
   },
 });
 const SHAPES_2D: ShapeName[] = ["circle", "square", "triangle", "rectangle", "star", "heart", "oval", "diamond", "hexagon", "pentagon"];
-const COLORS = ["#ff7363", "#1cb0f6", "#3ccf6e", "#ffc83d", "#8b6cff", "#ff9149"];
+const COLORS = ["#f57a67", "#48a8f5", "#3bcf8e", "#f6c453", "#9278f9", "#f99b5b"];
 const shapes = (set: ShapeName[]): Topic => ({
   key: `shapes-${set[0]}-${set.length}`,
   gen: (r) => {

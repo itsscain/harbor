@@ -373,7 +373,7 @@ export const sameSeg = (a: Seg, b: Seg) =>
   (close(a[0], b[2]) && close(a[1], b[3]) && close(a[2], b[0]) && close(a[3], b[1]));
 export function turtleEngine(target?: Seg[]): Engine<TurtleState> {
   return {
-    init: { x: 0, y: 0, deg: -90, pen: true, color: "#ff7363", segs: [], cols: [] },
+    init: { x: 0, y: 0, deg: -90, pen: true, color: "#f57a67", segs: [], cols: [] },
     exec: (op, s) => {
       const fd = /^fd(\d)$/.exec(op);
       if (fd) {

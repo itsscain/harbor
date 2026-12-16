@@ -27,6 +27,37 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16f",
+    when: "December 16",
+    headline: "Learn has a new look",
+    items: [
+      {
+        title: "Learn is the same deep water as the rest of the wall",
+        body: "Learn used to be a bright blue world of its own. Now it's the night sea a kid's day already lives on, and whatever they need to read or tap sits on warm paper, so it's the brightest thing on the screen. Every screen was redone: the home, each subject's voyage, lessons, the finish screen, the aquarium, treasures, the arcade, the shipyard and the studio. Nothing a kid has earned changed.",
+      },
+      {
+        title: "A lesson fills the screen",
+        body: "On a wall tablet a lesson's cards now grow to fit, instead of sitting small in the middle with empty sea all round. The kid's companion steps aside when the cards need its corner.",
+      },
+      {
+        title: "The finish screen shows everything at once",
+        body: "A sticker, a hero card, an egg, a finished island, something new for the Studio: whatever a level brought is one list beside the stars, so nothing is hidden under the buttons.",
+      },
+      {
+        title: "The Studio fits on one screen",
+        body: "Drums and notes fill the wall with nothing to scroll while a kid is making something. The play button can run the whole song in order, and a concert is a stage on the water at night.",
+      },
+      {
+        title: "A Learn level is a number",
+        body: "A kid's level in Learn now reads \"Learn level 4\". The sailor names (Deckhand, Navigator and the rest) belong to their rank on the wall, so there's one ladder of names, not two. Three trophies that borrowed those names are now Leaving Port, Open Water and Far Horizon.",
+      },
+      {
+        title: "Quieter shine",
+        body: "A shiny sticker or a holo hero card glints once and rests, instead of sweeping without stopping. With Movement set to gentle or still on a wall, it doesn't move at all.",
+      },
+    ],
+  },
+  {
     id: "2026-12-16e",
     when: "December 16",
     headline: "Ranks, and more room for each kid",

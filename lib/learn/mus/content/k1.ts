@@ -166,7 +166,7 @@ const lsSound = (r: Rng, id: Snd) => (isInst(id) ? lsTune(r, id) : demo(id, 104)
 const stompBeat = (bpm = 100) => drums({ stomp: "x.x.x.x.", clap: "..x...x." }, bpm);
 
 const LOUD_IDEA = idea("Loud and soft", [
-  frame("Music can be LOUD — big and strong, like a stomping elephant!", picsShow("🐘"), withGain(stompBeat(), 1.2)),
+  frame("Music can be loud — big and strong, like a stomping elephant!", picsShow("🐘"), withGain(stompBeat(), 1.2)),
   frame("Music can be soft — tiny and gentle, like a tiptoeing mouse.", picsShow("🐭"), withGain(melody([72, 76, 79, 76, 72, 76, 79, 84], 0.5, "musicbox", 100), 0.22)),
   frame("Here's the same song. First it's loud… then it's soft. Hear the change?", { show: "dynamics", marks: ["f", "p"] }, then(atVol(songScore("twinkle", { n: 7, inst: "piano", bpm: 100 }), 1.25), atVol(songScore("twinkle", { n: 7, inst: "piano", bpm: 100 }), 0.2), 1)),
   frame("Your turn! Stomp your feet like an elephant… now tiptoe like a mouse.", picsShow("🐾"), then(atVol(stompBeat(), 1.25), atVol(stompBeat(), 0.2), 0)),
@@ -209,7 +209,7 @@ const waveDynT = topic("ls-wave", (r) => {
   return {
     kind: "wave",
     mode: louder ? "louder" : "softer",
-    prompt: louder ? "Make the sound LOUDER! Slide up and watch the wave grow tall." : "Make the sound softer. Slide down and watch the wave shrink.",
+    prompt: louder ? "Make the sound louder! Slide up and watch the wave grow tall." : "Make the sound softer. Slide down and watch the wave shrink.",
     hz: pick(r, [262, 330, 392]),
     amp: louder ? pick(r, [0.25, 0.35]) : pick(r, [0.8, 0.9]),
     skill: "u:dynamics:wave",
@@ -245,7 +245,7 @@ const CRESC_IDEA = idea("Growing waves", [
 const BAND_PIECES = ["march", "polka", "happy", "country"] as const;
 const conductDyn = (r: Rng, loud: boolean): Activity => ({
   kind: "conduct",
-  prompt: loud ? "Make the band play LOUD! Lift your hand up high." : "Make the band play softly. Bring your hand down low.",
+  prompt: loud ? "Make the band play loud! Lift your hand up high." : "Make the band play softly. Bring your hand down low.",
   goal: { dyn: loud ? [0.78, 1] : [0, 0.3] },
   music: piece(pick(r, BAND_PIECES)),
   skill: "u:conduct:dynamics",
@@ -256,12 +256,12 @@ const stompLab = (r: Rng, k: number): Activity =>
   [
     (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Loud stomps on beats 1 and 3. Soft shakes on beats 2 and 4!", rows: ["stomp", "shaker"], steps: 4, bpm: 96, rules: [{ rule: "on", row: "stomp", steps: [0, 2] }, { rule: "on", row: "shaker", steps: [1, 3] }], skill: "u:beatmaking:loud-soft" }),
     (): Activity => ({ kind: "beatlab", mode: "copy", prompt: "Listen: big stomps and little shakes! Can you make the same beat?", rows: ["stomp", "shaker"], steps: 4, bpm: 96, target: [...pick(r, STOMP_COPY)], skill: "u:beatmaking:copy" }),
-    (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Make your own lagoon beat! Use the LOUD stomp and the soft shaker.", rows: ["stomp", "shaker"], steps: 4, bpm: 96, rules: [{ rule: "count", row: "stomp", min: 1 }, { rule: "count", row: "shaker", min: 1 }], skill: "u:beatmaking:loud-soft" }),
+    (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Make your own lagoon beat! Use the loud stomp and the soft shaker.", rows: ["stomp", "shaker"], steps: 4, bpm: 96, rules: [{ rule: "count", row: "stomp", min: 1 }, { rule: "count", row: "shaker", min: 1 }], skill: "u:beatmaking:loud-soft" }),
   ][k]();
 const stompLabT = topic("ls-stomp", (r) => stompLab(r, int(r, 0, 2)));
 const CONDUCT_IDEA = idea("Be the conductor", [
   frame("A conductor is the leader of the band. The band watches the conductor's hand!", picsShow("🪄"), piece("march")),
-  frame("Hand up high? The band plays LOUD.", { show: "dynamics", marks: ["f"] }, withGain(piece("march"), 1.15)),
+  frame("Hand up high? The band plays loud.", { show: "dynamics", marks: ["f"] }, withGain(piece("march"), 1.15)),
   frame("Hand down low? The band plays softly.", { show: "dynamics", marks: ["p"] }, withGain(piece("march"), 0.25)),
 ], "u:conduct:idea");
 
@@ -280,7 +280,7 @@ const LOUD_SOFT: WorldDef = {
       emoji: "🐘",
       levels: 1,
       topics: [lsHearT, lsWhichT],
-      intros: ["In the lagoon, elephants are LOUD and mice are soft. Let's listen!"],
+      intros: ["In the lagoon, elephants are loud and mice are soft. Let's listen!"],
       fixed: (r) => [LOUD_IDEA, lsHearT.gen(r, 0), lsWhichT.gen(r, 0), lsSortT.gen(r, 0), lsHearT.gen(r, 0.4)],
     },
     { title: "Lagoon listening", emoji: "👂", levels: 2, topics: [lsHearT, lsWhichT, lsSortT, waveDynT], intros: ["Shh… listen to the lagoon. Loud or soft?", "The lagoon is full of sounds. Can you hear big ones and tiny ones?"] },
@@ -370,7 +370,7 @@ const rampT = topic("fs-ramp", (r) => {
 });
 const conductTempo = (r: Rng, slow: boolean, id: PieceId = pick(r, BAND_PIECES)): Activity => ({
   kind: "conduct",
-  prompt: slow ? "Make the band go SLOW, like a turtle! Tap the baton slowly." : "Make the band go FAST, like a bunny! Tap the baton quickly.",
+  prompt: slow ? "Make the band go slow, like a turtle! Tap the baton slowly." : "Make the band go fast, like a bunny! Tap the baton quickly.",
   goal: { tempo: slow ? [50, 82] : [128, 200] },
   music: piece(id, { bpm: slow ? 112 : 96 }),
   skill: "u:conduct:tempo",
@@ -378,7 +378,7 @@ const conductTempo = (r: Rng, slow: boolean, id: PieceId = pick(r, BAND_PIECES))
 const conductTempoT = topic("fs-conduct", (r) => conductTempo(r, coin(r)));
 
 const TEMPO_IDEA = idea("Fast and slow", [
-  frame("Music can go FAST, like a bunny hopping: hop-hop-hop-hop!", picsShow("🐇"), songScore("twinkle", { n: 7, inst: "xylophone", bpm: 184 })),
+  frame("Music can go fast, like a bunny hopping: hop-hop-hop-hop!", picsShow("🐇"), songScore("twinkle", { n: 7, inst: "xylophone", bpm: 184 })),
   frame("Music can go slow, like a sleepy turtle… step… by… step.", picsShow("🐢"), songScore("twinkle", { n: 7, inst: "xylophone", bpm: 60 })),
   frame("How fast the beat goes is called the tempo. Tick, tock goes the beat!", { show: "tempo", bpm: 100 }, clicks(8, 100)),
   frame("Your turn! Tap the drum fast… now slow.", picsShow("🥁"), undefined, "drum"),
@@ -427,7 +427,7 @@ const FAST_SLOW: WorldDef = {
       levels: 1,
       topics: [conductTempoT, fsTapT],
       unlocks: ["tool:tempo", "groove:ballad"],
-      intros: ["You hold the baton. The band will play as fast or as slow as YOU say!"],
+      intros: ["You hold the baton. The band will play as fast or as slow as you say!"],
       fixed: (r) => [
         BATON_IDEA,
         conductTempo(r, true),
@@ -507,7 +507,7 @@ const bellFindT = topic("hl-find", (r, d) => {
   return {
     kind: "melody",
     mode: "find",
-    prompt: high ? "Find the HIGHEST bell — the bird bell! Listen to it, then tap it." : "Find the LOWEST bell — the bear bell! Listen to it, then tap it.",
+    prompt: high ? "Find the highest bell — the bird bell! Listen to it, then tap it." : "Find the lowest bell — the bear bell! Listen to it, then tap it.",
     notes: [high ? pads[pads.length - 1] : pads[0]],
     pads,
     labels: "colors",
@@ -530,28 +530,28 @@ const HL_PITCHES = [60, 64, 67, 72];
 const hlBacking = () => drums({ kick: "x...x...", shaker: "x.x.x.x." }, 100, 1);
 const hlCompose = (k: number): Activity =>
   [
-    (): Activity => ({ kind: "compose", prompt: "Write a tune that climbs UP the lighthouse stairs! End higher than you start.", pitches: HL_PITCHES, slots: 4, dur: 1, inst: "xylophone", bpm: 100, tonic: 60, labels: "colors", backing: hlBacking(), rules: [{ rule: "notes", min: 4 }, { rule: "contour", dir: "up" }], skill: "u:compose:contour" }),
-    (): Activity => ({ kind: "compose", prompt: "Write a tune that slides DOWN the stairs! End lower than you start.", pitches: HL_PITCHES, slots: 4, dur: 1, inst: "xylophone", bpm: 100, tonic: 60, labels: "colors", backing: hlBacking(), rules: [{ rule: "notes", min: 4 }, { rule: "contour", dir: "down" }], skill: "u:compose:contour" }),
+    (): Activity => ({ kind: "compose", prompt: "Write a tune that climbs up the lighthouse stairs! End higher than you start.", pitches: HL_PITCHES, slots: 4, dur: 1, inst: "xylophone", bpm: 100, tonic: 60, labels: "colors", backing: hlBacking(), rules: [{ rule: "notes", min: 4 }, { rule: "contour", dir: "up" }], skill: "u:compose:contour" }),
+    (): Activity => ({ kind: "compose", prompt: "Write a tune that slides down the stairs! End lower than you start.", pitches: HL_PITCHES, slots: 4, dur: 1, inst: "xylophone", bpm: 100, tonic: 60, labels: "colors", backing: hlBacking(), rules: [{ rule: "notes", min: 4 }, { rule: "contour", dir: "down" }], skill: "u:compose:contour" }),
     (): Activity => ({ kind: "compose", prompt: "Write a tune like a wave: up to the top, then back down again!", pitches: HL_PITCHES, slots: 5, dur: 1, inst: "xylophone", bpm: 100, tonic: 60, labels: "colors", backing: hlBacking(), rules: [{ rule: "notes", min: 5 }, { rule: "arch" }], skill: "u:compose:contour" }),
   ][k]();
 const hlComposeT = topic("hl-compose", (r) => hlCompose(int(r, 0, 2)));
 
 const HIGH_IDEA = idea("High and low", [
-  frame("Some sounds are HIGH, like a little bird singing: tweet, tweet!", picsShow("🐦"), melody([84, 88, 84, 88, 91, 88], [0.5, 0.5, 0.5, 0.5, 1, 1], "flute", 110)),
-  frame("Some sounds are LOW, like a big bear: grrrr!", picsShow("🐻"), melody([38, 41, 38, 36], [1, 1, 1, 2], "tuba", 90)),
+  frame("Some sounds are high, like a little bird singing: tweet, tweet!", picsShow("🐦"), melody([84, 88, 84, 88, 91, 88], [0.5, 0.5, 0.5, 0.5, 1, 1], "flute", 110)),
+  frame("Some sounds are low, like a big bear: grrrr!", picsShow("🐻"), melody([38, 41, 38, 36], [1, 1, 1, 2], "tuba", 90)),
   frame("Small instruments sing high. Big instruments sing low!", instShow("piccolo", "tuba"), then(melody([86, 91, 86], 0.5, "piccolo", 100), melody([36, 31, 36], 1, "tuba", 100), 1)),
   frame("The piano has both! Low notes on this side… high notes on that side.", keysShow(48, 84, [], "none"), melody([48, 55, 60, 67, 72, 79, 84], 0.5, "piano", 100), "keys"),
 ], "u:pitch:idea");
 const CONTOUR_IDEA = idea("Up, down, or the same", [
-  frame("Notes can walk UP, like climbing the lighthouse stairs.", { show: "contour", pitches: [60, 62, 64, 65, 67] }, melody([60, 62, 64, 65, 67], 0.5, "bells", 96)),
-  frame("Notes can walk DOWN, step by step.", { show: "contour", pitches: [67, 65, 64, 62, 60] }, melody([67, 65, 64, 62, 60], 0.5, "bells", 96)),
-  frame("Or notes can stay the SAME, like waiting at the door.", { show: "contour", pitches: [64, 64, 64, 64] }, melody([64, 64, 64, 64], 0.5, "bells", 96)),
+  frame("Notes can walk up, like climbing the lighthouse stairs.", { show: "contour", pitches: [60, 62, 64, 65, 67] }, melody([60, 62, 64, 65, 67], 0.5, "bells", 96)),
+  frame("Notes can walk down, step by step.", { show: "contour", pitches: [67, 65, 64, 62, 60] }, melody([67, 65, 64, 62, 60], 0.5, "bells", 96)),
+  frame("Or notes can stay the same, like waiting at the door.", { show: "contour", pitches: [64, 64, 64, 64] }, melody([64, 64, 64, 64], 0.5, "bells", 96)),
   frame("Try it! Play the bells from the big one to the little one.", bellsShow(HL_PITCHES, [], "colors"), melody(HL_PITCHES, 0.5, "bells", 96), "bells", HL_PITCHES),
 ], "u:contour:idea");
 const BELL_IDEA = idea("Lighthouse bells", [
   frame("These are the lighthouse bells. The big bell sings low. The little bell sings high.", bellsShow([60, 67], [], "colors"), melody([60, 67, 60, 67], 1, "bells", 96)),
   frame("Listen to the bells, then play them back — like an echo!", bellsShow([60, 67], [], "colors"), melody([60, 60, 67], 1, "bells", 96), "bells", [60, 67]),
-  frame("Now write your OWN tune on the xylophone. Make it climb the lighthouse!", bellsShow(HL_PITCHES, [], "colors"), layer(melody(HL_PITCHES, 1, "xylophone", 100), hlBacking())),
+  frame("Now write your own tune on the xylophone. Make it climb the lighthouse!", bellsShow(HL_PITCHES, [], "colors"), layer(melody(HL_PITCHES, 1, "xylophone", 100), hlBacking())),
 ], "u:melody:idea");
 
 const HIGH_LOW: WorldDef = {
@@ -839,7 +839,7 @@ const bandBacking = (bars = 1) => drums({ kick: "x...x...", shaker: "xxxxxxxx" }
 const bandCompose = (k: number): Activity =>
   [
     (): Activity => ({ kind: "compose", prompt: "Make a tune for your pet to dance to! Put a bell in all four spots.", pitches: SML, slots: 4, dur: 1, inst: "marimba", bpm: 100, tonic: 60, labels: "colors", backing: bandBacking(), rules: [{ rule: "notes", min: 4 }], skill: "u:compose:bells" }),
-    (): Activity => ({ kind: "compose", prompt: "Use ALL three bells in your dance tune!", pitches: SML, slots: 4, dur: 1, inst: "marimba", bpm: 100, tonic: 60, labels: "colors", backing: bandBacking(), rules: [{ rule: "use", pitches: SML }], skill: "u:compose:bells" }),
+    (): Activity => ({ kind: "compose", prompt: "Use all three bells in your dance tune!", pitches: SML, slots: 4, dur: 1, inst: "marimba", bpm: 100, tonic: 60, labels: "colors", backing: bandBacking(), rules: [{ rule: "use", pitches: SML }], skill: "u:compose:bells" }),
     (): Activity => ({ kind: "compose", prompt: "A longer dance! Fill the spots, and end on the lowest bell.", pitches: SML, slots: 8, dur: 1, inst: "marimba", bpm: 100, tonic: 60, labels: "colors", backing: bandBacking(2), rules: [{ rule: "notes", min: 6 }, { rule: "end", p: 64 }], skill: "u:compose:bells" }),
   ][k]();
 const bandComposeT = topic("mf-compose", (r) => bandCompose(int(r, 0, 2)));
@@ -858,10 +858,10 @@ const FRIENDS_IDEA = idea("Meet the band", [
   frame("When friends play together, it's a band!", instShow("ukulele", "marimba", "snare"), cut(piece("happy"), 8)),
 ], "u:timbre:idea");
 const HOW_IDEA = idea("Hit, shake, blow, strum", [
-  frame("You HIT a drum or a xylophone to make it sing.", instShow("snare", "xylophone"), then(demo("snare"), demo("xylophone"), 0.5)),
-  frame("You SHAKE a shaker or a tambourine.", instShow("shaker", "tamb"), then(demo("shaker"), demo("tamb"), 0.5)),
-  frame("You BLOW into a trumpet or a flute.", instShow("trumpet", "flute"), then(demo("trumpet"), demo("flute"), 0.5)),
-  frame("You STRUM a guitar's strings… and you PRESS a piano's keys.", instShow("guitar", "piano"), then(demo("guitar"), demo("piano"), 0.5)),
+  frame("You hit a drum or a xylophone to make it sing.", instShow("snare", "xylophone"), then(demo("snare"), demo("xylophone"), 0.5)),
+  frame("You shake a shaker or a tambourine.", instShow("shaker", "tamb"), then(demo("shaker"), demo("tamb"), 0.5)),
+  frame("You blow into a trumpet or a flute.", instShow("trumpet", "flute"), then(demo("trumpet"), demo("flute"), 0.5)),
+  frame("You strum a guitar's strings… and you press a piano's keys.", instShow("guitar", "piano"), then(demo("guitar"), demo("piano"), 0.5)),
 ], "u:timbre:idea");
 const BAND_IDEA = idea("Your pet's band", [
   frame("Your pet wants to dance! Let's make music for the island band.", picsShow("🐾"), cut(piece("happy"), 8)),
@@ -913,9 +913,9 @@ const kcGrid = (kick: string, clap: string, shaker?: string) => beat({ kick, cla
 const KC_COPY: string[][] = [["x.x.", ".x.x", "xxxx"], ["x...", "..x.", "xxxx"], ["xx..", "..xx", "x.x."], ["x..x", ".x..", ".xx."]];
 const coveBeat = (r: Rng, k: number): Activity =>
   [
-    (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Drum on 1 and 3, clap on 2 and 4 — and shake on EVERY beat!", rows: ["kick", "clap", "shaker"], steps: 4, bpm: 100, rules: [{ rule: "on", row: "kick", steps: [0, 2] }, { rule: "on", row: "clap", steps: [1, 3] }, { rule: "on", row: "shaker", steps: [0, 1, 2, 3] }], skill: "u:beatmaking:song" }),
+    (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Drum on 1 and 3, clap on 2 and 4 — and shake on every beat!", rows: ["kick", "clap", "shaker"], steps: 4, bpm: 100, rules: [{ rule: "on", row: "kick", steps: [0, 2] }, { rule: "on", row: "clap", steps: [1, 3] }, { rule: "on", row: "shaker", steps: [0, 1, 2, 3] }], skill: "u:beatmaking:song" }),
     (): Activity => ({ kind: "beatlab", mode: "copy", prompt: "Listen to this beat. Can you build the same one?", rows: ["kick", "clap", "shaker"], steps: 4, bpm: 100, target: [...pick(r, KC_COPY)], skill: "u:beatmaking:copy" }),
-    (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Make your OWN song beat! Use the drum, the clap and the shaker.", rows: ["kick", "clap", "shaker"], steps: 4, bpm: 100, rules: [{ rule: "count", row: "kick", min: 1 }, { rule: "count", row: "clap", min: 1 }, { rule: "count", row: "shaker", min: 1 }], skill: "u:beatmaking:song" }),
+    (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Make your own song beat! Use the drum, the clap and the shaker.", rows: ["kick", "clap", "shaker"], steps: 4, bpm: 100, rules: [{ rule: "count", row: "kick", min: 1 }, { rule: "count", row: "clap", min: 1 }, { rule: "count", row: "shaker", min: 1 }], skill: "u:beatmaking:song" }),
   ][k]();
 const coveBeatT = topic("kc-beat", (r) => coveBeat(r, int(r, 0, 2)));
 function coveEcho(r: Rng, d: number): Activity {
@@ -944,9 +944,9 @@ const concertTune = (k: number): Activity =>
 const concertTuneT = topic("kc-concert", (r) => concertTune(int(r, 0, 1)));
 
 const SONG_IDEA = idea("What makes a song?", [
-  frame("A song has a BEAT: the steady heartbeat that makes you want to dance.", { show: "grid", rows: ["kick", "clap"], pattern: ["x.x.", ".x.x"] }, kcGrid("x.x.", ".x.x")),
-  frame("A song has a TUNE: notes that go up and down.", bellsShow(SML, [], "colors"), melody([64, 67, 69, 67, 64, 67, 64, 64], 0.5, "marimba", 100)),
-  frame("Put them together, and you've got a SONG!", picsShow("🎶"), layer(melody([64, 67, 69, 67, 64, 67, 64, 64], 0.5, "marimba", 100), kcGrid("x.x.", ".x.x"))),
+  frame("A song has a beat: the steady heartbeat that makes you want to dance.", { show: "grid", rows: ["kick", "clap"], pattern: ["x.x.", ".x.x"] }, kcGrid("x.x.", ".x.x")),
+  frame("A song has a tune: notes that go up and down.", bellsShow(SML, [], "colors"), melody([64, 67, 69, 67, 64, 67, 64, 64], 0.5, "marimba", 100)),
+  frame("Put them together, and you've got a song!", picsShow("🎶"), layer(melody([64, 67, 69, 67, 64, 67, 64, 64], 0.5, "marimba", 100), kcGrid("x.x.", ".x.x"))),
 ], "u:compose:idea");
 const TUNE_IDEA = idea("Bells that sing", [
   frame("Listen to the cuckoo bird: cuc-koo! Two bells can sing it.", bellsShow([64, 67], [], "colors"), songScore("cuckoo", { inst: "bells", bpm: 100 })),
@@ -954,7 +954,7 @@ const TUNE_IDEA = idea("Bells that sing", [
   frame("Copy the bells after me — then make up your own tune!", bellsShow(SML, [], "colors"), melody([64, 67, 69], 1, "bells", 100), "bells", SML),
 ], "u:compose:idea");
 const CONCERT_IDEA = idea("Concert time", [
-  frame("It's concert time! Your friends are coming to hear YOUR song.", picsShow("🎤"), cut(piece("happy"), 8)),
+  frame("It's concert time! Your friends are coming to hear your song.", picsShow("🎤"), cut(piece("happy"), 8)),
   frame("First the beat… then the tune on the piano… then everybody claps!", { show: "grid", rows: ["kick", "clap", "shaker"], pattern: ["x.x.", ".x.x", "xxxx"] }, layer(melody([67, 64, 69, 67, 64, 67, 69, 64], 1, "piano", 100), kcGrid("x.x.", ".x.x", "xxxx"))),
   frame("Then take a big bow!", picsShow("🎉"), melody([64, 67, 69, 72], [0.5, 0.5, 0.5, 2], "piano", 100)),
 ], "u:compose:idea");
@@ -1000,7 +1000,7 @@ const SONG_MAKER: WorldDef = {
         coveBeat(r, 2),
         concertTune(0),
         concertTune(1),
-        { kind: "conduct", prompt: "Big finish! Lift your hand up high so the band plays LOUD for your fans!", goal: { dyn: [0.78, 1] }, music: piece("happy"), skill: "u:conduct:dynamics" },
+        { kind: "conduct", prompt: "Big finish! Lift your hand up high so the band plays loud for your fans!", goal: { dyn: [0.78, 1] }, music: piece("happy"), skill: "u:conduct:dynamics" },
       ],
     },
   ],
@@ -1077,8 +1077,8 @@ const hatLab = (r: Rng, k: number): Activity =>
 const hatLabT = topic("tt-hat", (r) => hatLab(r, int(r, 0, 1)));
 
 const TT_IDEA = idea("Ta and ti-ti", [
-  frame("Every beat is like a footstep. Ta is ONE sound on a beat.", rhythmShow(["ta", "ta", "ta", "ta"]), rhythm(["ta", "ta", "ta", "ta"], { bpm: 84 })),
-  frame("Ti-ti is TWO quick sounds on ONE beat.", rhythmShow(["titi", "titi", "titi", "titi"]), rhythm(["titi", "titi", "titi", "titi"], { bpm: 84 })),
+  frame("Every beat is like a footstep. Ta is one sound on a beat.", rhythmShow(["ta", "ta", "ta", "ta"]), rhythm(["ta", "ta", "ta", "ta"], { bpm: 84 })),
+  frame("Ti-ti is two quick sounds on one beat.", rhythmShow(["titi", "titi", "titi", "titi"]), rhythm(["titi", "titi", "titi", "titi"], { bpm: 84 })),
   frame("Mix them up: ta, ta, ti-ti, ta!", rhythmShow(["ta", "ta", "titi", "ta"]), rhythm(["ta", "ta", "titi", "ta"], { bpm: 84 })),
   frame("Words work too! Bee is ta. Ap-ple is ti-ti. Bee, bee, ap-ple, bee!", rhythmShow(["ta", "ta", "titi", "ta"]), rhythm(["ta", "ta", "titi", "ta"], { bpm: 84, drum: "block" })),
   frame("Your turn! Tap ta and ti-ti on the drum.", rhythmShow(["ta", "titi", "ta", "titi"]), rhythm(["ta", "titi", "ta", "titi"], { bpm: 84 }), "drum"),
@@ -1092,7 +1092,7 @@ const READ_IDEA = idea("Reading rhythm", [
 const MAKER_IDEA = idea("Rhythm cards", [
   frame("A bar is a box that holds 4 beats.", rhythmShow(["ta", "ta", "ta", "ta"], "sticks", true, [4, 4]), rhythm(["ta", "ta", "ta", "ta"], { bpm: 88 })),
   frame("Ta fills one beat. Ti-ti fills one beat too — with two sounds!", rhythmShow(["ta", "titi", "titi", "ta"], "sticks", true, [4, 4]), rhythm(["ta", "titi", "titi", "ta"], { bpm: 88 })),
-  frame("Drag cards into the bar until it's full. Then press play to hear YOUR rhythm!", rhythmShow(["titi", "ta", "titi", "titi"], "sticks", true, [4, 4]), rhythm(["titi", "ta", "titi", "titi"], { bpm: 88 })),
+  frame("Drag cards into the bar until it's full. Then press play to hear your rhythm!", rhythmShow(["titi", "ta", "titi", "titi"], "sticks", true, [4, 4]), rhythm(["titi", "ta", "titi", "titi"], { bpm: 88 })),
 ], "u:compose:idea");
 
 const TA_TITI: WorldDef = {
@@ -1128,7 +1128,7 @@ const TA_TITI: WorldDef = {
       levels: 1,
       topics: [ttCreateT, ttFillT],
       unlocks: ["drum:hat"],
-      intros: ["Now YOU write the rhythm. Grab your rhythm cards!"],
+      intros: ["Now you write the rhythm. Grab your rhythm cards!"],
       fixed: (r) => [MAKER_IDEA, ttFill(r), ttCreate(1), hatLab(r, 0), ttFill(r), ttCreate(2)],
     },
   ],
@@ -1274,13 +1274,13 @@ const smReadT = topic("sm-read", (r, d) => solRead(r, d, [MI, SO]));
 const smUpDownT = topic("sm-updown", (r) => {
   const up = coin(r);
   return listen({
-    prompt: "Did the bells go UP from mi to so, or DOWN from so to mi?",
+    prompt: "Did the bells go up from mi to so, or down from so to mi?",
     sound: melody(up ? [MI, SO, MI, SO] : [SO, MI, SO, MI], [1, 1.5, 1, 1.5], "bells", 84),
     show: ladderShow(DO, [4, 7]),
     options: [picOpt("up", "⬆️", "Up: mi to so"), picOpt("down", "⬇️", "Down: so to mi")],
     answer: up ? "up" : "down",
     skill: "u:solfege:up-down",
-    why: up ? "Mi is low and so is high — the bells climbed up: mi, SO!" : "So is high and mi is low — the bells came down: SO, mi.",
+    why: up ? "Mi is low and so is high — the bells climbed up: mi, so!" : "So is high and mi is low — the bells came down: so, mi.",
   });
 });
 const SOL_SONGS: { id: string; title: string; emoji: string; n?: number }[] = [
@@ -1310,8 +1310,8 @@ const smlSongT = topic("sml-song", (r) => solSong(r, true));
 const smBacking = (bars: number) => drums({ kick: "x...x...", shaker: "x.x.x.x." }, 96, bars);
 const smCompose = (k: number): Activity =>
   [
-    (): Activity => ({ kind: "compose", prompt: "Write a so-mi song! Use so AND mi, and fill all four spots.", pitches: [MI, SO], slots: 4, dur: 1, inst: "flute", bpm: 96, tonic: DO, labels: "solfege", backing: smBacking(1), rules: [{ rule: "use", pitches: [MI, SO] }, { rule: "notes", min: 4 }], skill: "u:compose:so-mi" }),
-    (): Activity => ({ kind: "compose", prompt: "Now add la! Write an 8-note song with so, mi AND la.", pitches: [MI, SO, LA], slots: 8, dur: 1, inst: "flute", bpm: 96, tonic: DO, labels: "solfege", backing: smBacking(2), rules: [{ rule: "use", pitches: [MI, SO, LA] }, { rule: "notes", min: 7 }], skill: "u:compose:so-mi" }),
+    (): Activity => ({ kind: "compose", prompt: "Write a so-mi song! Use so and mi, and fill all four spots.", pitches: [MI, SO], slots: 4, dur: 1, inst: "flute", bpm: 96, tonic: DO, labels: "solfege", backing: smBacking(1), rules: [{ rule: "use", pitches: [MI, SO] }, { rule: "notes", min: 4 }], skill: "u:compose:so-mi" }),
+    (): Activity => ({ kind: "compose", prompt: "Now add la! Write an 8-note song with so, mi and la.", pitches: [MI, SO, LA], slots: 8, dur: 1, inst: "flute", bpm: 96, tonic: DO, labels: "solfege", backing: smBacking(2), rules: [{ rule: "use", pitches: [MI, SO, LA] }, { rule: "notes", min: 7 }], skill: "u:compose:so-mi" }),
     (): Activity => ({ kind: "compose", prompt: "Start on so and end on mi — like a cuckoo calling goodbye!", pitches: [MI, SO, LA], slots: 8, dur: 1, inst: "flute", bpm: 96, tonic: DO, labels: "solfege", backing: smBacking(2), rules: [{ rule: "start", p: SO }, { rule: "end", p: MI }, { rule: "notes", min: 6 }], skill: "u:compose:so-mi" }),
     (): Activity => ({ kind: "compose", prompt: "Write a song with a rest in it: sing, sing… shh! Use so, mi and la.", pitches: [MI, SO, LA], slots: 8, dur: 1, inst: "flute", bpm: 96, tonic: DO, labels: "solfege", backing: smBacking(2), rules: [{ rule: "rests", min: 1 }, { rule: "notes", min: 6 }, { rule: "use", pitches: [MI, SO, LA] }], skill: "u:compose:so-mi" }),
   ][k]();
@@ -1319,15 +1319,15 @@ const smComposeT = topic("sm-compose", (r) => smCompose(int(r, 0, 3)));
 
 const SOMI_IDEA = idea("So and mi", [
   frame("Listen to the cuckoo bird: cuc-koo! It sings two notes.", picsShow("🐦"), songScore("cuckoo", { inst: "flute", bpm: 100 })),
-  frame("The high note is called SO. The low note is called MI.", ladderShow(DO, [4, 7]), melody([SO, MI], 1, "bells", 84)),
+  frame("The high note is called so. The low note is called mi.", ladderShow(DO, [4, 7]), melody([SO, MI], 1, "bells", 84)),
   frame("Sing with me: so, mi, so-so, mi!", ladderShow(DO, [4, 7]), melody([SO, MI, SO, SO, MI], [1, 1, 0.5, 0.5, 1], "bells", 84)),
   frame("Rain, Rain, Go Away is made of just so and mi!", ladderShow(DO, [4, 7]), songScore("rainrain", { inst: "bells" })),
   frame("Your turn! Play so and mi on the bells.", bellsShow([MI, SO], [], "solfege", DO), melody([SO, MI], 1, "bells", 84), "bells", [MI, SO]),
 ], "u:solfege:idea");
 const LA_IDEA = idea("Here comes la", [
-  frame("Meet a new note: LA. It sits just above so.", ladderShow(DO, [4, 7, 9]), melody([SO, LA, SO], 1, "bells", 84)),
+  frame("Meet a new note: la. It sits just above so.", ladderShow(DO, [4, 7, 9]), melody([SO, LA, SO], 1, "bells", 84)),
   frame("So, la, so, mi — hear la peek over the top?", ladderShow(DO, [4, 7, 9]), melody([SO, LA, SO, MI], 1, "bells", 84)),
-  frame("Ring Around the Rosie uses so, mi AND la!", ladderShow(DO, [4, 7, 9]), songScore("rosie", { inst: "bells", n: 12 })),
+  frame("Ring Around the Rosie uses so, mi and la!", ladderShow(DO, [4, 7, 9]), songScore("rosie", { inst: "bells", n: 12 })),
   frame("Try it: so, la, so, mi!", bellsShow([MI, SO, LA], [], "solfege", DO), melody([SO, LA, SO, MI], 1, "bells", 84), "bells", [MI, SO, LA]),
 ], "u:solfege:idea");
 const SM_WRITE_IDEA = idea("Songwriter", [
@@ -1394,7 +1394,7 @@ const beatVsRhythmT = topic("br-which", (r) => {
   const sg = pick(r, BR_SONGS);
   const isBeat = coin(r);
   return listen({
-    prompt: `"${sg.words}…" Is the drum playing the steady BEAT, or the RHYTHM of the words?`,
+    prompt: `"${sg.words}…" Is the drum playing the steady beat, or the rhythm of the words?`,
     sound: brSound(sg.id, sg.n, isBeat ? "beat" : "rhythm"),
     options: [picOpt("beat", "❤️", "The steady beat"), picOpt("rhythm", "🗣️", "The rhythm of the words")],
     answer: isBeat ? "beat" : "rhythm",
@@ -1425,7 +1425,7 @@ function accentScore(n: number, strong: number[], bpm = 92, bars = 2): Score {
 const accentEarT = topic("br-accent", (r, d) => {
   const at = int(r, 0, 3);
   return listen({
-    prompt: "Listen! One beat is STRONGER than the others. Which one?",
+    prompt: "Listen! One beat is stronger than the others. Which one?",
     sound: accentScore(4, [at], Math.round(88 + d * 16), 2),
     options: [0, 1, 2, 3].map((i) => opt(`b${i + 1}`, `Beat ${i + 1}`, { show: beatsShow(4, [i]) })),
     answer: `b${at + 1}`,
@@ -1484,13 +1484,13 @@ const lyricFit = (r: Rng): Activity => {
 const lyricFitT = topic("br-lyric", (r) => lyricFit(r));
 
 const BR_IDEA = idea("Beat and rhythm", [
-  frame("The BEAT is steady, like your heartbeat. It never changes.", beatsShow(4, [], "❤️"), brSound("hotcross", 6, "beat")),
-  frame("The RHYTHM follows the words: Hot… cross… buns!", rhythmShow(["ta", "ta", "taa"]), brSound("hotcross", 6, "rhythm")),
+  frame("The beat is steady, like your heartbeat. It never changes.", beatsShow(4, [], "❤️"), brSound("hotcross", 6, "beat")),
+  frame("The rhythm follows the words: Hot… cross… buns!", rhythmShow(["ta", "ta", "taa"]), brSound("hotcross", 6, "rhythm")),
   frame("Hear them both at once? The heartbeat on the low drum, the words on the wood block!", beatsShow(4), layer(songScore("hotcross", { inst: "bells", n: 6, bpm: 96 }), rhythmDurs([1, 1, 1, 1, 1, 1, 1, 1], { bpm: 96, drum: "kick" }), rhythmDurs([1, 1, 2, 1, 1, 2], { bpm: 96, drum: "block" }))),
   frame("Your turn! Tap the steady beat while the song plays.", beatsShow(4), songScore("hotcross", { inst: "bells", bpm: 96 }), "drum"),
 ], "u:beat:idea");
 const STRONG_IDEA = idea("Strong and weak", [
-  frame("Beats come in groups. The first beat is STRONG, the next one is weak.", beatsShow(2, [0]), accentScore(2, [0], 96, 4)),
+  frame("Beats come in groups. The first beat is strong, the next one is weak.", beatsShow(2, [0]), accentScore(2, [0], 96, 4)),
   frame("A march goes STRONG-weak, STRONG-weak: LEFT, right, LEFT, right!", beatsShow(2, [0]), cut(piece("march"), 8)),
   frame("A waltz goes STRONG-weak-weak: ONE, two, three, ONE, two, three!", beatsShow(3, [0]), cut(piece("waltz"), 12)),
   frame("Stomp on the strong beats, tap on the weak ones!", beatsShow(4, [0, 2]), accentScore(4, [0, 2], 96, 2), "drum"),
@@ -1529,7 +1529,7 @@ const BEAT_RHYTHM: WorldDef = {
       emoji: "💪",
       levels: 1,
       topics: [accentEarT, meterEarT, swLabT],
-      intros: ["Some beats are strong, some are weak. LEFT, right, LEFT, right!"],
+      intros: ["Some beats are strong, some are weak. Left, right, left, right!"],
       fixed: (r) => [STRONG_IDEA, accentEarT.gen(r, 0), meterEarT.gen(r, 0.2), swLab(0), accentEarT.gen(r, 0.6), meterEarT.gen(r, 0.8)],
     },
     {
@@ -1689,7 +1689,7 @@ const PERC_IDEA = idea("Percussion and the orchestra", [
 const ORCH_IDEA = idea("Harbor orchestra", [
   frame("Composers write music for each family to play. Listen to the whole orchestra!", instShow("violin", "flute", "horn", "timpani"), orchestra()),
   frame("A composer picks who plays the tune: a sweet violin, a bold trumpet, a deep cello…", instShow("violin", "trumpet", "cello"), then(demoAt("violin", "high"), demoAt("cello", "low"), 0.5)),
-  frame("Now YOU are the composer. Write a tune for each instrument!", picsShow("🎼"), layer(melody([60, 64, 67, 69, 67, 64, 62, 60], 1, "violin", 96), orchBacking("pizz"))),
+  frame("Now you are the composer. Write a tune for each instrument!", picsShow("🎼"), layer(melody([60, 64, 67, 69, 67, 64, 62, 60], 1, "violin", 96), orchBacking("pizz"))),
 ], "u:compose:idea");
 
 const FAMILIES: WorldDef = {
@@ -1780,7 +1780,7 @@ const lullabyParadeT = topic("mood-lp", (r) => {
     options: [picOpt("lullaby", "😴", "Lullaby"), picOpt("march", "🥁", "Parade march")],
     answer: lull ? "lullaby" : "march",
     skill: "u:genre:lullaby-march",
-    why: lull ? "Soft, slow and swaying in threes — a lullaby to rock a baby to sleep." : "Loud, strong and steady — LEFT, right — a march for a parade!",
+    why: lull ? "Soft, slow and swaying in threes — a lullaby to rock a baby to sleep." : "Loud, strong and steady — left, right — a march for a parade!",
   });
 });
 const SCENES: { emoji: string; what: string; fit: PieceId; not: PieceId[] }[] = [
@@ -1846,14 +1846,14 @@ const moodCompose = (k: number): Activity =>
     (): Activity => ({ kind: "compose", prompt: "Write a HAPPY tune! Bouncy and bright — and end on the lowest note, the home note.", pitches: HAPPY_PS, slots: 8, dur: 1, inst: "marimba", bpm: 120, tonic: 60, labels: "colors", backing: progression(["I", "V", "vi", "IV"], 60, "major", { bpm: 120, per: 2, inst: "guitar", style: "strum" }), rules: [{ rule: "end", p: 60 }, { rule: "notes", min: 6 }], skill: "u:compose:mood" }),
     (): Activity => ({ kind: "compose", prompt: "Write a SAD tune — slow and gentle, ending on the lowest note.", pitches: SAD_PS, slots: 8, dur: 1, inst: "piano", bpm: 66, tonic: 57, labels: "colors", backing: progression(["i", "iv", "i", "v"], 57, "minor", { bpm: 66, per: 2, inst: "strings", style: "pad" }), rules: [{ rule: "end", p: 57 }, { rule: "notes", min: 5 }], skill: "u:compose:mood" }),
     (): Activity => ({ kind: "compose", prompt: "Write a CALM tune: smooth, using only neighbor notes. No big jumps!", pitches: HAPPY_PS, slots: 8, dur: 1, inst: "flute", bpm: 72, tonic: 60, labels: "colors", backing: progression(["Imaj7", "IVmaj7"], 60, "major", { bpm: 72, per: 4, inst: "harp", style: "arp" }), rules: [{ rule: "steps" }, { rule: "notes", min: 6 }], skill: "u:compose:mood" }),
-    (): Activity => ({ kind: "compose", prompt: "Write an EXCITING tune with at least one BIG jump!", pitches: HAPPY_PS, slots: 8, dur: 1, inst: "trumpet", bpm: 140, tonic: 60, labels: "colors", backing: layer(progression(["I", "IV", "V", "IV"], 60, "major", { bpm: 140, per: 2, inst: "strings", style: "pulse" }), groove("rock", 2, 140)), rules: [{ rule: "leap", min: 3 }, { rule: "notes", min: 6 }], skill: "u:compose:mood" }),
+    (): Activity => ({ kind: "compose", prompt: "Write an EXCITING tune with at least one big jump!", pitches: HAPPY_PS, slots: 8, dur: 1, inst: "trumpet", bpm: 140, tonic: 60, labels: "colors", backing: layer(progression(["I", "IV", "V", "IV"], 60, "major", { bpm: 140, per: 2, inst: "strings", style: "pulse" }), groove("rock", 2, 140)), rules: [{ rule: "leap", min: 3 }, { rule: "notes", min: 6 }], skill: "u:compose:mood" }),
   ][k]();
 const moodComposeT = topic("mood-compose", (r) => moodCompose(int(r, 0, 3)));
 const MAJ_TUNE = [60, 62, 64, 65, 67, 65, 64, 62, 60];
 const MIN_TUNE = [60, 62, 63, 65, 67, 65, 63, 62, 60];
 
 const HS_IDEA = idea("Happy or sad?", [
-  frame("Music can make us FEEL things. This music sounds happy!", picsShow("😀"), cut(piece("happy"), 12)),
+  frame("Music can make us feel things. This music sounds happy!", picsShow("😀"), cut(piece("happy"), 12)),
   frame("This music sounds sad.", picsShow("😢"), cut(piece("sad"), 8)),
   frame("Same tune, two feelings! First major: bright and happy. Then minor: darker and sad.", picsShow("🎭"), then(melody(MAJ_TUNE, 0.5, "piano", 96), melody(MIN_TUNE, 0.5, "piano", 96), 1)),
 ], "u:mood:idea");
@@ -1861,7 +1861,7 @@ const CE_IDEA = idea("Calm or exciting?", [
   frame("Calm music is slow and soft, like a quiet sea.", picsShow("😌"), cut(piece("calm"), 8)),
   frame("Exciting music is fast and loud, like a big adventure!", picsShow("🤩"), cut(piece("exciting"), 12)),
   frame("A lullaby is calm, to help a baby fall asleep…", picsShow("😴"), cut(piece("lullaby"), 9)),
-  frame("…and a parade march is exciting! LEFT, right, LEFT, right!", picsShow("🥁"), cut(piece("march"), 12)),
+  frame("…and a parade march is exciting! Left, right, left, right!", picsShow("🥁"), cut(piece("march"), 12)),
 ], "u:mood:idea");
 const MOOD_WRITE_IDEA = idea("Make a feeling", [
   frame("Composers choose the notes, the speed and the instruments to make a feeling.", picsShow("🎭"), then(cut(piece("happy"), 8), cut(piece("sad"), 6), 1)),
@@ -1892,7 +1892,7 @@ const MOOD: WorldDef = {
       emoji: "🤩",
       levels: 1,
       topics: [calmExcitingT, lullabyParadeT, fitsPictureT, moodConductT],
-      intros: ["Shh, a lullaby… then BOOM, a parade!"],
+      intros: ["Shh, a lullaby… then boom, a parade!"],
       fixed: (r) => [CE_IDEA, calmExcitingT.gen(r, 0), lullabyParadeT.gen(r, 0), moodConduct(r, true), fitsPictureT.gen(r, 0.4), moodConduct(r, false)],
     },
     { title: "Movie music", emoji: "🎬", levels: 2, topics: [moodPieceT, fitsPictureT, happySadT, paradeTapT, calmExcitingT, ceSortT], intros: ["Lights, camera, music! Pick the music that fits the movie.", "Every picture needs the right music. You choose!"] },
@@ -1930,7 +1930,7 @@ const doHomeT = topic("st-home", (r) => {
 const studioBeat = (k: number): Activity =>
   [
     (): Activity => ({ kind: "beatlab", mode: "make", prompt: "A real drummer's beat! Kick on beats 1 and 3, snare on 2 and 4, and the hi-hat ti-ti on every step.", rows: ["kick", "snare", "hat"], steps: 8, bpm: 96, rules: [{ rule: "on", row: "kick", steps: [0, 4] }, { rule: "on", row: "snare", steps: [2, 6] }, { rule: "on", row: "hat", steps: [0, 1, 2, 3, 4, 5, 6, 7] }], skill: "u:beatmaking:song" }),
-    (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Make the beat for YOUR song! Use the tom AND the wood block, plus anything else you like.", rows: ["kick", "tom", "block", "hat"], steps: 8, bpm: 96, rules: [{ rule: "count", row: "tom", min: 1 }, { rule: "count", row: "block", min: 1 }, { rule: "total", min: 4 }], skill: "u:beatmaking:song" }),
+    (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Make the beat for your song! Use the tom and the wood block, plus anything else you like.", rows: ["kick", "tom", "block", "hat"], steps: 8, bpm: 96, rules: [{ rule: "count", row: "tom", min: 1 }, { rule: "count", row: "block", min: 1 }, { rule: "total", min: 4 }], skill: "u:beatmaking:song" }),
   ][k]();
 const studioBeatT = topic("st-beat", (r) => studioBeat(int(r, 0, 1)));
 const songRhythmT = topic("st-rhythm", () => restCreate(2));
@@ -1945,7 +1945,7 @@ const studioSong = (k: number): Activity =>
 const studioSongT = topic("st-song", (r) => studioSong(int(r, 0, 3)));
 
 const DO_IDEA = idea("Do, the home note", [
-  frame("Meet DO! Do is the home note. A song feels finished when it lands on do.", ladderShow(DO, [0, 4, 7]), melody([SO, MI, DO], [1, 1, 2], "bells", 84)),
+  frame("Meet do! Do is the home note. A song feels finished when it lands on do.", ladderShow(DO, [0, 4, 7]), melody([SO, MI, DO], [1, 1, 2], "bells", 84)),
   frame("Do sits below mi, at the bottom of the ladder: do, mi, so, la.", ladderShow(DO, [0, 4, 7, 9]), melody([DO, MI, SO, LA, SO, MI, DO], 0.5, "bells", 96)),
   frame("Listen: this tune sails away… and comes home to do!", picsShow("🏠"), melody([DO, MI, SO, LA, SO, MI, MI, DO], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 2], "bells", 96)),
   frame("This one stops on so. Does it sound finished? Not yet — still sailing!", picsShow("⛵"), melody([DO, MI, SO, LA, SO, MI, LA, SO], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 2], "bells", 96)),
@@ -1968,7 +1968,7 @@ const SONG_STUDIO: WorldDef = {
   emoji: "🎧",
   grade: "1",
   items: 6,
-  blurb: "Meet do, the home note — then put a beat, a rhythm, words and a tune together into YOUR song!",
+  blurb: "Meet do, the home note — then put a beat, a rhythm, words and a tune together into your song!",
   talk: ["Ask to hear the song your child wrote today. What's it called?", "Why does a song sound finished when it lands on do?"],
   challenge: "Write the words for a family song (about your pet, your house or your favorite food) and sing it with a so-mi-la tune!",
   stages: [
@@ -1997,7 +1997,7 @@ const SONG_STUDIO: WorldDef = {
       emoji: "🎤",
       levels: 1,
       topics: [studioSongT, studioBeatT],
-      intros: ["Everything you've learned comes together. Write YOUR song!"],
+      intros: ["Everything you've learned comes together. Write your song!"],
       fixed: () => [MYSONG_IDEA, studioSong(0), studioBeat(1), studioSong(1), studioSong(2), studioSong(3)],
     },
   ],

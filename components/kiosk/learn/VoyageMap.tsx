@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from "react";
-import { ArrowLeft, Play, ChevronDown } from "lucide-react";
+import { Play, ChevronDown, Lock, Star, FastForward, RotateCcw, Compass, Target } from "lucide-react";
+import { onColor } from "@/lib/kiosk/colors";
 import { cn } from "@/lib/cn";
 import { GRADES, type Lesson, type SubjectId } from "@/lib/learn/types";
 import { COURSES, SUBJECT_LOOK, courseMap, gradeLabel, type MapLesson, type MapUnit } from "@/lib/learn/curriculum";
@@ -10,7 +11,7 @@ import { shakyCount } from "@/lib/learn/mastery";
 import { SAY, welcomeTo } from "@/lib/learn/script";
 import { say } from "@/lib/learn/audio";
 import { sfx } from "@/lib/learn/sfx";
-import { Chunk } from "./kit";
+import { Chunk, LearnHead } from "./kit";
 import { SideBoat } from "./KidBoat";
 import { InstrumentPic } from "./music/kit/kit";
 
@@ -136,46 +137,45 @@ export function VoyageMap({
       return { e: th.deco[k % th.deco.length], x: Math.min(W - 70, Math.max(10, x)), y, s: 58 + hash(u.unit.id, k + 50) * 34, motion: k % 3, margin };
     });
     return (
-      <section key={u.unit.id} className="relative mt-8 overflow-hidden rounded-[44px] pb-8 shadow-[0_10px_0_rgba(0,40,80,0.16)]" style={{ background: `linear-gradient(180deg, ${th.sky[0]} 0%, ${th.sky[1]} 14%, ${th.sea[0]} 38%, ${th.sea[1]} 100%)` }}>
-        {/* Wave ripples across the chart. */}
-        <div className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(ellipse 34px 8px at 50% 50%, transparent 60%, rgba(255,255,255,0.7) 62%, transparent 72%)", backgroundSize: "120px 64px", backgroundPosition: "0 0, 60px 32px" }} aria-hidden />
-        {/* Island banner. */}
-        <div className="relative z-[2] mx-auto mt-6 flex w-[min(94%,760px)] items-center gap-5 rounded-[32px] bg-white/95 px-5 py-4 shadow-[0_8px_0_rgba(0,40,80,0.16)]">
-          <span className="relative flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-full shadow-[0_5px_0_rgba(0,40,80,0.15)]" style={{ background: `radial-gradient(circle at 35% 30%, ${sl.from}, ${sl.to})` }}>
-            <span className="absolute inset-[6px] rounded-full bg-white/90" />
-            {u.unlocked ? <GlyphRow s={u.unit.emoji} size={58} className="relative" /> : <Glyph e="🔒" size={50} className="relative" />}
+      <section key={u.unit.id} className="vm-isle l-panel" data-locked={!u.unlocked || undefined} style={{ "--tone": th.sea[0] } as CSSProperties}>
+        {/* The island: which one, what it's about, how far along. */}
+        <div className="vm-isle__head">
+          <span className={cn("vm-isle__mark", u.unlocked && "l-paper")} aria-hidden>
+            {u.unlocked ? <GlyphRow s={u.unit.emoji} size={52} /> : <Lock className="h-8 w-8" strokeWidth={2.2} />}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-extrabold uppercase tracking-wider" style={{ color: sl.to }}>
+            <p className="l-kicker vm-isle__kicker">
               Island {u.unit.n} · {th.name}
             </p>
-            <p className="truncate font-display text-[30px] font-extrabold leading-tight text-[var(--l-ink)]">{u.unit.title}</p>
-            <p className="truncate font-display text-base font-bold text-[var(--l-ink-2)]">{u.unlocked ? u.unit.blurb : `Finish ${prevTitle ?? "the island before"} to sail here`}</p>
-            {u.unlocked && (
-              <div className="mt-2 h-3 w-full max-w-[360px] overflow-hidden rounded-full bg-[var(--l-card-2)]">
-                <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${(u.lessons.filter((l) => l.state === "done").length / Math.max(1, u.lessons.length)) * 100}%`, background: `linear-gradient(90deg, ${sl.from}, ${sl.to})` }} />
-              </div>
-            )}
+            <p className="vm-isle__title">{u.unit.title}</p>
+            <p className="vm-isle__blurb">{u.unlocked ? u.unit.blurb : `Finish ${prevTitle ?? "the island before"} to sail here`}</p>
           </div>
-          <div className="flex flex-col items-end gap-2">
-            <span className="rounded-full bg-[var(--l-card-2)] px-3 py-1 font-display text-sm font-extrabold text-[var(--l-ink-2)]">{gradeLabel(u.unit.grade)}</span>
-            <span className="flex items-center gap-1 rounded-full bg-[#fff6d6] px-3 py-1 font-display text-base font-extrabold text-[var(--l-gold-edge)]">
-              <Glyph e="⭐" size={22} /> {u.stars}/{u.maxStars}
+          <div className="vm-isle__side">
+            <span className="vm-chip">{gradeLabel(u.unit.grade)}</span>
+            <span className="vm-chip vm-chip--stars" role="img" aria-label={`${u.stars} of ${u.maxStars} stars`}>
+              <Star className="h-4 w-4 fill-current" aria-hidden /> {u.stars}
+              <i>/{u.maxStars}</i>
             </span>
           </div>
+          {u.unlocked && (
+            <span className="l-meter vm-isle__meter" style={{ "--tone": sl.to } as CSSProperties} aria-hidden>
+              <span style={{ width: `${Math.max(1.5, (u.lessons.filter((l) => l.state === "done").length / Math.max(1, u.lessons.length)) * 100)}%` }} />
+            </span>
+          )}
         </div>
         {/* The lane, the scenery and the levels. */}
-        <div className={cn("relative mx-auto mt-4", !u.unlocked && "opacity-70 grayscale-[0.45]")} style={{ width: W, height }}>
+        <div className={cn("relative mx-auto mt-2", !u.unlocked && "opacity-60 saturate-50")} style={{ width: W, height }}>
           {deco.map((g, k) => (
-            <span key={k} className={cn("pointer-events-none absolute block drop-shadow-[0_6px_6px_rgba(0,30,60,0.18)]", !reduced && (g.motion === 0 ? "l-bob" : g.motion === 1 ? "l-sway" : ""))} style={{ left: g.x, top: g.y - g.s / 2, animationDelay: `${k * 0.45}s` } as CSSProperties} aria-hidden>
+            <span key={k} className={cn("vm-deco pointer-events-none absolute block", !reduced && (g.motion === 0 ? "l-bob" : g.motion === 1 ? "l-sway" : ""))} style={{ left: g.x, top: g.y - g.s / 2, animationDelay: `${k * 0.45}s` } as CSSProperties} aria-hidden>
               <Glyph e={g.e} size={g.s} />
             </span>
           ))}
           <svg className="pointer-events-none absolute inset-0" width={W} height={height} viewBox={`0 0 ${W} ${height}`} aria-hidden>
-            <path d={d} fill="none" stroke="rgba(0,40,80,0.18)" strokeWidth="26" strokeLinecap="round" transform="translate(0 4)" />
-            <path d={d} fill="none" stroke={th.path} strokeWidth="22" strokeLinecap="round" opacity="0.75" />
-            {dDone && <path d={dDone} fill="none" stroke="#ffd23a" strokeWidth="12" strokeLinecap="round" opacity="0.95" />}
-            <path d={d} fill="none" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" strokeDasharray="1 20" opacity="0.95" />
+            {/* The sea lane: a soft band of lighter water, a dotted line down its middle, and
+                gold where they've already sailed. */}
+            <path d={d} fill="none" stroke="rgba(255,255,255,0.055)" strokeWidth="34" strokeLinecap="round" />
+            <path d={d} fill="none" stroke="rgba(255,255,255,0.34)" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 16" />
+            {dDone && <path d={dDone} fill="none" stroke="var(--l-gold)" strokeWidth="5" strokeLinecap="round" opacity="0.95" style={{ filter: "drop-shadow(0 0 8px rgba(246,196,83,0.55))" }} />}
           </svg>
           {u.lessons.map((l, i) => {
             const [x, y] = pts[i];
@@ -185,42 +185,45 @@ export function VoyageMap({
       </section>
     );
   };
+  const gradeName = GRADES.find((g) => g.id === profile.grade)?.label ?? gradeLabel(profile.grade);
 
   return (
-    <div ref={wrapRef} className="mx-auto flex w-full max-w-[1120px] flex-col px-4 pb-44 pt-2 sm:px-6">
+    <div ref={wrapRef} className="vm" style={{ "--tone": sl.to } as CSSProperties}>
       {/* Header: back · the subject · how far · practice */}
-      <div className="sticky top-0 z-10 -mx-4 mb-1 flex items-center gap-4 rounded-b-[28px] px-4 py-3 shadow-[0_8px_24px_rgba(0,50,90,0.18)] backdrop-blur-md sm:-mx-6 sm:px-6" style={{ background: "linear-gradient(180deg, rgba(64,186,236,0.97), rgba(46,170,226,0.94))" }}>
-        <Chunk tone="white" onClick={() => (sfx("tap"), onBack())} aria-label="Back" className="flex h-14 w-14 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-          <ArrowLeft className="h-7 w-7 text-[var(--l-ink)]" strokeWidth={3} />
-        </Chunk>
-        <span className="relative flex h-16 w-16 items-center justify-center rounded-full shadow-[0_4px_0_rgba(0,40,80,0.18)]" style={{ background: `radial-gradient(circle at 35% 30%, ${sl.from}, ${sl.to})` }}>
-          <span className="absolute inset-[5px] rounded-full bg-white/90" />
-          <Glyph e={sl.island} size={44} className="relative" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-[34px] font-extrabold leading-none text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.28)]">{COURSES[subject].title}</p>
-          <p className="mt-1.5 flex items-center gap-2 font-display text-lg font-bold text-white/95">
+      <LearnHead
+        onBack={() => (sfx("tap"), onBack())}
+        mark={<Glyph e={sl.island} size={38} />}
+        tone={sl.to}
+        title={COURSES[subject].title}
+        sub={
+          <>
             {passed} of {total} levels
-            <span className="flex items-center gap-1 rounded-full bg-white/25 px-2.5 py-0.5">
-              <Glyph e="⭐" size={20} /> {stars}
+            <span className="l-head__dot" aria-hidden />
+            <span className="inline-flex items-center gap-1" role="img" aria-label={`${stars} stars`}>
+              <Star className="h-4 w-4 fill-current text-[var(--l-gold)]" aria-hidden /> {stars}
             </span>
-            <span className="rounded-full bg-white/25 px-2.5 py-0.5">{GRADES.find((g) => g.id === profile.grade)?.label ?? gradeLabel(profile.grade)}</span>
-          </p>
-        </div>
-        {shaky >= 2 && (
-          <Chunk tone="teal" onClick={() => (sfx("pick"), void say(SAY.practiceCove), onPractice())} className="flex h-16 items-center gap-2 px-5 font-display text-xl font-extrabold">
-            <Glyph e="🏝️" size={40} /> Practice
-          </Chunk>
-        )}
-      </div>
+            <span className="l-head__dot" aria-hidden />
+            {gradeName}
+          </>
+        }
+        right={
+          shaky >= 2 ? (
+            <Chunk tone="teal" onClick={() => (sfx("pick"), void say(SAY.practiceCove), onPractice())} className="flex h-14 items-center gap-2 rounded-full px-5 font-display text-[18px] font-bold">
+              <Target className="h-5 w-5" strokeWidth={2.4} /> Practice
+            </Chunk>
+          ) : null
+        }
+        sticky
+      />
 
       {review.length > 0 && (
-        <div className="mt-2">
-          <button type="button" onClick={() => (sfx("tap"), setShowEarlier((s) => !s))} className="flex w-full items-center justify-between rounded-[26px] bg-white/30 px-5 py-4 font-display text-xl font-extrabold text-white">
-            <span className="flex items-center gap-2">
-              <Glyph e="🧭" size={34} /> Earlier islands ({review.length}) — review anytime
+        <div className="mt-3">
+          <button type="button" onClick={() => (sfx("tap"), setShowEarlier((s) => !s))} aria-expanded={showEarlier} className="vm-earlier">
+            <Compass className="h-5 w-5 shrink-0 text-[var(--l-ink-2)]" strokeWidth={2.2} aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-left">
+              Earlier islands <i>· {review.length} to review any time</i>
             </span>
-            <ChevronDown className={cn("h-7 w-7 transition-transform", showEarlier && "rotate-180")} strokeWidth={3} />
+            <ChevronDown className={cn("h-5 w-5 shrink-0 text-[var(--l-ink-2)] transition-transform duration-500", showEarlier && "rotate-180")} strokeWidth={2.4} />
           </button>
           {showEarlier && review.map((u, k) => section(u, k ? review[k - 1].unit.title : null))}
         </div>
@@ -266,7 +269,11 @@ function Node({
   const review = l.lesson.kind === "review";
   const size = boss ? 124 : isNext ? 108 : 96;
   const testOut = locked && boss && unitOpen;
-  const face = done ? ["#fff3a8", "#ffd23a", "#e09a00"] : locked ? ["#f4f8fb", "#dbe5ee", "#b7c7d6"] : boss ? ["#c4a6ff", "#7c3aed", "#5b21b6"] : [sl.from, sl.to, sl.ink];
+  // What a buoy is made of: gold once it's passed, the subject's light when it's open, glass
+  // while it's locked, violet for a boss.
+  const kind = done ? "done" : locked && !testOut ? "locked" : boss ? "boss" : "open";
+  const fill = kind === "done" ? "#f6c453" : kind === "locked" ? "#19293f" : kind === "boss" ? "#8f73f8" : sl.to;
+  const ink = kind === "done" ? "#4a3200" : kind === "locked" ? "#7e91a8" : onColor(fill) === "#fff" || onColor(fill) === "#ffffff" ? "#ffffff" : "#0a1524";
   return (
     <div ref={nodeRef} className="absolute z-[1] flex flex-col items-center" style={{ left: x - size / 2, top: y - size / 2, width: size }}>
       {isNext && (
@@ -275,63 +282,64 @@ function Node({
         </span>
       )}
       {isNext && (
-        <span className={cn("absolute left-full top-1/2 z-[3] ml-3 -translate-y-1/2 whitespace-nowrap rounded-2xl bg-white px-4 py-2 font-display text-xl font-extrabold shadow-[0_5px_0_var(--l-line)]", !reduced && "l-bob")} style={{ color: sl.to }}>
-          {l.played ? "TRY AGAIN" : "PLAY"}
-          <span className="absolute -left-2 top-1/2 h-4 w-4 -translate-y-1/2 rotate-45 bg-white" />
+        <span className={cn("vm-play l-paper", !reduced && "l-bob")} aria-hidden>
+          <Play className="h-4 w-4 fill-current" />
+          {l.played ? "Try again" : "Play"}
         </span>
       )}
       <button
         type="button"
         aria-label={`Level ${l.label}: ${l.lesson.title}${locked ? (testOut ? ", test out to skip ahead" : ", locked") : ""}`}
         onClick={onTap}
-        className={cn("l-chunk relative flex items-center justify-center rounded-full", isNext && !reduced && "l-ring")}
-        style={{ width: size, height: size, borderRadius: 999, "--f": face[1], "--e": face[2], backgroundImage: `radial-gradient(circle at 34% 28%, ${face[0]} 0%, ${face[1]} 58%, ${face[2]} 100%)` } as CSSProperties}
+        className={cn("l-chunk vm-node", isNext && !reduced && "vm-node--next")}
+        data-kind={kind}
+        style={{ width: size, height: size, "--f": fill, "--e": "rgba(0,0,0,0.26)", color: ink } as CSSProperties}
       >
-        {/* A white ring inside the button, like a buoy. */}
-        <span className="pointer-events-none absolute inset-[7px] rounded-full border-[3px] border-white/70" />
+        {/* A ring inside the button, like a buoy. */}
+        <span className="vm-node__ring" aria-hidden />
         <span key={shakeN} className={cn("relative flex flex-col items-center leading-none", shakeN > 0 && "l-shake")}>
           {locked && !testOut ? (
-            <Glyph e="🔒" size={44} className="opacity-80" />
+            <Lock className="h-7 w-7" strokeWidth={2.4} aria-hidden />
           ) : boss ? (
-            <Glyph e="🐙" size={78} />
+            <Glyph e="🐙" size={74} />
           ) : review ? (
-            <Glyph e="🗺️" size={58} />
+            <Glyph e="🗺️" size={54} />
           ) : (
-            <span className={cn("font-display font-extrabold tabular-nums drop-shadow-[0_2px_0_rgba(0,0,0,0.12)]", done ? "text-[#6b4400]" : "text-white")} style={{ fontSize: isNext ? 34 : 30 }}>
+            <span className="font-display font-extrabold tabular-nums" style={{ fontSize: isNext ? 32 : 28 }}>
               {l.label}
             </span>
           )}
         </span>
         {/* Music: this level adds something to the Studio — show what. */}
         {!!l.lesson.unlocks?.length && !done && (
-          <span className="absolute -left-2 -top-2 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-[0_3px_0_rgba(192,79,230,0.45)] ring-[3px] ring-[#ff6fb5]" aria-label="Unlocks something for your Studio">
+          <span className="l-paper absolute -left-2 -top-2 flex h-11 w-11 items-center justify-center rounded-full ring-2 ring-[var(--l-violet)]" aria-label="Unlocks something for your Studio">
             <InstrumentPic id={unlockPic(l.lesson.unlocks[0])} size={32} />
           </span>
         )}
         {l.assigned && !done && (
-          <span className="absolute -right-1 -top-1 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--l-coral)] shadow-[0_3px_0_var(--l-coral-edge)]">
-            <Glyph e="⭐" size={28} />
+          <span className="vm-badge vm-badge--pick" aria-label="A grown-up picked this">
+            <Star className="h-5 w-5 fill-current" aria-hidden />
           </span>
         )}
         {l.played && !done && !locked && (
-          <span className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-[0_3px_0_var(--l-line)]">
-            <Glyph e="🔁" size={24} />
+          <span className="vm-badge vm-badge--again" aria-label="Played before">
+            <RotateCcw className="h-4 w-4" strokeWidth={2.8} aria-hidden />
           </span>
         )}
         {testOut && (
-          <span className="absolute -right-3 -top-3 flex h-11 items-center gap-1 rounded-full bg-[var(--l-gold)] px-2.5 font-display text-base font-extrabold text-[#5a3b00] shadow-[0_3px_0_var(--l-gold-edge)]">
-            <Glyph e="⏩" size={22} /> Skip
+          <span className="vm-badge vm-badge--skip">
+            <FastForward className="h-4 w-4 fill-current" aria-hidden /> Skip
           </span>
         )}
       </button>
       {done ? (
-        <span className="mt-1.5 flex items-end gap-0.5 rounded-full bg-white/90 px-2 py-0.5 shadow-[0_3px_0_rgba(0,40,80,0.12)]" aria-label={`${l.stars} of 3 stars`}>
+        <span className="vm-stars" role="img" aria-label={`${l.stars} of 3 stars`}>
           {[0, 1, 2].map((k) => (
-            <Glyph key={k} e="⭐" size={k === 1 ? 26 : 21} style={{ filter: k < l.stars ? "none" : "grayscale(1) opacity(0.35)" }} />
+            <Star key={k} className={cn(k === 1 ? "h-[22px] w-[22px]" : "h-[18px] w-[18px]", k < l.stars ? "fill-current text-[var(--l-gold)]" : "text-white/20")} strokeWidth={2.2} aria-hidden />
           ))}
         </span>
       ) : (
-        (boss || review) && <span className="mt-1.5 rounded-full bg-white/90 px-2.5 font-display text-sm font-extrabold text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.12)]">{boss ? `Boss ${l.label}` : l.label}</span>
+        (boss || review) && <span className="vm-tag">{boss ? `Boss ${l.label}` : l.label}</span>
       )}
     </div>
   );
@@ -341,37 +349,35 @@ function Node({
 function LevelSheet({ picked, sl, onClose, onStart }: { picked: MapLesson & { testOut?: boolean }; sl: (typeof SUBJECT_LOOK)[SubjectId]; onClose: () => void; onStart: () => void }) {
   const l = picked.lesson;
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-[#0b2340]/25 p-4" onClick={onClose}>
-      <div className="l-rise relative flex w-full max-w-[720px] items-center gap-5 overflow-hidden rounded-[34px] bg-white p-5 pl-6 shadow-[0_10px_0_var(--l-line),0_24px_50px_-12px_rgba(0,40,80,0.55)]" onClick={(e) => e.stopPropagation()}>
-        <span className="pointer-events-none absolute inset-y-0 left-0 w-2" style={{ background: `linear-gradient(180deg, ${sl.from}, ${sl.to})` }} />
-        <span className="relative flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-[26px] shadow-[0_5px_0_rgba(0,40,80,0.15)]" style={{ background: `linear-gradient(135deg, ${sl.from}, ${sl.to})` }}>
-          <span className="absolute inset-[5px] rounded-[21px] bg-white/90" />
-          <GlyphRow s={l.emoji} size={60} className="relative" />
+    <div className="vm-sheet" onClick={onClose}>
+      <div className="l-panel vm-sheet__card l-rise" style={{ "--tone": sl.to } as CSSProperties} onClick={(e) => e.stopPropagation()}>
+        <span className="vm-sheet__art l-paper" aria-hidden>
+          <GlyphRow s={l.emoji} size={62} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-sm font-extrabold uppercase tracking-wider" style={{ color: sl.to }}>
+          <p className="l-kicker" style={{ color: `color-mix(in srgb, ${sl.to} 72%, #ffffff)` }}>
             Level {picked.label}
             {l.kind === "boss" ? " · Boss" : l.kind === "review" ? " · Treasure review" : ""}
           </p>
-          <p className="truncate font-display text-[30px] font-extrabold leading-tight text-[var(--l-ink)]">{l.title}</p>
+          <p className="vm-sheet__title">{l.title}</p>
           {picked.state === "done" ? (
-            <span className="mt-1 flex items-end gap-1" aria-label={`${picked.stars} of 3 stars`}>
+            <span className="mt-1.5 flex items-center gap-1" role="img" aria-label={`${picked.stars} of 3 stars`}>
               {[0, 1, 2].map((k) => (
-                <Glyph key={k} e="⭐" size={k === 1 ? 34 : 28} style={{ filter: k < picked.stars ? "none" : "grayscale(1) opacity(0.35)" }} />
+                <Star key={k} className={cn("h-6 w-6", k < picked.stars ? "fill-current text-[var(--l-gold)]" : "text-white/20")} strokeWidth={2.2} aria-hidden />
               ))}
             </span>
           ) : picked.testOut ? (
-            <p className="mt-1 flex items-center gap-1.5 font-display text-base font-bold text-[var(--l-ink-2)]">
-              <Glyph e="⏩" size={24} /> Already know this island? Beat the boss to skip ahead!
+            <p className="vm-sheet__sub">
+              <FastForward className="h-5 w-5 shrink-0" aria-hidden /> Already know this island? Beat the boss to skip ahead.
             </p>
           ) : (
-            <p className="mt-1 flex items-center gap-1.5 font-display text-base font-bold text-[var(--l-ink-2)]">
-              <Glyph e={l.kind === "boss" ? "🐙" : l.kind === "review" ? "🗺️" : "🎯"} size={24} /> {l.activities.length} challenges
+            <p className="vm-sheet__sub">
+              <Target className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden /> {l.activities.length} challenges
             </p>
           )}
         </div>
-        <Chunk tone="green" onClick={onStart} className="flex h-20 items-center gap-2 px-8 font-display text-2xl font-extrabold">
-          <Play className="h-8 w-8 fill-current" /> {picked.state === "done" ? "Again" : picked.testOut ? "Test out" : "Go!"}
+        <Chunk tone="green" onClick={onStart} className="flex h-[72px] shrink-0 items-center gap-2.5 rounded-full px-9 font-display text-[24px] font-extrabold">
+          <Play className="h-7 w-7 fill-current" /> {picked.state === "done" ? "Again" : picked.testOut ? "Test out" : "Go"}
         </Chunk>
       </div>
     </div>

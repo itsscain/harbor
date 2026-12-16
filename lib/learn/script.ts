@@ -364,6 +364,7 @@ export const SAY = {
   songSaved: "Your song is saved in your Studio!",
   conductHow: "Tap the baton to set the speed. Slide up for loud, down for soft.",
   conductFollow: "The band is following you!",
+  conductShow: "Listen. This is how it sounds.",
   soundsortHow: "Tap a card to hear it. Then drag it to its group.",
   waveHow: "Slide to change the sound. Watch the wave!",
   formHow: "Listen to the song. Put the parts in order.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Play, Square, RotateCcw, Delete, Trash2, Eye, Code2, Rabbit, Turtle as TurtleIcon, Lightbulb, ScanEye } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Block, CodeLevel, Dir } from "@/lib/learn/types";
@@ -13,7 +13,7 @@ import {
 import { SAY } from "@/lib/learn/script";
 import { say, type Part } from "@/lib/learn/audio";
 import { sfx, note } from "@/lib/learn/sfx";
-import { Chunk } from "../kit";
+import { Chunk, Grow } from "../kit";
 import type { ActProps } from "../acts/common";
 import { PromptRow, usePrompt } from "../acts/common";
 import { BlockPill, Editor, blockWord, type EditorMode } from "./Editor";
@@ -22,7 +22,7 @@ import { BoatSchool } from "./BoatSchool";
 import { colorize } from "../lab/CodeReadAct";
 import { DanceStage, MusicStage, PixelStage, SeaStage, TurtleStage, type PixelView, type SeaView, type SeqView, type TurtleView } from "./Stages";
 import {
-  COND_LABEL, blockAt, condsOf, insertAt, isContainer, listAt, nextHint, paletteOf, removeAt, sameList, stepTarget, updateAt,
+  COND_LABEL, LOOP, blockAt, condsOf, insertAt, isContainer, listAt, nextHint, paletteOf, removeAt, sameList, stepTarget, updateAt,
   type Cursor, type ListPath, type Sel,
 } from "./blocks";
 
@@ -383,7 +383,7 @@ function CodeLevel({ act, fx, onDone }: ActProps<"code">) {
         later(() => showStep(program, st, m, check, prev, seaAngles, tAngle, si), t);
         if (si === arriveAt)
           later(() => {
-            setMsg({ text: "🏝️ It made it… but there are more blocks!", tone: "tip", k: si });
+            setMsg({ text: "🏝️ It got there, but there are more blocks.", tone: "tip", k: si });
             if (band !== "big") void say(SAY.stillGoing);
           }, t);
         t += stepMs(check ? "check" : "act") * scale;
@@ -520,10 +520,10 @@ function CodeLevel({ act, fx, onDone }: ActProps<"code">) {
       line = loop ? SAY.overshootLoop : level.sim === "music" ? SAY.tooManyNotes : level.sim === "dance" ? SAY.tooManyMoves : level.sim === "sea" ? SAY.overshoot : SAY.overshootGoal;
       const place = level.sim === "sea" ? "the island" : "the flag";
       const text = loop
-        ? `🔁 Your loop went around too many times! The ${who} ${over ? `reached ${place}` : "finished"} — then the loop kept going. Make its number smaller.`
+        ? `🔁 Your loop went around too many times. The ${who} ${over ? `reached ${place}` : "finished"}, then the loop kept going. Make its number smaller.`
         : over
-          ? `⛵ The ${who} reached ${place} — then kept going! It does EVERY block you give it, even ${extra === 1 ? "the extra one" : `the ${extra} extra ones`}. Take away the red ${extra === 1 ? "block" : "blocks"}.`
-          : `🔢 Too many! The ${who} does every block — the red ones are extra. Take them away.`;
+          ? `⛵ The ${who} reached ${place}, then kept going. It does every block you give it, even ${extra === 1 ? "the extra one" : `the ${extra} extra ones`}. Take away the red ${extra === 1 ? "block" : "blocks"}.`
+          : `🔢 Too many. The ${who} does every block, and the red ones are extra. Take them away.`;
       void say(line);
       setMsg({ text, tone: "bad", k: Date.now() });
       return;
@@ -630,63 +630,67 @@ function CodeLevel({ act, fx, onDone }: ActProps<"code">) {
     <div className="flex h-full w-full flex-col gap-4 lg:flex-row lg:items-stretch">
       {/* World */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3">
-        <PromptRow parts={parts}>{goal || "Build a program!"}</PromptRow>
-        <div ref={stageRef} className="relative flex min-h-[300px] w-full flex-1 items-center justify-center">
-          {stage}
-          {phase === "demo" && <span className="l-pop-in pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[var(--l-violet)] px-5 py-2 font-display text-xl font-extrabold text-white shadow-[0_5px_0_var(--l-violet-edge)]"><Glyph e="👀" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Watch!</span>}
+        <PromptRow parts={parts}>{goal || "Build a program"}</PromptRow>
+        <div ref={stageRef} className={cn("l-world", isSeq && "l-world--show")}>
+          {isSeq ? stage : <Grow most={1.36}>{stage}</Grow>}
+          {phase === "demo" && (
+            <span className="l-topic l-pop-in pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2">
+              <Eye className="h-5 w-5" strokeWidth={2.4} aria-hidden /> {level.sim === "music" ? "Listen" : "Watch"}
+            </span>
+          )}
         </div>
         {running && hud && <StepHud hud={hud} band={band} />}
         {recap && phase === "won" && <RecapCard recap={recap} band={band} />}
         {msg && (
-          <p key={msg.k} className={cn("l-pop-in max-w-[640px] rounded-[20px] px-5 py-3 text-center font-display text-xl font-bold", msg.tone === "good" ? "bg-[#dcfce7] text-[#166534]" : msg.tone === "bad" ? "bg-white text-[var(--l-coral-edge)]" : "bg-[#fff7d6] text-[#7a5200]")}>
+          <p key={msg.k} className="l-note l-paper l-pop-in" data-tone={msg.tone} role="status">
             <WithGlyphs text={msg.text} />
           </p>
         )}
         <div className="flex flex-wrap justify-center gap-2">
           {isSeq && (
-            <Chunk tone="ghost" disabled={running} onClick={() => (sfx("tap"), demoTarget())} className="flex h-12 items-center gap-2 px-4 font-display text-lg font-extrabold">
-              <Eye className="h-5 w-5" strokeWidth={2.8} /> {level.sim === "music" ? "Listen again" : "Watch again"}
+            <Chunk tone="glass" disabled={running} onClick={() => (sfx("tap"), demoTarget())} className="flex h-12 items-center gap-2 rounded-full px-5 font-display text-[17px] font-bold">
+              <Eye className="h-5 w-5" strokeWidth={2.4} /> {level.sim === "music" ? "Listen again" : "Watch again"}
             </Chunk>
           )}
           {!level.preview && (level.sim === "sea" || level.sim === "rover") && attempts >= 2 && phase !== "won" && !running && prog.length > 0 && (
-            <Chunk tone="white" onClick={doPeek} className={cn("flex h-12 items-center gap-2 px-4 font-display text-lg font-extrabold text-[var(--l-ink)]", peek && "outline outline-[4px] outline-[var(--l-gold)]")}>
-              <ScanEye className="h-5 w-5" strokeWidth={2.6} /> Peek at my path
+            <Chunk tone="glass" onClick={doPeek} className={cn("flex h-12 items-center gap-2 rounded-full px-5 font-display text-[17px] font-bold", peek && "outline outline-[3px] outline-offset-2 outline-[var(--l-gold)]")}>
+              <ScanEye className="h-5 w-5" strokeWidth={2.4} /> Peek at my path
             </Chunk>
           )}
           {attempts >= 3 && !showSolution && phase !== "won" && (
-            <Chunk tone="gold" disabled={running} onClick={() => (sfx("pick"), void say(SAY.showMe), play(level.solution, true))} className="l-pulse flex h-12 items-center gap-2 px-5 font-display text-lg font-extrabold">
-              <Lightbulb className="h-5 w-5" strokeWidth={2.8} /> Show me
+            <Chunk tone="gold" disabled={running} onClick={() => (sfx("pick"), void say(SAY.showMe), play(level.solution, true))} className="flex h-12 items-center gap-2 rounded-full px-5 font-display text-[17px] font-bold">
+              <Lightbulb className="h-5 w-5" strokeWidth={2.4} /> Show me
             </Chunk>
           )}
         </div>
       </div>
 
       {/* Program */}
-      <div className="flex min-h-[330px] w-full flex-col gap-3 rounded-[28px] bg-white/92 p-3 shadow-[0_8px_0_rgba(0,40,80,0.18)] lg:w-[46%] lg:min-w-[420px]">
-        <div className="flex items-center gap-2 px-1">
-          <span className="font-display text-lg font-extrabold text-[var(--l-ink)]"><WithGlyphs text={level.buggy ? "🐞 Fix this program" : mode === "code" ? "Your code" : "Your program"} /></span>
+      <div className="l-panel l-console min-h-[330px] w-full lg:w-[46%] lg:min-w-[420px]" data-flat>
+        <div className="flex items-center gap-2.5 px-1.5">
+          <span className="font-display text-[19px] font-bold text-[var(--l-ink)]"><WithGlyphs text={level.buggy ? "🐞 Fix this program" : mode === "code" ? "Your code" : "Your program"} /></span>
           {band !== "little" && (
-            <span className={cn("rounded-full px-2.5 py-0.5 font-display text-sm font-extrabold", n <= level.best ? "bg-[#dcfce7] text-[#166534]" : "bg-[var(--l-card-2)] text-[var(--l-ink-2)]")}>
-              {n} block{n === 1 ? "" : "s"} · <Glyph e="⭐" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {level.best}
+            <span className="l-best" data-ok={n > 0 && n <= level.best ? "" : undefined} aria-label={`${n} block${n === 1 ? "" : "s"} so far. The best answer uses ${level.best}`}>
+              {n} of {level.best} block{level.best === 1 ? "" : "s"}
             </span>
           )}
           <span className="ml-auto flex items-center gap-1.5">
             {band !== "little" && mode !== "code" && (
-              <button type="button" onClick={() => (sfx("tap"), setShowCode((s) => !s))} className={cn("flex h-10 items-center gap-1 rounded-xl px-2.5 font-display text-sm font-extrabold", showCode ? "bg-[var(--l-ink)] text-white" : "bg-[var(--l-card-2)] text-[var(--l-ink-2)]")} aria-label="Show the code">
-                <Code2 className="h-4 w-4" strokeWidth={2.8} /> Code
+              <button type="button" onClick={() => (sfx("tap"), setShowCode((s) => !s))} aria-pressed={showCode} className={cn("l-chunk l-part flex h-11 items-center gap-1.5 !rounded-[14px] px-3 !text-[15px]", showCode && "l-paper")} aria-label="Show the code">
+                <Code2 className="h-[18px] w-[18px]" strokeWidth={2.4} /> Code
               </button>
             )}
-            <button type="button" onClick={() => (sfx("tap"), setFast((f) => !f))} className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--l-card-2)] text-[var(--l-ink-2)]" aria-label={fast ? "Run slower" : "Run faster"}>
+            <button type="button" onClick={() => (sfx("tap"), setFast((f) => !f))} className="l-chunk l-part flex h-11 w-11 items-center justify-center !rounded-[14px]" aria-label={fast ? "Run slower" : "Run faster"}>
               {fast ? <Rabbit className="h-5 w-5" /> : <TurtleIcon className="h-5 w-5" />}
             </button>
           </span>
         </div>
 
         <div className={cn("grid min-h-0 flex-1 gap-3", showCode && text.length ? "grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]" : "grid-cols-1")}>
-          <div ref={zoneRef} className={cn("min-h-[150px] overflow-y-auto overflow-x-hidden rounded-2xl p-2", mode === "code" ? "bg-[#0f172a]" : "bg-[var(--l-card-2)]")}>
+          <div ref={zoneRef} className="l-console__zone min-h-[150px] overflow-y-auto overflow-x-hidden">
             {prog.length === 0 && cursor.list.length === 0 && (
-              <p className={cn("px-2 pb-1 pt-2 font-display text-base font-bold", mode === "code" ? "text-[#94a3b8]" : "text-[var(--l-ink-2)]")}>
-                <WithGlyphs text={band === "little" ? "Tap a block — or drag it up here 👇" : mode === "code" ? "Tap or drag code lines below to write your program." : "Tap blocks below — or drag them into your program."} />
+              <p className="px-2 pb-1.5 pt-2 font-display text-[16px] font-medium text-[var(--l-ink-2)]">
+                {band === "little" ? "Tap a block, or drag it up here" : mode === "code" ? "Tap or drag code lines below to write your program" : "Tap blocks below, or drag them into your program"}
               </p>
             )}
             <Editor
@@ -710,11 +714,11 @@ function CodeLevel({ act, fx, onDone }: ActProps<"code">) {
             />
           </div>
           {showCode && text.length > 0 && (
-            <div className="flex min-h-[150px] min-w-0 flex-col overflow-hidden rounded-2xl bg-[#0f172a]">
+            <div className="l-console__zone !p-0 flex min-h-[150px] min-w-0 flex-col overflow-hidden">
               {/* The same blocks in two real languages. */}
-              <div className="flex gap-1 bg-[#1e293b] p-1.5">
+              <div className="flex gap-1 bg-[rgba(214,228,245,0.06)] p-1.5">
                 {(["py", "js"] as const).map((l) => (
-                  <button key={l} type="button" onClick={() => (sfx("tap"), setLang(l))} className={cn("rounded-lg px-2.5 py-1 font-mono text-xs font-bold", lang === l ? "bg-[#334155] text-white" : "text-[#94a3b8]")}>
+                  <button key={l} type="button" onClick={() => (sfx("tap"), setLang(l))} className={cn("min-h-11 rounded-[12px] px-3.5 py-1 font-mono text-[15px] font-medium", lang === l ? "bg-[#22304a] text-white" : "text-[var(--l-ink-2)]")}>
                     {l === "py" ? "Python" : "JavaScript"}
                   </button>
                 ))}
@@ -731,16 +735,16 @@ function CodeLevel({ act, fx, onDone }: ActProps<"code">) {
         </div>
 
         {showSolution && (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border-2 border-dashed border-[var(--l-gold)] bg-[#fff7d6] p-2">
-            <span className="font-display text-sm font-extrabold text-[#7a5200]">Answer:</span>
+          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border-2 border-dashed border-[var(--l-gold)]/70 bg-[var(--l-gold)]/10 p-2.5">
+            <span className="mr-1 font-display text-[15px] font-bold text-[var(--l-gold)]">The answer</span>
             {flat(level.solution).map((op, i) => (
-              <BlockPill key={i} op={op} band={band} size="sm" />
+              <BlockPill key={i} op={op} size="sm" />
             ))}
           </div>
         )}
 
         {/* Palette: tap a block to add it at the glowing slot, or drag it anywhere in the program. */}
-        <div className="relative flex flex-wrap gap-2">
+        <Tray key={`${mode}:${palette.map((p) => p.op).join()}`} n={palette.length + calls.length}>
           {palette.map((p) => (
             <span
               key={p.op}
@@ -748,10 +752,10 @@ function CodeLevel({ act, fx, onDone }: ActProps<"code">) {
               tabIndex={0}
               {...bind({ kind: "palette", op: p.op, block: p.make(), make: p.make })}
               onKeyDown={(e) => e.key === "Enter" && add(p.make)}
-              className={cn("touch-none cursor-grab rounded-2xl transition-transform active:translate-y-1", ghostOp === p.op && "l-hint", (!editing || phase === "won") && "opacity-50")}
+              className={cn("touch-none cursor-grab rounded-[18px] transition-[transform,opacity] active:translate-y-0.5", ghostOp === p.op && "l-hint", (!editing || phase === "won") && "opacity-45")}
               aria-label={`Add ${blockWord(p.op)}`}
             >
-              <BlockPill op={p.op} block={p.make()} band={band} mode={mode} size={band === "little" ? "lg" : "md"} />
+              <BlockPill op={p.op} block={p.make()} mode={mode} size={band === "little" ? "lg" : "md"} />
             </span>
           ))}
           {calls.map((name) => (
@@ -760,40 +764,40 @@ function CodeLevel({ act, fx, onDone }: ActProps<"code">) {
               role="button"
               tabIndex={0}
               {...bind({ kind: "palette", op: "call", block: { op: "call", name }, make: () => ({ op: "call", name }) })}
-              className="touch-none cursor-grab rounded-2xl active:translate-y-1"
+              className="touch-none cursor-grab rounded-[18px] active:translate-y-0.5"
               aria-label={`Use ${name}`}
             >
-              <BlockPill op="call" block={{ op: "call", name }} band={band} mode={mode} size={band === "little" ? "lg" : "md"} />
+              <BlockPill op="call" block={{ op: "call", name }} mode={mode} size={band === "little" ? "lg" : "md"} />
             </span>
           ))}
           {drag?.src.kind === "prog" && (
-            <div data-trash className={cn("absolute inset-0 flex items-center justify-center gap-2 rounded-2xl border-[4px] border-dashed font-display text-xl font-extrabold transition-colors", drag.over === "trash" ? "border-[var(--l-coral)] bg-[var(--l-coral)] text-white" : "border-[var(--l-coral)] bg-[#fff1f0] text-[var(--l-coral-edge)]")}>
+            <div data-trash className={cn("absolute inset-0 flex items-center justify-center gap-2 rounded-2xl border-[3px] border-dashed font-display text-[19px] font-bold transition-colors", drag.over === "trash" ? "border-[var(--l-coral)] bg-[var(--l-coral)] text-[#3d0f08]" : "border-[var(--l-coral)] bg-[#2a1a22] text-[#ffb3a6]")}>
               <Trash2 className="h-6 w-6" strokeWidth={2.6} /> Drop here to take it out
             </div>
           )}
-        </div>
+        </Tray>
         {/* The block in your finger while dragging. */}
         {drag && (
           <div className="pointer-events-none fixed z-[80]" style={{ left: drag.x, top: drag.y, transform: "translate(-50%, -70%) scale(1.08) rotate(-3deg)" }}>
-            <BlockPill op={drag.src.block.op} block={drag.src.block} band={band} mode={mode} className="shadow-[0_12px_24px_rgba(0,30,60,0.35)]" />
+            <BlockPill op={drag.src.block.op} block={drag.src.block} mode={mode} className="shadow-[0_12px_24px_rgba(0,30,60,0.35)]" />
           </div>
         )}
 
         {/* Controls */}
         <div className="flex items-center gap-2">
-          <Chunk tone="white" disabled={running || phase === "won"} onClick={back} className="flex h-16 w-16 items-center justify-center text-[var(--l-ink-2)]" aria-label="Remove the last block">
-            <Delete className="h-7 w-7" strokeWidth={2.6} />
+          <Chunk tone="glass" disabled={running || phase === "won"} onClick={back} className="flex h-16 w-16 items-center justify-center" aria-label="Remove the last block">
+            <Delete className="h-6 w-6" strokeWidth={2.3} />
           </Chunk>
-          <Chunk tone="white" disabled={running || phase === "won"} onClick={clearAll} className="flex h-16 w-16 items-center justify-center text-[var(--l-ink-2)]" aria-label={level.buggy ? "Start over" : "Clear the program"}>
-            {level.buggy ? <RotateCcw className="h-7 w-7" strokeWidth={2.6} /> : <Trash2 className="h-7 w-7" strokeWidth={2.4} />}
+          <Chunk tone="glass" disabled={running || phase === "won"} onClick={clearAll} className="flex h-16 w-16 items-center justify-center" aria-label={level.buggy ? "Start over" : "Clear the program"}>
+            {level.buggy ? <RotateCcw className="h-6 w-6" strokeWidth={2.3} /> : <Trash2 className="h-6 w-6" strokeWidth={2.2} />}
           </Chunk>
           {running ? (
-            <Chunk tone="coral" onClick={() => (sfx("tap"), stop())} className="flex h-16 flex-1 items-center justify-center gap-2 font-display text-2xl font-extrabold">
-              <Square className="h-7 w-7 fill-current" /> Stop
+            <Chunk tone="coral" onClick={() => (sfx("tap"), stop())} className="flex h-16 flex-1 items-center justify-center gap-2.5 rounded-full font-display text-[22px] font-extrabold">
+              <Square className="h-5 w-5 fill-current" strokeWidth={0} /> Stop
             </Chunk>
           ) : (
-            <Chunk tone="green" disabled={phase === "won" || prog.length === 0} onClick={() => play(prog, false)} className={cn("flex h-16 flex-1 items-center justify-center gap-2 font-display text-2xl font-extrabold", prog.length > 0 && phase === "edit" && "l-pulse")}>
-              <Play className="h-8 w-8 fill-current" /> {phase === "failed" ? "Try again" : "Play"}
+            <Chunk tone="green" disabled={phase === "won" || prog.length === 0} onClick={() => play(prog, false)} className={cn("flex h-16 flex-1 items-center justify-center gap-2.5 rounded-full font-display text-[22px] font-extrabold", prog.length > 0 && phase === "edit" && "l-pulse")}>
+              <Play className="h-6 w-6 fill-current" strokeWidth={0} /> {phase === "failed" ? "Try again" : "Play"}
             </Chunk>
           )}
         </div>
@@ -803,6 +807,36 @@ function CodeLevel({ act, fx, onDone }: ActProps<"code">) {
 }
 
 /** A program as a flat strip of block names (for the "Show me" answer strip). */
+/** The blocks to choose from. Four that don't fit on one row stand two by two, so none is left alone
+ *  on a second row. (Measured as a plain row when the tray appears; `key` it by what's inside.) */
+function Tray({ n, children }: { n: number; children: ReactNode }) {
+  const [pairs, setPairs] = useState(false);
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el || n !== 4) return;
+      const oneRow = () => [...el.children].slice(0, n).reduce((w, c) => w + (c as HTMLElement).offsetWidth, 8 * (n - 1));
+      let need = oneRow();
+      const measure = () => setPairs(el.clientWidth < need);
+      measure();
+      // The words are wider once their own font has loaded.
+      void document.fonts?.ready.then(() => {
+        if (!el.isConnected || el.dataset.pairs) return;
+        need = oneRow();
+        measure();
+      });
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    },
+    [n],
+  );
+  return (
+    <div ref={ref} className="l-tray" data-pairs={pairs || undefined}>
+      {children}
+    </div>
+  );
+}
+
 function flat(p: Block[]): string[] {
   const out: string[] = [];
   for (const b of p) {
@@ -828,10 +862,10 @@ function recapOf(results: RunResult<unknown>[], program: Block[]): Recap {
   const calls = countCalls(program);
   const blocks = blockCount(program);
   const base = { blocks, actions, passes: passSet.size, checks, calls };
-  if (program.some((b) => b.op === "def") && calls > 1) return { kind: "func", ...base, line: SAY.recapFunc, text: `🧩 Your function ran ${calls} times — one name, lots of steps!` };
-  if (checks > 0) return { kind: "check", ...base, line: SAY.recapCheck, text: `🧠 Your program checked ${checks} times and decided what to do — all by itself!` };
-  if (passSet.size > 1) return { kind: "loop", ...base, line: SAY.recapLoop, text: `🔁 ${blocks} blocks did ${actions} moves — the loop did the repeating!` };
-  return { kind: "steps", ...base, line: SAY.recapSteps, text: `✅ ${actions} steps, one at a time, in order. That's a program!` };
+  if (program.some((b) => b.op === "def") && calls > 1) return { kind: "func", ...base, line: SAY.recapFunc, text: `🧩 Your function ran ${calls} times: one name, lots of steps.` };
+  if (checks > 0) return { kind: "check", ...base, line: SAY.recapCheck, text: `🧠 Your program checked ${checks} times and decided what to do, all by itself.` };
+  if (passSet.size > 1) return { kind: "loop", ...base, line: SAY.recapLoop, text: `🔁 ${blocks} blocks did ${actions} moves. The loop did the repeating.` };
+  return { kind: "steps", ...base, line: SAY.recapSteps, text: `✅ ${actions} steps, one at a time, in order. That's a program.` };
 }
 function countCalls(p: Block[], mult = 1): number {
   return p.reduce((n, b) => {
@@ -849,8 +883,8 @@ function RecapCard({ recap, band }: { recap: Recap; band: Band }) {
   if (recap.calls > 1) chips.push(["🧩", recap.calls, "function calls"]);
   chips.push(["🧱", recap.blocks, recap.blocks === 1 ? "block" : "blocks"]);
   return (
-    <div className="l-card-in flex max-w-[680px] flex-col items-center gap-2 rounded-[22px] bg-white/95 px-5 py-3 shadow-[0_6px_0_rgba(0,40,80,0.16)]">
-      <span className="font-display text-sm font-extrabold uppercase tracking-wide text-[var(--l-ink-2)]">What your program did</span>
+    <div className="l-paper l-card-in flex max-w-[680px] flex-col items-center gap-2 rounded-[22px] px-5 py-3">
+      <span className="l-kicker">What your program did</span>
       <div className="flex flex-wrap justify-center gap-2">
         {chips.map(([icon, n, label], i) => (
           <span key={label} className="l-pop-in flex items-center gap-1.5 rounded-full bg-[var(--l-card-2)] px-3 py-1 font-display text-lg font-extrabold text-[var(--l-ink)]" style={{ animationDelay: `${i * 110}ms` }}>
@@ -865,18 +899,18 @@ function RecapCard({ recap, band }: { recap: Recap; band: Band }) {
 
 function StepHud({ hud, band }: { hud: Hud; band: Band }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 rounded-full bg-black/25 px-3 py-1.5 font-display font-extrabold text-white">
-      <span className="rounded-full bg-white/20 px-3 py-0.5 text-base"><WithGlyphs text={band === "little" ? `👣 ${hud.n}` : `Step ${hud.n}`} /></span>
+    <div className="l-hud">
+      <span className="l-hud__step"><WithGlyphs text={band === "little" ? `👣 ${hud.n}` : `Step ${hud.n}`} /></span>
       {hud.check ? (
-        <span key={hud.n} className={cn("l-pop-in flex items-center gap-1.5 rounded-full px-3 py-0.5 text-base", hud.check.yes ? "bg-[#16a34a]" : "bg-[#dc2626]")}>
-          <GlyphRow s={hud.check.icon} size={22} /> {band !== "little" && `${hud.check.word}?`} {hud.check.yes ? "✓ yes" : "✗ no"}
+        <span key={hud.n} className={cn("l-pop-in flex items-center gap-1.5 rounded-full px-3 py-1 text-base text-white", hud.check.yes ? "bg-[#15803d]" : "bg-[#b4382b]")}>
+          <GlyphRow s={hud.check.icon} size={22} /> {band !== "little" && `${hud.check.word}?`} {hud.check.yes ? "Yes" : "No"}
         </span>
       ) : hud.op && hud.op !== "def" ? (
         <span key={hud.n} className="l-pop-in">
-          <BlockPill op={hud.op} block={hud.block} band={band} size="sm" />
+          <BlockPill op={hud.op} block={hud.block} size="sm" />
         </span>
       ) : null}
-      {hud.pass && <span className="rounded-full bg-[#ff9149] px-3 py-0.5 text-base"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {hud.pass.n ? `${hud.pass.k} of ${hud.pass.n}` : `#${hud.pass.k}`}</span>}
+      {hud.pass && <span className="rounded-full px-3 py-1 text-base text-white" style={{ background: LOOP.color }}><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {hud.pass.n ? `${hud.pass.k} of ${hud.pass.n}` : `#${hud.pass.k}`}</span>}
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { groove, type Groove } from "@/lib/learn/mus/score";
 import { scale as scaleOf, type ScaleKind } from "@/lib/learn/mus/theory";
 import { InstrumentPic } from "../kit/kit";
 
-// "New in your Studio!" — the finish-screen card when a music level unlocks something: a new drum,
+// "New in your Studio" — the finish-screen card when a music level unlocks something: a new drum,
 // note, instrument, scale, groove or tool. Tap it to hear it. Learning grows the Studio.
 
 /** Play a taste of an unlock. */
@@ -48,34 +48,35 @@ export function tasteOf(key: string) {
 
 function iconFor(key: string) {
   const [kind, id] = key.split(":");
-  if ((kind === "drum" && isDrum(id)) || (kind === "inst" && isInst(id))) return <InstrumentPic id={id} size={56} />;
-  if (kind === "note") return <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ff6fb5] font-display text-xl font-black text-white">{id}</span>;
-  if (kind === "groove") return <InstrumentPic id="drumkit" size={56} />;
-  if (kind === "tool" && id === "chords") return <InstrumentPic id="piano" size={56} />;
-  if (kind === "tool" && id === "lyrics") return <Glyph e="🎤" size={52} />;
-  return <InstrumentPic id="mixer" size={56} />;
+  if ((kind === "drum" && isDrum(id)) || (kind === "inst" && isInst(id))) return <InstrumentPic id={id} size={38} />;
+  if (kind === "note") return <span className="flex h-[34px] min-w-[34px] items-center justify-center rounded-full bg-[var(--l-pink)] px-2 font-display text-[16px] font-extrabold text-[#3a0a24]">{id}</span>;
+  if (kind === "groove") return <InstrumentPic id="drumkit" size={38} />;
+  if (kind === "tool" && id === "chords") return <InstrumentPic id="piano" size={38} />;
+  if (kind === "tool" && id === "lyrics") return <Glyph e="🎤" size={34} />;
+  return <InstrumentPic id="mixer" size={38} />;
 }
 
-export function UnlockCard({ keys, onStudio }: { keys: string[]; onStudio?: () => void }) {
+/** A row of the finish screen's list (LessonDone `Prizes`). */
+export function UnlockCard({ keys, delay = 0, onStudio }: { keys: string[]; delay?: number; onStudio?: () => void }) {
   return (
-    <div className="l-card-in flex max-w-[640px] flex-wrap items-center gap-3 rounded-[24px] p-3 pr-4 text-white shadow-[0_7px_0_rgba(120,20,80,0.25)]" style={{ background: "linear-gradient(150deg,#ff6fb5,#c04fe6)", animationDelay: "1500ms" }}>
-      <div className="flex flex-col">
-        <span className="font-display text-sm font-extrabold uppercase tracking-wider text-white/90">New in your Studio!</span>
-        <div className="mt-1 flex flex-wrap gap-2">
-          {keys.map((k) => (
-            <button key={k} type="button" onClick={() => tasteOf(k)} className="flex items-center gap-2 rounded-[18px] bg-white/95 py-1 pl-1 pr-3 text-[var(--l-ink)] shadow-[0_4px_0_rgba(0,0,0,0.15)] active:translate-y-0.5" aria-label={`Hear ${powerName(k)}`}>
-              {iconFor(k)}
-              <span className="font-display text-lg font-extrabold leading-tight">{powerName(k)}</span>
-              <Play className="h-5 w-5 text-[#d9408f]" fill="currentColor" strokeWidth={0} />
-            </button>
-          ))}
-        </div>
+    <div className="l-prize l-panel l-rise !flex-col !items-stretch !gap-2.5" data-wide style={{ animationDelay: `${delay}ms` }}>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <span className="l-kicker">New in your Studio</span>
+        {onStudio && (
+          <Chunk tone="violet" onClick={() => (sfx("pick"), onStudio())} className="flex h-11 items-center rounded-full px-5 font-display text-[16px] font-bold">
+            Open the Studio
+          </Chunk>
+        )}
       </div>
-      {onStudio && (
-        <Chunk tone="violet" onClick={() => (sfx("pick"), onStudio())} className="flex h-14 items-center px-5 font-display text-lg font-extrabold">
-          Try it in the Studio
-        </Chunk>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {keys.map((k) => (
+          <button key={k} type="button" onClick={() => tasteOf(k)} className="l-chunk l-paper flex min-h-12 items-center gap-2 rounded-full py-1 pl-2 pr-3.5" aria-label={`Hear ${powerName(k)}`}>
+            {iconFor(k)}
+            <span className="font-display text-[17px] font-bold leading-tight">{powerName(k)}</span>
+            <Play className="h-[18px] w-[18px] text-[var(--l-pink-ink)]" fill="currentColor" strokeWidth={0} aria-hidden />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

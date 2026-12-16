@@ -1,73 +1,98 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { paletteAt } from "@/lib/kiosk/sky";
 import { SHOP_BY_ID, modelOf, type BoatLook } from "@/lib/learn/boats";
 import { boatSound, petVoice, sfx } from "@/lib/learn/sfx";
 import { SAY } from "@/lib/learn/script";
 import { say } from "@/lib/learn/audio";
+import { Confetti } from "../../Confetti";
 import { Glyph } from "../art/Glyph";
-import { Chunk } from "../kit";
+import { useShortScreen } from "../music/kit/layout";
+import { Afloat, AtSea, SEA_NIGHT, SEA_SUN } from "./AtSea";
 import { SideBoat } from "./Boat";
 import { RIG_BY_ID } from "./pets";
 import type { PetReact } from "./Pet";
 
-// Sail mode: the boat, out on the open sea, just for fun. Tap the water to sail there; toot the
-// horn, jump a wave, make the pet do a trick, fire the boat's special (a galleon's confetti cannon,
-// a longship's oars, a ducky's squeak…), turn day into sunset into night, call up rain, snow or a
-// rainbow, and say hello to the dolphins. No shells here — it's the reward, not the work.
+// Sail mode: the boat, out on Harbor's own water, just for fun. Tap the water to sail there; sound
+// the horn, jump a wave, make the pet do a trick, use the boat's special (a galleon's cannon, a
+// longship's oars, a ducky's squeak), run the day on to sunset and into the night (the sun really
+// goes down, the lighthouse comes on), call up rain, a rainbow or snow, and say hello to the
+// dolphins. No shells here: it's the reward, not the work.
 
 type Time = "day" | "dusk" | "night";
 type Sky = "sun" | "rain" | "snow" | "rainbow";
-const SKY: Record<Time, [string, string, string]> = {
-  day: ["#9ee3ff", "#d6f3ff", "#2aa7df"],
-  dusk: ["#ff9b7a", "#ffd59e", "#3b6fb5"],
-  night: ["#11204d", "#2e3f86", "#0e3a6e"],
+/** The minute of the day each one is (the sky, the light and the lighthouse follow from it). */
+const HOUR: Record<Time, number> = { day: 9 * 60 + 40, dusk: SEA_SUN.set - 16, night: SEA_NIGHT };
+const NEXT: Record<Time, { to: Time; label: string; icon: string }> = {
+  day: { to: "dusk", label: "Sunset", icon: "🌅" },
+  dusk: { to: "night", label: "Night", icon: "🌙" },
+  night: { to: "day", label: "Morning", icon: "☀️" },
 };
-// Deterministic scatter (no randomness while rendering).
-const scatter = (n: number, seed: number) => Array.from({ length: n }, (_, i) => ({ x: (i * 37.7 + seed * 13) % 100, y: (i * 53.3 + seed * 7) % 100, d: ((i * 17) % 10) / 10 }));
-const STARS = scatter(36, 3);
-const DROPS = scatter(46, 5);
-const FLAKES = scatter(34, 9);
+const WEATHER: Record<Sky, { to: Sky; label: string; icon: string }> = {
+  sun: { to: "rain", label: "Rain", icon: "🌧️" },
+  rain: { to: "rainbow", label: "Rainbow", icon: "🌈" },
+  rainbow: { to: "snow", label: "Snow", icon: "❄️" },
+  snow: { to: "sun", label: "Sunshine", icon: "☀️" },
+};
 const SPECIAL: Record<string, { label: string; icon: string }> = {
-  galleon: { label: "Cannon!", icon: "🎉" },
-  viking: { label: "Row!", icon: "🌊" },
-  duck: { label: "Squeak!", icon: "🦆" },
-  tug: { label: "Puff!", icon: "💨" },
-  paddle: { label: "Full steam!", icon: "💨" },
-  default: { label: "Gust!", icon: "🌬️" },
+  galleon: { label: "Cannon", icon: "🎉" },
+  viking: { label: "Row", icon: "🌊" },
+  duck: { label: "Squeak", icon: "🦆" },
+  tug: { label: "Puff", icon: "💨" },
+  paddle: { label: "Full steam", icon: "💨" },
+  default: { label: "Gust", icon: "🌬️" },
 };
 const FRIENDS = ["🐬", "🐋", "🐠", "🐳", "🦭", "🐢"];
 const now = () => Date.now();
+/** It starts at the hour it is outside. */
+const hourNow = (): Time => {
+  const h = new Date().getHours();
+  return h >= 20 || h < 6 ? "night" : h >= 17 ? "dusk" : "day";
+};
 
-export function SailMode({ look, onBack }: { look: BoatLook; onBack: () => void }) {
-  const [x, setX] = useState(42);
+export function SailMode({ look, reduced, onBack }: { look: BoatLook; reduced: boolean; onBack: () => void }) {
+  const [x, setX] = useState(48);
   const [faceLeft, setFaceLeft] = useState(false);
-  const [time, setTime] = useState<Time>("day");
+  const [sailed, setSailed] = useState(false);
+  const [time, setTime] = useState<Time>(hourNow);
+  const [min, setMin] = useState(() => HOUR[time]);
   const [sky, setSky] = useState<Sky>("sun");
   const [hop, setHop] = useState(0);
   const [petReact, setPetReact] = useState<PetReact>(null);
-  const [burst, setBurst] = useState<{ k: number; kind: "notes" | "confetti" | "splash" | "bubbles" } | null>(null);
+  const [burst, setBurst] = useState<{ k: number; kind: "notes" | "confetti" | "splash" | "bubbles" | "wind" } | null>(null);
   const [friend, setFriend] = useState<{ k: number; e: string; left: boolean } | null>(null);
   const [fast, setFast] = useState(0);
+  const run = useRef(0);
+  const short = useShortScreen();
   const model = modelOf(look);
   const special = SPECIAL[model] ?? SPECIAL.default;
-  const [top, mid, sea] = SKY[time];
-  const night = time === "night";
+  const night = paletteAt(min, SEA_SUN).dark > 0.6;
   useEffect(() => {
     void say(SAY.sailHello);
+    return () => {
+      run.current = -1;
+    };
   }, []);
 
-  const sailTo = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const to = Math.max(6, Math.min(78, ((e.clientX - r.left) / r.width) * 100 - 11));
+  const sail = (to: number) => {
     if (Math.abs(to - x) < 2) return;
     setFaceLeft(to < x);
     setX(to);
+    setSailed(true);
+  };
+  const sailTo = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    sail(Math.max(17, Math.min(83, ((e.clientX - r.left) / r.width) * 100)));
     sfx("whoosh");
   };
-  const fire = (kind: NonNullable<typeof burst>["kind"]) => setBurst({ k: now(), kind });
+  const fire = (kind: NonNullable<typeof burst>["kind"]) => {
+    const k = now();
+    setBurst({ k, kind });
+    window.setTimeout(() => setBurst((f) => (f?.k === k ? null : f)), 2600);
+  };
   const horn = () => {
     boatSound(model === "tug" ? "toot" : model === "duck" ? "duck" : "horn");
     fire("notes");
@@ -97,140 +122,163 @@ export function SailMode({ look, onBack }: { look: BoatLook; onBack: () => void 
       setFast(k);
       window.setTimeout(() => setFast((f) => (f === k ? 0 : f)), 2600);
     } else {
+      // A gust in the sails: off it goes, the way it's facing.
       boatSound("sail");
-      setHop((h) => h + 1);
+      fire("wind");
+      const on = faceLeft ? x - 24 : x + 24;
+      sail(on > 83 ? 17 : on < 17 ? 83 : on);
     }
   };
-  const cycleTime = () => {
+  /** On to the next part of the day: the hours in between go by in a few seconds. */
+  const runOn = () => {
     sfx("pick");
-    setTime((t) => (t === "day" ? "dusk" : t === "dusk" ? "night" : "day"));
+    const to = NEXT[time].to;
+    setTime(to);
+    if (reduced) return setMin(HOUR[to]);
+    const from = min;
+    const span = (HOUR[to] - from + 1440) % 1440;
+    const t0 = performance.now();
+    const id = ++run.current;
+    let last = 0;
+    const step = (t: number) => {
+      if (run.current !== id) return;
+      const f = Math.min(1, (t - t0) / 3600);
+      // Ten looks a second is plenty for a sky (the sun's own slide is smoothed by the stylesheet).
+      if (f === 1 || t - last > 95) {
+        last = t;
+        setMin((from + span * f * f * (3 - 2 * f)) % 1440);
+      }
+      if (f < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   };
-  const cycleSky = () => {
+  const changeSky = () => {
     sfx("pick");
-    setSky((s) => (s === "sun" ? "rain" : s === "rain" ? "rainbow" : s === "rainbow" ? "snow" : "sun"));
+    setSky((s) => WEATHER[s].to);
   };
   const callFriend = () => {
     const k = now();
     sfx("splash");
     setFriend({ k, e: FRIENDS[k % FRIENDS.length], left: k % 2 === 0 });
+    window.setTimeout(() => setFriend((f) => (f?.k === k ? null : f)), 5400);
   };
 
   return (
-    <div className="fixed inset-0 z-[45] overflow-hidden select-none" style={{ background: `linear-gradient(180deg, ${top} 0%, ${mid} 58%, ${sea} 58%)`, transition: "background 1.2s" }}>
-      {/* Sky: sun or moon, stars, clouds, a rainbow, gulls. */}
-      {night ? (
-        <>
-          {STARS.map((s, i) => (
-            <span key={i} className="sm-twinkle absolute rounded-full bg-white" style={{ left: `${s.x}%`, top: `${s.y * 0.5}%`, width: 3 + (i % 3), height: 3 + (i % 3), animationDelay: `${s.d * 3}s` }} />
+    <div className="l-sailing">
+      <AtSea min={min} weather={sky === "rain" || sky === "snow" ? sky : "fair"}>
+        {sky === "rainbow" && <Rainbow />}
+        {!night &&
+          [0, 1].map((i) => (
+            <svg key={i} viewBox="0 0 30 12" className="sm-gull" style={{ top: `${17 + i * 9}cqh`, width: 32 - i * 8, animationDelay: `${-9 - i * 13}s`, "--at": 0.3 + i * 0.2 } as CSSProperties} aria-hidden>
+              <path d="M2 8 Q8 1 15 7 Q22 1 28 8" fill="none" stroke="#2a3b52" strokeOpacity="0.72" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
           ))}
-          <span className="absolute right-[12%] top-[8%] h-24 w-24 rounded-full bg-[radial-gradient(circle_at_38%_38%,#fffbe6,#ffe58a)] shadow-[0_0_60px_18px_rgba(255,240,170,0.35)]" />
-        </>
-      ) : (
-        <span className={cn("absolute right-[12%] top-[7%] h-28 w-28 rounded-full shadow-[0_0_70px_24px_rgba(255,220,90,0.55)]", time === "dusk" ? "bg-[radial-gradient(circle_at_40%_40%,#fff1c2,#ff8a4c)]" : "bg-[radial-gradient(circle_at_40%_40%,#fff7c2,#ffd23a)]")} />
-      )}
-      {sky === "rainbow" && (
-        <svg viewBox="0 0 400 200" className="pointer-events-none absolute left-[8%] top-[6%] w-[60%] opacity-80" aria-hidden>
-          {["#ff5d5d", "#ff9f43", "#ffd93d", "#4cd964", "#2fb5ff", "#8b6cff"].map((c, i) => (
-            <path key={c} d={`M${30 + i * 9} 200 A${170 - i * 9} ${170 - i * 9} 0 0 1 ${370 - i * 9} 200`} fill="none" stroke={c} strokeWidth="9" />
-          ))}
-        </svg>
-      )}
-      {[0, 1, 2].map((i) => (
-        <svg key={i} viewBox="0 0 120 50" className="l-cloud pointer-events-none absolute" style={{ top: `${8 + i * 9}%`, width: 170 - i * 30, animationDuration: `${70 + i * 25}s`, animationDelay: `${-i * 22}s`, opacity: sky === "rain" || sky === "snow" ? 1 : 0.92 } as CSSProperties} aria-hidden>
-          <path d="M14 40 Q14 24 32 26 Q38 10 58 16 Q74 6 86 24 Q106 24 104 40 Z" fill={sky === "rain" || sky === "snow" ? "#c3ccd8" : night ? "#6b7aa8" : "#fff"} />
-        </svg>
-      ))}
-      {!night &&
-        [0, 1].map((i) => (
-          <svg key={i} viewBox="0 0 30 12" className="sm-gull pointer-events-none absolute" style={{ top: `${20 + i * 8}%`, width: 34 - i * 8, animationDelay: `${-i * 9}s` }} aria-hidden>
-            <path d="M2 8 Q8 1 15 7 Q22 1 28 8" fill="none" stroke="#3d4360" strokeWidth="2.4" strokeLinecap="round" />
-          </svg>
-        ))}
-      {/* Far islands and a lighthouse (its beam sweeps at night). */}
-      <svg viewBox="0 0 1000 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-[47%] h-[12%] w-full" aria-hidden>
-        <path d="M60 120 Q140 40 240 120 Z M640 120 Q720 56 820 120 Z" fill={night ? "#23356b" : time === "dusk" ? "#8a5a7a" : "#5fb98a"} />
-        <path d="M860 120 L872 46 L888 46 L900 120 Z" fill={night ? "#d9e1ea" : "#fff"} stroke="#2a2f45" strokeWidth="3" />
-        <path d="M866 84 L894 84 M868 66 L892 66" stroke="#ff4d5e" strokeWidth="7" />
-        <rect x="868" y="34" width="24" height="14" rx="3" fill={night ? "#ffe58a" : "#ffd23a"} stroke="#2a2f45" strokeWidth="3" />
-      </svg>
-      {night && <span className="sm-beam pointer-events-none absolute" style={{ left: "88%", top: "51%" }} />}
-      {/* Weather. */}
-      {sky === "rain" && DROPS.map((d, i) => <span key={i} className="sm-rain pointer-events-none absolute h-6 w-[3px] rounded-full bg-white/70" style={{ left: `${d.x}%`, top: "-5%", animationDelay: `${d.d * 1.2}s` }} />)}
-      {sky === "snow" && FLAKES.map((d, i) => <span key={i} className="sm-snow pointer-events-none absolute h-3 w-3 rounded-full bg-white" style={{ left: `${d.x}%`, top: "-5%", animationDelay: `${d.d * 5}s` }} />)}
-
-      {/* The sea: tap it to sail there. */}
-      <div className="absolute inset-x-0 bottom-0 top-[58%]" onPointerDown={sailTo}>
-        {[0, 1, 2].map((i) => (
-          <svg key={i} viewBox="0 0 400 30" preserveAspectRatio="none" className={cn("pointer-events-none absolute left-0 w-[200%]", i % 2 ? "l-wave-fast" : "l-wave-slow")} style={{ top: `${4 + i * 26}%`, height: 30 + i * 6, opacity: 0.25 + i * 0.12 }} aria-hidden>
-            <path d="M0 15 Q25 3 50 15 T100 15 T150 15 T200 15 T250 15 T300 15 T350 15 T400 15 V30 H0 Z" fill="#fff" />
-          </svg>
-        ))}
         {friend && (
-          <span key={friend.k} className={cn("pointer-events-none absolute top-[6%]", friend.left ? "sm-swim-left" : "sm-swim-right")}>
-            <span className="sm-leap block">
-              <Glyph e={friend.e} size={110} />
+          <span key={friend.k} className="sm-friend" data-left={friend.left || undefined} aria-hidden>
+            <span className="sm-friend__leap">
+              <Glyph e={friend.e} size={short ? 110 : 136} />
             </span>
           </span>
         )}
-      </div>
-
-      {/* The boat. */}
-      <div className="pointer-events-none absolute bottom-[10%] transition-[left] duration-[1600ms] ease-in-out" style={{ left: `${x}%` }}>
-        <div className="relative" style={{ transform: faceLeft ? "scaleX(-1)" : undefined, transition: "transform 0.5s" }}>
-          <span key={hop} className={cn("pointer-events-auto block", hop > 0 && "bt-hop")} style={{ transformOrigin: "50% 85%" }}>
-            <SideBoat look={look} size={340} sea showTrail night={night} petReact={petReact} petTappable className={fast ? "sm-fast" : undefined} />
-          </span>
-          {burst && <Burst key={burst.k} kind={burst.kind} />}
-        </div>
-      </div>
+        {/* The sea: tap it to sail there. */}
+        <div className="l-sailing__water" onPointerDown={sailTo} />
+        <Afloat size={short ? 330 : 400} x={x}>
+          <div className="pointer-events-none relative" style={{ transform: faceLeft ? "scaleX(-1)" : undefined, transition: "transform 0.5s" }}>
+            <span key={hop} className={cn("block", hop > 0 && "bt-hop")} style={{ transformOrigin: "50% 85%" }}>
+              <SideBoat look={look} size={short ? 330 : 400} showTrail night={night} petReact={petReact} petTappable className={fast ? "sm-fast" : undefined} />
+            </span>
+            {burst && <Burst key={burst.k} kind={burst.kind} />}
+          </div>
+        </Afloat>
+      </AtSea>
 
       {/* Top: back, and the boat's name. */}
       <div className="absolute inset-x-0 top-0 flex items-center gap-3 p-5">
-        <Chunk tone="white" onClick={() => (sfx("tap"), onBack())} aria-label="Back to the Shipyard" className="flex h-14 w-14 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-          <ArrowLeft className="h-7 w-7 text-[var(--l-ink)]" strokeWidth={3} />
-        </Chunk>
-        <span className="rounded-full bg-white/85 px-5 py-2 font-display text-2xl font-extrabold text-[var(--l-ink)] shadow-[0_4px_0_rgba(0,40,80,0.15)]">{look.name ? `The ${look.name}` : SHOP_BY_ID.get(look.boat)?.name ?? "My boat"}</span>
-        <span className="ml-auto rounded-full bg-black/20 px-4 py-2 font-display text-lg font-bold text-white">Tap the water to sail!</span>
+        <button type="button" onClick={() => (sfx("tap"), onBack())} aria-label="Back to the Shipyard" className="l-pill l-pill--over" data-round>
+          <ArrowLeft className="h-6 w-6" strokeWidth={2.6} />
+        </button>
+        <span className="l-pill l-pill--over text-[22px] font-extrabold">{look.name ? `The ${look.name}` : SHOP_BY_ID.get(look.boat)?.name ?? "My boat"}</span>
+        <span className="l-pill l-pill--over l-sailhint ml-auto text-[17px] font-semibold" data-gone={sailed || undefined}>
+          Tap the water to sail
+        </span>
       </div>
 
       {/* Bottom: things to do. */}
-      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-center gap-3 p-4">
-        {[
-          { label: "Horn", icon: model === "duck" ? "🦆" : "📯", go: horn },
-          { label: "Jump", icon: "🌊", go: jump },
-          { label: look.pet ? "Pet trick" : "No pet yet", icon: "🦜", go: trick, off: !look.pet },
-          { label: special.label, icon: special.icon, go: doSpecial },
-          { label: time === "day" ? "Sunset" : time === "dusk" ? "Night" : "Morning", icon: time === "day" ? "🌅" : time === "dusk" ? "🌙" : "☀️", go: cycleTime },
-          { label: sky === "sun" ? "Rain" : sky === "rain" ? "Rainbow" : sky === "rainbow" ? "Snow" : "Sunshine", icon: sky === "sun" ? "🌧️" : sky === "rain" ? "🌈" : sky === "rainbow" ? "❄️" : "☀️", go: cycleSky },
-          { label: "Sea friends", icon: "🐬", go: callFriend },
-        ].map((b) => (
-          <Chunk key={b.label} tone="white" disabled={b.off} onClick={b.go} className="flex h-[92px] w-[108px] flex-col items-center justify-center gap-1 font-display text-base font-extrabold text-[var(--l-ink)]">
-            <Glyph e={b.icon} size={44} />
-            {b.label}
-          </Chunk>
-        ))}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-5">
+        <div className="l-sailbar pointer-events-auto">
+          <Do label="Horn" icon={model === "duck" ? "🦆" : "📯"} onClick={horn} />
+          <Do label="Jump" icon="🌊" onClick={jump} />
+          <Do label={look.pet ? "Pet trick" : "No pet yet"} icon="🦜" off={!look.pet} onClick={trick} />
+          <Do label={special.label} icon={special.icon} onClick={doSpecial} />
+          <Do label={NEXT[time].label} icon={NEXT[time].icon} onClick={runOn} />
+          <Do label={WEATHER[sky].label} icon={WEATHER[sky].icon} onClick={changeSky} />
+          <Do label="Sea friends" icon="🐬" onClick={callFriend} />
+        </div>
       </div>
     </div>
   );
 }
 
-/** A little burst from the boat: horn notes, confetti, a splash or bubbles. */
-function Burst({ kind }: { kind: "notes" | "confetti" | "splash" | "bubbles" }) {
-  const bits = kind === "confetti" ? 18 : 7;
-  const pic = kind === "notes" ? "🎵" : kind === "bubbles" || kind === "splash" ? "💧" : null;
-  const colors = ["#ff5d5d", "#ffd93d", "#4cd964", "#2fb5ff", "#8b6cff", "#ff9f43"];
+/** One thing to do, on the bar at the bottom. */
+function Do({ label, icon, off, onClick }: { label: string; icon: string; off?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" disabled={off} onClick={onClick} className="l-sailbar__do">
+      <Glyph e={icon} size={40} />
+      {label}
+    </button>
+  );
+}
+
+/** A rainbow over the far shore, brightest at the top and gone before it meets the water. */
+function Rainbow() {
+  return (
+    <svg viewBox="0 0 400 200" className="sm-rainbow" aria-hidden>
+      <defs>
+        <linearGradient id="sm-rainbow-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.1" stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <mask id="sm-rainbow-mask">
+          <rect width="400" height="200" fill="url(#sm-rainbow-fade)" />
+        </mask>
+      </defs>
+      <g mask="url(#sm-rainbow-mask)" fill="none" strokeWidth="8.6">
+        {["#f2777a", "#f7ab5e", "#f9e08a", "#86d79b", "#74bdf0", "#a391ec"].map((c, i) => (
+          <path key={c} d={`M${18 + i * 8} 200 A${182 - i * 8} ${182 - i * 8} 0 0 1 ${382 - i * 8} 200`} stroke={c} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** A little burst from the boat: horn notes, the cannon's lights, a splash, bubbles or a gust. */
+function Burst({ kind }: { kind: "notes" | "confetti" | "splash" | "bubbles" | "wind" }) {
+  if (kind === "confetti") {
+    return (
+      <span className="absolute left-[78%] top-[34%] h-0 w-0">
+        <Confetti count={34} spread={250} />
+      </span>
+    );
+  }
+  if (kind === "wind") {
+    return (
+      <span className="absolute inset-0" aria-hidden>
+        {[22, 38, 54, 68].map((top, i) => (
+          <i key={top} className="sm-gust" style={{ top: `${top}%`, animationDelay: `${i * 0.09}s` }} />
+        ))}
+      </span>
+    );
+  }
+  const bits = 7;
   return (
     <span className="pointer-events-none absolute inset-0">
       {Array.from({ length: bits }, (_, i) => {
-        const dx = Math.round(Math.cos((i / bits) * Math.PI * 2) * (kind === "confetti" ? 150 : 90));
+        const dx = Math.round(Math.cos((i / bits) * Math.PI * 2) * 90);
         const dy = Math.round(-60 - ((i * 37) % 80));
-        const style = { left: kind === "confetti" ? "72%" : "50%", top: kind === "splash" ? "80%" : "25%", "--dx": `${dx}px`, "--dy": `${dy}px`, animationDelay: `${(i % 4) * 0.05}s` } as CSSProperties;
-        return pic ? (
-          <span key={i} className="sm-burst absolute" style={style}>
-            <Glyph e={pic} size={kind === "notes" ? 34 : 26} />
+        return (
+          <span key={i} className="sm-burst absolute" style={{ left: "50%", top: kind === "splash" ? "78%" : "25%", "--dx": `${dx}px`, "--dy": `${dy}px`, animationDelay: `${(i % 4) * 0.05}s` } as CSSProperties}>
+            <Glyph e={kind === "notes" ? "🎵" : "💧"} size={kind === "notes" ? 34 : 26} />
           </span>
-        ) : (
-          <span key={i} className="sm-burst absolute h-3 w-2 rounded-sm" style={{ ...style, background: colors[i % colors.length] }} />
         );
       })}
     </span>

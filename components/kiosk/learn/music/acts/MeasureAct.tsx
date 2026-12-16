@@ -14,7 +14,7 @@ import { sfx } from "@/lib/learn/sfx";
 import { Chunk, useDrag } from "../../kit";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
-import { PlayButton, SoundOffNote } from "../kit/kit";
+import { HearFirst, PlayButton, Remark, SoundOffNote, Under } from "../kit/kit";
 import { RhythmStrip, TimeSigBig } from "../kit/notation";
 import { useShortScreen, useTapGuard } from "../kit/layout";
 
@@ -259,7 +259,7 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
     setBad(null);
     setGlowCards([]);
     fx.right(cardRef.current);
-    setMsg({ text: dict ? "You wrote what you heard!" : a.mode === "create" ? "What a cool rhythm!" : "Every bar is just right!", good: true, k: 0 });
+    setMsg({ text: dict ? "You wrote what you heard." : a.mode === "create" ? "That's a good rhythm." : "Every bar is just right.", good: true, k: 0 });
     const bs = bars.map(cellsOf);
     const m = misses;
     later(() => {
@@ -280,7 +280,7 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
     setPhase("shown");
     setBad(null);
     setGlowCards([]);
-    setMsg({ text: "Here's one way — listen!", k: 99 });
+    setMsg({ text: "Listen. Here's one way.", k: 99 });
     play(ans, "show", () => later(() => finish(m), 600));
     later(() => finish(m), scoreSeconds(barsScore(ans, meter, bpm)) * 1000 + 3500);
   };
@@ -317,7 +317,7 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
     let missing: string[] = [];
     if (at < 0 && a.mode === "create") {
       missing = must.filter((c) => !bs.flat().includes(c));
-      if (missing.length) line = missing.length === 1 ? "Use the card with the star too!" : "Use the cards with stars too!";
+      if (missing.length) line = missing.length === 1 ? "Use the card with the star too." : "Use the cards with stars too.";
     }
     if (at < 0 && !missing.length && measureDone(bs, meter)) return win();
     setLastWrong(sig);
@@ -348,21 +348,21 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
     <div className={cn("flex w-full max-w-[1120px] flex-col items-center", short ? "gap-2" : "gap-3")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
-      <div ref={cardRef} className={cn("relative flex w-full items-stretch gap-4 rounded-[30px] bg-white/95 shadow-[0_8px_0_rgba(0,40,80,0.14)]", short ? "p-3" : "p-4")}>
+      <div ref={cardRef} className={cn("relative flex w-full items-stretch l-paper gap-4 rounded-[30px]", short ? "p-3" : "p-4")}>
         <div className="flex shrink-0 flex-col items-center justify-center gap-3">
           <TimeSigBig meter={meter} size={big ? 132 : 108} />
           {dict && (
             <div className="flex flex-col items-center gap-1">
               <PlayButton playing={what === "target"} onClick={toggleTarget} size={big ? 92 : 80} pulse={!heard} className={cn(!building && "pointer-events-none opacity-50")} />
-              <span className="font-display text-base font-extrabold text-[var(--l-ink-2)]">Hear it</span>
+              <Under>Hear it</Under>
             </div>
           )}
         </div>
         <div className="relative grid min-w-0 flex-1 gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {!heard && building && (
-            <div className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center rounded-[24px] bg-white/60">
-              <span className="l-pop-in rounded-full bg-[var(--l-violet)] px-5 py-2 font-display text-xl font-extrabold text-white shadow-[0_4px_0_var(--l-violet-edge)]">{what === "target" ? "Listen…" : "Tap play to hear it first!"}</span>
-            </div>
+            <HearFirst on={what === "target"} label="Hear it first">
+              Tap play to hear it first
+            </HearFirst>
           )}
           {bars.map((b, i) => {
             const local = beatNow !== null && beatNow >= 0 ? beatNow - i * per : null;
@@ -397,14 +397,14 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
 
       <div className={cn("flex items-center justify-center", short ? "min-h-9" : "min-h-11")}>
         {msg && (
-          <span key={msg.k} className={cn("l-pop-in rounded-full px-5 py-1.5 text-center font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.good ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>
+          <Remark key={msg.k} tone={msg.good ? "good" : "bad"}>
             {msg.text}
-          </span>
+          </Remark>
         )}
       </div>
 
       <div className="flex w-full flex-wrap items-center justify-center gap-4">
-        <div className={cn("flex flex-wrap items-center justify-center gap-3 rounded-[28px] bg-white/30 px-4", short ? "py-2" : "py-3", !awake && "opacity-60")}>
+        <div className={cn("l-panel flex flex-wrap items-center justify-center gap-3 !rounded-[28px] px-4", short ? "py-2" : "py-3", !awake && "opacity-60")} data-flat>
           {cards.map((c) => (
             <RhythmCard
               key={c}
@@ -428,11 +428,11 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-center gap-1">
             <PlayButton playing={what === "mine" || what === "show"} onClick={toggleMine} size={big ? 92 : 80} tone={dict ? "blue" : "pink"} className={cn(!building && "pointer-events-none")} />
-            <span className="font-display text-base font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">{dict ? "Mine" : "Play"}</span>
+            <Under>{dict ? "Mine" : "Play"}</Under>
           </div>
           {building ? (
             <>
-              <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50", short ? "h-[64px]" : big ? "h-[80px]" : "h-[72px]")}>
+              <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50 rounded-full", short ? "h-[64px]" : big ? "h-[80px]" : "h-[72px]")}>
                 <Check className="h-8 w-8" strokeWidth={3.5} /> Check
               </Chunk>
               <Chunk tone={wipe ? "coral" : "ghost"} disabled={!awake} onClick={startOver} aria-label="Start over" className="flex h-[60px] items-center gap-2 px-4 font-display text-lg font-extrabold disabled:opacity-40">
@@ -440,7 +440,7 @@ export function MeasureAct({ act: a, fx, onDone }: ActProps<"measure">) {
               </Chunk>
             </>
           ) : (
-            <Chunk tone="blue" onClick={() => (sfx("tap"), finish(misses))} className="l-pop-in flex h-[72px] items-center gap-2 px-8 font-display text-2xl font-extrabold">
+            <Chunk tone="blue" onClick={() => (sfx("tap"), finish(misses))} className="l-pop-in flex h-[72px] items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full">
               Next <ArrowRight className="h-7 w-7" strokeWidth={3} />
             </Chunk>
           )}
@@ -506,14 +506,14 @@ function BarBox({
         if (e.key === "Enter" || e.key === " ") onSelect();
       }}
       className={cn(
-        "relative flex min-w-0 flex-col gap-2 rounded-[24px] border-[4px] bg-white px-2.5 pb-2.5 pt-6 transition-[box-shadow,border-color,background-color] duration-150",
-        state === "full" ? "border-[var(--l-green)] bg-[#f3fdf6]" : state === "over" ? "border-[var(--l-coral)] bg-[#fff5f3]" : selected ? "border-[#ff6fb5]" : "border-dashed border-[#c9d6e3]",
-        selected && "shadow-[0_0_0_6px_rgba(255,111,181,0.3)]",
-        cursor >= 0 && "shadow-[0_0_0_6px_rgba(255,111,181,0.45)]",
+        "relative flex min-w-0 flex-col gap-2 rounded-[24px] border-[3px] bg-[#fffdf9] px-2.5 pb-2.5 pt-6 transition-[box-shadow,border-color,background-color] duration-150",
+        state === "full" ? "border-[var(--l-green)] bg-[#f0faf3]" : state === "over" ? "border-[var(--l-coral)] bg-[#fdf1ee]" : selected ? "border-[var(--l-pink)]" : "border-dashed border-[rgba(19,35,58,0.24)]",
+        selected && "shadow-[0_0_0_5px_rgba(232,95,166,0.2)]",
+        cursor >= 0 && "shadow-[0_0_0_5px_rgba(232,95,166,0.4)]",
       )}
     >
       <span className="absolute left-3 top-1 font-display text-base font-extrabold text-[var(--l-ink-2)]/70">{i + 1}</span>
-      {state === "full" && <span className="l-pop-in absolute right-2 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--l-green)] text-white"><Check className="h-5 w-5" strokeWidth={3.5} /></span>}
+      {state === "full" && <span className="l-pop-in absolute right-2 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--l-green)] text-[#10222b]"><Check className="h-5 w-5" strokeWidth={3.5} /></span>}
       <span key={shake} className={cn("flex flex-1 flex-wrap content-center items-center justify-center gap-1.5", shake > 0 && "l-shake")} style={{ minHeight: stripH + 8 }}>
         {cells.length ? (
           cells.map((x, j) => {
@@ -523,13 +523,13 @@ function BarBox({
             return <PlacedChip key={x.id} c={x.c} style={style} stripH={stripH} active={act} disabled={disabled} onTap={() => onTapChip(x.id)} onDrop={(drop) => onDropChip(x.id, drop)} />;
           })
         ) : (
-          <span className={cn("font-display text-lg font-bold", selected ? "text-[#d9408f]" : "text-[var(--l-ink-2)]/50")}>{selected ? "Put cards here" : "Empty"}</span>
+          <span className={cn("font-display text-lg font-bold", selected ? "text-[var(--l-pink-ink)]" : "text-[var(--l-ink-2)]/50")}>{selected ? "Put cards here" : "Empty"}</span>
         )}
       </span>
       <BeatMeter meter={meter} used={used} cursor={cursor} />
       {showCount && (
-        <span className={cn("text-center font-display text-base font-extrabold leading-none", state === "full" ? "text-[var(--l-green-edge)]" : state === "over" ? "text-[var(--l-coral-edge)]" : "text-[var(--l-ink-2)]")}>
-          {state === "over" ? `Too full! ${beatsText(used / u)} of ${meter[0]}` : `${beatsText(used / u)} of ${meter[0]} ${meter[1] === 8 ? "eighths" : "beats"}`}
+        <span className={cn("text-center font-display text-base font-extrabold leading-none", state === "full" ? "text-[var(--l-green-ink)]" : state === "over" ? "text-[var(--l-coral-ink)]" : "text-[var(--l-ink-2)]")}>
+          {state === "over" ? `Too full: ${beatsText(used / u)} of ${meter[0]}` : `${beatsText(used / u)} of ${meter[0]} ${meter[1] === 8 ? "eighths" : "beats"}`}
         </span>
       )}
     </div>
@@ -543,19 +543,19 @@ function BeatMeter({ meter, used, cursor }: { meter: Meter; used: number; cursor
   const u = 4 / meter[1];
   const per = n * u;
   const state = near(used, per) ? "full" : used > per ? "over" : "open";
-  const fill = state === "full" ? "#3ccf6e" : state === "over" ? "#ff7363" : "#ff6fb5";
+  const fill = state === "full" ? "var(--l-green)" : state === "over" ? "var(--l-coral)" : "var(--l-pink)";
   const over = Math.max(0, used - per) / u;
   return (
     <div className="flex h-5 items-center gap-1" aria-hidden>
       {Array.from({ length: n }, (_, k) => {
         const f = Math.max(0, Math.min(1, (used - k * u) / u));
         return (
-          <span key={k} className={cn("relative h-full min-w-0 flex-1 overflow-hidden rounded-full bg-[#e6eef6] transition-transform duration-100", k === cursor && "scale-y-125 ring-[3px] ring-[#ff6fb5]")}>
+          <span key={k} className={cn("relative h-full min-w-0 flex-1 overflow-hidden rounded-full bg-[rgba(19,35,58,0.1)] transition-transform duration-100", k === cursor && "scale-y-125 ring-[3px] ring-[var(--l-pink)]")}>
             <span className="absolute inset-y-0 left-0 rounded-full transition-[width,background-color] duration-200" style={{ width: `${f * 100}%`, background: fill }} />
           </span>
         );
       })}
-      {over > 0 && <span className="l-pop-in h-full shrink-0 rounded-full bg-[#ff7363] shadow-[0_0_10px_rgba(255,115,99,0.8)]" style={{ width: Math.min(4, over) * 16 }} />}
+      {over > 0 && <span className="l-pop-in h-full shrink-0 rounded-full bg-[var(--l-coral)]" style={{ width: Math.min(4, over) * 16 }} />}
     </div>
   );
 }
@@ -567,9 +567,9 @@ function BeatPips({ beats }: { beats: number }) {
   return (
     <span className="flex h-3 items-center gap-1" aria-hidden>
       {Array.from({ length: whole }, (_, k) => (
-        <span key={k} className="block h-full w-6 rounded-full bg-[#ff6fb5]" />
+        <span key={k} className="block h-full w-6 rounded-full bg-[var(--l-pink)]" />
       ))}
-      {part > 1e-6 && <span className="block h-full rounded-full bg-[#ff6fb5]" style={{ width: Math.max(5, part * 24) }} />}
+      {part > 1e-6 && <span className="block h-full rounded-full bg-[var(--l-pink)]" style={{ width: Math.max(5, part * 24) }} />}
     </span>
   );
 }
@@ -583,14 +583,14 @@ function RhythmCard({ c, style, stripH, must, glow, disabled, onTap, onDrop }: {
       data-dragging={dragging}
       role="button"
       aria-label={RHYTHM[c]?.name ?? c}
-      className={cn("l-drag l-chunk relative flex min-w-[84px] flex-col items-center gap-1 px-4 pb-3 pt-1", glow && "l-hint")}
-      style={{ "--f": "#ffffff", "--e": "#f5b8d6" } as CSSProperties}
+      className={cn("l-drag l-chunk l-paper relative flex min-w-[84px] flex-col items-center gap-1 rounded-[20px] px-4 pb-3 pt-1", glow && "l-hint")}
+      style={{ "--f": "#f7f4ee", "--e": "rgba(19,35,58,0.12)" } as CSSProperties}
     >
       <RhythmStrip cells={[c]} style={style} syllables height={stripH} sylSize={20} />
       <BeatPips beats={cellBeats(c)} />
       {must && (
-        <span className="absolute -right-2.5 -top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--l-gold)] shadow-[0_3px_0_var(--l-gold-edge)]" aria-label="Use this card">
-          <Star className="h-5 w-5 text-white" fill="currentColor" strokeWidth={2} />
+        <span className="absolute -right-2.5 -top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--l-gold)] text-[#4a3200] shadow-[0_4px_9px_-3px_rgba(0,0,0,0.5)]" aria-label="Use this card">
+          <Star className="h-5 w-5" fill="currentColor" strokeWidth={2} />
         </span>
       )}
     </div>
@@ -606,7 +606,7 @@ function PlacedChip({ c, style, stripH, active, disabled, onTap, onDrop }: { c: 
       data-dragging={dragging}
       role="button"
       aria-label={`${RHYTHM[c]?.name ?? c} — tap to take it out`}
-      className={cn("l-drag l-boing relative rounded-[16px] px-1 transition-[background-color,box-shadow] duration-100", active >= 0 ? "bg-[#ffe0ef] shadow-[0_0_0_3px_#ff6fb5]" : "bg-[#fff0f7] shadow-[0_3px_0_#f5b8d6]")}
+      className={cn("l-drag l-boing relative rounded-[16px] px-1 transition-[background-color,box-shadow] duration-100", active >= 0 ? "bg-[var(--l-pink)]/25 shadow-[0_0_0_3px_#ff6fb5]" : "bg-[var(--l-pink)]/12")}
     >
       <RhythmStrip cells={[c]} style={style} syllables active={active} height={stripH} sylSize={20} />
     </div>

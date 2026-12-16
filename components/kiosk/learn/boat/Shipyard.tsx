@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, Check, Dices, Lock, Sailboat, Volume2 } from "lucide-react";
+import { Check, Dices, Lock, Sailboat } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { NAME_ADJ, NAME_NOUN, SHOP, equipItem, isOn, modelOf, type BoatLook, type DeckSpot, type ShopItem, type Slot } from "@/lib/learn/boats";
 import { SAY } from "@/lib/learn/script";
 import { say } from "@/lib/learn/audio";
 import { sfx, buzz, boatSound } from "@/lib/learn/sfx";
 import { Glyph, GlyphRow } from "../art/Glyph";
-import { Chunk, ShellIcon } from "../kit";
+import { Chunk, LearnHead, ShellIcon } from "../kit";
+import { useShortScreen } from "../music/kit/layout";
 import { BuyButton } from "../Aquarium";
+import { HearButton } from "../acts/common";
+import { Afloat, AtSea } from "./AtSea";
 import { SideBoat } from "./Boat";
 import { Flag } from "./skin";
 import { Pet, type PetReact } from "./Pet";
@@ -25,7 +28,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "boat", label: "Boats", icon: "⛵" },
   { id: "hull", label: "Colors", icon: "🎨" },
   { id: "paint", label: "Paint", icon: "🖌️" },
-  { id: "sail", label: "Sails", icon: "🧭" },
+  { id: "sail", label: "Sails", icon: "⛵" }, // (drawn by SailMark)
   { id: "flag", label: "Flags", icon: "🚩" },
   { id: "figure", label: "Bow", icon: "🐬" },
   { id: "deck", label: "Deck", icon: "🔔" },
@@ -42,6 +45,19 @@ const SPOTS: { spot: DeckSpot; label: string }[] = [
 ];
 
 const pick = <T,>(arr: T[], n: number) => arr[Math.abs(n) % arr.length];
+/** The boat's size on the stage. */
+/** How big it stands on the stage (smaller on a short wall, so its flag clears the name). */
+const BOAT = 420;
+const BOAT_SHORT = 344;
+/** A sail on its mast, for the Sails tab. */
+const SailMark = () => (
+  <svg viewBox="0 0 40 40" width={34} height={34} aria-hidden>
+    <path d="M18 4v33" stroke="#8a5a2c" strokeWidth="3.4" strokeLinecap="round" />
+    <path d="M21 6c9 7 13 15 14 26H21Z" fill="#fff7ea" stroke="#22314a" strokeWidth="2" strokeLinejoin="round" />
+    <path d="M21.6 14.5c5.6 0 8 .5 10 1.2M21.6 23.5c6 0 10 .4 12.6 1.2" stroke="#ee7f73" strokeWidth="4.2" />
+    <path d="M15 11C10 17 7 24 6 32h9Z" fill="#ee7f73" stroke="#22314a" strokeWidth="2" strokeLinejoin="round" />
+  </svg>
+);
 const randomSeed = () => Math.floor(Math.random() * 1e6);
 
 export function Shipyard({
@@ -68,6 +84,7 @@ export function Shipyard({
   /** Grounded: free sailing rests today. */
   sailPaused?: boolean;
 }) {
+  const boat = useShortScreen() ? BOAT_SHORT : BOAT;
   const [tab, setTab] = useState<Tab>("boat");
   const [preview, setPreview] = useState<ShopItem | null>(null);
   const [petReact, setPetReact] = useState<PetReact>(null);
@@ -131,49 +148,49 @@ export function Shipyard({
 
   const items = SHOP.filter((i) => i.slot === tab);
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-4 pb-10 pt-2 sm:px-6">
-      <div className="flex items-center gap-3">
-        <Chunk tone="white" onClick={() => (sfx("tap"), onBack())} aria-label="Back" className="flex h-14 w-14 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-          <ArrowLeft className="h-7 w-7 text-[var(--l-ink)]" strokeWidth={3} />
-        </Chunk>
-        <p className="flex flex-1 items-center gap-2 font-display text-3xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">
-          <Glyph e="⚓" size={40} /> Shipyard
-        </p>
-        <span className="flex items-center gap-2 rounded-full bg-white px-4 py-2 font-display text-2xl font-extrabold text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]">
-          <ShellIcon size={28} /> <span className="tabular-nums">{shells}</span>
-        </span>
-      </div>
+    <div className="l-page l-page--wide">
+      <LearnHead
+        onBack={() => (sfx("tap"), onBack())}
+        mark={<Glyph e="⚓" size={36} />}
+        tone="var(--l-teal)"
+        title="Shipyard"
+        sub="Build the boat that sails your lessons"
+        right={
+          <span className="l-pill" role="img" aria-label={`${shells} shells`}>
+            <ShellIcon size={24} /> <span className="text-[20px] tabular-nums" aria-hidden>{shells}</span>
+          </span>
+        }
+      />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         {/* ── The stage ── */}
         <div className="flex flex-col gap-3">
-          <div className="relative overflow-hidden rounded-[36px] shadow-[0_10px_0_rgba(0,40,80,0.18)]" style={{ background: "linear-gradient(180deg,#bdeaff 0%,#8fd6fb 52%,#2ea7df 52%,#167fbe 100%)" }}>
-            <span className="pointer-events-none absolute right-8 top-6 h-16 w-16 rounded-full bg-[radial-gradient(circle_at_40%_40%,#fff7c2,#ffd23a)] shadow-[0_0_44px_14px_rgba(255,220,90,0.55)]" />
-            <svg viewBox="0 0 400 60" className="pointer-events-none absolute left-[6%] top-[12%] w-[34%] opacity-90" aria-hidden>
-              <path d="M30 40 Q32 22 52 24 Q60 8 80 16 Q96 6 106 24 Q124 24 122 40 Z" fill="#fff" />
-            </svg>
+          {/* Their boat on Harbor's own water, under tonight's moon. */}
+          <div className="l-dock-stage">
+            <AtSea>
+              <Afloat size={boat} x={45}>
+                <span key={hop} className={cn("block", hop > 0 && !reduced && "bt-hop")} style={{ transformOrigin: "50% 85%" }}>
+                  <SideBoat look={shown} size={boat} night awake showTrail petReact={petReact} petTappable still={reduced} />
+                </span>
+              </Afloat>
+            </AtSea>
             {/* The name, on a banner. */}
             <div className="relative flex justify-center pt-4">
-              <button type="button" onClick={() => (sfx("tap"), setTab("name"), void say(shown.name ? ["The", ...shown.name.split(" ")] : [SAY.nameBoat]))} className="flex items-center gap-2 rounded-full bg-white/90 px-5 py-2 font-display text-2xl font-extrabold text-[var(--l-ink)] shadow-[0_4px_0_rgba(0,40,80,0.15)]">
+              <button type="button" onClick={() => (sfx("tap"), setTab("name"), void say(shown.name ? ["The", ...shown.name.split(" ")] : [SAY.nameBoat]))} className="l-dock-stage__name flex items-center gap-2 rounded-full px-5 py-2 font-display text-[21px] font-bold">
                 <Glyph e="🏷️" size={30} />
                 {shown.name ? `The ${shown.name}` : "Name your boat"}
               </button>
-            </div>
-            <div className="relative flex justify-center pb-2">
-              <span key={hop} className={cn("block", hop > 0 && !reduced && "bt-hop")} style={{ transformOrigin: "50% 85%" }}>
-                <SideBoat look={shown} size={420} sea showTrail petReact={petReact} petTappable still={reduced} />
-              </span>
             </div>
           </div>
           {preview ? (
             <PreviewCard item={preview} level={level} shells={shells} onBuy={() => buy(preview)} />
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <Chunk tone="green" disabled={sailPaused} onClick={() => (sfx("whoosh"), onSail())} className="flex h-16 flex-1 items-center justify-center gap-2 font-display text-2xl font-extrabold">
-                <Sailboat className="h-7 w-7" strokeWidth={2.6} /> {sailPaused ? "Sailing rests today" : "Sail it!"}
+              <Chunk tone="green" disabled={sailPaused} onClick={() => (sfx("whoosh"), onSail())} className="flex h-16 flex-1 items-center justify-center gap-2 rounded-full font-display text-[22px] font-extrabold">
+                <Sailboat className="h-6 w-6" strokeWidth={2.4} /> {sailPaused ? "Sailing rests today" : "Sail it"}
               </Chunk>
-              <Chunk tone="white" onClick={surprise} className="flex h-16 items-center gap-2 px-5 font-display text-xl font-extrabold text-[var(--l-ink)]">
-                <Dices className="h-6 w-6" strokeWidth={2.6} /> Surprise me
+              <Chunk tone="glass" onClick={surprise} className="flex h-16 items-center gap-2 rounded-full px-6 font-display text-[19px] font-bold">
+                <Dices className="h-5 w-5" strokeWidth={2.4} /> Surprise me
               </Chunk>
             </div>
           )}
@@ -187,9 +204,11 @@ export function Shipyard({
                 key={t.id}
                 type="button"
                 onClick={() => (sfx("tap"), setTab(t.id), setPreview(null))}
-                className={cn("flex flex-col items-center gap-0.5 rounded-[20px] px-1 py-2 font-display text-sm font-extrabold transition-colors", tab === t.id ? "bg-[var(--l-blue)] text-white shadow-[0_5px_0_var(--l-blue-edge)]" : "bg-white text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]")}
+                role="tab"
+                aria-selected={tab === t.id}
+                className={cn("l-chunk l-part flex flex-col items-center gap-0.5 px-1 py-2", tab === t.id && "l-paper")}
               >
-                <Glyph e={t.icon} size={34} />
+                {t.id === "sail" ? <SailMark /> : <Glyph e={t.icon} size={34} />}
                 {t.label}
               </button>
             ))}
@@ -198,13 +217,13 @@ export function Shipyard({
           {tab === "name" ? (
             <NamePanel adj={adj} noun={noun} onAdj={(a) => (setAdj(a), saveName(a, noun))} onNoun={(n) => (setNoun(n), saveName(adj, n))} />
           ) : (
-            <div className="flex flex-col gap-3 overflow-y-auto rounded-[28px] bg-white/25 p-3 lg:max-h-[640px]">
-              {tab === "boat" && <p className="px-1 font-display text-lg font-bold text-white">Your boat grows as you level up — new boats unlock as you learn!</p>}
-              {tab === "sail" && sailless && <p className="px-1 font-display text-lg font-bold text-white">This boat has no sails — it wears your sail colors on its smokestacks!</p>}
+            <div className="l-panel l-shelf" data-flat>
+              {tab === "boat" && <p className="l-shelf__note">Your boat grows as you level up. New boats unlock as you learn.</p>}
+              {tab === "sail" && sailless && <p className="l-shelf__note">This boat has no sails, so it wears your sail colors on its smokestacks.</p>}
               {tab === "deck"
                 ? SPOTS.map(({ spot, label }) => (
                     <div key={spot}>
-                      <p className="mb-1.5 px-1 font-display text-base font-extrabold uppercase tracking-wide text-white/90">{label}</p>
+                      <p className="l-kicker mb-2 px-1">{label}</p>
                       <Grid items={items.filter((i) => i.spot === spot)} look={look} shown={shown} preview={preview} has={has} level={level} shells={shells} onTap={tapItem} />
                     </div>
                   ))
@@ -230,9 +249,9 @@ function Grid({ items, look, shown, preview, has, level, shells, onTap, big }: {
             type="button"
             onClick={() => onTap(it)}
             className={cn(
-              "l-tile relative flex flex-col items-center gap-1 rounded-[24px] bg-white p-2.5 shadow-[0_5px_0_var(--l-line)] transition-transform active:translate-y-1",
-              preview?.id === it.id && "outline outline-[5px] outline-[var(--l-gold)]",
-              on && "outline outline-[5px] outline-[var(--l-green)]",
+              "l-chunk l-paper l-tile relative flex flex-col items-center gap-1 rounded-[22px] p-2.5",
+              on && "l-placed",
+              preview?.id === it.id && "l-trying",
             )}
           >
             <Swatch it={it} look={shown} locked={locked} big={big} />
@@ -249,7 +268,7 @@ function Grid({ items, look, shown, preview, has, level, shells, onTap, big }: {
 function Badge({ on, mine, locked, it, shells }: { on: boolean; mine: boolean; locked: boolean; it: ShopItem; shells: number }) {
   if (on)
     return (
-      <span className="flex items-center gap-1 rounded-full bg-[var(--l-green)] px-3 py-0.5 font-display text-sm font-extrabold text-white">
+      <span className="flex items-center gap-1 rounded-full bg-[var(--l-green)] px-3 py-0.5 font-display text-sm font-extrabold text-[#10222b]">
         <Check className="h-4 w-4" strokeWidth={3.5} /> On
       </span>
     );
@@ -274,11 +293,12 @@ function Swatch({ it, look, locked, big }: { it: ShopItem; look: BoatLook; locke
   );
   switch (it.slot) {
     case "boat":
-      return box(<SideBoat look={{ ...look, boat: it.id }} size={big ? 168 : 100} still bob={false} />);
+      // (Sized so the tallest mast and its flag fit the tile.)
+      return box(<SideBoat look={{ ...look, boat: it.id }} size={big ? 152 : 94} still bob={false} className="mt-1.5" />);
     case "hull":
     case "paint":
     case "sail":
-      return box(<SideBoat look={{ ...look, [it.slot]: it.id, pet: null, trail: null, figure: null, deck: [] }} size={100} still bob={false} />);
+      return box(<SideBoat look={{ ...look, [it.slot]: it.id, pet: null, trail: null, figure: null, deck: [] }} size={94} still bob={false} className="mt-1" />);
     case "flag":
       return box(
         <svg viewBox="2 -6 34 30" width="92" height="80" aria-hidden>
@@ -312,11 +332,11 @@ function Swatch({ it, look, locked, big }: { it: ShopItem; look: BoatLook; locke
 function PreviewCard({ item, level, shells, onBuy }: { item: ShopItem; level: number; shells: number; onBuy: () => void }) {
   const locked = (item.level ?? 0) > level;
   return (
-    <div className="l-pop-in flex items-center gap-4 rounded-[28px] bg-white p-4 shadow-[0_8px_0_var(--l-line)]">
+    <div className="l-pop-in l-paper flex items-center gap-4 rounded-[28px] p-4 pl-6">
       <div className="min-w-0 flex-1">
         <p className="font-display text-2xl font-extrabold text-[var(--l-ink)]">{item.name}</p>
         <p className="font-display text-base font-bold text-[var(--l-ink-2)]">
-          {locked ? `Unlocks at level ${item.level} — keep learning!` : shells < item.price ? `${item.price - shells} more shells — keep learning!` : item.blurb ?? "Trying it on! Like it?"}
+          {locked ? `Opens at Learn level ${item.level}` : shells < item.price ? `${item.price - shells} more shells to go` : item.blurb ?? "You're trying it on. Like it?"}
         </p>
       </div>
       <BuyButton price={item.price} can={shells >= item.price} locked={locked ? item.level : undefined} onBuy={onBuy} className="h-16 min-w-[180px] px-5 text-xl" />
@@ -326,24 +346,22 @@ function PreviewCard({ item, level, shells, onBuy }: { item: ShopItem; level: nu
 
 function NamePanel({ adj, noun, onAdj, onNoun }: { adj: string; noun: string; onAdj: (a: string) => void; onNoun: (n: string) => void }) {
   const chip = (w: string, on: boolean, fn: () => void) => (
-    <button key={w} type="button" onClick={fn} className={cn("rounded-full px-4 py-2 font-display text-lg font-extrabold transition-transform active:translate-y-0.5", on ? "bg-[var(--l-violet)] text-white shadow-[0_4px_0_var(--l-violet-edge)]" : "bg-white text-[var(--l-ink)] shadow-[0_4px_0_var(--l-line)]")}>
+    <button key={w} type="button" onClick={fn} aria-pressed={on} className={cn("l-chunk min-h-11 rounded-full px-4 py-2 font-display text-[17px] font-bold", on ? "l-paper" : "l-word")}>
       {w}
     </button>
   );
   return (
-    <div className="flex flex-col gap-4 rounded-[28px] bg-white/25 p-4">
-      <div className="flex items-center justify-center gap-3 rounded-[24px] bg-white px-5 py-4 shadow-[0_6px_0_var(--l-line)]">
-        <span className="font-display text-3xl font-extrabold text-[var(--l-ink)]">The {adj} {noun}</span>
-        <button type="button" aria-label="Hear the name" onClick={() => void say(["The", adj, noun])} className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--l-blue)] text-white shadow-[0_4px_0_var(--l-blue-edge)]">
-          <Volume2 className="h-6 w-6" />
-        </button>
+    <div className="l-panel l-shelf !gap-4" data-flat>
+      <div className="l-paper flex items-center justify-center gap-3 rounded-[22px] px-5 py-4">
+        <span className="font-display text-[28px] font-extrabold leading-tight">The {adj} {noun}</span>
+        <HearButton parts={["The", adj, noun]} size={46} label="Hear the name" />
       </div>
       <div>
-        <p className="mb-2 font-display text-base font-extrabold uppercase tracking-wide text-white">Pick a word</p>
+        <p className="l-kicker mb-2.5 px-1">First word</p>
         <div className="flex flex-wrap gap-2">{NAME_ADJ.map((w) => chip(w, w === adj, () => (sfx("pick"), onAdj(w))))}</div>
       </div>
       <div>
-        <p className="mb-2 font-display text-base font-extrabold uppercase tracking-wide text-white">And another</p>
+        <p className="l-kicker mb-2.5 px-1">Second word</p>
         <div className="flex flex-wrap gap-2">{NAME_NOUN.map((w) => chip(w, w === noun, () => (sfx("pick"), onNoun(w))))}</div>
       </div>
     </div>

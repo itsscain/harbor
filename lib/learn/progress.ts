@@ -1,6 +1,6 @@
 import type { LearnResult, LessonProgress, SubjectId } from "./types";
 import { mergeSkills, type Skills } from "./mastery";
-import { DEFAULT_LOOK, STARTER_ITEMS, TITLES, lookFrom, type BoatLook } from "./meta";
+import { DEFAULT_LOOK, STARTER_ITEMS, lookFrom, type BoatLook } from "./meta";
 import { FOOD_ORDER, type Fed, type FoodKind } from "./aquarium";
 import { songFrom, type StudioSong } from "./mus/song";
 
@@ -65,7 +65,6 @@ export type KidLearn = {
   stickers: Record<string, number>;
   xp: number;
   level: number;
-  levelName: string;
   xpInLevel: number;
   xpPerLevel: number;
   streak: number;
@@ -99,7 +98,6 @@ export type KidLearn = {
 export const XP_PER_LEVEL = 150;
 export const xpFor = (stars: number) => 10 + 5 * Math.max(0, Math.min(3, stars));
 export const levelOf = (xp: number) => Math.floor(xp / XP_PER_LEVEL) + 1;
-export const levelName = (level: number) => TITLES[Math.min(TITLES.length - 1, Math.max(0, level - 1))];
 
 const addDays = (key: string, n: number) => {
   const d = new Date(`${key}T12:00:00Z`);
@@ -223,7 +221,6 @@ export function mergeKid(
     stickers,
     xp,
     level,
-    levelName: levelName(level),
     xpInLevel: xp % XP_PER_LEVEL,
     xpPerLevel: XP_PER_LEVEL,
     streak: streakFrom(sorted, todayKey),

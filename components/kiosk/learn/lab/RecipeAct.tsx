@@ -96,36 +96,36 @@ export function RecipeAct({ act, fx, onDone }: ActProps<"recipe">) {
       <PromptRow parts={[SAY.recipeIntro]}>{act.buggy ? `Fix the robot's program: ${act.title}` : `Program the robot: ${act.title}`}</PromptRow>
       <div className="flex w-full flex-col items-stretch gap-4 lg:flex-row">
         {/* The kitchen */}
-        <div className="relative flex min-h-[320px] flex-1 flex-col items-center justify-end overflow-hidden rounded-[28px] p-4 shadow-[0_8px_0_rgba(0,40,80,0.16)]" style={{ background: "linear-gradient(#fff7e6, #ffe9c2)" }}>
+        <div className="l-light l-picture relative flex min-h-[320px] flex-1 flex-col items-center justify-end overflow-hidden p-4" style={{ background: "linear-gradient(#fbf1de, #f3dfb8)" }}>
           {/* The room: a tiled wall, a window, a shelf, and a wooden counter. */}
           <span className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.9) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.9) 2px, transparent 2px)", backgroundSize: "34px 34px" }} />
-          <span className="pointer-events-none absolute right-6 top-5 h-24 w-32 overflow-hidden rounded-xl border-[6px] border-white bg-gradient-to-b from-[#7dd3fc] to-[#e0f2fe] shadow-[0_4px_0_rgba(0,40,80,0.12)]">
+          <span className="pointer-events-none absolute right-6 top-5 h-24 w-32 overflow-hidden rounded-xl border-[5px] border-[#fffdf8] bg-gradient-to-b from-[#8accf3] to-[#dceefa] shadow-[0_10px_18px_-10px_rgba(60,40,10,0.5)]">
             <span className="absolute left-1/2 top-0 h-full w-1.5 -translate-x-1/2 bg-white" />
             <Glyph e="☀️" size={32} className="absolute left-3 top-2" />
             <Glyph e="🌳" size={28} className="absolute bottom-1 right-2" />
           </span>
-          <span className="pointer-events-none absolute left-5 top-6 flex items-end gap-1.5 border-b-[7px] border-[#b45309] px-2 pb-0.5 text-3xl">
+          <span className="pointer-events-none absolute left-5 top-6 flex items-end gap-1.5 border-b-[6px] border-[#a4693a] px-2 pb-0.5 text-3xl">
             <GlyphRow s={act.scene} size="1.25em" />
             <span><Glyph e="🍯" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
             <span><Glyph e="🧂" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
           </span>
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-[#d97706] to-[#92400e] shadow-[inset_0_6px_0_rgba(255,255,255,0.25)]" />
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-[#b98150] to-[#7d4f2a] shadow-[inset_0_2px_0_rgba(255,255,255,0.35)]" />
           {failing && (
-            <div className="l-pop-in absolute left-1/2 top-6 z-[1] flex max-w-[86%] -translate-x-1/2 items-center gap-3 rounded-[22px] bg-white px-4 py-3 shadow-[0_6px_0_var(--l-line)]">
+            <div className="l-pop-in absolute left-1/2 top-6 z-[1] flex max-w-[86%] -translate-x-1/2 items-center gap-3 rounded-[24px] bg-white px-5 py-3.5 shadow-[0_20px_36px_-18px_rgba(40,25,5,0.6)]">
               <GlyphRow s={failing.failEmoji ?? "💥"} size={60} className="l-shake" />
-              <span className="font-display text-xl font-bold leading-snug text-[var(--l-coral-edge)]">{failing.fail ?? "Oops! The robot can't do that yet."}</span>
+              <span className="font-display text-xl font-bold leading-snug text-[var(--l-coral-ink)]">{failing.fail ?? "The robot can't do that yet."}</span>
             </div>
           )}
           {done && (
             <div className="l-pop-in absolute inset-x-0 top-6 z-[1] flex flex-col items-center gap-1">
               <GlyphRow s={act.doneEmoji ?? ""} size={112} className="l-boing" />
-              <span className="rounded-full bg-white px-5 py-1.5 font-display text-2xl font-extrabold text-[#166534] shadow-[0_4px_0_var(--l-line)]">{act.done}</span>
+              <span className="rounded-full bg-white px-6 py-2 font-display text-[22px] font-extrabold text-[var(--l-green-ink)]">{act.done}</span>
             </div>
           )}
           <div className="relative z-[1] flex items-end gap-4">
             <Glyph key={at} e={failing ? "😵" : done ? "🥳" : "🤖"} size={112} className={cn(phase === "run" && "l-hop", failing && "grayscale-[0.4]")} />
             {/* What the robot has done so far piles up on the counter. */}
-            <div className="mb-2 flex min-h-[64px] min-w-[180px] flex-wrap items-end gap-1 rounded-t-2xl border-b-[10px] border-[#b45309] px-2">
+            <div className="mb-2 flex min-h-[64px] min-w-[180px] flex-wrap items-end gap-1 rounded-t-2xl border-b-[9px] border-[#8f5d34] px-2">
               {made.map((s, i) => (
                 <GlyphRow key={`${s.id}${i}`} s={s.emoji} size={60} className="l-pop-in" />
               ))}
@@ -134,16 +134,16 @@ export function RecipeAct({ act, fx, onDone }: ActProps<"recipe">) {
         </div>
 
         {/* The program */}
-        <div className="flex w-full flex-col gap-3 rounded-[28px] bg-white/92 p-3 shadow-[0_8px_0_rgba(0,40,80,0.18)] lg:w-[48%]">
-          <span className="px-1 font-display text-lg font-extrabold text-[var(--l-ink)]"><Glyph e="🤖" size="1.25em" className="mr-1 inline-block align-[-0.28em]" /> The robot&apos;s program</span>
-          <ol className="flex min-h-[120px] flex-col gap-2 rounded-2xl bg-[var(--l-card-2)] p-2">
-            {prog.length === 0 && <li className="px-2 py-3 font-display text-base font-bold text-[var(--l-ink-2)]">Tap the steps below, in order <Glyph e="👇" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></li>}
+        <div className="l-panel l-console w-full lg:w-[48%]" data-flat>
+          <span className="flex items-center gap-2 px-1.5 font-display text-[19px] font-bold text-[var(--l-ink)]"><Glyph e="🤖" size={26} /> The robot&apos;s program</span>
+          <ol className="l-console__zone flex min-h-[120px] flex-col gap-2">
+            {prog.length === 0 && <li className="px-2 py-2 font-display text-base font-medium text-[var(--l-ink-2)]">Tap the steps below, in order</li>}
             {prog.map((id, i) => {
               const s = byId(id);
               return (
                 <li key={id}>
-                  <button type="button" disabled={!editing} onClick={() => remove(id)} className={cn("flex w-full items-center gap-3 rounded-2xl bg-white px-3 py-2 text-left shadow-[0_4px_0_var(--l-line)] transition-transform", i === at && phase === "run" && "scale-[1.03] ring-[5px] ring-[var(--l-gold)]", i === failAt && "l-pulse ring-[5px] ring-[var(--l-coral)]", done && "bg-[#dcfce7]")}>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--l-gold)] font-display text-base font-extrabold text-[#5a3b00]">{i + 1}</span>
+                  <button type="button" disabled={!editing} onClick={() => remove(id)} className={cn("l-paper flex w-full items-center gap-3 rounded-[18px] px-3 py-2 text-left transition-transform", i === at && phase === "run" && "scale-[1.02] ring-[3px] ring-[var(--l-gold)]", i === failAt && "l-pulse ring-[3px] ring-[var(--l-coral)]", done && "ring-[3px] ring-[var(--l-green)]")}>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--l-gold)] font-display text-base font-extrabold text-[#4a3200]">{i + 1}</span>
                     <GlyphRow s={s.emoji ?? ""} size={40} />
                     <span className="font-reading text-[21px] font-bold leading-tight text-[var(--l-ink)]">{s.text}</span>
                   </button>
@@ -153,18 +153,18 @@ export function RecipeAct({ act, fx, onDone }: ActProps<"recipe">) {
           </ol>
           <div className="flex flex-wrap gap-2">
             {left.map((s) => (
-              <Chunk key={s.id} tone="white" disabled={!editing} onClick={() => add(s)} className="flex min-h-[64px] items-center gap-2 px-3 text-left">
+              <Chunk key={s.id} tone="white" disabled={!editing} onClick={() => add(s)} className="flex min-h-[64px] items-center gap-2 rounded-[18px] px-3.5 text-left">
                 <GlyphRow s={s.emoji ?? ""} size={40} />
                 <span className="font-reading text-[19px] font-bold leading-tight text-[var(--l-ink)]">{s.text}</span>
               </Chunk>
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <Chunk tone="white" disabled={!editing} onClick={reset} className="flex h-16 w-16 items-center justify-center text-[var(--l-ink-2)]" aria-label="Start over">
-              <RotateCcw className="h-7 w-7" strokeWidth={2.6} />
+            <Chunk tone="glass" disabled={!editing} onClick={reset} className="flex h-16 w-16 items-center justify-center" aria-label="Start over">
+              <RotateCcw className="h-6 w-6" strokeWidth={2.3} />
             </Chunk>
-            <Chunk tone="green" disabled={!editing || prog.length !== act.steps.length} onClick={play} className={cn("flex h-16 flex-1 items-center justify-center gap-2 font-display text-2xl font-extrabold", editing && prog.length === act.steps.length && "l-pulse")}>
-              <Play className="h-8 w-8 fill-current" /> {phase === "oops" ? "Try again" : "Play"}
+            <Chunk tone="green" disabled={!editing || prog.length !== act.steps.length} onClick={play} className={cn("flex h-16 flex-1 items-center justify-center gap-2.5 rounded-full font-display text-[22px] font-extrabold", editing && prog.length === act.steps.length && "l-pulse")}>
+              <Play className="h-6 w-6 fill-current" strokeWidth={0} /> {phase === "oops" ? "Try again" : "Play"}
             </Chunk>
           </div>
         </div>

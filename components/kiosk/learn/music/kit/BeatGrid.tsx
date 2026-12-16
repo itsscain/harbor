@@ -19,15 +19,15 @@ import { InstrumentPic } from "./kit";
 
 // ── Colors and names ─────────────────────────────────────────────────────────────────────────
 const DRUM_COLOR: Partial<Record<DrumId, string>> = {
-  kick: "#ff7363", bassdrum: "#ff7363", stomp: "#ff9149", tom: "#22c59b", lowtom: "#14a07c",
-  snare: "#1cb0f6", rim: "#56c8ff", sticks: "#8ad4ff", block: "#c98a4a",
-  hat: "#ffc83d", openhat: "#ffa62b", shaker: "#e6c229", maracas: "#ffd25a", tamb: "#f4b400",
-  clap: "#8b6cff", snap: "#b45cff",
-  conga: "#3ccf6e", bongo: "#8ad43f", timpani: "#1fb8a8",
-  crash: "#ff6fb5", ride: "#ff5cb8", cymbals: "#ff6fb5", gong: "#d9408f",
+  kick: "#f57a67", bassdrum: "#f57a67", stomp: "#f99b5b", tom: "#2fbfa0", lowtom: "#14a07c",
+  snare: "#48a8f5", rim: "#56c8ff", sticks: "#8ccdf6", block: "#c98a4a",
+  hat: "#f6c453", openhat: "#ffa62b", shaker: "#e6c229", maracas: "#ffd25a", tamb: "#f4b400",
+  clap: "#9278f9", snap: "#b45cff",
+  conga: "#3bcf8e", bongo: "#8ad43f", timpani: "#1fb8a8",
+  crash: "#e85fa6", ride: "#ff5cb8", cymbals: "#e85fa6", gong: "#d9408f",
   cowbell: "#ff9f1c", triangle: "#7b5cff",
 };
-const FALLBACK = ["#ff7363", "#1cb0f6", "#ffc83d", "#8b6cff", "#22c59b", "#ff9149", "#ff6fb5", "#3ccf6e"];
+const FALLBACK = ["#f57a67", "#48a8f5", "#f6c453", "#9278f9", "#2fbfa0", "#f99b5b", "#e85fa6", "#3bcf8e"];
 /** Each drum's color (the same everywhere — Beat Lab, the Studio). */
 export const drumColor = (d: DrumId, row = 0) => DRUM_COLOR[d] ?? FALLBACK[row % FALLBACK.length];
 const SHORT: Partial<Record<DrumId, string>> = { kick: "Kick", snare: "Snare", hat: "Hi-hat", openhat: "Open hat", lowtom: "Low tom", crash: "Crash", ride: "Ride", block: "Block", rim: "Rim", snap: "Snap", bassdrum: "Bass drum" };
@@ -140,11 +140,16 @@ export type BeatGridProps = {
   maxRow?: number;
   /** A short wall: tighter padding, gaps and count row (and drum pictures in smaller pads). */
   compact?: boolean;
+  /** How tall the whole board may be: its rows share that room (the Studio fills the screen). */
+  fillH?: number;
 };
+
+/** What the board needs at least for `n` drums (a finger's height each). */
+export const beatBoardMin = (n: number, compact = false) => n * 48 + (n - 1) * 8 + (compact ? 48 : 60);
 
 type Stroke = { on: boolean; r: number; c: number };
 
-export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, playStep = -1, disabled = false, size = "md", locked, flash = true, marks, flag, names = false, maxRow, compact = false }: BeatGridProps) {
+export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, playStep = -1, disabled = false, size = "md", locked, flash = true, marks, flag, names = false, maxRow, compact = false, fillH }: BeatGridProps) {
   const per = Math.max(1, Math.round(steps / 4));
   const beats = Math.ceil(steps / per);
   const g = normGrid(rows, grid, steps);
@@ -154,6 +159,7 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
   if (steps >= 16) rowH = Math.min(rowH, lg ? 78 : 64);
   else if (steps >= 8) rowH = Math.min(rowH, lg ? 118 : 100);
   if (maxRow) rowH = Math.min(rowH, maxRow);
+  if (fillH) rowH = Math.max(48, Math.min(lg ? 150 : 132, Math.floor((fillH - (compact ? 24 : 32) - (lg ? (compact ? 30 : 34) : compact ? 24 : 28) - (n - 1) * 8) / Math.max(1, n))));
   const pic = Math.round(Math.max(34, Math.min(rowH - 20, lg ? 86 : 66)));
   const labelW = Math.max(pic + 20, names ? 96 : 0);
   const radius = steps >= 16 ? 12 : steps >= 8 ? 16 : 24;
@@ -249,7 +255,7 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
   };
 
   return (
-    <div className={cn("relative w-full rounded-[28px] bg-[#1d2440] p-3 shadow-[0_8px_0_rgba(0,40,80,0.28),inset_0_2px_0_rgba(255,255,255,0.08)]", !compact && "sm:p-4")}>
+    <div className={cn("l-panel l-beatboard relative w-full p-3", !compact && "sm:p-4")}>
       <div className="flex gap-3">
         {/* The drums: tap one to hear it. */}
         <div className="flex shrink-0 flex-col" style={{ gap: rowGap, paddingTop: headH, width: labelW }}>
@@ -266,7 +272,7 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
                   playDrum(d, 0.95);
                   setTap((t) => ({ r, n: (t?.n ?? 0) + 1 }));
                 }}
-                className={cn("relative flex touch-none select-none items-center justify-center rounded-[20px] transition-colors", flagged ? "bg-[#ff7363]/30 ring-[4px] ring-[#ff7363]" : "bg-white/10")}
+                className={cn("relative flex touch-none select-none items-center justify-center rounded-[20px] transition-colors", flagged ? "bg-[var(--l-coral)]/25 ring-[3px] ring-[var(--l-coral)]" : "bg-[rgba(214,228,245,0.07)]")}
                 style={{ height: rowH }}
               >
                 <span key={flagged ? `f${flag?.k}` : "-"} className={cn("flex flex-col items-center", flagged && "l-shake")}>
@@ -275,7 +281,7 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
                       <InstrumentPic id={d} size={names ? Math.max(22, Math.min(pic, rowH - 34)) : pic} />
                     </span>
                   </span>
-                  {names && <span className="mt-0.5 max-w-[90px] truncate font-display text-[15px] font-extrabold leading-none text-white/85">{drumShort(d)}</span>}
+                  {names && <span className="mt-0.5 max-w-[90px] truncate font-display text-[15px] font-semibold leading-none text-[var(--l-ink-2)]">{drumShort(d)}</span>}
                 </span>
               </button>
             );
@@ -295,7 +301,7 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
                   return (
                     <span
                       key={c}
-                      className={cn("flex min-w-0 flex-1 items-center justify-center font-display font-extrabold leading-none transition-[transform,color] duration-75", sc.beat ? (lg ? "text-2xl" : "text-xl") : "text-sm", now ? "scale-125 text-[#ff8cc6]" : sc.beat ? "text-white/85" : "text-white/40")}
+                      className={cn("flex min-w-0 flex-1 items-center justify-center font-display font-extrabold leading-none transition-[transform,color] duration-75", sc.beat ? (lg ? "text-2xl" : "text-xl") : "text-sm", now ? "scale-125 text-[var(--l-pink-ink)]" : sc.beat ? "text-[var(--l-ink)]" : "text-[var(--l-ink-3)]")}
                     >
                       {sc.text}
                     </span>
@@ -346,27 +352,27 @@ export const BeatGrid = memo(function BeatGrid({ rows, grid, steps, onChange, pl
                             className={cn("relative min-w-0 flex-1 transition-[transform,box-shadow,background-color] duration-100", on && "l-boing", marked && "l-hint")}
                             style={{
                               borderRadius: radius,
-                              background: on ? `linear-gradient(180deg, ${mix(color, 255, 0.3)}, ${color} 55%, ${mix(color, 0, 0.12)})` : here ? "#4b578a" : c % per === 0 ? "#34406a" : "#283157",
+                              background: on ? `linear-gradient(180deg, ${mix(color, 255, 0.22)}, ${color} 60%, ${mix(color, 0, 0.1)})` : here ? "#3b4f72" : c % per === 0 ? "#2a3a57" : "#1e2c45",
                               boxShadow: lit
-                                ? `0 0 0 3px #fff, 0 0 28px ${color}, inset 0 3px 0 rgba(255,255,255,0.5)`
+                                ? `0 0 0 3px #fffdf8, 0 0 26px ${color}`
                                 : on
-                                  ? "inset 0 4px 0 rgba(255,255,255,0.42), inset 0 -6px 0 rgba(0,0,0,0.18), 0 3px 0 rgba(0,0,0,0.3)"
+                                  ? "inset 0 1.5px 0 rgba(255,255,255,0.5), inset 0 -10px 14px -10px rgba(0,0,0,0.4), 0 8px 12px -8px rgba(0,0,0,0.7)"
                                   : here
-                                    ? "inset 0 0 0 3px rgba(255,255,255,0.55)"
-                                    : "inset 0 -4px 0 rgba(0,0,0,0.22)",
+                                    ? "inset 0 0 0 2.5px rgba(214,228,245,0.55)"
+                                    : "inset 0 0 0 1px rgba(214,228,245,0.06), inset 0 5px 10px -7px rgba(0,0,0,0.6)",
                               transform: lit ? "scale(1.07)" : undefined,
                               filter: lit ? "brightness(1.15)" : undefined,
                             }}
                           >
                             {on && picInCell && (
-                              <span className="pointer-events-none absolute inset-0 m-auto flex items-center justify-center rounded-full bg-white/85 shadow-[0_2px_0_rgba(0,0,0,0.15)]" style={{ width: Math.round(rowH * 0.56), height: Math.round(rowH * 0.56) }} aria-hidden>
+                              <span className="pointer-events-none absolute inset-0 m-auto flex items-center justify-center rounded-full bg-[rgba(255,253,248,0.9)]" style={{ width: Math.round(rowH * 0.56), height: Math.round(rowH * 0.56) }} aria-hidden>
                                 <InstrumentPic id={d} size={Math.round(rowH * 0.46)} />
                               </span>
                             )}
-                            {lit && <span key={`r${playStep}`} className="m-ripple pointer-events-none absolute inset-0 border-[4px] border-white/80" style={{ borderRadius: radius }} aria-hidden />}
+                            {lit && <span key={`r${playStep}`} className="m-ripple pointer-events-none absolute inset-0 border-[3px] border-white/70" style={{ borderRadius: radius }} aria-hidden />}
                             {isLocked && (
                               <span key={shook ? nope?.n : 0} className={cn("pointer-events-none absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/25", shook && "l-shake")} aria-hidden>
-                                <Lock className="h-3.5 w-3.5 text-white/80" strokeWidth={3} />
+                                <Lock className="h-3.5 w-3.5 text-[var(--l-ink-2)]" strokeWidth={2.6} />
                               </span>
                             )}
                           </button>

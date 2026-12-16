@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from "react";
-import { Play, Square, VolumeX } from "lucide-react";
+import { CheckCircle2, Circle, Ear, Play, Square, VolumeX } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { onColor } from "@/lib/kiosk/colors";
 import type { DrumId, InstId } from "@/lib/learn/mus/types";
 import { LETTERS, NATURAL_PC, noteColor, pcOf, solfege, spell } from "@/lib/learn/mus/theory";
 import { soundName } from "@/lib/learn/mus/catalog";
@@ -10,15 +11,102 @@ import { musicAudible, playDrum, playNote } from "@/lib/learn/mus/synth";
 import { artUrl } from "../../art/pen";
 import { instArt } from "../art/instruments";
 import { Glyph } from "../../art/Glyph";
+import { pieceFace } from "../../kit";
+import { useBox } from "../../../fx/useBox";
 import { useTapGuard } from "./layout";
 
 // The music kit: the big play button, a drum to tap, a piano you can glide across with several
 // fingers, colored bells, the solfège ladder, pulsing beats and instrument pictures. Pads play
 // their own sound the instant a finger lands (no waiting for the finger to lift).
 
+/** The light a note, a beat or a key gives off while it sounds: the same everywhere in Music. */
+export const SOUNDING = "0 0 0 3px #fffdf8, 0 0 22px rgba(232, 95, 166, 0.62)";
+
+/** The room that's left on a page that fits the screen (.l-page--fit): what's inside is told how tall
+ *  it may be. `min` is what it needs at least; past that the page scrolls instead of squeezing it. */
+export function Fill({ min, children }: { min: number; children: (h: number) => ReactNode }) {
+  const [ref, box] = useBox();
+  return (
+    <div className="relative flex-1" style={{ minHeight: min }}>
+      <div ref={ref} className="absolute inset-0 flex flex-col justify-center">
+        {children(box?.h ?? min)}
+      </div>
+    </div>
+  );
+}
+
+// ── What every music screen says and shows the same way ─────────────────────────────────────
+/** What the lesson says back: one paper note, edged in how it went. `beside` = to the left of the
+ *  button it's about, so that button never moves under a finger. */
+export function Remark({ tone, beside, className, children }: { tone?: "good" | "bad" | "tip"; beside?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <span role="status" data-tone={tone} className={cn("l-note l-paper l-remark l-pop-in", beside && "l-remark--beside", className)}>
+      {children}
+    </span>
+  );
+}
+/** Whose turn it is: "Listen…", or "Your turn". */
+export function Turn({ go, className, children }: { go?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <span data-go={go || undefined} className={cn("l-turn", go && "l-pop-in", className)}>
+      {!go && <Ear className="h-5 w-5" strokeWidth={2.4} aria-hidden />}
+      {children}
+    </span>
+  );
+}
+/** A quiet line of help (what to tap, how many are done). */
+export function Tip({ beside, className, children }: { beside?: boolean; className?: string; children: ReactNode }) {
+  return <span className={cn("l-tip", beside && "l-tip--beside", className)}>{children}</span>;
+}
+/** "Try 2 of 3", to the right of the button it belongs to. */
+export function Tries({ at, of }: { at: number; of: number }) {
+  return (
+    <span className="l-tries">
+      Try {at} of {of}
+    </span>
+  );
+}
+/** The words under a round button. */
+export function Under({ children }: { children: ReactNode }) {
+  return <span className="l-under">{children}</span>;
+}
+/** The round button that plays the music to copy (an ear, so it's never mistaken for "play mine"). */
+export function EarButton({ on, onClick, disabled, size, pulse, label }: { on: boolean; onClick: () => void; disabled?: boolean; size: number; pulse?: boolean; label: string }) {
+  return (
+    <button type="button" aria-label={on ? "Stop" : label} onClick={onClick} disabled={disabled} className={cn("l-round", pulse && !on && "l-pulse")} style={{ width: size, height: size, "--f": "#7a5fe6" } as CSSProperties}>
+      {on && <span className="l-hear-ring pointer-events-none absolute inset-0 rounded-full" aria-hidden />}
+      <Ear className={cn(on && "l-hear-wiggle")} style={{ width: size * 0.46, height: size * 0.46 }} strokeWidth={2.3} />
+    </button>
+  );
+}
+/** Over a board that waits until its music has been heard once: the board shows through, softly. */
+export function HearFirst({ on, dark, onClick, label, children }: { on: boolean; dark?: boolean; onClick?: () => void; label: string; children: ReactNode }) {
+  const words = (
+    <span className="l-hearfirst__pill l-pop-in">
+      <Ear className={cn("h-7 w-7", on && "l-hear-wiggle")} strokeWidth={2.4} aria-hidden />
+      {on ? "Listen…" : children}
+    </span>
+  );
+  if (!onClick) return <div className="l-hearfirst pointer-events-none" data-dark={dark || undefined}>{words}</div>;
+  return (
+    <button type="button" onClick={onClick} className="l-hearfirst" data-dark={dark || undefined} aria-label={label}>
+      {words}
+    </button>
+  );
+}
+/** A rule that ticks itself as the music comes right (tap it to hear it read). */
+export function RuleChip({ ok, bad, onClick, className, children }: { ok: boolean; bad?: boolean; onClick: () => void; className?: string; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} data-ok={ok || undefined} data-bad={bad || undefined} className={cn("l-paper l-rulechip", bad && "l-shake", className)}>
+      {ok ? <CheckCircle2 key="y" className="l-pop-in l-rulechip__mark" strokeWidth={2.5} aria-hidden /> : <Circle className="l-rulechip__mark" strokeWidth={2.2} aria-hidden />}
+      {children}
+    </button>
+  );
+}
+
 // ── Play button ──────────────────────────────────────────────────────────────────────────────
-export function PlayButton({ playing, onClick, size = 96, label, tone = "pink", className, pulse }: { playing: boolean; onClick: () => void; size?: number; label?: string; tone?: "pink" | "blue" | "green" | "violet"; className?: string; pulse?: boolean }) {
-  const bg = { pink: ["#ff6fb5", "#d9408f"], blue: ["#1cb0f6", "#1491cf"], green: ["#3ccf6e", "#25a552"], violet: ["#8b6cff", "#6b4fe0"] }[tone];
+export function PlayButton({ playing, onClick, size = 96, label, tone = "pink", className, pulse, asleep }: { asleep?: boolean; playing: boolean; onClick: () => void; size?: number; label?: string; tone?: "pink" | "blue" | "green" | "violet"; className?: string; pulse?: boolean }) {
+  const fill = { pink: "#d64a92", blue: "#2f86d0", green: "#23a46c", violet: "#7a5fe6" }[tone];
   // A double tap would start the music and stop it again at once.
   const ok = useTapGuard();
   return (
@@ -26,8 +114,9 @@ export function PlayButton({ playing, onClick, size = 96, label, tone = "pink", 
       type="button"
       aria-label={playing ? "Stop" : (label ?? "Play")}
       onClick={() => ok() && onClick()}
-      className={cn("relative flex shrink-0 items-center justify-center rounded-full text-white transition-transform active:translate-y-1", pulse && !playing && "l-pulse", className)}
-      style={{ width: size, height: size, background: `radial-gradient(circle at 35% 30%, ${bg[0]}, ${bg[1]})`, boxShadow: `0 ${size * 0.07}px 0 ${bg[1]}, 0 ${size * 0.12}px ${size * 0.25}px rgba(120,20,80,0.25)` }}
+      data-asleep={asleep || undefined}
+      className={cn("l-round", pulse && !playing && "l-pulse", className)}
+      style={{ width: size, height: size, "--f": fill } as CSSProperties}
     >
       {playing && <span className="l-hear-ring pointer-events-none absolute inset-0 rounded-full" aria-hidden />}
       {playing ? (
@@ -39,7 +128,7 @@ export function PlayButton({ playing, onClick, size = 96, label, tone = "pink", 
       ) : (
         <Play style={{ width: size * 0.42, height: size * 0.42, marginLeft: size * 0.06 }} fill="currentColor" strokeWidth={0} />
       )}
-      {label && <span className="pointer-events-none absolute -bottom-8 whitespace-nowrap font-display text-lg font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">{label}</span>}
+      {label && <span className="l-under pointer-events-none absolute -bottom-7">{label}</span>}
     </button>
   );
 }
@@ -54,8 +143,8 @@ export function MiniPlay({ playing, onClick, size = 60 }: { playing: boolean; on
         e.stopPropagation();
         if (ok()) onClick();
       }}
-      className={cn("relative flex shrink-0 items-center justify-center rounded-full text-white transition-transform active:translate-y-1", playing ? "bg-[#d9408f] shadow-[0_5px_0_#a8306e]" : "bg-[#ff6fb5] shadow-[0_5px_0_#d9408f]")}
-      style={{ width: size, height: size }}
+      className="l-round"
+      style={{ width: size, height: size, "--f": playing ? "#b03572" : "#d64a92" } as CSSProperties}
     >
       {playing && <span className="l-hear-ring pointer-events-none absolute inset-0 rounded-full" aria-hidden />}
       {playing ? <Square style={{ width: size * 0.34, height: size * 0.34 }} fill="currentColor" strokeWidth={0} /> : <Play style={{ width: size * 0.4, height: size * 0.4, marginLeft: size * 0.05 }} fill="currentColor" strokeWidth={0} />}
@@ -67,8 +156,8 @@ export function MiniPlay({ playing, onClick, size = 60 }: { playing: boolean; on
 export function SoundOffNote() {
   if (musicAudible()) return null;
   return (
-    <div className="flex items-center gap-2 rounded-full bg-white/95 px-4 py-1.5 font-display text-base font-extrabold text-[var(--l-coral-edge)] shadow-[0_3px_0_rgba(0,40,80,0.15)]">
-      <VolumeX className="h-5 w-5" strokeWidth={2.6} /> Sound is off — ask a grown-up to turn it on for Music.
+    <div className="l-paper flex items-center gap-2 rounded-full px-5 py-2 font-display text-base font-bold text-[var(--l-coral-ink)]">
+      <VolumeX className="h-5 w-5" strokeWidth={2.4} /> Sound is off. Ask a grown-up to turn it on for Music.
     </div>
   );
 }
@@ -93,7 +182,7 @@ export function DrumPad({ drum = "bongo", onHit, size = 220, disabled, glow, col
       className={cn("relative shrink-0 touch-none select-none rounded-full transition-[filter,opacity]", disabled && "opacity-60 saturate-50")}
       style={{ width: size, height: size * 0.92 }}
     >
-      {glow && <span className="m-beat-glow pointer-events-none absolute inset-[-6%] rounded-full" aria-hidden />}
+      {glow && <span className="m-beat-glow pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[116%] -translate-x-1/2 -translate-y-1/2 rounded-full" aria-hidden />}
       <svg key={hit} viewBox="0 0 200 184" className={cn("h-full w-full drop-shadow-[0_10px_8px_rgba(0,40,80,0.25)]", hit > 0 && "m-drum-hit")} aria-hidden>
         <defs>
           <linearGradient id={`${uid}s`} x1="0" x2="1">
@@ -197,8 +286,8 @@ export function Keyboard({
   return (
     <div
       ref={ref}
-      className={cn("relative w-full touch-none select-none overflow-hidden rounded-b-[18px] rounded-t-[8px] bg-[#2a2f45] p-1.5 pt-2 shadow-[0_8px_0_rgba(0,40,80,0.25)]", disabled && "pointer-events-none opacity-60", className)}
-      style={{ height }}
+      className={cn("relative w-full touch-none select-none overflow-hidden rounded-b-[18px] rounded-t-[10px] p-1.5 pt-2", disabled && "pointer-events-none opacity-60", className)}
+      style={{ height, background: "linear-gradient(180deg, #27344e, #10182a 22px)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 20px 34px -20px rgba(0,0,0,0.85)" }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         press(e.pointerId, keyAt(e.clientX, e.clientY));
@@ -219,11 +308,11 @@ export function Keyboard({
           return (
             <div
               key={m}
-              className={cn("absolute bottom-0 top-0 rounded-b-[12px] border-x border-[#2a2f45]/30 transition-[transform,background] duration-75", on ? "translate-y-[2px]" : "")}
-              style={{ left: `${i * W}%`, width: `${W}%`, background: bad ? "#ffd2cd" : on ? "#d9e9ff" : glow ? `linear-gradient(180deg,#fff 40%, ${noteColor(m)}aa)` : "linear-gradient(180deg,#fff 70%,#e8eef6)", boxShadow: on ? "inset 0 -3px 0 #b9c9e2" : "inset 0 -7px 0 #cfd9e6" }}
+              className={cn("absolute bottom-0 top-0 rounded-b-[12px] border-x border-[rgba(19,35,58,0.2)] transition-[transform,background] duration-75", on ? "translate-y-[2px]" : "")}
+              style={{ left: `${i * W}%`, width: `${W}%`, background: bad ? "#fbd5cd" : on ? "linear-gradient(180deg,#cfd9e8,#e4ebf5)" : glow ? `linear-gradient(180deg,#fffdf9 40%, ${noteColor(m)}aa)` : "linear-gradient(180deg,#dcd8cf,#fffefb 9%,#fbf9f4 86%,#ece8df)", boxShadow: on ? "inset 0 6px 10px -6px rgba(19,35,58,0.4)" : "inset 0 -5px 0 -1px rgba(19,35,58,0.1)" }}
             >
               {glow && <span className="m-key-glow absolute inset-x-[18%] bottom-[14%] top-[66%] rounded-full" style={{ background: noteColor(m) }} />}
-              {label(m) && <span className="absolute inset-x-0 bottom-[6%] text-center font-display text-[min(2.2vw,20px)] font-extrabold" style={{ color: glow ? "#fff" : "#2a2f45", textShadow: glow ? "0 1px 2px rgba(0,0,0,0.4)" : undefined }}>{label(m)}</span>}
+              {label(m) && <span className="absolute inset-x-0 bottom-[6%] text-center font-display text-[min(2.2vw,20px)] font-extrabold" style={{ color: "#13233a" }}>{label(m)}</span>}
             </div>
           );
         })}
@@ -237,7 +326,7 @@ export function Keyboard({
             <div
               key={b}
               className="absolute top-0 z-[2] rounded-b-[8px] transition-transform duration-75"
-              style={{ left: `${(i + 1) * W - W * 0.31}%`, width: `${W * 0.62}%`, height: "60%", background: bad ? "#ff8a7a" : glow ? noteColor(b) : on ? "#4a5578" : "linear-gradient(180deg,#3b4466,#1d2236)", boxShadow: on ? "inset 0 -2px 0 rgba(255,255,255,0.15)" : "inset 0 -6px 0 rgba(255,255,255,0.12), 0 3px 0 rgba(0,0,0,0.25)", transform: on ? "translateY(2px)" : undefined }}
+              style={{ left: `${(i + 1) * W - W * 0.31}%`, width: `${W * 0.62}%`, height: "60%", background: bad ? "#f57a67" : glow ? noteColor(b) : on ? "#3a4763" : "linear-gradient(90deg,#0d1422,#2b364e 22%,#1a2235 78%,#0b111d)", boxShadow: on ? "inset 0 -2px 0 rgba(255,255,255,0.15)" : "inset 0 -7px 0 -1px rgba(255,255,255,0.13), 0 5px 7px -2px rgba(0,0,0,0.5)", transform: on ? "translateY(2px)" : undefined }}
             >
               {label(b) && labels !== "letters" && <span className="absolute inset-x-0 bottom-[8%] text-center font-display text-[min(1.6vw,14px)] font-extrabold text-white">{label(b)}</span>}
             </div>
@@ -274,12 +363,12 @@ export function Bells({ pitches, onPress, inst = "bells", labels = "solfege", to
               onPress?.(m);
             }}
             className={cn("relative flex min-w-0 flex-1 flex-col items-center justify-end rounded-[22px] pb-3 transition-transform duration-75", on && "translate-y-1", glow && "m-bell-glow")}
-            style={{ height: `${h}%`, maxWidth: 120, background: bad ? "#ffd2cd" : `linear-gradient(180deg, ${c}, ${c}cc 60%, ${c})`, boxShadow: `inset 0 6px 0 rgba(255,255,255,0.45), inset 0 -10px 0 rgba(0,0,0,0.14), 0 6px 0 rgba(0,40,80,0.25)`, border: "3px solid #2a2f45" } as CSSProperties}
+            style={{ ...pieceFace(bad ? "#fbd5cd" : c), height: `${h}%`, maxWidth: 120 }}
           >
             <span className="absolute left-1/2 top-[10%] h-[9%] w-[22%] -translate-x-1/2 rounded-full bg-white/60" aria-hidden />
-            <span className="absolute left-1/2 top-[45%] h-[12%] w-[12%] -translate-x-1/2 rounded-full border-[3px] border-[#2a2f45]/40 bg-white/30" aria-hidden />
+            <span className="absolute left-1/2 top-[44%] aspect-square w-[min(15%,15px)] -translate-x-1/2 rounded-full bg-[rgba(12,20,38,0.28)] shadow-[inset_0_1.5px_2px_rgba(12,20,38,0.45),0_1px_0_rgba(255,255,255,0.4)]" aria-hidden />
             {on && <span key={ring?.k} className="m-ripple pointer-events-none absolute inset-[-8%] rounded-[26px] border-[5px] border-white/80" aria-hidden />}
-            {text && <span className="relative font-display text-[min(3.4vw,30px)] font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.3)]">{text}</span>}
+            {text && <span className="relative font-display text-[min(3.4vw,28px)] font-extrabold" style={{ color: bad ? "#13233a" : onColor(c) }}>{text}</span>}
           </button>
         );
       })}
@@ -287,32 +376,45 @@ export function Bells({ pitches, onPress, inst = "bells", labels = "solfege", to
   );
 }
 
-// ── Solfège ladder ───────────────────────────────────────────────────────────────────────────
+/** The rungs between the notes a child knows, so a jump looks like a jump: the major scale's steps. */
+const SCALE_STEPS = [0, 2, 4, 5, 7, 9, 11];
+/** The solfège ladder: two rails, a rung per step of the scale, and the notes in play as bright rungs you can
+ *  read. `lit` ones wear their full color, the one sounding (`active`) glows. */
 export function Ladder({ tonic, steps, lit = [], active = null, height = 260, onPress }: { tonic: number; steps: number[]; lit?: number[]; active?: number | null; height?: number; onPress?: (semis: number) => void }) {
-  const all = [...new Set(steps)].sort((a, b) => a - b);
-  const lo = Math.min(...all, 0);
-  const hi = Math.max(...all, 12);
+  const notes = [...new Set(steps)].sort((a, b) => a - b);
+  const lo = notes[0] ?? 0;
+  const hi = notes[notes.length - 1] ?? 12;
+  // (A tune in minor has steps of its own: then only its notes are rungs.)
+  const major = notes.every((s) => SCALE_STEPS.includes(((s % 12) + 12) % 12));
+  const rungs = major ? Array.from({ length: hi - lo + 1 }, (_, k) => lo + k).filter((s) => SCALE_STEPS.includes(((s % 12) + 12) % 12)) : notes;
+  // Room for each: a rung that's only passed takes less of the height than one with a name on it.
+  const quiet = rungs.length - notes.length;
+  const gap = Math.min(10, height / (rungs.length * 5));
+  const bar = Math.min(54, (height - gap * (rungs.length + 1) - quiet * 8) / Math.max(1, notes.length));
+  const type = Math.max(14, Math.min(24, bar * 0.6));
   return (
-    <div className="relative flex w-[min(100%,320px)] flex-col-reverse justify-between" style={{ height }} role="img" aria-label="Solfège ladder">
-      {Array.from({ length: hi - lo + 1 }, (_, k) => lo + k)
-        .filter((s) => all.includes(s))
-        .map((s) => {
-          const on = active === s;
-          const glow = lit.includes(s);
-          const c = noteColor(tonic + s);
-          return (
-            <button
-              key={s}
-              type="button"
-              disabled={!onPress}
-              onPointerDown={() => onPress?.(s)}
-              className={cn("relative mx-auto flex h-[15%] min-h-[34px] items-center justify-center rounded-[14px] font-display text-2xl font-extrabold text-white transition-transform", on && "scale-110")}
-              style={{ width: `${62 + ((s - lo) / Math.max(1, hi - lo)) * 30}%`, background: glow || on ? c : `${c}88`, boxShadow: on ? `0 0 0 4px #fff, 0 0 24px ${c}` : "0 4px 0 rgba(0,40,80,0.2)", border: "3px solid #2a2f45" }}
-            >
-              {solfege(tonic + s, tonic)}
-            </button>
-          );
-        })}
+    <div className="relative flex w-[300px] max-w-full flex-col-reverse justify-center" style={{ height, gap }} role="img" aria-label="Solfège ladder">
+      {["left-[15%]", "right-[15%]"].map((at) => (
+        <span key={at} className={cn("absolute inset-y-0 w-[9px] rounded-full bg-[#dcd5c6] shadow-[inset_0_0_0_1px_rgba(19,35,58,0.1)]", at)} aria-hidden />
+      ))}
+      {rungs.map((s) => {
+        if (!notes.includes(s)) return <span key={s} className="relative mx-auto h-2 w-[66%] shrink-0 rounded-full bg-[#dcd5c6]" aria-hidden />;
+        const on = active === s;
+        const glow = lit.includes(s) || on;
+        const c = noteColor(tonic + s);
+        return (
+          <button
+            key={s}
+            type="button"
+            disabled={!onPress}
+            onPointerDown={() => onPress?.(s)}
+            className={cn("relative mx-auto flex w-[84%] shrink-0 items-center justify-center rounded-[14px] font-display font-extrabold leading-none transition-transform duration-100", on && "scale-[1.07]")}
+            style={{ ...pieceFace(glow ? c : `color-mix(in srgb, ${c} 40%, #ffffff)`), height: bar, fontSize: type, color: glow ? onColor(c) : "#13233a", ...(on ? { boxShadow: SOUNDING } : null) }}
+          >
+            {solfege(tonic + s, tonic)}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -331,7 +433,7 @@ export function BeatDots({ n, beat, accent = [], icon, size = 64 }: { n: number;
             {icon ? (
               <Glyph e={icon} size={s} className={cn("transition-[filter] duration-100", !on && "opacity-80 saturate-[0.7]")} />
             ) : (
-              <span className="block h-full w-full rounded-full border-[4px] border-[#2a2f45]" style={{ background: on ? "#ff4d8d" : big ? "#ffc0dc" : "#ffe3f0" }} />
+              <span className="block h-full w-full rounded-full" style={{ background: on ? "var(--l-pink)" : big ? "color-mix(in srgb, var(--l-pink) 46%, #ffffff)" : "color-mix(in srgb, var(--l-pink) 20%, #ffffff)", boxShadow: on ? "0 0 0 2.5px var(--l-pink-edge), 0 0 18px rgba(232,95,166,0.6)" : "inset 0 0 0 2px color-mix(in srgb, var(--l-pink-edge) 46%, transparent), inset 0 1.5px 0 rgba(255,255,255,0.8)" }} />
             )}
           </span>
         );

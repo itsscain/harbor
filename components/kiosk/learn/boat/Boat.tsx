@@ -70,6 +70,8 @@ export type SideBoatProps = {
   sea?: boolean;
   /** Dusk/night: windows and the lantern glow, the pet dozes. */
   night?: boolean;
+  /** …but the pet is up (the Shipyard, the Learn home). */
+  awake?: boolean;
   /** No moving parts (catalog thumbnails). */
   still?: boolean;
   /** The pet cheers / tilts its head (re-key per answer). */
@@ -81,7 +83,7 @@ export type SideBoatProps = {
 };
 
 /** Side view, bow to the right. */
-export function SideBoat({ look: rawLook, size = 120, bob = true, className, style, showTrail, sea, night = false, still = false, petReact, petTappable, children }: SideBoatProps) {
+export function SideBoat({ look: rawLook, size = 120, bob = true, className, style, showTrail, sea, night = false, awake = false, still = false, petReact, petTappable, children }: SideBoatProps) {
   const id = useId().replace(/:/g, "");
   const look = lookFrom(rawLook);
   const m = MODELS[modelOf(look)];
@@ -169,7 +171,7 @@ export function SideBoat({ look: rawLook, size = 120, bob = true, className, sty
           {onDeck.map((g) => (
             <GearPart key={g.id} id={g.id} spot={g.id === "gear-anchor" ? [m.bow[0] - 9, m.bow[1] + 6] : at(g.spot!)} />
           ))}
-          {look.pet && <Pet id={look.pet} size={m.petSize} x={m.pet[0] - m.petSize / 2} y={m.pet[1] - m.petSize * 0.92} mood={night ? "sleep" : "idle"} react={petReact} tappable={petTappable} still={still} />}
+          {look.pet && <Pet id={look.pet} size={m.petSize} x={m.pet[0] - m.petSize / 2} y={m.pet[1] - m.petSize * 0.92} mood={night && !awake ? "sleep" : "idle"} react={petReact} tappable={petTappable} still={still} />}
           {/* The hull: shaded color, its paint job, a light rail and a shine. */}
           <path d={m.hull} fill={`url(#${id}hg)`} />
           <g clipPath={`url(#${id}hc)`}>

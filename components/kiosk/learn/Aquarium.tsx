@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, Check, Info, Lock, X } from "lucide-react";
+import { Check, Info, Lock, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Hatch, KidLearn } from "@/lib/learn/progress";
 import { CREATURES, CREATURE_BY_ID, CREATURE_RARITY_COLOR, EGG_LOOK, EGG_ODDS, growth, hatchCreature, type Creature, type CreatureRarity, type Egg, type EggTier } from "@/lib/learn/reef";
@@ -13,7 +13,7 @@ import { SAY } from "@/lib/learn/script";
 import { say } from "@/lib/learn/audio";
 import { sfx, buzz } from "@/lib/learn/sfx";
 import { Confetti } from "../Confetti";
-import { Chunk, ShellIcon, SpeakerButton } from "./kit";
+import { Chunk, LearnHead, ShellIcon, SpeakerButton } from "./kit";
 import { Tank } from "./tank/Tank";
 import type { TankEvents, TankInput } from "./tank/engine";
 import { CreatureView } from "./tank/CreatureView";
@@ -41,8 +41,9 @@ const PANELS: { id: AquaPanel; label: string; art: Art; say: string }[] = [
   { id: "book", label: "Book", art: ICON_ART.book, say: SAY.aqBook },
 ];
 // The tank and the panel beside it share one height (written out in full so Tailwind sees both).
-const TANK_H = "h-[min(64dvh,560px)]";
-const PANEL_H = "lg:h-[min(64dvh,560px)]";
+// The tank and its panel fill the screen under the head (a wall is tall: the tank should be too).
+const TANK_H = "h-[clamp(380px,calc(100dvh-206px),760px)]";
+const PANEL_H = "lg:h-[clamp(380px,calc(100dvh-206px),760px)]";
 
 /** A new id for something bought (only ever called from a tap). */
 const freshId = () => purchaseId(Math.random());
@@ -373,58 +374,60 @@ export function Aquarium({
   const theme = THEMES[preview?.kind === "tank" ? preview.id : aq.tank.id] ?? THEMES.reef;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 px-4 pb-10 pt-2 sm:px-6">
-      <div className="flex items-center gap-3">
-        <Chunk tone="white" onClick={() => (sfx("tap"), onBack())} aria-label="Back" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-          <ArrowLeft className="h-7 w-7 text-[var(--l-ink)]" strokeWidth={3} />
-        </Chunk>
-        <p className="flex flex-1 items-center gap-2 font-display text-3xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">
-          {buddyId ? <CreatureView id={buddyId} size={52} /> : <Pic art={ICON_ART.tank} size={40} />}
-          My Aquarium
-        </p>
-        <span className="flex items-center gap-2 rounded-full bg-white px-4 py-2 font-display text-2xl font-extrabold text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]" aria-label={`${kid.shells} shells`}>
-          <ShellIcon size={28} />{" "}
-          <span key={kid.shells} className="l-pop-in tabular-nums">
-            {kid.shells}
+    <div className="l-page l-page--wide">
+      <LearnHead
+        onBack={() => (sfx("tap"), onBack())}
+        mark={buddyId ? <CreatureView id={buddyId} size={46} /> : <Pic art={ICON_ART.tank} size={34} />}
+        tone="var(--l-blue)"
+        title="My Aquarium"
+        sub={kid.hatched.length ? `${kid.hatched.length} friend${kid.hatched.length === 1 ? "" : "s"} living here` : "Hatch an egg to meet your first friend"}
+        right={
+          <span className="l-pill" role="img" aria-label={`${kid.shells} shells`}>
+            <ShellIcon size={24} />
+            <span key={kid.shells} className="l-pop-in text-[20px] tabular-nums" aria-hidden>
+              {kid.shells}
+            </span>
           </span>
-        </span>
-      </div>
+        }
+      />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* ── The living tank ── */}
-        <div className={cn("relative w-full overflow-hidden rounded-[34px] shadow-[0_10px_0_rgba(0,40,80,0.2)]", TANK_H)}>
+        <div className={cn("l-tank relative w-full overflow-hidden rounded-[32px]", TANK_H)}>
           <Tank input={tankInput} events={events} className="absolute inset-0" />
           {hint === "water" && <PointHand style={{ left: "52%", top: "40%" }} size={68} />}
           {hint === "nest" && <PointHand style={{ left: "10%", top: "79%" }} size={64} />}
 
           {kid.hatched.length === 0 && (
-            <div className="pointer-events-none absolute inset-x-0 top-[22%] flex flex-col items-center gap-2 px-6 text-center">
-              <p className="max-w-[520px] font-display text-3xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,30,60,0.45)]">Your aquarium is waiting!</p>
-              <p className="max-w-[560px] font-display text-xl font-bold text-white/95 drop-shadow-[0_1px_0_rgba(0,30,60,0.45)]">
-                {nest.length ? "Tap an egg in the nest to hatch your first friend!" : "Learn to earn eggs, or get one in the Eggs shop. Each egg hatches a new friend."}
-              </p>
+            <div className="pointer-events-none absolute inset-x-0 top-[20%] flex justify-center px-6">
+              <div className="l-panel l-over max-w-[520px] px-7 py-5 text-center">
+                <p className="font-display text-[26px] font-extrabold leading-tight text-[var(--l-ink)]">Your aquarium is ready</p>
+                <p className="mt-1.5 text-[19px] font-medium leading-snug text-[var(--l-ink-2)]">
+                  {nest.length ? "Tap an egg in the nest to hatch your first friend." : "Learn to earn eggs, or get one in the egg shop. Each egg hatches a new friend."}
+                </p>
+              </div>
             </div>
           )}
 
           {holding && (
-            <div className="l-pop-in absolute bottom-3 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--l-gold)] py-1.5 pl-2 pr-1.5 font-display text-lg font-extrabold text-[#5a3b00] shadow-[0_4px_0_var(--l-gold-edge)]">
+            <div className="l-pop-in absolute bottom-3 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--l-gold)] py-1 pl-2.5 pr-1 font-display text-[19px] font-bold text-[#4a3200] shadow-[0_16px_26px_-14px_rgba(0,0,0,0.8)]">
               <Pic art={FOOD_ART[holding]} size={34} />
-              Tap the water!
-              <span className="rounded-full bg-white/70 px-2 text-base tabular-nums">×{aq.food[holding]}</span>
-              <button type="button" onClick={() => (sfx("tap"), setHolding(null))} aria-label="Put the food down" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/85">
+              Tap the water
+              <span className="text-[17px] font-semibold tabular-nums opacity-80">×{aq.food[holding]}</span>
+              <button type="button" onClick={() => (sfx("tap"), setHolding(null))} aria-label="Put the food down" className="flex h-11 w-11 items-center justify-center rounded-full bg-[rgba(74,50,0,0.14)]">
                 <X className="h-5 w-5" strokeWidth={3} />
               </button>
             </div>
           )}
 
           {preview && previewItem && (
-            <div className="l-pop-in absolute bottom-3 left-1/2 z-[6] -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 px-4 py-1.5 font-display text-base font-extrabold text-[var(--l-ink)] shadow-[0_4px_0_rgba(0,40,80,0.15)]">
+            <div className="l-pop-in l-paper absolute bottom-3 left-1/2 z-[6] -translate-x-1/2 whitespace-nowrap rounded-full px-5 py-2 font-display text-[17px] font-bold text-[var(--l-ink)]">
               Trying on: {previewItem.name}
             </div>
           )}
 
           {peek && peekCreature && (
-            <div key={peek.n} className="aq-peek absolute z-[7] flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white py-1 pl-4 pr-1 shadow-[0_5px_0_rgba(0,40,80,0.18)]" style={{ left: `clamp(100px, ${peek.x}px, calc(100% - 100px))`, top: Math.max(peek.y - 6, 58) }}>
+            <div key={peek.n} className="aq-peek absolute z-[7] flex items-center gap-1.5 whitespace-nowrap l-paper rounded-full py-1 pl-4 pr-1" style={{ left: `clamp(100px, ${peek.x}px, calc(100% - 100px))`, top: Math.max(peek.y - 6, 58) }}>
               <span className="font-display text-xl font-extrabold text-[var(--l-ink)]">{peekCreature.name}</span>
               <button
                 type="button"
@@ -434,7 +437,7 @@ export function Aquarium({
                   setPeek(null);
                 }}
                 aria-label={`${peekCreature.name}'s card`}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--l-violet)] text-white shadow-[0_3px_0_var(--l-violet-edge)]"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[rgba(19,35,58,0.08)] text-[var(--l-violet-ink)]"
               >
                 <Info className="h-5 w-5" strokeWidth={3} />
               </button>
@@ -443,15 +446,15 @@ export function Aquarium({
         </div>
 
         {/* ── The panel ── */}
-        <div className={cn("flex min-h-0 flex-col gap-3 rounded-[30px] bg-white/92 p-3 shadow-[0_7px_0_rgba(0,50,90,0.18)]", PANEL_H)}>
-          <div className="grid grid-cols-5 gap-1.5">
+        <div className={cn("l-panel flex min-h-0 flex-col gap-3 p-3", PANEL_H)} data-flat>
+          <div className="grid grid-cols-5 gap-1.5" role="tablist" aria-label="Aquarium">
             {PANELS.map((p) => (
-              <Chunk key={p.id} tone={panel === p.id ? "violet" : "white"} onClick={() => go(p.id)} className="relative flex flex-col items-center gap-0.5 px-1 py-2" aria-label={p.label}>
+              <Chunk key={p.id} role="tab" aria-selected={panel === p.id} tone={panel === p.id ? "white" : "glass"} onClick={() => go(p.id)} className="l-part relative flex flex-col items-center gap-0.5 px-1 py-2" aria-label={p.label}>
                 {p.id === "eggs" && nest.length > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--l-coral)] px-1.5 font-display text-sm font-extrabold text-white shadow-[0_2px_0_var(--l-coral-edge)]">{nest.length}</span>
+                  <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--l-gold)] px-1.5 font-display text-sm font-extrabold text-[#4a3200] ring-2 ring-[#111e31]">{nest.length}</span>
                 )}
                 <Pic art={p.art} size={30} />
-                <span className={cn("font-display text-xs font-extrabold", panel === p.id ? "text-white" : "text-[var(--l-ink)]")}>{p.label}</span>
+                <span className="font-display text-[14px] font-bold">{p.label}</span>
                 {hint === "foodTab" && p.id === "food" && <PointHand style={{ left: "62%", top: "60%" }} size={44} />}
               </Chunk>
             ))}
@@ -465,7 +468,7 @@ export function Aquarium({
                   const f = FOODS[k];
                   const on = holding === k;
                   return (
-                    <div key={k} className={cn("flex items-center gap-3 rounded-[22px] bg-[var(--l-card-2)] p-2.5", on && "ring-[4px] ring-[var(--l-gold)]")}>
+                    <div key={k} className={cn("flex items-center gap-3 rounded-[22px] bg-[var(--l-card-2)] p-2.5", on && "l-trying")}>
                       <Chunk
                         tone={on ? "gold" : "white"}
                         onClick={() => hold(k)}
@@ -473,7 +476,7 @@ export function Aquarium({
                         className={cn("relative flex h-[78px] w-[78px] shrink-0 items-center justify-center", on && !reduced && "l-pulse", aq.food[k] === 0 && "opacity-60")}
                       >
                         <Pic art={FOOD_ART[k]} size={58} />
-                        <span className="absolute -bottom-1.5 -right-1.5 rounded-full bg-[var(--l-violet)] px-2 font-display text-sm font-extrabold tabular-nums text-white shadow-[0_2px_0_var(--l-violet-edge)]">×{aq.food[k]}</span>
+                        <span className="l-slot__count tabular-nums">×{aq.food[k]}</span>
                         {hint === "food" && k === firstFood && <PointHand style={{ left: "62%", top: "62%" }} size={46} />}
                       </Chunk>
                       <div className="min-w-0 flex-1">
@@ -487,7 +490,7 @@ export function Aquarium({
                   );
                 })}
                 <p className="px-1 font-display text-sm font-bold leading-snug text-[var(--l-ink-2)]">
-                  Tap a food, then tap the water — your friends race to eat it! Each friend can have {MEALS_PER_DAY} treats a day, and treats help them grow up faster.
+                  Tap a food, then tap the water. Your friends race to eat it. Each one can have {MEALS_PER_DAY} treats a day, and treats help them grow.
                 </p>
               </div>
             )}
@@ -499,13 +502,13 @@ export function Aquarium({
                     <Pic art={eggArt("sea")} size={18} /> Your nest{nest.length ? ` · ${nest.length}` : ""}
                   </p>
                   {nest.length ? (
-                    <div className="mt-2 flex flex-wrap gap-2.5">
+                    <div className="mt-3 flex flex-wrap gap-4 px-1 pb-1.5">
                       {nest.slice(0, 12).map((e, i) => (
                         <EggButton key={e.id} egg={e} size={60} reduced={reduced} delay={i * 0.2} onTap={() => (sfx("pick"), setHatching(e), void say(SAY.hatchIt))} />
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-1 font-display text-sm font-bold text-[var(--l-ink-2)]">No eggs right now. Finish an island, learn a verse — or get one below!</p>
+                    <p className="mt-1 font-display text-sm font-bold text-[var(--l-ink-2)]">No eggs right now. Finish an island, learn a verse, or get one below.</p>
                   )}
                 </section>
                 <EggMachine rolling={rolling} rolls={aq.rolls} shells={kid.shells} reduced={reduced} won={won} onRoll={roll} onHatch={(e) => (sfx("pick"), setHatching(e))} />
@@ -546,13 +549,13 @@ export function Aquarium({
                         key={d.id}
                         tone="white"
                         onClick={() => tapDecor(d)}
-                        className={cn("relative flex flex-col items-center gap-1 px-1 py-2", preview?.id === d.id && "outline-4 outline-[var(--l-gold)]", have && !off && "outline-4 outline-[var(--l-green)]")}
+                        className={cn("relative flex flex-col items-center gap-1.5 rounded-[18px] px-1 pb-2 pt-2.5", have && !off && "l-placed", preview?.id === d.id && "l-trying")}
                         aria-label={d.name}
                       >
                         <span className="flex h-[52px] items-end justify-center">
                           <Pic art={DECOR_ART[d.id]} size={Math.min(56, (52 * DECOR_ART[d.id].w) / DECOR_ART[d.id].h)} style={locked ? { filter: "grayscale(1) opacity(0.5)" } : undefined} />
                         </span>
-                        <span className="line-clamp-1 text-center font-display text-xs font-extrabold text-[var(--l-ink)]">{d.name}</span>
+                        <span className="flex min-h-[32px] items-center text-center font-display text-[14px] font-bold leading-[1.12] text-[var(--l-ink)]">{d.name}</span>
                         <ItemStatus have={have} on={have && !off} locked={locked ? (d.level ?? 0) : 0} price={d.price} shells={kid.shells} onWord="In tank" offWord="Put away" />
                       </Chunk>
                     );
@@ -575,7 +578,7 @@ export function Aquarium({
                       key={tk.id}
                       tone="white"
                       onClick={() => tapTank(tk)}
-                      className={cn("flex items-center gap-3 p-2.5 text-left", preview?.id === tk.id && "outline-4 outline-[var(--l-gold)]", inUse && "outline-4 outline-[var(--l-green)]")}
+                      className={cn("flex items-center gap-3 rounded-[20px] p-2.5 text-left", inUse && "l-placed", preview?.id === tk.id && "l-trying")}
                       aria-label={tk.name}
                     >
                       <span className="block h-14 w-20 shrink-0 overflow-hidden rounded-[14px] shadow-[0_0_0_2px_rgba(0,40,80,0.12)]" style={{ background: th ? th.water[1] : undefined, filter: locked ? "grayscale(0.8)" : undefined }}>
@@ -609,14 +612,14 @@ export function Aquarium({
           </div>
 
           {previewItem && (
-            <div className="l-rise flex items-center gap-3 rounded-[22px] bg-[#fff6dc] p-2.5 shadow-[0_4px_0_rgba(0,40,80,0.12)]">
+            <div className="l-rise l-paper flex items-center gap-3 rounded-[22px] p-2.5">
               {preview?.kind === "decor" && previewDecor ? <Pic art={DECOR_ART[previewDecor.id]} size={44} /> : <Pic art={ICON_ART.tank} size={40} />}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-lg font-extrabold text-[var(--l-ink)]">{previewItem.name}</p>
                 <BuyButton price={previewItem.price} can={kid.shells >= previewItem.price} locked={(previewItem.level ?? 0) > kid.level ? previewItem.level : undefined} onBuy={buyPreview} className="mt-1 h-11 w-full text-lg" />
               </div>
-              <button type="button" onClick={() => (sfx("tap"), setPreview(null))} aria-label="Stop trying it on" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[var(--l-ink)]">
-                <X className="h-5 w-5" strokeWidth={3} />
+              <button type="button" onClick={() => (sfx("tap"), setPreview(null))} aria-label="Stop trying it on" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(19,35,58,0.08)] text-[var(--l-ink)]">
+                <X className="h-5 w-5" strokeWidth={2.6} />
               </button>
             </div>
           )}
@@ -657,7 +660,7 @@ function PanelTitle({ text, parts }: { text: string; parts: string[] }) {
   return (
     <div className="flex items-center justify-between gap-2 px-1">
       <p className="font-display text-xl font-extrabold text-[var(--l-ink)]">{text}</p>
-      <SpeakerButton parts={parts} size={40} />
+      <SpeakerButton parts={parts} size={44} />
     </div>
   );
 }
@@ -668,7 +671,7 @@ function EggButton({ egg, size, reduced, delay, onTap }: { egg: Egg; size: numbe
       type="button"
       onClick={onTap}
       className={cn("flex shrink-0 items-center justify-center rounded-full bg-white", !reduced && "l-chest")}
-      style={{ width: size, height: size, boxShadow: `0 0 0 4px ${EGG_LOOK[egg.tier].color}`, animationDelay: `${delay}s` }}
+      style={{ width: size, height: size, boxShadow: `0 0 0 4px ${EGG_LOOK[egg.tier].color}, 0 12px 18px -10px rgba(0,0,0,0.75)`, animationDelay: `${delay}s` }}
       aria-label={`Hatch a ${EGG_LOOK[egg.tier].name}`}
     >
       <Pic art={eggArt(egg.tier)} size={size * 0.58} />
@@ -740,20 +743,20 @@ export function BuyButton({ price, label, can, locked, onBuy, className }: { pri
 function ItemStatus({ have, on, locked, price, shells, onWord, offWord }: { have: boolean; on: boolean; locked: number; price: number; shells: number; onWord: string; offWord: string }) {
   if (on)
     return (
-      <span className="flex items-center gap-1 rounded-full bg-[var(--l-green)] px-2 py-0.5 font-display text-[11px] font-extrabold text-white">
-        <Check className="h-3 w-3" strokeWidth={4} /> {onWord}
+      <span className="l-tag" data-kind="on">
+        <Check className="h-3.5 w-3.5" strokeWidth={3.4} aria-hidden /> {onWord}
       </span>
     );
-  if (have) return <span className="rounded-full bg-[var(--l-card-2)] px-2 py-0.5 font-display text-[11px] font-extrabold text-[var(--l-ink-2)]">{offWord}</span>;
+  if (have) return <span className="l-tag">{offWord}</span>;
   if (locked)
     return (
-      <span className="flex items-center gap-1 rounded-full bg-[var(--l-card-2)] px-2 py-0.5 font-display text-[11px] font-extrabold text-[var(--l-ink-2)]">
-        <Lock className="h-3 w-3" /> Lv {locked}
+      <span className="l-tag">
+        <Lock className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden /> Level {locked}
       </span>
     );
   return (
-    <span className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 font-display text-[11px] font-extrabold", shells >= price ? "bg-[var(--l-gold)] text-[#5a3b00]" : "bg-[var(--l-card-2)] text-[var(--l-ink-2)]")}>
-      <ShellIcon size={13} /> {price}
+    <span className="l-tag" data-kind={shells >= price ? "price" : undefined}>
+      <ShellIcon size={15} /> {price}
     </span>
   );
 }
@@ -764,12 +767,12 @@ function OddsBar({ tier }: { tier: EggTier }) {
   const parts = RARITIES.filter((r) => odds[r] > 0);
   return (
     <div className="mt-1">
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-white">
+      <div className="flex h-2 gap-px overflow-hidden rounded-full">
         {parts.map((r) => (
           <span key={r} style={{ width: `${odds[r]}%`, background: CREATURE_RARITY_COLOR[r] }} />
         ))}
       </div>
-      <p className="mt-0.5 font-display text-[11px] font-bold leading-tight text-[var(--l-ink-2)]">{parts.map((r) => `${odds[r]}% ${r}`).join(" · ")}</p>
+      <p className="mt-1 font-display text-[14px] font-medium leading-tight text-[var(--l-ink-2)]">{parts.map((r) => `${odds[r]}% ${r}`).join(" · ")}</p>
     </div>
   );
 }
@@ -800,13 +803,13 @@ function EggMachine({
     [],
   );
   return (
-    <section className="flex flex-col items-center gap-2 rounded-[22px] bg-gradient-to-b from-[#ffeaf4] to-[#ffd3e7] p-3">
+    <section className="l-machine">
       <div className="flex w-full items-center justify-between gap-2">
-        <p className="font-display text-lg font-extrabold text-[#7a1f4f]">Mystery Egg</p>
-        <SpeakerButton parts={[SAY.aqMachine]} size={40} />
+        <p className="font-display text-[19px] font-extrabold text-[var(--l-ink)]">Mystery Egg</p>
+        <SpeakerButton parts={[SAY.aqMachine]} size={44} />
       </div>
       <div className="relative h-[176px] w-[156px]" aria-hidden>
-        <div className="absolute left-1/2 top-0 h-[116px] w-[124px] -translate-x-1/2 overflow-hidden rounded-full border-[5px] border-white bg-[radial-gradient(circle_at_35%_28%,#ffffffd9,#c9ecff_45%,#86cdfb)] shadow-[inset_0_-8px_0_rgba(0,40,80,0.12)]">
+        <div className="absolute left-1/2 top-0 h-[116px] w-[124px] -translate-x-1/2 overflow-hidden rounded-full border-[4px] border-[#fffdf8] bg-[radial-gradient(circle_at_35%_28%,#f4fbff,#bfe2f7_46%,#7fbfe8)] shadow-[inset_0_-14px_22px_-12px_rgba(10,40,80,0.45),0_16px_24px_-14px_rgba(0,0,0,0.8)]">
           <div className={cn("absolute inset-0", spinning && !reduced && "aq-jiggle")}>
             {inside.map((e, i) => (
               <span key={i} className="absolute" style={{ left: `${e.x}%`, top: `${e.y}%`, transform: `translate(-50%,-50%) rotate(${e.r}deg)` }}>
@@ -815,11 +818,11 @@ function EggMachine({
             ))}
           </div>
         </div>
-        <div className="absolute bottom-0 left-1/2 h-[74px] w-[136px] -translate-x-1/2 rounded-[18px] bg-[#ff5d8f] shadow-[0_6px_0_#c93a6a]">
-          <div className={cn("absolute left-3 top-3.5 h-11 w-11 rounded-full bg-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.12)]", spinning && !reduced && "aq-crank")}>
-            <span className="absolute left-1/2 top-1 h-4 w-2.5 -translate-x-1/2 rounded-full bg-[#c93a6a]" />
+        <div className="absolute bottom-0 left-1/2 h-[74px] w-[136px] -translate-x-1/2 rounded-[18px] bg-[linear-gradient(180deg,#f07aa6,#e0528a_44%,#b63a6c)] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.45),0_18px_26px_-14px_rgba(0,0,0,0.85)]">
+          <div className={cn("absolute left-3 top-3.5 h-11 w-11 rounded-full bg-[linear-gradient(180deg,#fffdf8,#e9e2d4)] shadow-[inset_0_0_0_1px_rgba(19,35,58,0.1),0_6px_10px_-5px_rgba(60,0,30,0.6)]", spinning && !reduced && "aq-crank")}>
+            <span className="absolute left-1/2 top-1 h-4 w-2.5 -translate-x-1/2 rounded-full bg-[#c8487b]" />
           </div>
-          <div className="absolute right-3 top-3 flex h-12 w-[60px] items-center justify-center rounded-[12px] bg-[#7a1f4f]/85">
+          <div className="absolute right-3 top-3 flex h-12 w-[60px] items-center justify-center rounded-[12px] bg-[#571a3a] shadow-[inset_0_6px_10px_-5px_rgba(0,0,0,0.7)]">
             {rolling?.done && (
               <span key={rolling.id} className="aq-capsule">
                 <Pic art={eggArt(rolling.tier)} size={30} />
@@ -829,30 +832,30 @@ function EggMachine({
         </div>
       </div>
       {rolling?.done ? (
-        <div className="l-pop-in flex w-full items-center justify-between gap-2 rounded-[18px] bg-white px-3 py-2">
-          <span className="flex items-center gap-2 font-display text-lg font-extrabold" style={{ color: rolling.tier === "sea" ? "#1477c2" : EGG_LOOK[rolling.tier].color === "#ffc83d" ? "#d48a00" : EGG_LOOK[rolling.tier].color }}>
+        <div className="l-pop-in l-paper flex w-full items-center justify-between gap-2 rounded-[18px] px-3 py-2">
+          <span className="flex items-center gap-2 font-display text-[18px] font-extrabold">
             <Pic art={eggArt(rolling.tier)} size={22} />
-            {EGG_LOOK[rolling.tier].name}!
+            {EGG_LOOK[rolling.tier].name}
           </span>
           {won && (
-            <Chunk tone="green" onClick={() => onHatch(won)} className="h-11 px-4 font-display text-base font-extrabold">
-              Hatch it!
+            <Chunk tone="green" onClick={() => onHatch(won)} className="h-11 rounded-full px-4 font-display text-[16px] font-bold">
+              Hatch it
             </Chunk>
           )}
         </div>
       ) : spinning ? (
-        <p className="font-display text-lg font-extrabold text-[#7a1f4f]">Rolling…</p>
+        <p className="font-display text-[18px] font-bold text-[var(--l-ink-2)]">Rolling…</p>
       ) : null}
       {spinning ? (
-        <Chunk tone="white" disabled className="h-12 w-full font-display text-lg font-extrabold text-[var(--l-ink-2)]">
+        <Chunk tone="glass" disabled className="h-12 w-full rounded-full font-display text-[18px] font-bold">
           …
         </Chunk>
       ) : (
-        <BuyButton price={ROLL_PRICE} label="Roll!" can={shells >= ROLL_PRICE} onBuy={onRoll} className="h-12 w-full text-lg" />
+        <BuyButton price={ROLL_PRICE} label="Roll" can={shells >= ROLL_PRICE} onBuy={onRoll} className="h-12 w-full rounded-full text-[18px]" />
       )}
-      <div className="w-full rounded-[14px] bg-white/70 px-3 py-2 text-center">
-        <p className="font-display text-sm font-extrabold text-[#7a1f4f]">{ROLL_ODDS.map((o) => `${EGG_LOOK[o.tier].name.replace(" egg", "")} ${o.pct}%`).join(" · ")}</p>
-        <p className="font-display text-xs font-bold text-[#7a1f4f]/80">{toPity === 1 ? "Your next roll is Rare or better!" : `Every ${ROLL_PITY}th roll is Rare or better — ${toPity} to go`}</p>
+      <div className="w-full text-center">
+        <p className="font-display text-[14px] font-bold text-[var(--l-ink)]">{ROLL_ODDS.map((o) => `${EGG_LOOK[o.tier].name.replace(" egg", "")} ${o.pct}%`).join(" · ")}</p>
+        <p className="mt-0.5 font-display text-[14px] font-medium leading-snug text-[var(--l-ink-2)]">{toPity === 1 ? "Your next roll is Rare or better." : `Every ${ROLL_PITY}th roll is Rare or better: ${toPity} to go`}</p>
       </div>
     </section>
   );
@@ -870,13 +873,14 @@ function FishBook({ have, onOpen }: { have: Set<string>; onOpen: (id: string) =>
               key={cr.id}
               type="button"
               onClick={() => (got ? onOpen(cr.id) : (sfx("soft-fail"), void say(SAY.aqNotFound)))}
-              className="flex flex-col items-center gap-0.5 rounded-[18px] bg-[var(--l-card-2)] px-1 py-1.5"
-              style={{ boxShadow: got ? `inset 0 0 0 3px ${CREATURE_RARITY_COLOR[cr.rarity]}` : undefined }}
+              className="l-fish"
+              data-got={got || undefined}
+              style={{ "--ring": CREATURE_RARITY_COLOR[cr.rarity] } as React.CSSProperties}
               aria-label={got ? cr.name : "A friend you haven't found yet"}
             >
-              <CreatureView id={cr.id} size={60} animate={false} silhouette={got ? undefined : "rgba(30,50,80,0.28)"} />
-              <span className="line-clamp-1 font-display text-[11px] font-extrabold text-[var(--l-ink)]">{got ? cr.name : "???"}</span>
-              <span className="h-1.5 w-6 rounded-full" style={{ background: CREATURE_RARITY_COLOR[cr.rarity], opacity: got ? 1 : 0.35 }} />
+              <CreatureView id={cr.id} size={58} animate={false} silhouette={got ? undefined : "rgba(255,255,255,0.12)"} />
+              {got && <span className="l-fish__name">{cr.name}</span>}
+              <span className="l-fish__bar" />
             </button>
           );
         })}
@@ -939,71 +943,82 @@ function CreatureCard({
     onFeed(k);
   };
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0b2340]/55 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="l-pop-in flex max-h-[94dvh] w-full max-w-[460px] flex-col items-center gap-3 overflow-y-auto rounded-[34px] bg-white p-6 text-center shadow-[0_10px_0_var(--l-line)]" onClick={(e) => e.stopPropagation()}>
-        <div ref={face} className="relative -my-2 overflow-hidden rounded-[28px] px-6 shadow-[inset_0_0_0_3px_rgba(255,255,255,0.5)]" style={{ background: `radial-gradient(120% 80% at 50% -10%, ${theme.water[0]}, transparent 60%), linear-gradient(180deg, ${theme.water[1]}, ${theme.water[2]})` }}>
-          <button type="button" onClick={() => (setPoke((n) => n + 1), sfx("splash"))} aria-label={`Tap ${cr.name}`}>
-            <CreatureView id={cr.id} size={190} stage={g.index} royal={g.royal} eating={eating} react={poke} />
-          </button>
+    <div className="l-dialog" onClick={onClose}>
+      <div className="l-panel l-dialog__card l-creature l-pop-in" role="dialog" aria-label={cr.name} onClick={(e) => e.stopPropagation()}>
+        {/* Who it is */}
+        <div className="flex min-w-0 flex-col items-center gap-3">
+          <div ref={face} className="l-creature__water" style={{ background: `radial-gradient(120% 80% at 50% -10%, ${theme.water[0]}, transparent 60%), linear-gradient(180deg, ${theme.water[1]}, ${theme.water[2]})` }}>
+            <button type="button" className="block" onClick={() => (setPoke((n) => n + 1), sfx("splash"))} aria-label={`Tap ${cr.name}`}>
+              <CreatureView id={cr.id} size={210} stage={g.index} royal={g.royal} eating={eating} react={poke} />
+            </button>
+          </div>
+          <div className="mt-1 flex items-center gap-2.5">
+            <p className="font-display text-[30px] font-extrabold leading-none text-[var(--l-ink)]">{cr.name}</p>
+            <SpeakerButton parts={[cr.name]} size={44} />
+          </div>
+          <p className="-mt-1 flex items-center gap-2 font-display text-[18px] font-bold text-[var(--l-ink-2)]">
+            {cr.kind}
+            <span className="l-rare" style={{ "--ring": CREATURE_RARITY_COLOR[cr.rarity] } as CSSProperties}>
+              {cr.rarity}
+            </span>
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <p className="font-display text-3xl font-extrabold text-[var(--l-ink)]">{cr.name}</p>
-          <SpeakerButton parts={[cr.name]} size={40} />
-        </div>
-        <p className="-mt-1 flex items-center gap-2 font-display text-lg font-bold text-[var(--l-ink-2)]">
-          {cr.kind}
-          <span className="rounded-full px-2.5 py-0.5 text-sm font-extrabold capitalize text-white" style={{ background: CREATURE_RARITY_COLOR[cr.rarity] }}>
-            {cr.rarity}
-          </span>
-        </p>
-        <div className="w-full rounded-[20px] bg-[var(--l-card-2)] px-4 py-3">
-          <div className="flex items-center justify-between font-display font-bold text-[var(--l-ink)]">
-            <span>{g.royal ? "Royal!" : g.stage.name}</span>
-            <span className="flex items-center gap-1 text-sm text-[var(--l-ink-2)]">
-              {g.next ? (
+        {/* How it's doing, and what it would like */}
+        <div className="flex min-w-0 flex-col gap-3 text-left">
+          <div className="rounded-[20px] bg-[var(--l-card-2)] px-4 py-3">
+            <div className="flex items-center justify-between font-display text-[17px] font-bold text-[var(--l-ink)]">
+              <span>{g.royal ? "Royal" : g.stage.name}</span>
+              <span className="flex items-center gap-1 text-[15px] font-medium text-[var(--l-ink-2)]">
+                {g.next ? (
+                  <>
+                    {g.next.name} in {g.toNext} <Pic art={ICON_ART.sprout} size={16} />
+                  </>
+                ) : (
+                  "All grown up"
+                )}
+              </span>
+            </div>
+            <div className="l-meter mt-2.5" style={{ "--tone": "var(--l-teal)" } as CSSProperties}>
+              <span style={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-2.5 text-[15px] font-medium leading-snug text-[var(--l-ink-2)]">{g.next ? `Every level you pass and every treat helps ${cr.name} grow.` : "You raised this one all the way to a crown."}</p>
+          </div>
+          <div className="rounded-[20px] bg-[var(--l-card-2)] px-3 py-3">
+            <div className="flex items-center justify-between px-1">
+              <span className="font-display text-[17px] font-bold text-[var(--l-ink)]">{meals >= MEALS_PER_DAY ? "Full and happy" : "Treats today"}</span>
+              <span className="flex gap-1" aria-label={`${meals} of ${MEALS_PER_DAY} treats today`}>
+                {Array.from({ length: MEALS_PER_DAY }, (_, i) => (
+                  <Pic key={i} art={i < meals ? ICON_ART.heart : ICON_ART.heartEmpty} size={26} style={i < meals ? undefined : { opacity: 0.26 }} />
+                ))}
+              </span>
+            </div>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {FOOD_ORDER.map((k) => (
+                <Chunk key={k} tone="white" onClick={() => feed(k)} data-out={food[k] === 0 || meals >= MEALS_PER_DAY || undefined} className="flex flex-col items-center gap-0.5 rounded-[18px] py-2" aria-label={`Feed ${FOODS[k].name}`}>
+                  <Pic art={FOOD_ART[k]} size={40} />
+                  <span className="font-display text-[15px] font-extrabold tabular-nums text-[var(--l-ink)]">×{food[k]}</span>
+                </Chunk>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-[20px] bg-[var(--l-card-2)] px-3 py-3">
+            <SpeakerButton parts={[cr.fact]} size={44} />
+            <p className="font-reading text-[17px] font-semibold leading-snug text-[var(--l-ink)]">{cr.fact}</p>
+          </div>
+          <div className="mt-1 grid grid-cols-2 gap-2.5">
+            <Chunk tone="glass" onClick={() => (sfx("tap"), onClose())} className="h-14 rounded-full font-display text-[18px] font-bold">
+              Back to the tank
+            </Chunk>
+            <Chunk tone={buddy ? "glass" : "gold"} disabled={buddy} onClick={onBuddy} className="flex h-14 items-center justify-center gap-2 rounded-full font-display text-[18px] font-bold">
+              {buddy ? (
                 <>
-                  {g.next.name} in {g.toNext} <Pic art={ICON_ART.sprout} size={16} />
+                  <Check className="h-5 w-5 text-[var(--l-green-ink)]" strokeWidth={3} aria-hidden /> Your buddy
                 </>
               ) : (
-                "All grown up"
+                "Make my buddy"
               )}
-            </span>
+            </Chunk>
           </div>
-          <div className="mt-2 h-3 overflow-hidden rounded-full bg-white">
-            <div className="h-full rounded-full bg-[var(--l-teal)] transition-[width] duration-700" style={{ width: `${pct}%` }} />
-          </div>
-          <p className="mt-1.5 text-left font-display text-sm font-bold text-[var(--l-ink-2)]">Every level you pass — and every treat — helps {cr.name} grow.</p>
-        </div>
-        <div className="w-full rounded-[20px] bg-[#fff4e0] px-3 py-3">
-          <div className="flex items-center justify-between px-1">
-            <span className="font-display text-lg font-extrabold text-[var(--l-ink)]">Treats today</span>
-            <span className="flex gap-1" aria-label={`${meals} of ${MEALS_PER_DAY} treats today`}>
-              {Array.from({ length: MEALS_PER_DAY }, (_, i) => (
-                <Pic key={i} art={i < meals ? ICON_ART.heart : ICON_ART.heartEmpty} size={26} />
-              ))}
-            </span>
-          </div>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {FOOD_ORDER.map((k) => (
-              <Chunk key={k} tone="white" onClick={() => feed(k)} className={cn("flex flex-col items-center gap-0.5 py-2", (food[k] === 0 || meals >= MEALS_PER_DAY) && "opacity-55")} aria-label={`Feed ${FOODS[k].name}`}>
-                <Pic art={FOOD_ART[k]} size={40} />
-                <span className="font-display text-sm font-extrabold tabular-nums text-[var(--l-ink)]">×{food[k]}</span>
-              </Chunk>
-            ))}
-          </div>
-          {meals >= MEALS_PER_DAY && <p className="mt-2 font-display text-sm font-bold text-[var(--l-ink-2)]">Full and happy — more treats tomorrow!</p>}
-        </div>
-        <div className="flex w-full items-start gap-2 rounded-[20px] bg-[#e9f8ff] px-3 py-3 text-left">
-          <SpeakerButton parts={[cr.fact]} size={40} />
-          <p className="font-reading text-lg font-bold leading-snug text-[var(--l-ink)]">{cr.fact}</p>
-        </div>
-        <div className="mt-1 flex w-full flex-col gap-2">
-          <Chunk tone={buddy ? "white" : "gold"} disabled={buddy} onClick={onBuddy} className="h-14 font-display text-xl font-extrabold">
-            {buddy ? "Your buddy" : "Make my buddy"}
-          </Chunk>
-          <Chunk tone="white" onClick={() => (sfx("tap"), onClose())} className="h-12 font-display text-lg font-bold text-[var(--l-ink-2)]">
-            Back to the tank
-          </Chunk>
         </div>
       </div>
       {!reduced && (
@@ -1094,14 +1109,16 @@ function HatchOverlay({ egg, seed, owned, accent, reduced, onHatched, onClose }:
     </span>
   );
   return (
-    <div className="fixed inset-0 z-[75] flex items-center justify-center bg-[#0b2340]/65 p-6 backdrop-blur-sm">
+    <div className="l-dialog">
       <div className="relative">{creature && !reduced && <Confetti count={creature.rarity === "legendary" ? 90 : 50} spread={460} accent={accent} />}</div>
-      <div className="l-pop-in flex w-full max-w-lg flex-col items-center gap-4 rounded-[36px] bg-white p-8 text-center shadow-[0_12px_0_var(--l-line)]">
-        <p className="font-display text-3xl font-extrabold text-[var(--l-ink)]">{creature ? `Meet ${creature.name}!` : `${look.name}!`}</p>
-        <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">{creature ? `A ${creature.rarity} ${creature.kind}` : egg.why}</p>
+      <div className="l-panel l-dialog__card l-pop-in flex !max-w-[500px] flex-col items-center gap-4" style={{ "--tone": ring } as CSSProperties} role="dialog" aria-label={creature ? creature.name : look.name}>
+        <div>
+          <p className="font-display text-[30px] font-extrabold leading-tight text-[var(--l-ink)]">{creature ? `Meet ${creature.name}` : look.name}</p>
+          <p className="mt-1 text-[18px] font-medium text-[var(--l-ink-2)]">{creature ? `${creature.rarity === "epic" ? "An" : "A"} ${creature.rarity} ${creature.kind.toLowerCase()}` : egg.why}</p>
+        </div>
         <div className="relative flex h-[240px] w-[240px] items-center justify-center">
           <div className="absolute inset-0 rounded-full transition-[background] duration-300" style={{ background: `radial-gradient(circle, ${ring}${glow} 0%, transparent 65%)` }} />
-          {creature && !reduced && <div className="l-rays absolute inset-[-30px] rounded-full opacity-60" style={{ background: "repeating-conic-gradient(rgba(255,255,255,0.7) 0deg 9deg, transparent 9deg 30deg)", WebkitMaskImage: "radial-gradient(circle, #000 30%, transparent 70%)", maskImage: "radial-gradient(circle, #000 30%, transparent 70%)" } as CSSProperties} />}
+          {creature && !reduced && <div className="l-rays absolute inset-[-30px] rounded-full opacity-20" style={{ background: "repeating-conic-gradient(rgba(255,255,255,0.7) 0deg 9deg, transparent 9deg 30deg)", WebkitMaskImage: "radial-gradient(circle, #000 30%, transparent 70%)", maskImage: "radial-gradient(circle, #000 30%, transparent 70%)" } as CSSProperties} />}
           {creature && !reduced && <span className="aq-flash pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 rounded-full bg-white" />}
           {creature ? (
             <>
@@ -1142,16 +1159,16 @@ function HatchOverlay({ egg, seed, owned, accent, reduced, onHatched, onClose }:
         </div>
         {creature ? (
           <>
-            <div className="flex items-start gap-2 rounded-[20px] bg-[#e9f8ff] px-3 py-3 text-left">
-              <SpeakerButton parts={[creature.fact]} size={40} />
-              <p className="font-reading text-lg font-bold leading-snug text-[var(--l-ink)]">{creature.fact}</p>
+            <div className="flex w-full items-center gap-3 rounded-[20px] bg-[var(--l-card-2)] px-3 py-3 text-left">
+              <SpeakerButton parts={[creature.fact]} size={44} />
+              <p className="font-reading text-[17px] font-semibold leading-snug text-[var(--l-ink)]">{creature.fact}</p>
             </div>
-            <Chunk tone="green" onClick={() => (sfx("tap"), onClose())} className="flex h-16 w-64 items-center justify-center font-display text-2xl font-extrabold">
-              Into the tank!
+            <Chunk tone="green" onClick={() => (sfx("tap"), onClose())} className="flex h-16 w-64 items-center justify-center rounded-full font-display text-[22px] font-extrabold">
+              Into the tank
             </Chunk>
           </>
         ) : (
-          <p className="l-pulse font-display text-xl font-bold text-[var(--l-ink-2)]">Tap the egg! {taps > 0 ? `${need - taps} more…` : ""}</p>
+          <p className="font-display text-[19px] font-semibold text-[var(--l-ink-2)]">{taps > 0 ? `Tap it ${need - taps} more ${need - taps === 1 ? "time" : "times"}` : "Tap the egg to hatch it"}</p>
         )}
       </div>
     </div>

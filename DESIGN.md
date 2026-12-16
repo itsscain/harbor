@@ -206,8 +206,15 @@ reads as unfinished.
   short: the state of the house in two chips, the everyday tools one tap away, what needs you,
   then a row per person that opens its actions in place. Anything can be found from More's
   search. The thing done most often on a screen takes one tap.
-- **Harbor Learn** is a kid's playful world with its own brighter kit (`components/kiosk/learn`);
-  it follows the same picture rule and its own art guide.
+- **Harbor Learn** is the same deep water as a kid's day, built from three materials: the water
+  (the page; a subject lends it one hue, as light), glass (dark panels things sit on) and paper
+  (what a child reads and taps: warm off-white with dark ink, so the thing to look at is the
+  brightest thing on the screen). Color is a glow, a rim or a meter, never wallpaper; nothing has a
+  chunky ledge; something rare glints once and rests. What a kid has collected is lit and what is
+  still to find is a quiet outline that says "Still to find". A lesson's cards grow to fit the
+  wall. The words are plain here too ("Play", "Collect"), and a Learn level is a number: the
+  sailor names belong to ranks. The system is written at the top of Learn's block in
+  `app/globals.css`; it follows the same picture rule and its own art guide.
 - **Marketing** (`/`, `/founders`) uses the same lighthouse, type and colors, shows the real
   screens (never a mock-up that could drift from the product), and says only what the product
   does.

@@ -155,7 +155,7 @@ const EMPATHY: Scn[] = [
   scn("Your friend's family is moving away, and they're nervous.", "📦😟🧑", "What's an empathetic response?", "\"That sounds hard. Want to make a plan to stay in touch?\"", ["\"At least you'll get a new room.\"", "\"I don't care.\""], "Empathy means understanding their feelings first.", ["That brushes off their worry.", "That's unkind."]),
 ];
 const GROWTH: Pol[] = [
-  { q: "Which sentence shows a growth mindset?", e: "🧠🌱", a: "\"I can't do it YET.\"", w: ["\"I'm just bad at math.\"", "\"I give up.\""], why: "\"Yet\" means you're still learning — your brain grows with practice." },
+  { q: "Which sentence shows a growth mindset?", e: "🧠🌱", a: "\"I can't do it yet.\"", w: ["\"I'm just bad at math.\"", "\"I give up.\""], why: "\"Yet\" means you're still learning — your brain grows with practice." },
   { q: "You got a low score on a test. What's the growth-mindset thought?", e: "📝🌱", a: "\"I'll figure out what I missed and practice.\"", w: ["\"I'm not smart.\"", "\"Tests are pointless.\""], why: "Mistakes show you what to practice next." },
   { q: "Your friend is better at drawing. What's a growth-mindset reaction?", e: "🎨🌱", a: "\"Can you show me how you did that?\"", w: ["\"I'll never be that good.\"", "\"Drawing is dumb.\""], why: "Learning from others helps you grow." },
   { q: "You've practiced piano all week and still mess up the song. What's the growth-mindset thought?", e: "🎹🌱", a: "\"I'm getting better every time I practice.\"", w: ["\"I'll never get it.\"", "\"Piano is stupid.\""], why: "Progress takes practice — mistakes are part of learning." },

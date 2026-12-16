@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Mic } from "lucide-react";
+import { Check, Mic } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { WORD_PIC, refSpoken, verseWords } from "@/lib/learn/bible";
 import { SAY } from "@/lib/learn/script";
@@ -39,13 +39,13 @@ export function VerseAct(props: ActProps<"verse">) {
 /** The scroll the verse sits on. */
 function Scroll({ refText, pic, children, glow }: { refText: string; pic?: string; children: ReactNode; glow?: boolean }) {
   return (
-    <div className={cn("l-pop-in relative w-full max-w-[980px] rounded-[30px] border-[5px] border-[#f1dfb6] bg-[#fffaf0] px-7 pb-6 pt-9 shadow-[0_9px_0_#e3c98e]", glow && "l-verse-glow")}>
-      <span className="absolute -top-5 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-xl font-extrabold text-[#5a3b00] shadow-[0_4px_0_var(--l-gold-edge)]">
-        <Glyph e="📜" size={30} className="mr-1.5 align-[-0.35em]" />
+    <div className={cn("l-paper l-scroll l-pop-in relative w-full max-w-[980px]", glow && "l-verse-glow")}>
+      <span className="l-scroll__ref">
+        <Glyph e="📜" size={26} />
         {refText}
       </span>
       {pic && (
-        <span className="absolute -left-5 -top-8 block rotate-[-8deg] drop-shadow-[0_4px_0_rgba(0,0,0,0.12)]">
+        <span className="absolute -left-5 -top-8 block rotate-[-8deg] drop-shadow-[0_8px_8px_rgba(0,0,0,0.3)]">
           <GlyphRow s={pic} size={72} />
         </span>
       )}
@@ -128,23 +128,23 @@ function Listen({ act: a, fx, onDone }: ActProps<"verse">) {
         <Words text={a.text} render={(w, i) => <span className={cn("rounded-lg px-0.5 transition-colors duration-150", i <= hi && hi >= 0 ? "bg-[var(--l-gold)]/45 text-[#3b2a14]" : hi >= 0 ? "text-[#3b2a14]/45" : "")}>{w.pre + w.core + w.post}</span>} />
       </Scroll>
       {phase === "say" && (
-        <Chunk tone="violet" onClick={sayAlong} className={cn("l-rise flex h-20 items-center gap-3 px-8 font-display text-[28px] font-extrabold", !fx.reduced && "l-pulse")}>
-          <Mic className="h-9 w-9" strokeWidth={2.8} /> Say it with me!
+        <Chunk tone="violet" onClick={sayAlong} className={cn("l-rise flex h-20 items-center gap-3 px-8 font-display text-[28px] font-extrabold rounded-full", !fx.reduced && "l-pulse")}>
+          <Mic className="h-8 w-8" strokeWidth={2.4} /> Say it with me
         </Chunk>
       )}
       {phase === "meaning" && (
         <div className="l-rise flex w-full max-w-[880px] flex-col items-center gap-4">
           {a.meaning && (
-            <div className="flex items-center gap-4 rounded-[26px] bg-white px-6 py-4 shadow-[0_6px_0_var(--l-line)]">
+            <div className="l-paper flex items-center gap-5 rounded-[26px] px-7 py-5">
               <GlyphRow s={a.pic ?? "💡"} size={64} />
-              <p className="font-display text-2xl font-bold leading-snug text-[var(--l-ink)]">
-                <span className="text-[var(--l-violet)]">What it means: </span>
+              <p className="font-display text-[23px] font-bold leading-snug text-[var(--l-ink)]">
+                <span className="l-kicker mb-1 block">What it means</span>
                 {a.meaning}
               </p>
             </div>
           )}
-          <Chunk tone="green" onClick={() => (sfx("pick"), onDone(0))} className="flex h-16 items-center gap-2 px-10 font-display text-2xl font-extrabold">
-            I&apos;ve got it! ✓
+          <Chunk tone="green" onClick={() => (sfx("pick"), onDone(0))} className="flex h-16 items-center gap-2 px-10 font-display text-2xl font-extrabold rounded-full">
+            I&apos;ve got it <Check className="h-6 w-6" strokeWidth={3} aria-hidden />
           </Chunk>
         </div>
       )}
@@ -236,7 +236,7 @@ function Blanks({ act: a, fx, onDone, v }: ActProps<"verse"> & { v: Step<"blanks
               return (
                 <>
                   {w.pre}
-                  <span className={cn("inline-block min-w-[3.2em] rounded-xl border-b-[5px] px-2 text-center", filled ? "l-pop-in border-[var(--l-green)] bg-[var(--l-green)]/15 text-[var(--l-green-edge)]" : b === k ? "l-blank border-[var(--l-gold-edge)] bg-[var(--l-gold)]/25 text-transparent" : "border-[#d9c497] text-transparent")}>
+                  <span className={cn("inline-block min-w-[3.2em] rounded-xl border-b-[5px] px-2 text-center", filled ? "l-pop-in border-[var(--l-green)] bg-[var(--l-green)]/15 text-[var(--l-green-ink)]" : b === k ? "l-blank border-[var(--l-gold-edge)] bg-[var(--l-gold)]/25 text-transparent" : "border-[#d9c497] text-transparent")}>
                     {filled ? w.core : "____"}
                   </span>
                   {w.post}
@@ -306,7 +306,7 @@ function Tiles({ act: a, fx, onDone, v }: ActProps<"verse"> & { v: Step<"tiles">
   const hintText = misses >= 2 && !done ? v.chunks[n] : null;
   return (
     <div className="flex w-full flex-col items-center gap-5">
-      <PromptRow parts={[SAY.buildVerse]}>Build the verse — tap the pieces in order</PromptRow>
+      <PromptRow parts={[SAY.buildVerse]}>Build the verse. Tap the pieces in order.</PromptRow>
       <Scroll refText={a.ref} pic={a.pic} glow={done}>
         <p className="min-h-[1.6em] text-balance text-center font-reading font-bold leading-[1.6] text-[#3b2a14]" style={{ fontSize: sizeFor(a.text) }}>
           {v.chunks.slice(0, n).map((c, i) => (

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { ArrowDown, ArrowUp, Check, Play, Undo2 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { onColor } from "@/lib/kiosk/colors";
 import type { Part } from "@/lib/learn/audio";
 import { SAY } from "@/lib/learn/script";
 import { sfx } from "@/lib/learn/sfx";
@@ -13,7 +14,7 @@ import { playNote } from "@/lib/learn/mus/synth";
 import { Chunk, useShuffled } from "../../kit";
 import { ChoiceTile, Hearable, PromptRow, spoken, tileState, useChoice, useLater, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
-import { MiniPlay, SoundOffNote } from "../kit/kit";
+import { MiniPlay, Remark, SoundOffNote, Tip, Under } from "../kit/kit";
 import { Staff } from "../kit/notation";
 import { StaffBox, noteWords, soundingAt, staffLayout, useWhenQuiet } from "./MelodyAct";
 
@@ -84,16 +85,16 @@ function NameNote({ act: a, fx, onDone }: ActProps<"staff">) {
       <SoundOffNote />
       <div className="flex w-full flex-wrap items-center justify-center gap-x-8 gap-y-6">
         {/* The note, big — and once it's named, its name pops up under it. */}
-        <div className="l-pop-in relative flex items-center gap-5 rounded-[32px] bg-white/95 px-7 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+        <div className="l-pop-in relative flex items-center gap-5 l-paper rounded-[32px] px-7 py-4">
           <StaffBox notes={[{ p, d: 4, mark: !found }]} clef={a.clef} keySig={keySig} active={player.playing ? 0 : -1} height={H} minWidth={units} />
           {a.hear && (
             <span className="flex flex-col items-center gap-1">
               <MiniPlay playing={player.playing} onClick={() => (sfx("tap"), player.playing ? player.stop() : player.play(sound))} size={little ? 72 : 64} />
-              <span className="font-display text-base font-extrabold text-[var(--l-ink-2)]">Hear it</span>
+              <Under>Hear it</Under>
             </span>
           )}
           {found && (
-            <span className="l-pop-in absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-4 border-white px-7 py-1 font-display text-4xl font-black text-white shadow-[0_5px_0_rgba(0,40,80,0.2)]" style={{ background: noteColor(p) }}>
+            <span className="l-pop-in absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-4 border-[#f7f4ee] px-7 py-1 font-display text-4xl font-extrabold" style={{ background: noteColor(p), color: onColor(noteColor(p)) }}>
               {name}
             </span>
           )}
@@ -102,7 +103,7 @@ function NameNote({ act: a, fx, onDone }: ActProps<"staff">) {
           {options.map((o, i) => {
             const tile = (
               <ChoiceTile state={tileState(o, c, answer)} shakeKey={c.shake?.id === o ? c.shake.n : undefined} onPick={(el) => (sfx("pick"), c.choose(o, el))} label={noteWords(o)} className={cn("w-full text-[var(--l-ink)]", little ? "min-h-[118px]" : "min-h-[108px]")}>
-                <span className="font-display text-[56px] font-black leading-none">{o}</span>
+                <span className="font-display text-[56px] font-extrabold leading-none">{o}</span>
               </ChoiceTile>
             );
             return (
@@ -288,7 +289,7 @@ function PlaceNotes({ act: a, fx, onDone }: ActProps<"staff">) {
     setPhase("won");
     setMarks([]);
     setGhosts([]);
-    setMsg({ text: write ? "You wrote it!" : `Yes — that's ${names[0]}!`, tone: "good" });
+    setMsg({ text: write ? "You wrote it." : `Yes, that's ${names[0]}.`, tone: "good" });
     fx.right(el, voiced && !write ? [noteWords(names[0])] : []);
     whenQuiet(() => {
       if (!alive.current) return;
@@ -302,7 +303,7 @@ function PlaceNotes({ act: a, fx, onDone }: ActProps<"staff">) {
     setMarks([]);
     setGhosts([]);
     setSteps(targets);
-    setMsg({ text: write ? "Here's where they go — listen!" : `Here's where ${names[0]} goes — listen!`, tone: "info" });
+    setMsg({ text: write ? "Listen. Here's where they go." : `Listen. Here's where ${names[0]} goes.`, tone: "info" });
     whenQuiet(() => {
       if (!alive.current) return;
       setHearing(null);
@@ -327,11 +328,11 @@ function PlaceNotes({ act: a, fx, onDone }: ActProps<"staff">) {
     const more = k === 2 ? (write ? " The green rings show where they go." : " The green ring shows where it goes.") : "";
     if (!write) {
       const up = targets[0] > steps[0];
-      setMsg({ text: `That's ${nameAt(steps[0])}. ${names[0]} is ${up ? "higher — move it up" : "lower — move it down"}!${more}`, tone: "oops" });
+      setMsg({ text: `That's ${nameAt(steps[0])}. ${names[0]} is ${up ? "higher: move it up" : "lower: move it down"}.${more}`, tone: "oops" });
       fx.wrong(el, voiced ? [up ? "Up" : "Down"] : []);
     } else {
       const bad = per.filter((ok) => !ok).length;
-      const fix = `${bad === 1 ? "One note isn't" : `${bad} notes aren't`} right yet — fix the red ${bad === 1 ? "one" : "ones"}.${more}`;
+      const fix = `${bad === 1 ? "One note isn't" : `${bad} notes aren't`} right yet. Fix the red ${bad === 1 ? "one" : "ones"}.${more}`;
       setMsg({ text: fix, tone: "oops" });
       fx.wrong(el, little ? [fix] : []);
     }
@@ -351,7 +352,7 @@ function PlaceNotes({ act: a, fx, onDone }: ActProps<"staff">) {
       <PromptRow parts={intro}>{a.prompt}</PromptRow>
       <SoundOffNote />
       <div className="flex w-full items-stretch justify-center gap-4">
-        <div className="l-pop-in flex min-w-0 items-center justify-center rounded-[30px] bg-white/95 px-5 py-3 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+        <div className="l-pop-in flex min-w-0 items-center justify-center l-paper rounded-[30px] px-5 py-3">
           <div
             ref={boxRef}
             className={cn("relative touch-none select-none", editing && "cursor-pointer")}
@@ -372,13 +373,13 @@ function PlaceNotes({ act: a, fx, onDone }: ActProps<"staff">) {
           </div>
         </div>
         <div className="flex w-[200px] shrink-0 flex-col justify-center gap-3">
-          <div className="flex items-center justify-center gap-3 rounded-[24px] bg-white/95 px-4 py-3 shadow-[0_6px_0_rgba(0,40,80,0.14)]">
+          <div className="flex items-center justify-center gap-3 l-paper rounded-[24px] px-4 py-3">
             {write ? (
               <span className="font-display text-2xl font-extrabold tabular-nums text-[var(--l-ink)]">
                 {steps.length} <span className="text-[var(--l-ink-2)]">/ {N}</span>
               </span>
             ) : (
-              <span className="font-display text-5xl font-black leading-none text-[var(--l-ink)]">{names[0]}</span>
+              <span className="font-display text-5xl font-extrabold leading-none text-[var(--l-ink)]">{names[0]}</span>
             )}
             {a.hear && <MiniPlay playing={hearing === "goal" && player.playing} onClick={() => hear("goal")} size={little ? 64 : 56} />}
           </div>
@@ -407,13 +408,11 @@ function PlaceNotes({ act: a, fx, onDone }: ActProps<"staff">) {
       </div>
       <div className="flex min-h-11 items-center justify-center">
         {msg ? (
-          <span key={msg.text + checks} className={cn("l-pop-in max-w-[860px] text-balance rounded-[22px] px-5 py-1.5 text-center font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.tone === "good" ? "bg-[var(--l-green)]" : msg.tone === "oops" ? "bg-[var(--l-orange)]" : "bg-[var(--l-violet)]")}>
+          <Remark key={msg.text + checks} tone={msg.tone === "good" ? "good" : msg.tone === "oops" ? "bad" : "tip"}>
             {msg.text}
-          </span>
+          </Remark>
         ) : editing && steps.length < N ? (
-          <span className="font-display text-xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">
-            {steps.length === 0 ? "Touch a line or a space — slide to move the note." : write ? "Now the next note!" : ""}
-          </span>
+          <Tip>{steps.length === 0 ? "Touch a line or a space. Slide to move the note." : write ? "Now the next note" : ""}</Tip>
         ) : null}
       </div>
     </div>

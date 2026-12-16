@@ -13,7 +13,8 @@ import { Glyph, GlyphRow } from "../art/Glyph";
 
 const show = (g: string) => g.replace("_", "–");
 const isGroup = (g: string) => g.replace("_", "").length > 1;
-const hi = "outline outline-[6px] outline-offset-4 outline-white";
+/** The picture being named right now: a violet ring, like the speaker button while it's talking. */
+const hi = "outline outline-[5px] outline-offset-4 outline-[var(--l-violet)]";
 
 // ── Meet a letter ────────────────────────────────────────────────────────────────────────
 export function MeetAct({ act, fx, onDone }: ActProps<"meet">) {
@@ -60,7 +61,7 @@ export function MeetAct({ act, fx, onDone }: ActProps<"meet">) {
           {show(act.letter)}
         </span>
         {upper && <span className="font-reading absolute left-5 top-3 text-4xl font-bold text-[var(--l-ink-2)]">{upper}</span>}
-        <span className="absolute bottom-3 right-4 text-[var(--l-blue)]">
+        <span className="absolute bottom-3 right-4 text-[var(--l-blue-ink)]">
           <Volume2 className="h-7 w-7" strokeWidth={2.6} />
         </span>
       </Chunk>
@@ -273,7 +274,7 @@ export function BuildAct({ act, fx, onDone }: ActProps<"build">) {
               data-slot={i}
               className={cn(
                 "flex h-[clamp(100px,15vh,132px)] min-w-[clamp(88px,13vh,116px)] items-center justify-center rounded-[22px] px-3 transition-all duration-200",
-                glowing ? "-translate-y-2 bg-[var(--l-gold)] shadow-[0_6px_0_var(--l-gold-edge)]" : t ? "bg-white shadow-[0_6px_0_var(--l-green-edge)]" : "border-[5px] border-dashed border-white/80 bg-white/15",
+                glowing ? "-translate-y-2 bg-[var(--l-gold)] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_18px_30px_-16px_rgba(246,196,83,0.8)]" : t ? "l-paper l-placed" : "l-well",
               )}
             >
               {t && (
@@ -306,8 +307,7 @@ function DragTile({ tile, shakeN, onDrop, onTap, disabled }: { tile: Tile; shake
       data-dragging={dragging}
       role="button"
       aria-label={`letter ${tile.g}`}
-      className="l-drag l-chunk relative flex h-[clamp(92px,13vh,112px)] min-w-[clamp(92px,13vh,112px)] items-center justify-center px-2"
-      style={{ "--f": "var(--l-card)", "--e": "var(--l-blue-edge)" } as CSSProperties}
+      className="l-drag l-chunk l-paper relative flex h-[clamp(92px,13vh,112px)] min-w-[clamp(92px,13vh,112px)] items-center justify-center rounded-[22px] px-2"
     >
       <span key={shakeN} className={cn("font-reading font-bold leading-none text-[var(--l-ink)]", shakeN > 0 && "l-shake")} style={{ fontSize: "clamp(52px, 8vh, 72px)" }}>
         {tile.g}
@@ -379,7 +379,7 @@ export function BlendAct({ act, fx, onDone }: ActProps<"blend">) {
   return (
     <div className="flex w-full flex-col items-center gap-7">
       <PromptRow parts={phase === "slide" ? parts : [word, SAY.whichPicture]}>{phase === "slide" ? "Slide the boat to sound it out" : "Which picture is it?"}</PromptRow>
-      <div className="rounded-[28px] bg-white px-8 pb-6 pt-7 shadow-[0_8px_0_var(--l-line)]">
+      <div className="l-paper rounded-[30px] px-8 pb-6 pt-7">
         <div className="flex items-end justify-center gap-2">
           {units.map((u, i) => (
             <span
@@ -389,7 +389,7 @@ export function BlendAct({ act, fx, onDone }: ActProps<"blend">) {
               }}
               className={cn(
                 "font-reading rounded-2xl px-2 font-bold leading-none transition-all duration-200",
-                phase === "pick" ? "text-[var(--l-green-edge)]" : i <= heard ? (u.sound ? "-translate-y-1.5 text-[var(--l-orange)]" : "text-[var(--l-violet)] opacity-70") : "text-[var(--l-ink)]",
+                phase === "pick" ? "text-[var(--l-green-ink)]" : i <= heard ? (u.sound ? "-translate-y-1.5 text-[var(--l-orange-ink)]" : "text-[var(--l-violet-ink)] opacity-70") : "text-[var(--l-ink)]",
               )}
               style={{ fontSize: "clamp(80px, 14vh, 128px)" }}
             >
@@ -403,7 +403,7 @@ export function BlendAct({ act, fx, onDone }: ActProps<"blend">) {
           <div
             role="button"
             aria-label="Slide to sound it out"
-            className={cn("l-drag absolute left-0 top-[6px] flex items-center justify-center rounded-full bg-[var(--l-blue)] shadow-[0_5px_0_var(--l-blue-edge)]", phase === "slide" && x === 0 && "l-ring")}
+            className={cn("l-drag absolute left-0 top-[6px] flex items-center justify-center rounded-full bg-[var(--l-blue)] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.45),0_14px_22px_-12px_rgba(19,35,58,0.75)]", phase === "slide" && x === 0 && "l-ring")}
             style={{ width: BOAT, height: BOAT, transform: `translateX(${x}px)` }}
             onPointerDown={(e) => {
               if (finished.current || (slide.current && slide.current.id === -1)) return;
@@ -504,15 +504,10 @@ export function PopAct({ act, fx, onDone }: ActProps<"pop">) {
     <button
       type="button"
       onPointerDown={(e) => tap(b, e.currentTarget)}
-      className="flex items-center justify-center rounded-full"
-      style={{
-        width: "clamp(120px, 17vh, 156px)",
-        height: "clamp(120px, 17vh, 156px)",
-        background: "radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95), rgba(255,255,255,0.55) 22%, rgba(214,242,255,0.35) 55%, rgba(120,200,240,0.35) 100%)",
-        boxShadow: "inset 0 0 0 3px rgba(255,255,255,0.85), inset -8px -10px 24px rgba(0,120,190,0.25), 0 10px 24px -10px rgba(0,50,90,0.4)",
-      }}
+      className="l-bubble"
+      style={{ width: "clamp(120px, 17vh, 156px)", height: "clamp(120px, 17vh, 156px)" }}
     >
-      <span key={shake?.id === b.id ? shake.n : 0} className={cn("font-reading font-bold leading-none text-[var(--l-ink)]", shake?.id === b.id && "l-shake")} style={{ fontSize: "clamp(36px, 6vh, 50px)" }}>
+      <span key={shake?.id === b.id ? shake.n : 0} className={cn("font-reading font-bold leading-none text-white", shake?.id === b.id && "l-shake")} style={{ fontSize: "clamp(36px, 6vh, 50px)", textShadow: "0 2px 10px rgba(4,10,20,0.55)" }}>
         {b.word}
       </span>
     </button>
@@ -521,11 +516,11 @@ export function PopAct({ act, fx, onDone }: ActProps<"pop">) {
   return (
     <div className="flex h-full w-full flex-col items-center gap-4">
       <PromptRow parts={parts}>
-        Pop every <span className="font-reading rounded-xl bg-[#fff3c4] px-3 text-[var(--l-ink)] shadow-[0_3px_0_#f2d27a]">{act.word}</span>
+        Pop every <span className="font-reading rounded-xl bg-[var(--l-gold)]/30 px-3 text-[var(--l-ink)]">{act.word}</span>
       </PromptRow>
       <div className="flex gap-2" aria-label={`${popped} of ${NEED} popped`}>
         {Array.from({ length: NEED }, (_, i) => (
-          <span key={i} className={cn("flex h-11 w-11 items-center justify-center rounded-full text-2xl transition-all", i < popped ? "l-pop-in bg-[var(--l-gold)] shadow-[0_4px_0_var(--l-gold-edge)]" : "bg-white/25")}>
+          <span key={i} className={cn("flex h-11 w-11 items-center justify-center rounded-full text-2xl transition-all", i < popped ? "l-pop-in bg-[var(--l-gold)]" : "bg-[rgba(255,255,255,0.08)] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.16)]")}>
             {i < popped ? <Glyph e="⭐" size={32} /> : null}
           </span>
         ))}
@@ -605,7 +600,7 @@ export function SentenceAct({ act, fx, onDone }: ActProps<"sentence">) {
       {phase === "read" ? (
         <>
           <PromptRow parts={[SAY.readSentence]}>Read it! Tap a word for help.</PromptRow>
-          <div className="flex max-w-[960px] flex-col items-center gap-5 rounded-[30px] bg-white px-8 py-7 shadow-[0_8px_0_var(--l-line)]">
+          <div className="flex max-w-[960px] flex-col items-center gap-5 l-paper rounded-[30px] px-8 py-7">
             <GlyphRow s={act.emoji} size={104} className="l-pop-in" />
             <p className="flex flex-wrap justify-center gap-x-4 gap-y-2">
               {words.map((w, i) => (
@@ -627,10 +622,10 @@ export function SentenceAct({ act, fx, onDone }: ActProps<"sentence">) {
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-5">
-            <Chunk tone="white" onClick={() => void readToMe()} className="flex h-20 items-center gap-3 px-8 font-display text-2xl font-bold">
-              <Volume2 className="h-8 w-8 text-[var(--l-blue)]" strokeWidth={2.6} /> Read it to me
+            <Chunk tone="white" onClick={() => void readToMe()} className="flex h-20 items-center gap-3 px-8 font-display text-2xl font-bold rounded-full">
+              <Volume2 className="h-8 w-8 text-[var(--l-blue-ink)]" strokeWidth={2.6} /> Read it to me
             </Chunk>
-            <Chunk tone="green" onClick={toQuestion} className="flex h-20 items-center gap-3 px-9 font-display text-2xl font-bold">
+            <Chunk tone="green" onClick={toQuestion} className="flex h-20 items-center gap-3 px-9 font-display text-2xl font-bold rounded-full">
               <Check className="h-8 w-8" strokeWidth={3} /> I read it!
             </Chunk>
           </div>

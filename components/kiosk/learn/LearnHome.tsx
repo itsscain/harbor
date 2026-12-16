@@ -2,7 +2,7 @@
 
 import { Glyph, GlyphRow } from "./art/Glyph";
 import { useEffect, type ReactNode } from "react";
-import { ChevronRight, Play } from "lucide-react";
+import { Check, Compass, Flame, Moon, Play, Sprout, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Lesson, SubjectId } from "@/lib/learn/types";
 import { COURSES, SUBJECT_LOOK, boostSkills, courseMap, lessonById, levelLabel, nextLessonFor } from "@/lib/learn/curriculum";
@@ -14,17 +14,20 @@ import { sfx } from "@/lib/learn/sfx";
 import { playHarborVoice } from "@/lib/kiosk/voice";
 import { Chunk, Ring, ShellIcon } from "./kit";
 import { SideBoat } from "./KidBoat";
+import { Afloat, AtSea } from "./boat/AtSea";
 import { practiceMission, type KidLearnView } from "./learnData";
 import { CreatureView } from "./tank/CreatureView";
 import { DECOR_ART, artUrl, eggArt } from "./tank/art";
 import { InstrumentPic } from "./music/kit/kit";
 
-// The Learn home: the child's own boat (and aquarium buddy), their shells, streak, level and
-// today's goal at a glance; today's mission front and center (a grown-up's pick, or simply what's
-// next); then one island per subject showing which island of the voyage they're on. The daily
-// chest, My Aquarium (eggs, food, decorations), Treasures (stickers, hero cards, trophies,
-// verses), Brain Boost (mixed review of what's due), the Game Arcade and the Harbor Shop are one
-// big tap away.
+// The Learn home, top to bottom, and it fits one screen:
+//   1. The ONE next thing (a grown-up's pick, else simply what's next) with one big way in,
+//      beside the child's own boat and today at a glance (shells, days in a row, level, goal).
+//   2. The islands: one per subject, saying which island of its voyage they're on and how far
+//      along it, plus Brain Boost (a mixed review of what's due).
+//   3. Places: the daily chest, My Aquarium, Treasures, the Arcade, the Studio, the Shipyard.
+// Built from the Learn system's materials (app/globals.css): glass panels on the water, a
+// subject's hue as light, paper only for the picture a child is about to learn from.
 
 const nowMs = () => Date.now();
 
@@ -92,10 +95,7 @@ export function LearnHome({
   const chestReady = kid.dailyChest !== todayKey;
   const due = boostSkills(profile.subjects, kid.skills, nowMs()).length;
   const limitHit = left === 0;
-  const compact = profile.subjects.length >= 5;
   const studio = profile.subjects.includes("music");
-  const six = profile.subjects.length >= 6;
-  const seven = profile.subjects.length >= 7;
 
   useEffect(() => {
     if (!greet) return;
@@ -113,283 +113,282 @@ export function LearnHome({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Where each subject stands: the island they're on, and how far along it.
+  const subjects = profile.subjects.map((s) => {
+    const map = courseMap(s, profile.grade, best, new Set(assignedIds));
+    const here = map.find((u) => u.lessons.some((l) => l.state === "next")) ?? map[map.length - 1];
+    return { s, here, done: here ? here.lessons.filter((l) => l.state === "done").length : 0, total: here ? here.lessons.length : 0 };
+  });
+  const islandOf = (l: Lesson) => {
+    const u = subjects.find((x) => x.s === l.subject)?.here;
+    return u && u.lessons.some((x) => x.lesson.id === l.id) ? `Island ${u.unit.n} · ${u.unit.title}` : COURSES[l.subject].tagline;
+  };
+  const cells = subjects.length + 1; // every subject, and Brain Boost
+  const cols = cells <= 4 ? cells : cells <= 6 ? 3 : 4;
+  const others = assignments.map((a) => lessonById(a.lesson_id)).filter((l): l is Lesson => !!l && l.id !== mission?.id && !passed(l.id)).slice(0, 4);
+
   return (
-    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-5 px-4 pb-10 pt-2 sm:px-6">
-      {/* Captain card: the child's boat on its own little sea, and today at a glance */}
-      <div className="l-rise relative flex flex-wrap items-stretch overflow-hidden rounded-[34px] bg-white shadow-[0_8px_0_rgba(0,50,90,0.18)]">
-        <button type="button" onClick={() => (sfx("pick"), void say(SAY.shop), onOpenShop())} aria-label="Change your boat" className="relative h-[150px] w-[260px] shrink-0 overflow-hidden" style={{ background: "linear-gradient(180deg, #bdeeff 0%, #8fdcff 48%, #3fb6e8 48%, #1d93cf 100%)" }}>
-          <span className="absolute right-6 top-4 h-10 w-10 rounded-full bg-[radial-gradient(circle_at_40%_40%,#fff7c2,#ffd23a)] shadow-[0_0_24px_8px_rgba(255,220,90,0.6)]" />
-          <svg viewBox="0 0 260 40" preserveAspectRatio="none" className={cn("absolute inset-x-0 top-[62px] h-6 w-[200%]", !reduced && "l-wave-slow")} aria-hidden>
-            <path d="M0 20 Q16 8 32 20 T64 20 T96 20 T128 20 T160 20 T192 20 T224 20 T256 20 V40 H0 Z" fill="#ffffff" opacity="0.45" />
-          </svg>
-          <span className="absolute bottom-3 left-1/2 -translate-x-[58%]">
-            <SideBoat look={look} size={136} bob={!reduced} showTrail still={reduced} />
-          </span>
-          {buddy && (
-            <span className="absolute bottom-1 right-3 drop-shadow-[0_3px_3px_rgba(0,30,60,0.25)]" aria-label={`Your buddy ${buddy.name}`}>
-              <CreatureView id={buddy.id} size={66} animate={!reduced} />
+    <div className="lh" data-rows={Math.ceil(cells / cols)}>
+      <div className="lh__top">
+        {/* ── The one next thing ── */}
+        {limitHit ? (
+          <div className="l-panel lh-hero l-rise" style={{ "--tone": "var(--l-violet)" } as React.CSSProperties}>
+            <span className="lh-hero__art lh-hero__art--quiet" aria-hidden>
+              <Moon className="h-14 w-14" strokeWidth={1.8} />
             </span>
-          )}
-          <span className="absolute left-3 top-3 max-w-[230px] truncate rounded-full bg-white/85 px-2.5 py-0.5 font-display text-xs font-extrabold text-[var(--l-ink-2)]">{look.name ? `The ${look.name}` : "My boat"}</span>
-        </button>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-4 px-6 py-4">
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-[36px] font-extrabold leading-tight text-[var(--l-ink)]">Hi {name}!</p>
-            <p className="mt-1 flex items-center gap-2 font-display text-lg font-bold text-[var(--l-ink-2)]">
-              Captain rank
-              <span className="rounded-full bg-[#efe9ff] px-3 py-0.5 text-[var(--l-violet)]">{kid.levelName}</span>
-            </p>
+            <span className="min-w-0 flex-1">
+              <span className="l-kicker">Done for today</span>
+              <span className="lh-hero__title">That&rsquo;s all the learning for today</span>
+              <span className="lh-hero__sub">New levels open tomorrow. Your aquarium, your treasures and the shipyard are still open.</span>
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Stat label={`${kid.shells} shells`} tint="#fff3df">
-              <ShellIcon size={34} />
-              <span className="font-display text-2xl font-extrabold tabular-nums text-[var(--l-ink)]">{kid.shells}</span>
-            </Stat>
-            <Stat label={`${kid.streak} day streak`} tint="#ffeee2">
-              <Glyph e="🔥" size={38} className={kid.streak > 0 ? (reduced ? "" : "l-flame") : "grayscale"} />
-              <span className="font-display text-2xl font-extrabold text-[var(--l-orange)]">{kid.streak}</span>
-            </Stat>
-            <Stat label={`Level ${kid.level}`} tint="#f0ebff">
-              <Ring value={kid.xpInLevel / kid.xpPerLevel} size={48} stroke={6} color="var(--l-violet)" track="#ddd3ff">
-                <span className="font-display text-lg font-extrabold text-[var(--l-violet)]">{kid.level}</span>
-              </Ring>
-              <span className="font-display text-sm font-extrabold leading-tight text-[var(--l-ink-2)]">
-                Level
-                <br />
-                {kid.xpInLevel}/{kid.xpPerLevel}
+        ) : mission ? (
+          <Hero
+            subject={mission.subject}
+            art={<GlyphRow s={mission.emoji} size={78} />}
+            label={levelLabel(mission)}
+            kicker={assignment ? "Your mission" : "Up next"}
+            starred={!!assignment}
+            title={mission.title}
+            sub={assignment?.note ? `“${assignment.note}”` : assignment ? "A grown-up picked this for you" : islandOf(mission)}
+            reduced={reduced}
+            onClick={() => (sfx("pick"), onStart(mission))}
+          />
+        ) : practiceSubject && practiceAssigned ? (
+          <Hero
+            subject={practiceSubject}
+            art={<Glyph e="🏝️" size={84} />}
+            kicker="Your mission"
+            starred
+            title="Practice Cove"
+            sub={practiceAssigned.note ? `“${practiceAssigned.note}”` : "Practice the tricky ones. A grown-up picked this."}
+            reduced={reduced}
+            onClick={() => (sfx("pick"), void say(SAY.practiceCove), onPractice(practiceSubject))}
+          />
+        ) : (
+          <div className="l-panel lh-hero l-rise">
+            <span className="lh-hero__art lh-hero__art--quiet" aria-hidden>
+              <Compass className="h-14 w-14" strokeWidth={1.8} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="l-kicker">All caught up</span>
+              <span className="lh-hero__title">Pick an island</span>
+              <span className="lh-hero__sub">Every level you&rsquo;ve opened is finished. Any island below is yours to sail again.</span>
+            </span>
+          </div>
+        )}
+
+        {/* ── The captain: their boat, and today at a glance ── */}
+        <div className="l-panel lh-cap l-rise" style={{ animationDelay: "70ms" }}>
+          <button type="button" onClick={() => (sfx("pick"), void say(SAY.shop), onOpenShop())} aria-label="Change your boat" className="lh-cap__sea">
+            <AtSea small>
+              <Afloat size={148} x={43}>
+                <SideBoat look={look} size={148} bob={!reduced} night awake showTrail still={reduced} />
+              </Afloat>
+            </AtSea>
+            {buddy && (
+              <span className="lh-cap__buddy" aria-label={`Your buddy ${buddy.name}`}>
+                <CreatureView id={buddy.id} size={58} animate={!reduced} />
               </span>
+            )}
+            <span className="lh-cap__name">{look.name ? `The ${look.name}` : `${name}’s boat`}</span>
+          </button>
+          <div className="lh-cap__stats">
+            <Stat label={`${kid.shells} shells`} word="shells">
+              <ShellIcon size={26} />
+              <b>{kid.shells}</b>
             </Stat>
-            <Stat label={`${kid.todayCount} of ${profile.daily_goal} levels today`} tint="#e6faee">
-              <Ring value={goalPct} size={48} stroke={6} color="var(--l-green)" track="#c9f0d6">
-                <Glyph e={goalPct >= 1 ? "✅" : "🎯"} size={28} />
+            <Stat label={`${kid.streak} day streak`} word={kid.streak === 1 ? "day" : "days"}>
+              <Flame className={cn("h-[26px] w-[26px]", kid.streak > 0 ? "fill-current text-[var(--l-orange-ink)]" : "text-[var(--l-ink-3)]")} strokeWidth={2} aria-hidden />
+              <b>{kid.streak}</b>
+            </Stat>
+            <Stat label={`Level ${kid.level}, ${kid.xpInLevel} of ${kid.xpPerLevel}`} word="level">
+              <Ring value={kid.xpInLevel / kid.xpPerLevel} size={30} stroke={4.5} color="var(--l-violet)" track="rgba(255,255,255,0.12)" />
+              <b>{kid.level}</b>
+            </Stat>
+            <Stat label={`${kid.todayCount} of ${profile.daily_goal} levels today`} word="today">
+              <Ring value={Math.min(1, goalPct)} size={30} stroke={4.5} color="var(--l-green)" track="rgba(255,255,255,0.12)">
+                {goalPct >= 1 && <Check className="h-4 w-4 text-[var(--l-green)]" strokeWidth={3.4} aria-hidden />}
               </Ring>
-              <span className="font-display text-xl font-extrabold text-[var(--l-ink)]">
-                {Math.min(kid.todayCount, profile.daily_goal)}/{profile.daily_goal}
-              </span>
+              <b>
+                {Math.min(kid.todayCount, profile.daily_goal)}
+                <i>/{profile.daily_goal}</i>
+              </b>
             </Stat>
           </div>
         </div>
       </div>
 
-      {/* Quick row */}
-      <div className={cn("grid grid-cols-2 gap-3", studio ? "sm:grid-cols-4 lg:grid-cols-7" : "sm:grid-cols-3 lg:grid-cols-6")}>
-        <QuickTile plate="#ffd86b" icon={<Glyph e="🎁" size={50} />} title={chestReady ? "Daily chest!" : "Chest opened"} sub={chestReady ? "Tap to open" : "Back tomorrow"} glow={chestReady} reduced={reduced} onClick={() => (sfx("pick"), onOpenChest())} />
-        <QuickTile
-          plate="#8fdcff"
-          icon={
-            eggs || !buddy ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={artUrl(eggArt(eggs ? "golden" : "sea"))} alt="" width={36} height={45} className="max-w-none" />
-            ) : (
-              <CreatureView id={buddy.id} size={58} animate={!reduced} />
-            )
-          }
-          title="Aquarium"
-          sub={eggs ? `${eggs} egg${eggs === 1 ? "" : "s"} to hatch!` : snack ? "Snack time!" : kid.hatched.length ? `${kid.hatched.length} friend${kid.hatched.length === 1 ? "" : "s"}` : "Get an egg!"}
-          glow={eggs > 0}
-          reduced={reduced}
-          badge={eggs || undefined}
-          onClick={() => (sfx("pick"), onOpenAquarium())}
-        />
-        <QuickTile
-          plate="#ffcf8f"
-          // eslint-disable-next-line @next/next/no-img-element
-          icon={<img src={artUrl(DECOR_ART.chest)} alt="" width={56} height={47} className="max-w-none" />} title="Treasures" sub="Stickers & more" onClick={() => (sfx("pick"), onOpenTreasures())} />
-        <QuickTile plate="#c9b8ff" icon={<Glyph e="⚡" size={48} />} title="Brain Boost" sub={due ? `${due} to refresh` : "All fresh!"} glow={due >= 4} reduced={reduced} disabled={due < 3 || limitHit} onClick={() => (sfx("pick"), onBoost())} />
-        <QuickTile plate="#ffb3d1" icon={<Glyph e="🕹️" size={50} />} title="Arcade" sub={funPaused ? "Resting today" : "20+ games!"} disabled={funPaused} onClick={() => (sfx("pick"), onOpenGym())} />
-        {studio && onOpenStudio && (
-          <QuickTile plate="#ffc2e2" icon={<InstrumentPic id="notes" size={56} />} title="Studio" sub={kid.songs.length ? `${kid.songs.length} song${kid.songs.length === 1 ? "" : "s"}` : "Make a song!"} onClick={() => (sfx("pick"), void say(SAY.studioHello), onOpenStudio())} />
-        )}
-        <QuickTile
-          plate="#9eeadb"
-          icon={<Glyph e="⛵" size={52} />}
-          title="Shipyard"
-          sub={
-            <>
-              {kid.shells} <ShellIcon size={14} className="-mt-0.5 align-middle" /> to spend
-            </>
-          }
-          onClick={() => (sfx("pick"), void say(SAY.shop), onOpenShop())}
-        />
-      </div>
+      {/* More from a grown-up, when there's more than the one above. */}
+      {others.length > 0 && !limitHit && (
+        <div className="lh-more l-rise" style={{ animationDelay: "110ms" }}>
+          <span className="l-kicker shrink-0">Also picked for you</span>
+          {others.map((l) => (
+            <Chunk key={l.id} tone="glass" onClick={() => (sfx("pick"), onStart(l))} className="flex h-12 min-w-0 items-center gap-2 rounded-full px-4 font-display text-[16px] font-bold">
+              <GlyphRow s={l.emoji} size={26} />
+              <span className="truncate">
+                {levelLabel(l)} {l.title}
+              </span>
+            </Chunk>
+          ))}
+        </div>
+      )}
 
       {funPaused && (
-        <div className="l-rise flex items-center gap-4 rounded-[28px] bg-white px-5 py-4 shadow-[0_6px_0_var(--l-line)]">
-          <Glyph e={funNote ? "🌙" : "🌱"} size={56} />
-          <div>
-            <p className="font-display text-xl font-extrabold text-[var(--l-ink)]">{funNote ?? "The Arcade and free sailing are resting while you’re grounded."}</p>
-            <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">{funNote ? "Lessons are open." : "Lessons are open. Every one you finish shows you’re ready."}</p>
-          </div>
+        <div className="lh-note l-panel l-rise" data-flat role="status">
+          {funNote ? <Moon className="h-7 w-7 shrink-0 text-[var(--l-ink-2)]" strokeWidth={2} aria-hidden /> : <Sprout className="h-7 w-7 shrink-0 text-[var(--l-gold)]" strokeWidth={2} aria-hidden />}
+          <p>
+            <b>{funNote ?? "The Arcade and free sailing are resting while you’re grounded."}</b> {funNote ? "Lessons are open." : "Lessons are open. Every one you finish shows you’re ready."}
+          </p>
         </div>
       )}
 
-      {limitHit && (
-        <div className="l-rise flex items-center gap-4 rounded-[28px] bg-white px-5 py-4 shadow-[0_6px_0_var(--l-line)]">
-          <Glyph e="🌙" size={64} />
-          <div>
-            <p className="font-display text-2xl font-extrabold text-[var(--l-ink)]">That&rsquo;s all the learning for today!</p>
-            <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">Great job, captain. New levels open tomorrow. You can still visit the shop and your album.</p>
-          </div>
-        </div>
-      )}
-
-      {/* Today's mission */}
-      {mission && !limitHit && (
-        <MissionCard
-          subject={mission.subject}
-          art={<GlyphRow s={mission.emoji} size={72} />}
-          label={levelLabel(mission)}
-          kicker={assignment ? "Your mission" : "Up next"}
-          starred={!!assignment}
-          title={mission.title}
-          note={assignment?.note ? `“${assignment.note}”` : assignment ? "A grown-up picked this for you" : null}
-          reduced={reduced}
-          onClick={() => (sfx("pick"), onStart(mission))}
-        />
-      )}
-      {practiceSubject && practiceAssigned && !limitHit && (
-        <MissionCard
-          subject={practiceSubject}
-          art={<Glyph e="🏝️" size={76} />}
-          kicker="Your mission"
-          starred
-          title="Practice Cove"
-          note={practiceAssigned.note ? `“${practiceAssigned.note}”` : "Practice the tricky ones — a grown-up picked this"}
-          reduced={reduced}
-          onClick={() => (sfx("pick"), void say(SAY.practiceCove), onPractice(practiceSubject))}
-        />
-      )}
-      {assignments.length > 1 && !limitHit && (
-        <div className="-mt-2 flex flex-wrap gap-2">
-          {assignments.slice(0, 6).map((a) => {
-            const l = lessonById(a.lesson_id);
-            if (!l || l.id === mission?.id) return null;
-            return (
-              <Chunk key={a.id} tone="white" onClick={() => (sfx("pick"), onStart(l))} className="flex h-14 items-center gap-2 px-4 font-display text-lg font-bold text-[var(--l-ink)]">
-                <GlyphRow s={l.emoji} size={34} /> {levelLabel(l)} {l.title}
-              </Chunk>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Subject islands */}
-      {/* Seven or more wrap four to a row, the last row centred (no hole at the end). */}
-      <div className={cn(seven ? "flex flex-wrap justify-center gap-4" : cn("grid gap-4", profile.subjects.length === 6 ? "sm:grid-cols-2 lg:grid-cols-3" : profile.subjects.length === 5 ? "sm:grid-cols-2 lg:grid-cols-5" : profile.subjects.length === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"))}>
-        {profile.subjects.map((s, i) => {
+      {/* ── The islands: one for each subject, and the review of what's due ── */}
+      <section className="lh__subjects" style={{ "--cols": cols } as React.CSSProperties} aria-label="Islands">
+        {subjects.map(({ s, here, done, total }, i) => {
           const sl = SUBJECT_LOOK[s];
-          const map = courseMap(s, profile.grade, best, new Set(assignedIds));
-          const here = map.find((u) => u.lessons.some((l) => l.state === "next")) ?? map[map.length - 1];
-          const nextL = here?.lessons.find((l) => l.state === "next");
-          const unitDone = here ? here.lessons.filter((l) => l.state === "done").length : 0;
-          const unitTotal = here ? here.lessons.length : 0;
-          // Its little island must clear the "Island n" line below it, so the busier layouts get a smaller one.
-          const art = six ? 72 : compact ? 76 : 96;
           return (
-            <Chunk
+            <button
               key={s}
+              type="button"
               onClick={() => {
                 sfx("pick");
                 void say(SAY[s]);
                 onOpenSubject(s);
               }}
-              className={cn("l-rise relative flex flex-col overflow-hidden text-left text-white", six ? "min-h-[198px] p-4" : "min-h-[240px] p-5", seven && "w-full sm:w-[calc(50%-8px)] lg:w-[calc(25%-12px)]")}
-              style={{ "--f": sl.to, "--e": sl.ink, background: `radial-gradient(160px 120px at 88% 18%, rgba(255,255,255,0.35), transparent 70%), linear-gradient(160deg, ${sl.from}, ${sl.to})`, animationDelay: `${140 + i * 70}ms` } as React.CSSProperties}
+              className="l-panel lh-subj l-rise"
+              style={{ "--tone": sl.to, animationDelay: `${150 + i * 45}ms` } as React.CSSProperties}
+              aria-label={`${COURSES[s].title}. ${here ? `Island ${here.unit.n}, ${here.unit.title}. ${done} of ${total} levels.` : ""}`}
             >
-              {/* The subject's emblem on its own little island. */}
-              <span className="pointer-events-none absolute right-2 top-2 flex flex-col items-center" aria-hidden>
-                <span className={cn("relative z-[1] block drop-shadow-[0_6px_0_rgba(0,0,0,0.14)]", !reduced && "l-bob")} style={{ animationDelay: `${i * 0.4}s` }}>
-                  <Glyph e={sl.island} size={art} />
-                </span>
-                <svg viewBox="0 0 120 34" width={art * 1.25} height={art * 0.36} className="-mt-3">
-                  <ellipse cx="60" cy="22" rx="56" ry="10" fill="rgba(255,255,255,0.28)" />
-                  <ellipse cx="60" cy="16" rx="40" ry="9" fill="#ffe3a0" stroke="#2a2f45" strokeWidth="2.5" />
-                  <ellipse cx="52" cy="13" rx="14" ry="3" fill="#fff6d8" />
-                </svg>
+              <span className="lh-subj__mark" aria-hidden>
+                <Glyph e={sl.island} size={40} />
               </span>
-              <span className={cn("max-w-[64%] font-display font-extrabold leading-none drop-shadow-[0_2px_0_rgba(0,0,0,0.15)]", compact ? "text-[27px]" : "text-[32px]")}>{COURSES[s].title}</span>
-              {!six && <span className={cn("mt-1 font-display font-bold text-white/90", compact ? "max-w-[64%] text-sm" : "max-w-[60%] text-base")}>{COURSES[s].tagline}</span>}
-              <span className={cn("mt-auto", six ? "pt-2" : "pt-4")}>
-                {here && (
-                  <span className={cn("flex items-center gap-1.5 font-display font-extrabold", compact ? "text-base" : "text-lg")}>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90">
-                      <GlyphRow s={here.unit.emoji} size={24} />
-                    </span>
-                    <span className="truncate">
-                      Island {here.unit.n}: {here.unit.title}
-                    </span>
-                  </span>
-                )}
-                <span className="mt-2 flex items-center gap-2">
-                  <span className="h-3.5 flex-1 overflow-hidden rounded-full bg-black/15 shadow-[inset_0_2px_0_rgba(0,0,0,0.08)]">
-                    <span className="block h-full rounded-full bg-white" style={{ width: `${unitTotal ? (unitDone / unitTotal) * 100 : 0}%` }} />
-                  </span>
-                  <span className="font-display text-sm font-extrabold">
-                    {unitDone}/{unitTotal}
-                  </span>
-                </span>
-                {nextL && (
-                  <span className={cn("mt-2 flex items-center gap-1 font-display font-bold text-white/95", compact ? "text-sm" : "text-base")}>
-                    <span className="truncate">
-                      Next: {nextL.label} {nextL.lesson.title}
-                    </span>
-                    <ChevronRight className="h-5 w-5 shrink-0" />
-                  </span>
-                )}
+              <span className="min-w-0 flex-1" aria-hidden>
+                <span className="lh-subj__title">{COURSES[s].title}</span>
+                <span className="lh-subj__sub">{here ? here.unit.title : COURSES[s].tagline}</span>
               </span>
-            </Chunk>
+              <span className="lh-subj__meter" aria-hidden>
+                {here && <span className="lh-subj__isle">Island {here.unit.n}</span>}
+                <span className="l-meter">
+                  <span style={{ width: `${total ? Math.max(3, (done / total) * 100) : 0}%` }} />
+                </span>
+                <b>
+                  {done}
+                  <i>/{total}</i>
+                </b>
+              </span>
+            </button>
           );
         })}
-      </div>
+        <button
+          type="button"
+          disabled={due < 3 || limitHit}
+          onClick={() => (sfx("pick"), onBoost())}
+          className="l-panel lh-subj l-rise"
+          style={{ "--tone": "var(--l-gold)", animationDelay: `${150 + subjects.length * 45}ms` } as React.CSSProperties}
+          aria-label={`Brain Boost. ${due >= 3 ? `${due} things to refresh` : "Everything is fresh"}`}
+        >
+          <span className="lh-subj__mark" aria-hidden>
+            <Glyph e="⚡" size={38} />
+          </span>
+          <span className="min-w-0 flex-1" aria-hidden>
+            <span className="lh-subj__title">Brain Boost</span>
+            <span className="lh-subj__sub">{due >= 3 ? "A quick mix to keep it fresh" : "Everything is fresh"}</span>
+          </span>
+          <span className="lh-subj__meter" aria-hidden>
+            <span className="lh-subj__due">{due >= 3 ? `${due} to refresh` : "All fresh"}</span>
+          </span>
+        </button>
+      </section>
+
+      {/* ── Places: what their shells and stickers are for ── */}
+      <nav className="lh__dock" style={{ "--n": studio && onOpenStudio ? 6 : 5 } as React.CSSProperties} aria-label="Places">
+        <Place title={chestReady ? "Daily chest" : "Chest opened"} sub={chestReady ? "Tap to open" : "Back tomorrow"} lit={chestReady} stir={chestReady && !reduced} onClick={() => (sfx("pick"), onOpenChest())} i={0}>
+          <Glyph e="🎁" size={44} />
+        </Place>
+        <Place
+          title="Aquarium"
+          sub={eggs ? `${eggs} egg${eggs === 1 ? "" : "s"} to hatch` : snack ? "Snack time" : kid.hatched.length ? `${kid.hatched.length} friend${kid.hatched.length === 1 ? "" : "s"}` : "Get an egg"}
+          lit={eggs > 0}
+          stir={eggs > 0 && !reduced}
+          badge={eggs || undefined}
+          onClick={() => (sfx("pick"), onOpenAquarium())}
+          i={1}
+        >
+          {eggs || !buddy ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={artUrl(eggArt(eggs ? "golden" : "sea"))} alt="" width={34} height={43} className="max-w-none" />
+          ) : (
+            <CreatureView id={buddy.id} size={52} animate={!reduced} />
+          )}
+        </Place>
+        <Place title="Treasures" sub="Stickers and more" onClick={() => (sfx("pick"), onOpenTreasures())} i={2}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={artUrl(DECOR_ART.chest)} alt="" width={50} height={42} className="max-w-none" />
+        </Place>
+        <Place title="Arcade" sub={funPaused ? "Resting today" : "Games for your brain"} disabled={funPaused} onClick={() => (sfx("pick"), onOpenGym())} i={3}>
+          <Glyph e="🕹️" size={44} />
+        </Place>
+        {studio && onOpenStudio && (
+          <Place title="Studio" sub={kid.songs.length ? `${kid.songs.length} song${kid.songs.length === 1 ? "" : "s"}` : "Make a song"} onClick={() => (sfx("pick"), void say(SAY.studioHello), onOpenStudio())} i={4}>
+            <InstrumentPic id="notes" size={48} />
+          </Place>
+        )}
+        <Place title="Shipyard" sub="Build your boat" onClick={() => (sfx("pick"), void say(SAY.shop), onOpenShop())} i={5}>
+          <Glyph e="⛵" size={46} />
+        </Place>
+      </nav>
     </div>
   );
 }
 
-/** Today's mission: the level's picture on its subject's colors, what it is, and a big play. */
-function MissionCard({ subject, art, label, kicker, starred, title, note, reduced, onClick }: { subject: SubjectId; art: ReactNode; label?: string; kicker: string; starred?: boolean; title: string; note?: string | null; reduced: boolean; onClick: () => void }) {
+/** The one next thing: the level's picture, what it is, and one big way in. It wears its
+ *  subject's hue as light. */
+function Hero({ subject, art, label, kicker, starred, title, sub, reduced, onClick }: { subject: SubjectId; art: ReactNode; label?: string; kicker: string; starred?: boolean; title: string; sub?: string | null; reduced: boolean; onClick: () => void }) {
   const sl = SUBJECT_LOOK[subject];
   return (
-    <Chunk tone="white" onClick={onClick} className="l-rise relative flex w-full items-center gap-5 overflow-hidden p-5 text-left" style={{ animationDelay: "80ms" }}>
-      <span className="pointer-events-none absolute inset-y-0 left-0 w-[46%] opacity-[0.13]" style={{ background: `linear-gradient(90deg, ${sl.to}, transparent)` }} />
-      <span className="relative flex h-[116px] w-[116px] shrink-0 flex-col items-center justify-center rounded-[30px] shadow-[0_5px_0_rgba(0,40,80,0.16)]" style={{ background: `linear-gradient(135deg, ${sl.from}, ${sl.to})` }}>
-        <span className="absolute inset-[6px] rounded-[24px] bg-white/90" />
-        <span className="relative">{art}</span>
-        {label && <span className="absolute -bottom-2.5 rounded-full px-3 py-0.5 font-display text-base font-extrabold text-white shadow-[0_3px_0_rgba(0,40,80,0.2)]" style={{ background: sl.to }}>{label}</span>}
+    <button type="button" onClick={onClick} className="l-panel lh-hero l-rise" style={{ "--tone": sl.to } as React.CSSProperties} aria-label={`${kicker}: ${title}. ${COURSES[subject].title}${label ? `, level ${label}` : ""}. Play.`}>
+      <span className="lh-hero__art l-paper" aria-hidden>
+        {art}
+        {label && <span className="lh-hero__level">{label}</span>}
       </span>
-      <span className="relative min-w-0 flex-1">
-        <span className="flex items-center gap-2 font-display text-base font-extrabold uppercase tracking-wider" style={{ color: sl.to }}>
-          {starred && <Glyph e="⭐" size={24} />}
+      <span className="min-w-0 flex-1" aria-hidden>
+        <span className="l-kicker lh-hero__kicker">
+          {starred && <Star className="h-4 w-4 fill-current text-[var(--l-gold)]" />}
           {kicker} · {COURSES[subject].title}
         </span>
-        <span className="mt-0.5 block truncate font-display text-[36px] font-extrabold leading-tight text-[var(--l-ink)]">{title}</span>
-        {note && <span className="mt-1 block truncate text-lg font-semibold text-[var(--l-ink-2)]">{note}</span>}
+        <span className="lh-hero__title">{title}</span>
+        {sub && <span className="lh-hero__sub">{sub}</span>}
       </span>
-      <span className={cn("relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-[var(--l-green)] text-white shadow-[0_7px_0_var(--l-green-edge)]", !reduced && "l-pulse")}>
-        <Play className="h-12 w-12 translate-x-1 fill-current" />
+      <span className={cn("lh-hero__play", !reduced && "l-pulse")} aria-hidden>
+        <Play className="h-10 w-10 translate-x-[3px] fill-current" />
       </span>
-    </Chunk>
+    </button>
   );
 }
 
-function Stat({ label, tint, children }: { label: string; tint?: string; children: React.ReactNode }) {
+/** One number about today, with the word for it under the number. */
+function Stat({ label, word, children }: { label: string; word: string; children: React.ReactNode }) {
   return (
-    <div aria-label={label} className="flex items-center gap-2 rounded-[20px] px-3 py-2" style={{ background: tint ?? "var(--l-card-2)" }}>
-      {children}
+    <div role="img" aria-label={label} className="lh-stat">
+      <span className="lh-stat__top">{children}</span>
+      <small>{word}</small>
     </div>
   );
 }
 
-function QuickTile({ icon, plate, title, sub, onClick, glow, reduced, disabled, badge }: { icon: ReactNode; plate: string; title: string; sub: ReactNode; onClick: () => void; glow?: boolean; reduced?: boolean; disabled?: boolean; badge?: number }) {
+/** A place to go: its picture, its name, one line. Something waiting there lights it. */
+function Place({ title, sub, onClick, lit, stir, disabled, badge, i, children }: { title: string; sub: string; onClick: () => void; lit?: boolean; stir?: boolean; disabled?: boolean; badge?: number; i: number; children: ReactNode }) {
   return (
-    <Chunk tone="white" disabled={disabled} onClick={onClick} className={cn("l-rise relative flex items-center gap-3 p-3 text-left lg:flex-col lg:gap-1.5 lg:px-2 lg:pb-3 lg:pt-3.5 lg:text-center", disabled && "opacity-60")}>
-      {badge ? <span className="absolute -right-2 -top-2 z-[1] flex h-8 min-w-8 items-center justify-center rounded-full bg-[var(--l-coral)] px-2 font-display text-lg font-extrabold text-white shadow-[0_3px_0_var(--l-coral-edge)]">{badge}</span> : null}
-      <span className={cn("relative flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-[22px] shadow-[inset_0_-4px_0_rgba(0,40,80,0.12)]", glow && !reduced && "l-chest")} style={{ background: `radial-gradient(circle at 35% 28%, #ffffffcc, ${plate})` }}>
-        {icon}
+    <button type="button" disabled={disabled} onClick={onClick} className="l-panel lh-place l-rise" data-flat data-lit={lit || undefined} style={{ animationDelay: `${330 + i * 40}ms` }} aria-label={`${title}. ${sub}`}>
+      {badge ? <span className="lh-place__badge">{badge}</span> : null}
+      <span className={cn("lh-place__pic", stir && "l-chest")} aria-hidden>
+        {children}
       </span>
-      <span className="min-w-0 lg:w-full">
-        <span className="block truncate font-display text-xl font-extrabold leading-tight text-[var(--l-ink)] lg:text-[19px]">{title}</span>
-        <span className="block truncate font-display text-sm font-bold text-[var(--l-ink-2)]">{sub}</span>
+      <span className="min-w-0" aria-hidden>
+        <span className="lh-place__title">{title}</span>
+        <span className="lh-place__sub">{sub}</span>
       </span>
-    </Chunk>
+    </button>
   );
 }

@@ -34,8 +34,8 @@ export function shellsForLesson(o: { stars: number; kind: LevelKind; firstClear:
 export { SHOP, SHOP_BY_ID, STARTER_ITEMS, DEFAULT_LOOK, lookFrom, equipItem, isOn, modelOf } from "./boats";
 export type { Slot, ShopItem, BoatLook, BoatModel, DeckSpot } from "./boats";
 
-// ── Sailor titles by level ────────────────────────────────────────────────────────────────────
-export const TITLES = ["Deckhand", "Sailor", "Navigator", "Lookout", "First Mate", "Captain", "Commodore", "Admiral", "Sea Legend", "Ocean Master"];
+// (Learn levels are numbers. They used to carry sailor titles ("Deckhand", "Navigator"…), which
+// are the wall's ranks now: lib/voyage.ts. One ladder of names, not two.)
 
 // ── World themes (map + lesson scenery) ──────────────────────────────────────────────────────
 export type Theme = { name: string; sky: [string, string]; sea: [string, string]; path: string; deco: string[]; dusk?: [string, string] };

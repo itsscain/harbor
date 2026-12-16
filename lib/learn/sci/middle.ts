@@ -48,7 +48,7 @@ const GROWING_UP: Pol[] = [
   { q: "Which baby looks like a small copy of its parents?", e: "👶🐾", a: "A kitten", w: ["A caterpillar", "A tadpole"], why: "Kittens look like little cats. Caterpillars and tadpoles change shape a lot as they grow!" },
   { q: "Which animal is a mammal that lays eggs?", e: "🥚😮", a: "A platypus", w: ["A dog", "A horse"], why: "Whoa — the duck-billed platypus is a mammal that lays eggs, then feeds its babies milk!" },
   { q: "An oak tree can live for hundreds of years. Does it have a life cycle?", e: "🌳🌰", a: "Yes — all living things do", w: ["No, trees don't change", "Only animals have one"], why: "A giant oak starts as a tiny acorn. Every living thing has a life cycle — even trees!" },
-  { q: "What do ALL living things do in their life cycle?", e: "🔄🌍", a: "Grow and make young", w: ["Turn into butterflies", "Stay the same size"], why: "Every life cycle is a loop: living things start life, grow up, and make young that start it again." },
+  { q: "What do all living things do in their life cycle?", e: "🔄🌍", a: "Grow and make young", w: ["Turn into butterflies", "Stay the same size"], why: "Every life cycle is a loop: living things start life, grow up, and make young that start it again." },
 ];
 
 // ── Animal Group Gulf ─────────────────────────────────────────────────────────────────────

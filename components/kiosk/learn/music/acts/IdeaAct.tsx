@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, ThumbsUp } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { say } from "@/lib/learn/audio";
 import { sfx } from "@/lib/learn/sfx";
-import { Chunk } from "../../kit";
 import type { ActProps } from "../../acts/common";
-import { HearButton } from "../../acts/common";
-import { Glyph, WithGlyphs } from "../../art/Glyph";
+import { FrameStage } from "../../acts/common";
+import { WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
 import { Bells, DrumPad, Keyboard, PlayButton, SoundOffNote } from "../kit/kit";
-import { MusicVisual } from "../kit/visual";
+import { MusicVisual, soundingPitches } from "../kit/visual";
 import { useWhenQuiet } from "./MelodyAct";
 
 // A music idea, taught with sound: each frame is one sentence (spoken for kids who can't read yet)
@@ -70,55 +68,41 @@ export function IdeaAct({ act, fx, onDone }: ActProps<"idea">) {
     }
   };
   const pads = f.pads?.length ? f.pads : [60, 62, 64, 67, 69];
+  // Where the picture IS the thing to play (bells with bells, keys with keys, a drum), there's one of it, and the
+  // notes being heard light up on the very bells a child taps.
+  const twin = (f.pad === "bells" && f.show?.show === "bells") || (f.pad === "keys" && f.show?.show === "keyboard") || (f.pad === "drum" && f.show?.show === "pics" && f.show.emoji === "🥁");
+  const show = twin ? undefined : f.show;
+  const sounding = twin ? soundingPitches(player.score, player.beat) : [];
+  const keys = f.show?.show === "keyboard" ? f.show : null;
+  // (A ladder is tall: what there is to play stands beside it, not under it.)
+  const beside = show?.show === "ladder" && !!f.pad;
   return (
-    <div className="flex w-full max-w-[1040px] flex-col items-center gap-4">
-      <span className="l-pop-in rounded-full bg-[#d9408f] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_#a8306e]">
-        <Glyph e="🎵" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> <WithGlyphs text={act.title} />
-      </span>
-      <SoundOffNote />
-      <div key={frame} className="l-scene-in relative flex min-h-[280px] w-full flex-col items-center justify-center gap-4 rounded-[32px] bg-white/95 px-5 py-6 shadow-[0_8px_0_rgba(0,40,80,0.16)]">
-        {f.show && <MusicVisual m={f.show} beat={player.beat} score={player.score} size={f.pad ? "md" : "lg"} />}
-        {f.pad === "drum" && <DrumPad size={f.show ? 210 : 250} drum="snare" />}
+    <FrameStage
+      e="🎵"
+      title={<WithGlyphs text={act.title} />}
+      note={<SoundOffNote />}
+      text={f.text}
+      at={frame}
+      of={last + 1}
+      pulse={heard}
+      onNext={next}
+      fresh
+      corner={f.sound && <PlayButton size={68} playing={player.playing} onClick={() => (player.playing ? player.stop() : player.play(f.sound!, { onEnd: () => setHeard(true) }))} />}
+    >
+      <div className={cn("l-scene-in flex max-w-[960px] items-center", beside ? "gap-10" : "flex-col gap-5")}>
+        {show && <MusicVisual m={show} beat={player.beat} score={player.score} size={f.pad ? "md" : "lg"} />}
+        {f.pad === "drum" && <DrumPad size={show ? 170 : 230} drum="snare" />}
         {f.pad === "bells" && (
-          <div className="w-full max-w-[640px]">
-            <Bells pitches={pads} tonic={60} height={f.show ? 170 : 220} />
+          <div style={{ width: Math.min(640, pads.length * 112) }}>
+            <Bells pitches={pads} tonic={60} lit={sounding} height={show && !beside ? 170 : 230} />
           </div>
         )}
         {f.pad === "keys" && (
-          <div className="w-full max-w-[720px]">
-            <Keyboard lo={keyLo(f.pads)} hi={keyHi(f.pads)} lit={f.pads ?? []} labels="letters" height={f.show ? 150 : 200} />
-          </div>
-        )}
-        {f.sound && (
-          <div className="absolute right-4 top-4">
-            <PlayButton size={68} playing={player.playing} onClick={() => (player.playing ? player.stop() : player.play(f.sound!, { onEnd: () => setHeard(true) }))} />
+          <div className="w-[720px]">
+            <Keyboard lo={keys?.lo ?? keyLo(f.pads)} hi={keys?.hi ?? keyHi(f.pads)} lit={[...(keys?.lit ?? f.pads ?? []), ...sounding]} held={sounding} labels={keys?.labels && keys.labels !== "none" ? keys.labels : "letters"} tonic={keys?.tonic} marks={keys?.marks} height={show ? 150 : 210} />
           </div>
         )}
       </div>
-      <div key={`t${frame}`} className="l-card-in relative flex w-full max-w-[880px] items-center gap-3 rounded-[24px] bg-[#fff0f7] px-5 py-4 shadow-[0_5px_0_#f5b8d6]">
-        <p className="flex-1 text-balance text-center font-display text-2xl font-bold leading-snug text-[#5b0f6e]">
-          <WithGlyphs text={f.text} />
-        </p>
-        <HearButton parts={[f.text]} size={56} label="Hear it again" />
-      </div>
-      <div className="flex items-center gap-3">
-        <span className="flex gap-1.5" aria-label={`part ${frame + 1} of ${last + 1}`}>
-          {act.frames.map((_, i) => (
-            <span key={i} className={cn("h-3 rounded-full transition-all", i === frame ? "w-8 bg-white" : i < frame ? "w-3 bg-white/80" : "w-3 bg-white/35")} />
-          ))}
-        </span>
-        <Chunk tone={frame < last ? "blue" : "green"} onClick={next} className={cn("flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold", heard && "l-pulse")}>
-          {frame < last ? (
-            <>
-              Next <ArrowRight className="h-7 w-7" strokeWidth={3} />
-            </>
-          ) : (
-            <>
-              Got it! <ThumbsUp className="h-7 w-7" strokeWidth={2.6} />
-            </>
-          )}
-        </Chunk>
-      </div>
-    </div>
+    </FrameStage>
   );
 }

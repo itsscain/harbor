@@ -1,15 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
-import { Volume2 } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Check, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { onColor } from "@/lib/kiosk/colors";
 import { partsKey, say, speakingNow, subscribeVoice, type Part } from "@/lib/learn/audio";
 import { sfx } from "@/lib/learn/sfx";
 import { ICON_ART, artUrl } from "./tank/art";
 import { Glyph } from "./art/Glyph";
 
-// Harbor Learn's building blocks: chunky press-down tiles, the replay-the-voice button, star
-// bursts, and a pointer-based drag that works with a five-year-old's finger.
+// Harbor Learn's building blocks: the button every screen uses (Chunk), the page header, the
+// replay-the-voice button, the little marks that go beside a word, star bursts, and a pointer-based
+// drag that works with a five-year-old's finger. What they're made of is written at the top of the
+// Learn block in app/globals.css.
 
 /** A shell — Harbor Learn's money — drawn the same everywhere shells are counted. */
 export function ShellIcon({ size = 22, className }: { size?: number; className?: string }) {
@@ -18,18 +21,24 @@ export function ShellIcon({ size = 22, className }: { size?: number; className?:
   return <img src={artUrl(ICON_ART.shell)} alt="" draggable={false} width={size} height={h} className={cn("pointer-events-none inline-block max-w-none shrink-0 select-none", className)} style={{ width: size, height: h }} />;
 }
 
-export type Tone = "white" | "blue" | "green" | "coral" | "gold" | "violet" | "teal" | "orange" | "ghost";
+/** What a button or tile is made of (app/globals.css "Harbor Learn — one design system"):
+ *  white = PAPER (a thing to read or pick) · glass = a quiet control on the water · ghost = the
+ *  lightest touch of glass · the rest = one hue as light (go, right, a subject, a warning). */
+export type Tone = "white" | "glass" | "blue" | "green" | "coral" | "gold" | "violet" | "teal" | "orange" | "ghost";
 
+// (Bright fills carry dark ink. Violet is the one that carries white, so it's a step deeper here
+// than the token.)
 const TONES: Record<Tone, { f: string; e: string; text: string }> = {
-  white: { f: "var(--l-card)", e: "var(--l-line)", text: "var(--l-ink)" },
-  blue: { f: "var(--l-blue)", e: "var(--l-blue-edge)", text: "#fff" },
-  green: { f: "var(--l-green)", e: "var(--l-green-edge)", text: "#fff" },
-  coral: { f: "var(--l-coral)", e: "var(--l-coral-edge)", text: "#fff" },
-  gold: { f: "var(--l-gold)", e: "var(--l-gold-edge)", text: "#5a3b00" },
-  violet: { f: "var(--l-violet)", e: "var(--l-violet-edge)", text: "#fff" },
-  teal: { f: "var(--l-teal)", e: "var(--l-teal-edge)", text: "#fff" },
-  orange: { f: "var(--l-orange)", e: "var(--l-orange-edge)", text: "#fff" },
-  ghost: { f: "rgba(255,255,255,0.22)", e: "rgba(0,40,80,0.18)", text: "#fff" },
+  white: { f: "var(--l-paper)", e: "rgba(19,35,58,0.1)", text: "var(--l-paper-ink)" },
+  glass: { f: "var(--l-card-2)", e: "rgba(0,0,0,0.28)", text: "var(--l-ink)" },
+  blue: { f: "var(--l-blue)", e: "var(--l-blue-edge)", text: "#05233b" },
+  green: { f: "var(--l-green)", e: "var(--l-green-edge)", text: "#04301f" },
+  coral: { f: "var(--l-coral)", e: "var(--l-coral-edge)", text: "#3d0d06" },
+  gold: { f: "var(--l-gold)", e: "var(--l-gold-edge)", text: "#4a3200" },
+  violet: { f: "#7a5ff0", e: "var(--l-violet-edge)", text: "#ffffff" },
+  teal: { f: "var(--l-teal)", e: "var(--l-teal-edge)", text: "#04302a" },
+  orange: { f: "var(--l-orange)", e: "var(--l-orange-edge)", text: "#451f03" },
+  ghost: { f: "rgba(255,255,255,0.1)", e: "rgba(0,0,0,0.2)", text: "#edf3fa" },
 };
 
 export function toneStyle(tone: Tone, extra?: CSSProperties): CSSProperties {
@@ -37,7 +46,18 @@ export function toneStyle(tone: Tone, extra?: CSSProperties): CSSProperties {
   return { "--f": t.f, "--e": t.e, color: t.text, ...extra } as CSSProperties;
 }
 
-/** A chunky tile/button that presses down under the finger. */
+/** "This becomes that", inside a line of words: an arrow that's drawn, never typed. */
+export function To({ className }: { className?: string }) {
+  return <ArrowRight className={cn("mx-[0.35em] inline-block h-[0.95em] w-[0.95em] align-[-0.12em] opacity-75", className)} strokeWidth={2.8} aria-label="becomes" />;
+}
+
+/** Yes or no, beside a word. */
+export function YesNo({ yes, className }: { yes: boolean; className?: string }) {
+  const Icon = yes ? Check : X;
+  return <Icon className={cn("inline-block h-[1em] w-[1em] align-[-0.14em]", className)} strokeWidth={3.4} aria-label={yes ? "yes" : "no"} />;
+}
+
+/** A tile or button: lit from above, it gives a little under the finger. */
 export function Chunk({
   tone = "white",
   className,
@@ -46,9 +66,83 @@ export function Chunk({
   ...rest
 }: ComponentProps<"button"> & { tone?: Tone }) {
   return (
-    <button type="button" className={cn("l-chunk", className)} style={toneStyle(tone, style)} {...rest}>
+    <button type="button" className={cn("l-chunk", tone === "white" && "l-paper", className)} style={toneStyle(tone, style)} {...rest}>
       {children}
     </button>
+  );
+}
+
+/**
+ * The head of every Learn page under the home: the way back, what this place is (its mark in its
+ * own hue, its name, one line under it) and, on the right, what belongs to this page (shells, a
+ * way to practice). The same on every screen, so a child always finds the way out in one place.
+ */
+export function LearnHead({ onBack, backLabel = "Back", mark, tone, title, sub, right, sticky = false, className }: { onBack: () => void; /** What the back button does, when "Back" isn't it. */ backLabel?: string; mark?: ReactNode; /** The place's hue (its mark is lit with it). */ tone?: string; title: ReactNode; sub?: ReactNode; right?: ReactNode; /** Stays at the top while the page scrolls under it. */ sticky?: boolean; className?: string }) {
+  return (
+    <header className={cn("l-head", sticky && "l-head--sticky", className)} style={tone ? ({ "--tone": tone } as CSSProperties) : undefined}>
+      <button type="button" onClick={onBack} aria-label={backLabel} className="l-pill" data-round>
+        <ArrowLeft className="h-6 w-6" strokeWidth={2.6} />
+      </button>
+      {mark && (
+        <span className="l-head__mark" aria-hidden>
+          {mark}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <h1 className="l-head__title">{title}</h1>
+        {sub && <p className="l-head__sub">{sub}</p>}
+      </div>
+      {right && <div className="flex shrink-0 items-center gap-2.5">{right}</div>}
+    </header>
+  );
+}
+
+/** The face of a piece that wears a color from the data (a note, a chord, a part of a song, a bell): lit from
+ *  above, with an edge in a deeper shade of its own color. The same light as a code block, and never a dark outline. */
+export const pieceFace = (color: string): CSSProperties => ({
+  background: `linear-gradient(180deg, color-mix(in srgb, #ffffff 17%, ${color}), ${color} 62%)`,
+  boxShadow: `inset 0 1.5px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 color-mix(in srgb, ${color} 74%, #14203a), 0 0 0 1px color-mix(in srgb, ${color} 72%, #14203a), 0 9px 14px -9px rgba(2, 8, 18, 0.6)`,
+  color: onColor(color),
+});
+
+/** Shows a picture that is only looked at (a map, a drawing) as large as its box allows: up to
+ *  `most` times the size it was drawn for, and smaller when the wall is short. */
+export function Grow({ children, most = 1.4, least = 0.5, steady = false, className }: { children: ReactNode; most?: number; least?: number; steady?: boolean; className?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const item = useRef<HTMLDivElement>(null);
+  const boxed = useRef("");
+  const [k, setK] = useState(1);
+  useLayoutEffect(() => {
+    const b = box.current;
+    const i = item.current;
+    if (!b || !i) return;
+    const fit = () => {
+      if (!i.offsetWidth || !i.offsetHeight) return;
+      const next = Math.max(least, Math.min(most, b.clientWidth / i.offsetWidth, b.clientHeight / i.offsetHeight));
+      // (Steady: the same picture as it goes on. It may come down to make room, never grow back, so a robot
+      // doesn't change size from one frame to the next.)
+      const now = `${b.clientWidth}x${b.clientHeight}`;
+      const hold = steady && boxed.current === now;
+      boxed.current = now;
+      setK((cur) => {
+        const to = Math.abs(cur - next) < 0.015 ? cur : Math.floor(next * 100) / 100;
+        return hold ? Math.min(cur, to) : to;
+      });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(b);
+    ro.observe(i);
+    return () => ro.disconnect();
+  }, [most, least, steady]);
+  return (
+    <div ref={box} className={cn("relative h-full w-full", className)}>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div ref={item} className="w-max shrink-0" style={k === 1 ? undefined : { transform: `scale(${k})` }}>
+          {children}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -133,6 +227,11 @@ export function BurstLayer({ bursts }: { bursts: Burst[] }) {
 // ── Drag ─────────────────────────────────────────────────────────────────────────────────
 /** Pointer drag for one element: it follows the finger, and on release we report what it was
  *  dropped on (the nearest [data-drop] under the finger). A quick touch without moving is a tap. */
+/** How much the lesson's stage is showing an activity larger than it was laid out (LessonPlayer's
+ *  FitStage). A dragged tile moves in its own, un-scaled space, so it divides by this to stay
+ *  under the finger. */
+export const stageScale = { value: 1 };
+
 export function useDrag(opts: { onDrop?: (target: HTMLElement | null) => void; onTap?: () => void; onLift?: () => void; disabled?: boolean }) {
   const ref = useRef<HTMLElement | null>(null);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -147,7 +246,7 @@ export function useDrag(opts: { onDrop?: (target: HTMLElement | null) => void; o
     const el = ref.current;
     if (el) {
       el.style.transform = "";
-      el.style.transition = "transform 220ms cubic-bezier(0.34,1.56,0.64,1)";
+      el.style.transition = "transform 320ms var(--ease-tide, cubic-bezier(0.22,1,0.36,1))";
     }
     start.current = null;
     moved.current = false;
@@ -179,7 +278,8 @@ export function useDrag(opts: { onDrop?: (target: HTMLElement | null) => void; o
       }
       if (moved.current) {
         el.style.transition = "none";
-        el.style.transform = `translate(${dx}px, ${dy}px) scale(1.08) rotate(${Math.max(-6, Math.min(6, dx / 30))}deg)`;
+        const k = stageScale.value || 1;
+        el.style.transform = `translate(${dx / k}px, ${dy / k}px) scale(1.06) rotate(${Math.max(-4, Math.min(4, dx / 40))}deg)`;
       }
     },
     onPointerUp: (e: React.PointerEvent<HTMLElement>) => {

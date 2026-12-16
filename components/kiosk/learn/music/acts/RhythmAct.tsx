@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
-import { Ear, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SAY } from "@/lib/learn/script";
 import { sfx } from "@/lib/learn/sfx";
@@ -14,7 +14,7 @@ import { Chunk } from "../../kit";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { GlyphRow, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
-import { DrumPad, MiniPlay, SoundOffNote } from "../kit/kit";
+import { DrumPad, MiniPlay, Remark, SoundOffNote, Turn } from "../kit/kit";
 import { RhythmStrip } from "../kit/notation";
 import { useShortScreen, useTapGuard } from "../kit/layout";
 import { useWhenQuiet } from "./MelodyAct";
@@ -134,7 +134,7 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
     if (m >= TRIES) {
       // Together: play it with the light, then move on.
       later(() => {
-        setMsg("Let's hear it together!");
+        setMsg("Let's hear it together.");
         listen(() => later(() => onDone(m), 600));
       }, 1800);
     }
@@ -191,7 +191,7 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
     <div className={cn("flex w-full max-w-[1000px] flex-col items-center", short ? "gap-3" : "gap-4")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
-      <div className="relative flex min-h-[150px] w-full items-center justify-center gap-4 rounded-[30px] bg-white/95 px-5 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+      <div className="relative flex min-h-[150px] w-full items-center justify-center gap-4 l-paper rounded-[30px] px-5 py-4">
         <div className="flex min-w-0 flex-1 items-center justify-center">
           {showStrip ? (
             <RhythmStrip cells={cells} style={style!} syllables meter={meter} active={active} marks={stripMarks} height={fx.voice === "all" ? 168 : 140} sylSize={fx.voice === "keys" ? 15 : 18} />
@@ -203,7 +203,7 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
         {!echo && (
           <div className="flex w-[76px] shrink-0 items-center justify-center self-stretch">
             {count !== null ? (
-              <span key={count} className="m-count font-display text-[84px] font-black leading-none text-[#ff4d8d] drop-shadow-[0_3px_0_#ffc6df]" style={{ "--beat": `${(60 / a.bpm) * (bar / pulses(meter).length)}s` } as CSSProperties}>
+              <span key={count} className="m-count font-display text-[84px] font-extrabold leading-none text-[var(--l-pink-ink)]" style={{ "--beat": `${(60 / a.bpm) * (bar / pulses(meter).length)}s` } as CSSProperties}>
                 {count}
               </span>
             ) : (
@@ -214,29 +214,29 @@ function EchoRead({ act: a, fx, onDone }: ActProps<"rhythm">) {
       </div>
       <div className="flex h-10 items-center justify-center">
         {msg ? (
-          <span key={msg + misses} className={cn("l-pop-in rounded-full px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", phase === "done" ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>{msg}</span>
+          <Remark key={msg + misses} tone={phase === "done" ? "good" : "bad"}>{msg}</Remark>
         ) : phase === "listen" ? (
-          <span className="flex items-center gap-2 rounded-full bg-white/95 px-5 py-1.5 font-display text-xl font-extrabold text-[var(--l-ink)]"><Ear className="h-6 w-6" /> Listen…</span>
+          <Turn>Listen…</Turn>
         ) : phase === "tap" ? (
-          <span className="l-pop-in rounded-full bg-[#ff6fb5] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_#d9408f]">Your turn! Tap it back</span>
+          <Turn go>Your turn. Tap it back</Turn>
         ) : phase === "play" ? (
-          <span className="rounded-full bg-[#ff6fb5] px-5 py-1.5 font-display text-xl font-extrabold text-white">Play!</span>
+          <Turn go>Play</Turn>
         ) : null}
       </div>
       <div className="flex items-center gap-6">
         <DrumPad drum={a.drum ?? "bongo"} onHit={onTap} size={drumSize(fx.voice === "all" ? 250 : 220, short)} disabled={busy || phase === "done"} />
         <div className="flex flex-col items-center gap-3">
           {!echo && (phase === "intro" || phase === "result") && misses < TRIES && (
-            <Chunk tone="green" onClick={() => (sfx("pick"), setMsg(null), startRead())} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold">
-              {misses ? <RotateCcw className="h-7 w-7" strokeWidth={3} /> : null} {misses ? "Again" : "Ready? Go!"}
+            <Chunk tone="green" onClick={() => (sfx("pick"), setMsg(null), startRead())} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full">
+              {misses ? <RotateCcw className="h-7 w-7" strokeWidth={3} /> : null} {misses ? "Again" : "Start"}
             </Chunk>
           )}
           {echo && phase === "result" && misses < TRIES && (
-            <Chunk tone="blue" onClick={() => (sfx("pick"), setMsg(null), startEcho())} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold">
+            <Chunk tone="blue" onClick={() => (sfx("pick"), setMsg(null), startEcho())} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full">
               <RotateCcw className="h-7 w-7" strokeWidth={3} /> Hear it again
             </Chunk>
           )}
-          <span className="font-display text-lg font-bold text-white/90">Try {Math.min(TRIES, misses + 1)} of {TRIES}</span>
+          <span className="font-display text-base font-semibold text-[var(--l-ink-2)]">Try {Math.min(TRIES, misses + 1)} of {TRIES}</span>
         </div>
       </div>
     </div>
@@ -254,8 +254,8 @@ function EchoDots({ n, taps, marks, listening, beat, durs }: { n: number; taps: 
     <div className="flex items-center gap-3" aria-label={`${n} notes`}>
       {Array.from({ length: n }, (_, k) => {
         const mk = marks?.[k];
-        const bg = mk === "good" ? "#3ccf6e" : mk === "miss" ? "#ff7363" : mk ? "#ffc83d" : k < taps ? "#ff6fb5" : k === cur ? "#ff4d8d" : "#ffe3f0";
-        return <span key={k} className={cn("block h-12 w-12 rounded-full border-[4px] border-[#2a2f45] transition-transform duration-100", k === cur && "scale-125")} style={{ background: bg }} />;
+        const bg = mk === "good" ? "var(--l-green)" : mk === "miss" ? "var(--l-coral)" : mk ? "var(--l-gold)" : k < taps ? "var(--l-pink)" : k === cur ? "var(--l-pink-edge)" : "#ffffff";
+        return <span key={k} className={cn("block h-12 w-12 rounded-full border-[2.5px] border-[rgba(19,35,58,0.45)] transition-transform duration-100", k === cur && "scale-125")} style={{ background: bg }} />;
       })}
     </div>
   );
@@ -282,7 +282,7 @@ function BeatTap({ act: a, fx, onDone }: ActProps<"rhythm">) {
    *  like) — then on we go. */
   const together = (m: number) => {
     const run = ++runRef.current;
-    setMsg("Let's do it together!");
+    setMsg("Let's do it together.");
     setPhase("together");
     player.play(a.music ?? clicks(need + warm + 2, a.bpm), { loop: true });
     later(() => {
@@ -354,21 +354,21 @@ function BeatTap({ act: a, fx, onDone }: ActProps<"rhythm">) {
       <SoundOffNote />
       <div className="flex items-center gap-2" aria-label={`${counted} of ${need} beats`}>
         {Array.from({ length: need }, (_, k) => (
-          <span key={k} className={cn("h-5 w-5 rounded-full border-[3px] border-white transition-colors", k < counted ? "bg-[#ff6fb5]" : "bg-white/30")} />
+          <span key={k} className={cn("h-[18px] w-[18px] rounded-full transition-colors", k < counted ? "bg-[var(--l-pink)]" : "bg-[rgba(214,228,245,0.16)] shadow-[inset_0_0_0_1.5px_rgba(214,228,245,0.32)]")} />
         ))}
       </div>
-      <div className="flex h-10 items-center">{msg && <span key={msg + misses} className={cn("l-pop-in rounded-full px-5 py-1.5 font-display text-xl font-extrabold text-white", phase === "done" ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>{msg}</span>}</div>
+      <div className="flex h-10 items-center">{msg && <Remark key={msg + misses} tone={phase === "done" ? "good" : phase === "together" ? "tip" : "bad"}>{msg}</Remark>}</div>
       <div className="relative">
         {/* The scaffold: a ring flashes on every beat (it fades out as kids grow — but it's always
             there when we keep the beat together). */}
-        {(a.scaffold !== false || phase === "together") && pulse >= 0 && <span key={pulse} className="m-beat-glow pointer-events-none absolute inset-[-4%] rounded-full" style={{ "--beat": `${spb}s` } as CSSProperties} aria-hidden />}
-        <DrumPad drum={a.drum ?? "kick"} onHit={onTap} size={drumSize(fx.voice === "all" ? 270 : 240, short)} disabled={!beating} color="#8b6cff" />
+        {(a.scaffold !== false || phase === "together") && pulse >= 0 && <span key={pulse} className="m-beat-glow pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[116%] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ "--beat": `${spb}s` } as CSSProperties} aria-hidden />}
+        <DrumPad drum={a.drum ?? "kick"} onHit={onTap} size={drumSize(fx.voice === "all" ? 270 : 240, short)} disabled={!beating} color="#7a5fe6" />
       </div>
-      <span className="font-display text-lg font-bold text-white/90">
+      <span className="mt-7 font-display text-[18px] font-semibold tabular-nums text-[var(--l-ink-2)]">
         {hits} {hits === 1 ? "tap" : "taps"}
       </span>
       {phase === "result" && misses < TRIES && (
-        <Chunk tone="green" onClick={() => (sfx("pick"), start())} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold">
+        <Chunk tone="green" onClick={() => (sfx("pick"), start())} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full">
           <RotateCcw className="h-7 w-7" strokeWidth={3} /> Again
         </Chunk>
       )}
@@ -471,7 +471,7 @@ function Syllables({ act: a, fx, onDone }: ActProps<"rhythm">) {
     <div className={cn("flex w-full max-w-[900px] flex-col items-center", short ? "gap-3" : "gap-4")}>
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
-      <button type="button" onClick={() => sayWord(i)} className="l-pop-in flex flex-col items-center gap-2 rounded-[30px] bg-white/95 px-8 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]" aria-label={`Hear ${w.text}`}>
+      <button type="button" onClick={() => sayWord(i)} className="l-pop-in flex flex-col items-center gap-2 l-paper rounded-[30px] px-8 py-4" aria-label={`Hear ${w.text}`}>
         {w.emoji && <GlyphRow s={w.emoji} size={120} />}
         {fx.voice !== "all" && (
           <span className="font-reading text-4xl font-bold text-[var(--l-ink)]">
@@ -484,16 +484,16 @@ function Syllables({ act: a, fx, onDone }: ActProps<"rhythm">) {
           <span
             key={k}
             className={cn(
-              "l-pop-in block h-11 w-11 rounded-full border-[4px] border-[#2a2f45] transition-colors",
-              show === "together" ? (k <= lit ? "bg-[#3ccf6e]" : "bg-white/70") : show === "wrong" ? (k < w.syllables ? "bg-[#ffc83d]" : "bg-[#ff7363]") : show === "right" ? "bg-[#3ccf6e]" : "bg-[#ff6fb5]",
+              "l-pop-in block h-11 w-11 rounded-full transition-colors",
+              show === "together" ? (k <= lit ? "bg-[var(--l-green)]" : "bg-[rgba(214,228,245,0.22)]") : show === "wrong" ? (k < w.syllables ? "bg-[var(--l-gold)]" : "bg-[var(--l-coral)]") : show === "right" ? "bg-[var(--l-green)]" : "bg-[var(--l-pink)]",
             )}
           />
         ))}
-        {show === "together" && <span className="l-pop-in ml-2 rounded-full bg-[var(--l-orange)] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]">Let&rsquo;s tap it together!</span>}
+        {show === "together" && <Remark tone="tip" className="ml-2">Let&rsquo;s tap it together</Remark>}
       </div>
       {/* Tapping along while we tap it together is welcome (it isn't counted). */}
       <DrumPad drum="conga" onHit={onTap} size={drumSize(fx.voice === "all" ? 250 : 220, short)} disabled={!!show && show !== "together"} color="#22c59b" />
-      <span className="font-display text-lg font-bold text-white/90">Word {i + 1} of {words.length}</span>
+      <span className="font-display text-base font-semibold text-[var(--l-ink-2)]">Word {i + 1} of {words.length}</span>
     </div>
   );
 }

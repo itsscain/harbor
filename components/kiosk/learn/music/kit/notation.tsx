@@ -100,6 +100,7 @@ export function Staff({
   ghostStep,
   placed,
   colored,
+  center,
   className,
 }: {
   notes: StaffNote[];
@@ -119,6 +120,8 @@ export function Staff({
   placed?: number[];
   /** Color noteheads by pitch (boomwhacker colors). */
   colored?: boolean;
+  /** One note by itself: put it in the middle of the room after the clef. */
+  center?: boolean;
   className?: string;
 }) {
   const bottom = BOTTOM_LINE[clef];
@@ -178,6 +181,7 @@ export function Staff({
     }
   }
   const width = Math.max(minWidth, x + 14);
+  if (center && items.length === 1) items[0].x += Math.round((width - x - 14) / 2);
   // Beam groups: consecutive flagged notes inside the same beat.
   const groups: number[][] = [];
   {

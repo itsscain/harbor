@@ -29,23 +29,23 @@ export function MySongs({ songs, current, onOpen, onNew, onDelete }: { songs: St
   };
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-      <button type="button" onClick={() => (sfx("pick"), onNew())} className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[26px] border-[4px] border-dashed border-[#e3b8f2] bg-[#fcf3ff] font-display text-2xl font-extrabold text-[#a43fc4] transition-transform active:translate-y-0.5">
-        <Plus className="h-12 w-12" strokeWidth={3} /> New song
+      <button type="button" onClick={() => (sfx("pick"), onNew())} className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[26px] border-[2.5px] border-dashed border-[var(--l-violet)]/55 bg-[var(--l-violet)]/10 font-display text-[22px] font-bold text-[var(--l-violet-ink)] transition-transform active:translate-y-0.5">
+        <Plus className="h-11 w-11" strokeWidth={2.6} /> New song
       </button>
       {!songs.length && (
         <div className="col-span-1 flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-[26px] bg-[var(--l-card-2)] p-6 text-center sm:col-span-2 lg:col-span-3">
           <Glyph e="🎶" size={72} />
-          <p className="max-w-[420px] text-balance font-display text-xl font-extrabold leading-snug text-[var(--l-ink)]">Your songs live here. Make a beat or a tune, then tap Keep it!</p>
+          <p className="max-w-[420px] text-balance font-display text-[19px] font-bold leading-snug text-[var(--l-ink)]">Your songs live here. Make a beat or a tune, then tap Keep it.</p>
         </div>
       )}
       {songs.map((s) => {
         const c = songColor(s.id);
         const on = playing === s.id;
         return (
-          <div key={s.id} className={cn("l-rise flex flex-col overflow-hidden rounded-[26px] bg-white shadow-[0_8px_0_rgba(90,20,80,0.2)]", current === s.id && "ring-4 ring-[#ff6fb5]")}>
-            <button type="button" onClick={() => toggle(s)} className="relative flex h-[150px] items-center justify-center" style={{ background: `radial-gradient(circle at 30% 25%, #ffffff66, transparent 50%), linear-gradient(140deg, ${c}, #c04fe6)` }} aria-label={on ? `Stop ${s.title}` : `Play ${s.title}`}>
+          <div key={s.id} className={cn("l-rise flex flex-col overflow-hidden rounded-[26px] bg-white shadow-[inset_0_0_0_1px_rgba(19,35,58,0.1)]", current === s.id && "ring-[3px] ring-[var(--l-pink-edge)]")}>
+            <button type="button" onClick={() => toggle(s)} className="relative flex h-[150px] items-center justify-center" style={{ background: `radial-gradient(120% 90% at 24% 6%, rgba(255,255,255,0.4), transparent 60%), linear-gradient(160deg, ${c}, color-mix(in srgb, ${c} 62%, #14213a))` }} aria-label={on ? `Stop ${s.title}` : `Play ${s.title}`}>
               <Glyph e={coverPic(s.title)} size={96} className={cn(on && "m-groove")} />
-              <span className="absolute bottom-2 right-2 flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-[#d9408f] shadow-[0_4px_0_rgba(0,0,0,0.2)]">
+              <span className="absolute bottom-2 right-2 flex h-12 w-12 items-center justify-center rounded-full bg-[#fffdf9] text-[var(--l-pink-ink)] shadow-[0_8px_16px_-6px_rgba(0,0,0,0.6)]">
                 {on ? <Square className="h-5 w-5" fill="currentColor" strokeWidth={0} /> : <Play className="ml-0.5 h-6 w-6" fill="currentColor" strokeWidth={0} />}
               </span>
             </button>

@@ -12,7 +12,7 @@ import { arpeggio, chordSound, melody } from "@/lib/learn/mus/score";
 import { Chunk } from "../../kit";
 import { HearButton, PromptRow, spoken, useLater, useSpokenPrompt, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
-import { Keyboard, SoundOffNote } from "../kit/kit";
+import { Keyboard, Remark, SoundOffNote, Tip } from "../kit/kit";
 import { NoGlide, clock, isBlackKey, noteWords, soundingAt, useWhenQuiet } from "./MelodyAct";
 
 // The keyboard, up close:
@@ -90,19 +90,19 @@ function KeyLayer({ lo, hi, right = [], held = [], given = [], nudge }: { lo: nu
           <div key={b.m} data-key={b.m} className="absolute top-0" style={{ left: `${b.left}%`, width: `${b.width}%`, height: `${b.height}%` }}>
             {ok &&
               (b.black ? (
-                <span className="l-pop-in absolute inset-0 rounded-b-[8px] border-[3px] border-[#5cf28f] shadow-[0_0_18px_rgba(60,207,110,0.95)]" />
+                <span className="l-pop-in absolute inset-0 rounded-b-[8px] border-[3px] border-[var(--l-green)] shadow-[0_0_18px_rgba(59,207,142,0.9)]" />
               ) : (
-                <span className="l-pop-in absolute inset-x-[7%] bottom-[3%] top-[63%] rounded-[12px] border-[4px] border-[#25a552] bg-[#3ccf6e]/25 shadow-[0_0_18px_rgba(60,207,110,0.9)]" />
+                <span className="l-pop-in absolute inset-x-[7%] bottom-[3%] top-[63%] rounded-[12px] border-[3px] border-[var(--l-green-edge)] bg-[var(--l-green)]/25 shadow-[0_0_18px_rgba(59,207,142,0.8)]" />
               ))}
             {ok && (
-              <span className={cn("l-pop-in absolute left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full bg-[#3ccf6e] shadow-[0_2px_0_#25a552]", b.black ? "top-[58%]" : "top-[57%]")}>
-                <Check className="h-4.5 w-4.5 text-white" strokeWidth={3.6} />
+              <span className={cn("l-pop-in absolute left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full bg-[var(--l-green)] text-[#04301f] shadow-[0_3px_8px_-2px_rgba(0,0,0,0.5)]", b.black ? "top-[58%]" : "top-[57%]")}>
+                <Check className="h-4.5 w-4.5" strokeWidth={3.6} />
               </span>
             )}
             {!ok && isHeld && (
               <span
                 key={nudge?.m === b.m ? nudge.k : 0}
-                className={cn("absolute left-1/2 flex -translate-x-1/2 items-center justify-center rounded-full border-[3px] border-white shadow-[0_2px_4px_rgba(0,30,60,0.35)]", isGiven ? "h-7 w-7 bg-[var(--l-violet)]" : "l-pop-in h-5 w-5 bg-[#ff4d8d]", b.black ? "top-[60%]" : "top-[44%]", nudge?.m === b.m && "l-shake")}
+                className={cn("absolute left-1/2 flex -translate-x-1/2 items-center justify-center rounded-full border-[3px] border-white shadow-[0_2px_4px_rgba(0,30,60,0.35)]", isGiven ? "h-7 w-7 bg-[var(--l-violet)]" : "l-pop-in h-5 w-5 bg-[var(--l-pink)]", b.black ? "top-[60%]" : "top-[44%]", nudge?.m === b.m && "l-shake")}
               >
                 {isGiven && <Lock className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
               </span>
@@ -118,7 +118,7 @@ function MsgPill({ msg, k, hearable }: { msg: Msg | null; k: number; hearable: b
   if (!msg) return null;
   return (
     <span key={msg.text + k} className="l-pop-in flex items-center gap-2">
-      <span className={cn("max-w-[820px] text-balance rounded-[22px] px-5 py-1.5 text-center font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.tone === "good" ? "bg-[var(--l-green)]" : msg.tone === "oops" ? "bg-[var(--l-orange)]" : "bg-[var(--l-violet)]")}>{msg.text}</span>
+      <Remark tone={msg.tone === "good" ? "good" : msg.tone === "oops" ? "bad" : "tip"}>{msg.text}</Remark>
       {hearable && <HearButton parts={[msg.text]} size={56} label="Hear it" />}
     </span>
   );
@@ -163,12 +163,12 @@ function FindKeys({ act: a, fx, onDone }: ActProps<"keys">) {
       setFound(next);
       if (goals.every((x) => next.some((f) => goalOf(f) === x))) {
         setDone(true);
-        setMsg({ text: goals.length > 1 ? "You found them all!" : `Yes — that's ${spelledName(m)}!`, tone: "good" });
+        setMsg({ text: goals.length > 1 ? "You found them all." : `Yes. That's ${spelledName(m)}.`, tone: "good" });
         fx.right(anchor(m), voiced && goals.length === 1 ? [noteWords(spelledName(m))] : []);
         later(() => finish(missRef.current), 1500);
       } else {
         fx.burst(anchor(m), "star", 6);
-        setMsg({ text: `${spelledName(m)}! Now find the ${goals.length - next.length === 1 ? "last one" : "next one"}.`, tone: "good" });
+        setMsg({ text: `${spelledName(m)}. Now find the ${goals.length - next.length === 1 ? "last one" : "next one"}.`, tone: "good" });
       }
       return;
     }
@@ -181,7 +181,7 @@ function FindKeys({ act: a, fx, onDone }: ActProps<"keys">) {
     const f = missRef.current + 1;
     missRef.current = f;
     setMisses(f);
-    setMsg({ text: `That's ${spelledName(m)}.${f >= 2 ? " Look for the glowing key!" : " Try again!"}`, tone: "oops" });
+    setMsg({ text: `That's ${spelledName(m)}.${f >= 2 ? " Look for the glowing key." : " Try again."}`, tone: "oops" });
     fx.wrong(anchor(m));
   };
 
@@ -198,9 +198,9 @@ function FindKeys({ act: a, fx, onDone }: ActProps<"keys">) {
         {msg ? (
           <MsgPill msg={msg} k={misses * 10 + found.length} hearable={false} />
         ) : goals.length > 1 ? (
-          <span className="rounded-full bg-white/95 px-5 py-1.5 font-display text-xl font-extrabold text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.15)]">
+          <Tip>
             Found {found.length} of {goals.length}
-          </span>
+          </Tip>
         ) : null}
       </div>
       <div ref={boardRef} className="relative w-full" style={{ maxWidth: Math.min(1100, whites * (little ? 104 : 86)) }}>
@@ -309,7 +309,7 @@ function BuildKeys({ act: a, fx, onDone }: ActProps<"keys">) {
       setNudge((n) => ({ m, k: (n?.k ?? 0) + 1 }));
       if (!toldLock.current) {
         toldLock.current = true;
-        setMsg({ text: "That key is given — build on it!", tone: "info" });
+        setMsg({ text: "That key is given. Build on it.", tone: "info" });
       }
       return;
     }
@@ -341,18 +341,18 @@ function BuildKeys({ act: a, fx, onDone }: ActProps<"keys">) {
    *  are missing (named from the second check), or how big the interval is. */
   const explain = (v: Verdict, k: number, h: number[]): string => {
     if (task === "interval") {
-      if (h.length !== 2) return `An interval is two notes — you're holding ${h.length}.`;
+      if (h.length !== 2) return `An interval is two notes. You're holding ${h.length}.`;
       const span = h[1] - h[0];
       const want = answer[answer.length - 1] - answer[0];
-      if (span !== want) return `That's ${sizeName(span)} — you need ${sizeName(want)}.${k >= 2 && v.missing.length ? ` Try ${list(v.missing)}.` : ""}`;
-      return `Right size! Now start on ${list([v.missing[0] ?? answer[0]])}.`;
+      if (span !== want) return `That's ${sizeName(span)}. You need ${sizeName(want)}.${k >= 2 && v.missing.length ? ` Try ${list(v.missing)}.` : ""}`;
+      return `Right size. Now start on ${list([v.missing[0] ?? answer[0]])}.`;
     }
     const samePcs = new Set(h.map(pcOf)).size === new Set(answer.map(pcOf)).size && h.every((m) => answer.some((x) => pcOf(x) === pcOf(m)));
-    if (task === "scale" && samePcs && !v.extra.length) return `Right notes! A scale goes up in order — start on ${nm(answer[0])} and end on ${nm(answer[answer.length - 1])}.`;
+    if (task === "scale" && samePcs && !v.extra.length) return `Right notes. A scale goes up in order: start on ${nm(answer[0])} and end on ${nm(answer[answer.length - 1])}.`;
     const out: string[] = [];
-    if (v.extra.length) out.push(`${list(v.extra)} ${new Set(v.extra.map(nm)).size > 1 ? "don't" : "doesn't"} belong — take ${v.extra.length > 1 ? "them" : "it"} out.`);
+    if (v.extra.length) out.push(`${list(v.extra)} ${new Set(v.extra.map(nm)).size > 1 ? "don't" : "doesn't"} belong. Take ${v.extra.length > 1 ? "them" : "it"} out.`);
     if (v.missing.length) out.push(k >= 2 ? `You still need ${list(v.missing)}.` : v.missing.length === 1 ? "One note is still missing." : `${v.missing.length} notes are still missing.`);
-    return out.join(" ") || "Not quite — look again.";
+    return out.join(" ") || "Not quite. Look again.";
   };
   const afterWin = (m: number, alwaysWhy: boolean) => {
     if (!alive.current) return;
@@ -362,7 +362,7 @@ function BuildKeys({ act: a, fx, onDone }: ActProps<"keys">) {
   const win = (el: HTMLElement) => {
     setPhase("won");
     setBad([]);
-    setMsg({ text: `That's it! ${held.map(nm).join(" – ")}`, tone: "good" });
+    setMsg({ text: `That's it: ${held.map(nm).join(" – ")}`, tone: "good" });
     fx.right(el);
     const notes = [...held];
     whenQuiet(() => {
@@ -413,18 +413,18 @@ function BuildKeys({ act: a, fx, onDone }: ActProps<"keys">) {
       {/* What's being held. */}
       <div className="flex min-h-12 flex-wrap items-center justify-center gap-2">
         {held.length === 0 ? (
-          <span className="font-display text-xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">Tap keys to hold them — tap again to let go.</span>
+          <Tip>Tap a key to hold it. Tap it again to let go.</Tip>
         ) : a.labels || !editing ? (
           held.map((m) => (
-            <span key={m} className={cn("l-pop-in flex items-center gap-1 rounded-full px-4 py-1 font-display text-2xl font-extrabold text-white shadow-[0_3px_0_rgba(0,40,80,0.2)]", bad.includes(m) ? "bg-[var(--l-coral)]" : given.includes(m) ? "bg-[var(--l-violet)]" : "bg-[#ff4d8d]")}>
+            <span key={m} className={cn("l-pop-in flex items-center gap-1 rounded-full px-4 py-1 font-display text-[22px] font-extrabold text-white", bad.includes(m) ? "bg-[#b4422f]" : given.includes(m) ? "bg-[var(--l-violet-edge)]" : "bg-[var(--l-pink-edge)]")}>
               {given.includes(m) && <Lock className="h-4 w-4" strokeWidth={3} />}
               {nm(m)}
             </span>
           ))
         ) : (
-          <span className="rounded-full bg-white/95 px-5 py-1.5 font-display text-xl font-extrabold text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.15)]">
+          <Tip>
             Holding {held.length} {held.length === 1 ? "key" : "keys"}
-          </span>
+          </Tip>
         )}
       </div>
       <div className="relative w-full" style={{ maxWidth: Math.min(1100, whites * (little ? 100 : 82)) }}>
@@ -437,13 +437,13 @@ function BuildKeys({ act: a, fx, onDone }: ActProps<"keys">) {
         <MsgPill msg={msg} k={checks} hearable={voiced && msg?.tone === "oops"} />
       </div>
       <div className="flex items-center justify-center gap-3">
-        <Chunk tone="violet" disabled={!held.length} onClick={playHeld} className={cn("flex h-16 items-center gap-2 px-6 font-display text-2xl font-extrabold", !held.length && "opacity-50")}>
+        <Chunk tone="violet" disabled={!held.length} onClick={playHeld} className={cn("flex h-16 items-center gap-2 px-6 font-display text-2xl font-extrabold rounded-full", !held.length && "opacity-50")}>
           {player.playing ? <Square className="h-6 w-6 fill-current" strokeWidth={0} /> : <Play className="h-7 w-7 fill-current" strokeWidth={0} />} {player.playing ? "Stop" : "Play"}
         </Chunk>
-        <Chunk tone="white" disabled={!editing || held.length === given.length} onClick={clear} className={cn("flex h-16 items-center gap-2 px-6 font-display text-xl font-extrabold text-[var(--l-ink-2)]", (!editing || held.length === given.length) && "opacity-50")}>
+        <Chunk tone="white" disabled={!editing || held.length === given.length} onClick={clear} className={cn("flex h-16 items-center gap-2 px-6 font-display text-xl font-extrabold text-[var(--l-ink-2)] rounded-full", (!editing || held.length === given.length) && "opacity-50")}>
           <Eraser className="h-6 w-6" strokeWidth={2.6} /> Clear
         </Chunk>
-        <Chunk tone="green" disabled={!ready} onClick={(e) => check(e.currentTarget)} className={cn("flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold", ready ? "l-pulse" : "opacity-60")}>
+        <Chunk tone="green" disabled={!ready} onClick={(e) => check(e.currentTarget)} className={cn("flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full", ready ? "l-pulse" : "opacity-60")}>
           <Check className="h-8 w-8" strokeWidth={3.2} /> Check
         </Chunk>
       </div>

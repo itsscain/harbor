@@ -5,7 +5,7 @@ import { Pet, type PetReact } from "./boat/Pet";
 import { SideBoat } from "./KidBoat";
 import { LessonBackdrop, SeaLane } from "./LessonScene";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Anchor, Ear, Flame, Lightbulb, Play, ScrollText, Star, Target, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Activity, Lesson } from "@/lib/learn/types";
 import type { BoatLook } from "@/lib/learn/meta";
@@ -18,6 +18,7 @@ import { COMBO, PRAISE, RETRY, SAY, lessonClipKeys, type VoiceLevel } from "@/li
 import { partsKey, preload, say, speakingNow, stopVoice, subscribeVoice, type Part } from "@/lib/learn/audio";
 import { sfx, buzz } from "@/lib/learn/sfx";
 import { BurstLayer, Chunk, ShellIcon, useBursts } from "./kit";
+import { FitStage } from "./FitStage";
 import { VoiceCtx, type LessonFx } from "./acts/common";
 import { MeetAct, FindLetterAct, FirstSoundAct, RhymeAct, ReadWordAct, BuildAct, BlendAct, PopAct, SentenceAct } from "./acts/ReadingActs";
 import { TraceAct } from "./acts/TraceAct";
@@ -349,7 +350,7 @@ export function LessonPlayer({
     comboRef.current = 0;
     setCombo(0);
     setPetReact({ mood: "oops", k: Date.now() });
-    setBubble({ text: "Try again!", k: Date.now(), good: false });
+    setBubble({ text: "Try again", k: Date.now(), good: false });
     sfx("wrong");
     buzz([0, 30, 40, 30]);
     guard();
@@ -496,18 +497,21 @@ export function LessonPlayer({
     };
   }, [listening, i]);
 
-  const kindBadge = cur?.kind === "spiral" ? "🗺️ From before!" : cur?.kind === "retry" ? "🔁 Try again!" : null;
+  const kindBadge = cur?.kind === "spiral" ? "🗺️ From before" : cur?.kind === "retry" ? "🔁 Try again" : null;
   const music = useMusicPlaying();
+  /** The activity on the stage reaches the companion's corner. */
+  const [crowded, setCrowded] = useState(false);
 
   return (
     <div className="fixed inset-0 z-[45] flex flex-col overflow-hidden">
       <LessonBackdrop subject={lesson.subject} dusk={dusk} reduced={reduced} />
       {/* The companion in the corner — the child's own boat pet (or their aquarium buddy) — cheering every
           right answer and saying so in a bubble. It sits behind the activity, so a tall one's buttons
-          are never covered. */}
+          are never covered; when an activity's cards reach its corner it steps out of the way
+          (it would only peek out from behind them). */}
       {ready && introDone && (look.pet || buddy) && (
-        <div className="pointer-events-none fixed bottom-2 left-2 flex items-end" aria-hidden>
-          <span className={cn("relative block drop-shadow-[0_6px_6px_rgba(0,30,60,0.25)]", music.playing && !reduced && "m-groove")} style={music.playing ? ({ "--beat": `${60 / Math.max(40, music.bpm)}s` } as CSSProperties) : undefined}>
+        <div className={cn("pointer-events-none fixed bottom-2 left-2 flex items-end transition-opacity duration-500", crowded && "opacity-0")} aria-hidden>
+          <span className={cn("relative block drop-shadow-[0_8px_10px_rgba(0,0,0,0.4)]", music.playing && !reduced && "m-groove")} style={music.playing ? ({ "--beat": `${60 / Math.max(40, music.bpm)}s` } as CSSProperties) : undefined}>
             {look.pet ? (
               <Pet id={look.pet} size={132} react={petReact} still={reduced} mood={dusk ? "sleep" : "idle"} />
             ) : (
@@ -519,7 +523,7 @@ export function LessonPlayer({
             )}
           </span>
           {bubble && (
-            <span key={bubble.k} className={cn("l-say -ml-3 mb-[86px] max-w-[230px] rounded-[22px] rounded-bl-[6px] bg-white px-4 py-2 font-display text-xl font-extrabold leading-tight shadow-[0_5px_0_rgba(0,40,80,0.18)]", bubble.good ? "text-[var(--l-green-edge)]" : "text-[var(--l-coral-edge)]")}>
+            <span key={bubble.k} className={cn("l-say l-paper -ml-3 mb-[86px] max-w-[230px] rounded-[22px] rounded-bl-[6px] px-4 py-2 font-display text-[19px] font-bold leading-tight", bubble.good ? "text-[#1d8a5a]" : "text-[var(--l-paper-ink-2)]")}>
               {bubble.text}
             </span>
           )}
@@ -530,32 +534,32 @@ export function LessonPlayer({
       {/* A right answer warms the edges of the screen (gold when the streak is hot). */}
       {glow && !reduced && <div key={glow.k} className={cn("l-edge-glow pointer-events-none fixed inset-0 z-[60]", glow.gold && "l-edge-glow-gold")} aria-hidden />}
       {/* Top bar: leave · the boat sailing the lane · combo · hear again */}
-      <div className="relative flex items-center gap-4 px-5 pb-1 pt-2 sm:px-8">
-        <Chunk tone="ghost" aria-label="Stop the level" onClick={() => (sfx("tap"), setConfirmExit(true), void say(SAY.wantToLeave))} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-          <X className="h-7 w-7" strokeWidth={3} />
-        </Chunk>
+      <div className="relative flex items-center gap-4 px-5 pb-1 pt-3 sm:px-8">
+        <button type="button" aria-label="Stop the level" onClick={() => (sfx("tap"), setConfirmExit(true), void say(SAY.wantToLeave))} className="l-pill shrink-0" data-round>
+          <X className="h-6 w-6" strokeWidth={2.6} />
+        </button>
         <SeaLane done={results.length} total={queue.length} boss={boss} look={look} reduced={reduced} hot={combo >= 5} petReact={petReact} />
-        <div className={cn("flex h-14 min-w-14 items-center justify-center gap-1 rounded-full px-3 font-display text-2xl font-extrabold text-white transition-all", combo >= 2 ? "bg-[var(--l-orange)] shadow-[0_5px_0_var(--l-orange-edge)]" : "bg-white/25")} aria-label={`${combo} in a row`}>
-          <Glyph e="🔥" size={34} className={cn(combo >= 2 ? "l-flame" : "opacity-60 grayscale-[0.6]")} />
-          {combo >= 2 && <span key={combo} className="l-pop-in tabular-nums">{combo}</span>}
+        <div className="l-pill l-combo shrink-0" data-on={combo >= 2 || undefined} role="img" aria-label={`${combo} in a row`}>
+          <Flame className={cn("h-6 w-6", combo >= 2 && "fill-current")} strokeWidth={2.2} aria-hidden />
+          {combo >= 2 && <span key={combo} className="l-pop-in tabular-nums" aria-hidden>{combo}</span>}
         </div>
-        <Chunk tone="blue" aria-label="Hear it again" onClick={() => (sfx("tap"), promptRef.current.length && void say(promptRef.current))} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-          <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M11 5 6 9H2v6h4l5 4V5z" />
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-          </svg>
+        <Chunk tone="blue" aria-label="Hear it again" onClick={() => (sfx("tap"), promptRef.current.length && void say(promptRef.current))} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full">
+          <Volume2 className="h-7 w-7" strokeWidth={2.4} />
         </Chunk>
       </div>
 
-      {/* Boss health */}
+      {/* The boss: a piece of its strength per question (a right answer takes one). */}
       {boss && ready && (
-        <div className="mx-auto flex w-full max-w-[640px] items-center gap-3 px-6">
-          <Glyph key={bossHit} e="🐙" size={64} className={cn(bossHit > 0 && "l-hit")} />
-          <div className="relative h-5 flex-1 overflow-hidden rounded-full bg-black/25">
-            <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#ef4444] to-[#f97316] transition-[width] duration-500" style={{ width: `${(bossHp / Math.max(1, scoredMain)) * 100}%` }} />
-          </div>
-          <span className="font-display text-lg font-extrabold text-white">{bossHp <= 0 ? "Beaten!" : "Kraken"}</span>
+        <div className="l-boss" role="img" aria-label={`The Kraken: ${Math.max(0, bossHp)} of ${scoredMain} left`}>
+          <span key={bossHit} className={cn("block", bossHit > 0 && "l-hit")}>
+            <Glyph e="🐙" size={44} />
+          </span>
+          <span className="l-boss__name">{bossHp <= 0 ? "Beaten" : "Kraken"}</span>
+          <span className="l-boss__hp">
+            {Array.from({ length: scoredMain }, (_, k) => (
+              <i key={k} data-on={k < bossHp || undefined} />
+            ))}
+          </span>
         </div>
       )}
 
@@ -564,42 +568,41 @@ export function LessonPlayer({
         <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 pb-4 pt-1 sm:px-8">
           {ready && introDone && cur ? (
             <div key={i} className="l-slide-in flex h-full w-full max-w-[1180px] flex-col items-center justify-center gap-1">
-              {/* One reserved row for the little signs ("From before!", "Listen…"), so they never cover the
+              {/* One reserved row for the little signs ("From before", "Listen…"), so they never cover the
                   question and nothing jumps when the reading ends. */}
               <div className="flex h-9 shrink-0 items-center justify-center gap-3">
                 {kindBadge && (
-                  <span className="l-pop-in rounded-full bg-white/90 px-4 py-1 font-display text-lg font-extrabold text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.15)]">
+                  <span className="l-sign l-pop-in">
                     <WithGlyphs text={kindBadge} />
                   </span>
                 )}
                 {listening && coach === null && (
-                  <span className="l-pop-in flex items-center gap-2 rounded-full bg-white/95 px-4 py-1 font-display text-lg font-extrabold text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.15)]">
-                    <Glyph e="👂" size={28} className="l-hear-wiggle inline-block" /> Listen…
+                  <span className="l-sign l-sign--listen l-pop-in">
+                    <Ear className="l-hear-wiggle h-5 w-5" strokeWidth={2.4} aria-hidden /> Listen
                   </span>
                 )}
               </div>
-              {/* my-auto (not align-items) centers it, so a tall activity overflows downward and scrolls instead of losing its top */}
-              <div className="flex min-h-0 w-full flex-1 justify-center">
-                <div className={cn("my-auto flex w-full justify-center transition-opacity duration-300", (listening || coach !== null) && "opacity-80")}>
-                  <VoiceCtx.Provider value={voice}>
-                    <ActView act={cur.act} fx={fx} onDone={onDone} />
-                  </VoiceCtx.Provider>
-                </div>
-              </div>
+              <FitStage on={FIT_KINDS.has(cur.act.kind)} still={reduced} fill={FILL_KINDS.has(cur.act.kind)} dim={listening || coach !== null} onCrowd={setCrowded}>
+                <VoiceCtx.Provider value={voice}>
+                  <ActView act={cur.act} fx={fx} onDone={onDone} />
+                </VoiceCtx.Provider>
+              </FitStage>
             </div>
           ) : (
             <LevelCard lesson={lesson} items={scoredMain} boss={boss} look={look} onGo={lesson.intro && storyTold ? () => setIntroDone(true) : undefined} />
           )}
           {comboFlash && (
-            <div key={comboFlash.k} className="l-pop-in pointer-events-none absolute left-1/2 top-6 -translate-x-1/2 rounded-full bg-[var(--l-orange)] px-7 py-3 font-display text-3xl font-extrabold text-white shadow-[0_6px_0_var(--l-orange-edge)]">
-              <Glyph e="🔥" size={40} className="mr-2 inline-block align-[-0.3em]" />
-              {comboFlash.n} in a row!
+            <div key={comboFlash.k} className="l-flash l-pop-in pointer-events-none absolute left-1/2 top-6 -translate-x-1/2">
+              <Flame className="h-7 w-7 fill-current" strokeWidth={2} aria-hidden />
+              {comboFlash.n} in a row
             </div>
           )}
           {why && (
-            <div key={why.k} className="l-pop-in pointer-events-none absolute bottom-6 left-1/2 z-[5] w-[min(92%,760px)] -translate-x-1/2 rounded-[26px] bg-white px-6 py-4 text-center font-display text-2xl font-bold leading-snug text-[var(--l-ink)] shadow-[0_8px_0_var(--l-line)]">
-              <Glyph e="💡" size={38} className="mr-2 inline-block align-[-0.35em]" />
-              <WithGlyphs text={why.text} />
+            <div key={why.k} className="l-why l-paper l-pop-in pointer-events-none absolute bottom-6 left-1/2 z-[5] w-[min(92%,760px)] -translate-x-1/2">
+              <Lightbulb className="h-7 w-7 shrink-0 text-[#b7791f]" strokeWidth={2.2} aria-hidden />
+              <span>
+                <WithGlyphs text={why.text} />
+              </span>
             </div>
           )}
         </div>
@@ -608,10 +611,10 @@ export function LessonPlayer({
         {ready && introDone && cur && (listening || cooling || coach !== null) && (
           <div className="absolute inset-0 z-[20]" aria-hidden>
             {coach !== null && (
-              <div key={coach} className="l-coach-in absolute left-1/2 top-[22%] flex w-[min(90%,560px)] flex-col items-center gap-2 rounded-[32px] bg-white px-7 py-6 text-center shadow-[0_10px_0_var(--l-line)]">
-                <Glyph e="👀" size={86} />
-                <p className="font-display text-3xl font-extrabold text-[var(--l-ink)]">Stop and look first!</p>
-                <p className="font-display text-xl font-bold text-[var(--l-ink-2)]">Listen to the question again, then choose.</p>
+              <div key={coach} className="l-panel l-coach-in absolute left-1/2 top-[22%] flex w-[min(90%,540px)] flex-col items-center gap-2 px-8 py-7 text-center" style={{ boxShadow: "inset 0 0 0 1px var(--l-line-2), 0 34px 80px -24px rgba(0,0,0,0.95)" }}>
+                <Glyph e="👀" size={80} />
+                <p className="font-display text-[30px] font-extrabold leading-tight text-[var(--l-ink)]">Stop and look first</p>
+                <p className="text-[19px] font-medium text-[var(--l-ink-2)]">Listen to the question again, then choose.</p>
               </div>
             )}
           </div>
@@ -629,26 +632,28 @@ export function LessonPlayer({
           aria-label="Catch the golden fish"
         >
           {fish.caught ? (
-            <span className="l-pop-in flex items-center gap-2 whitespace-nowrap rounded-full bg-white/95 px-5 py-2 font-display text-4xl font-extrabold text-[var(--l-gold-edge)] shadow-[0_5px_0_var(--l-gold-edge)]">
+            <span className="l-paper l-pop-in flex items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 font-display text-[34px] font-extrabold text-[var(--l-gold-ink)]">
               +{fish.n} <ShellIcon size={40} />
             </span>
           ) : (
-            <Glyph e="🐠" size={115} className="drop-shadow-[0_0_26px_rgba(255,200,61,0.95)]" />
+            <Glyph e="🐠" size={110} className="drop-shadow-[0_0_22px_rgba(246,196,83,0.6)]" />
           )}
         </button>
       )}
 
       {confirmExit && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0b2340]/55 p-6 backdrop-blur-sm">
-          <div className="l-pop-in w-full max-w-md rounded-[32px] bg-white p-7 text-center shadow-[0_10px_0_var(--l-line)]">
-            <Glyph e="⚓" size={88} className="mx-auto block" />
-            <p className="mt-3 font-display text-3xl font-extrabold text-[var(--l-ink)]">Stop this level?</p>
-            <p className="mt-1 text-lg text-[var(--l-ink-2)]">You&rsquo;re doing great — you can finish it later.</p>
+        <div className="l-dialog">
+          <div className="l-panel l-dialog__card l-pop-in">
+            <span className="l-dialog__mark" aria-hidden>
+              <Anchor className="h-9 w-9" strokeWidth={2} />
+            </span>
+            <p className="l-dialog__title">Stop this level?</p>
+            <p className="l-dialog__sub">You can finish it later. Nothing you&rsquo;ve done is lost.</p>
             <div className="mt-6 flex flex-col gap-3">
-              <Chunk tone="green" onClick={() => (sfx("pick"), setConfirmExit(false), void say(SAY.keepGoing))} className="h-16 font-display text-2xl font-extrabold">
-                Keep going!
+              <Chunk tone="green" onClick={() => (sfx("pick"), setConfirmExit(false), void say(SAY.keepGoing))} className="h-16 rounded-full font-display text-[22px] font-extrabold">
+                Keep going
               </Chunk>
-              <Chunk tone="white" onClick={() => (sfx("tap"), onExit())} className="h-14 font-display text-xl font-bold text-[var(--l-ink-2)]">
+              <Chunk tone="glass" onClick={() => (sfx("tap"), onExit())} className="h-14 rounded-full font-display text-[19px] font-bold">
                 Stop for now
               </Chunk>
             </div>
@@ -659,75 +664,72 @@ export function LessonPlayer({
   );
 }
 
+/** The activities that are laid out small and only ever tapped or dragged with the shared drag
+ *  (kit.tsx useDrag): the stage shows them as large as the wall allows. The ones that do their
+ *  own pointer math (tracing, the code editor, the music keys) lay themselves out for the screen. */
+const FIT_KINDS = new Set<Activity["kind"]>(["meet", "find-letter", "first-sound", "rhyme", "read-word", "build", "pop", "sentence", "count", "make", "add", "choice", "keypad", "scenario", "sort", "order", "match", "place", "spot", "slots", "reflect", "verse", "listen", "loopfind", "predict", "variable", "binary", "search", "swapsort", "cipher", "logic", "machine", "plot", "coderead", "factory"]);
+/** The ones that are a workspace: they take the whole stage, whatever its height. */
+const FILL_KINDS = new Set<Activity["kind"]>(["code", "concept", "idea"]);
 /** The card a level opens with: which level, what it's called, how many challenges, and three
  *  stars waiting to be won (boss and review levels get their own banners). */
 function LevelCard({ lesson, items, boss, onGo, look }: { lesson: Lesson; items: number; boss: boolean; onGo?: () => void; look: BoatLook }) {
   const sl = SUBJECT_LOOK[lesson.subject];
   const isPractice = lesson.id.startsWith("practice:");
   return (
-    <div className="l-card-in relative flex w-[min(92vw,640px)] flex-col items-center overflow-hidden rounded-[40px] bg-white text-center shadow-[0_14px_0_rgba(0,40,80,0.22),0_30px_60px_rgba(0,40,80,0.25)]">
-      {/* The subject's colors across the top, with a little sea of waves. */}
-      <div className="relative h-36 w-full" style={{ background: `linear-gradient(160deg, ${sl.from}, ${sl.to})` }}>
-        <svg viewBox="0 0 640 60" preserveAspectRatio="none" className="absolute inset-x-0 -bottom-px h-10 w-full" aria-hidden>
-          <path d="M0 30 Q40 12 80 30 T160 30 T240 30 T320 30 T400 30 T480 30 T560 30 T640 30 V60 H0 Z" fill="#ffffff" opacity="0.35" />
-          <path d="M0 42 Q40 26 80 42 T160 42 T240 42 T320 42 T400 42 T480 42 T560 42 T640 42 V60 H0 Z" fill="#ffffff" />
-        </svg>
-        <span className="absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-4 py-1 font-display text-lg font-extrabold shadow-[0_3px_0_rgba(0,40,80,0.15)]" style={{ color: sl.ink }}>
-          {isPractice ? "Practice" : `Level ${levelLabel(lesson)}`} · {COURSES[lesson.subject].title}
-        </span>
-        {/* Your boat, setting out for this level. */}
-        <span className="l-boat-in pointer-events-none absolute -left-2 bottom-1">
-          <SideBoat look={look} size={118} />
-        </span>
-      </div>
-      {/* The level's picture in a big round badge, sitting on the waves. */}
-      <span className="relative -mt-20 flex h-40 w-40 items-center justify-center rounded-full bg-white shadow-[0_8px_0_rgba(0,40,80,0.12),inset_0_0_0_8px_rgba(242,248,252,1)]" style={{ boxShadow: `0 8px 0 rgba(0,40,80,0.12), 0 0 0 7px ${sl.from}55` }}>
-        <GlyphRow s={lesson.emoji} size={112} className="l-bob" />
+    <div className="l-panel lv-card l-card-in" style={{ "--tone": sl.to } as CSSProperties}>
+      {/* Your boat, setting out for this level. */}
+      <span className="l-boat-in lv-card__boat" aria-hidden>
+        <SideBoat look={look} size={96} />
       </span>
-      <div className="flex w-full flex-col items-center gap-3 px-10 pb-8 pt-4">
-        <p className="max-w-[520px] text-balance font-display text-[40px] font-extrabold leading-[1.05] text-[var(--l-ink)]">{lesson.title}</p>
+      <span className="l-kicker lv-card__kicker">
+        {isPractice ? "Practice" : `Level ${levelLabel(lesson)}`} · {COURSES[lesson.subject].title}
+      </span>
+      {/* The level's picture, on paper. */}
+      <span className="lv-card__art l-paper">
+        <GlyphRow s={lesson.emoji} size={108} className="l-bob" />
+      </span>
+      <p className="lv-card__title">{lesson.title}</p>
+      <div className="lv-card__chips">
         {boss && (
-          <span className="l-stamp flex items-center gap-2 rounded-full bg-[var(--l-coral)] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_var(--l-coral-edge)]">
-            <Glyph e="🐙" size={34} /> BOSS LEVEL
+          <span className="lv-chip lv-chip--boss l-stamp">
+            <Glyph e="🐙" size={26} /> Boss level
           </span>
         )}
         {lesson.kind === "review" && (
-          <span className="l-stamp flex items-center gap-2 rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-xl font-extrabold text-[#5a3b00] shadow-[0_4px_0_var(--l-gold-edge)]">
-            <Glyph e="🗺️" size={34} /> Treasure review
+          <span className="lv-chip lv-chip--review l-stamp">
+            <Glyph e="🗺️" size={26} /> Treasure review
           </span>
         )}
-        <span className="flex items-center gap-2" aria-label="three stars to win">
+        {items > 0 && (
+          <span className="lv-chip">
+            <Target className="h-[18px] w-[18px]" strokeWidth={2.3} aria-hidden /> {items} challenge{items === 1 ? "" : "s"}
+          </span>
+        )}
+        <span className="lv-chip lv-chip--stars" role="img" aria-label="Three stars to win">
           {[0, 1, 2].map((k) => (
-            <span key={k} className="l-star-in" style={{ animationDelay: `${250 + k * 160}ms` }}>
-              <Glyph e="⭐" size={k === 1 ? 64 : 52} className="opacity-35 grayscale" />
-            </span>
+            <Star key={k} className="l-star-in h-[18px] w-[18px]" strokeWidth={2.3} style={{ animationDelay: `${250 + k * 140}ms` }} aria-hidden />
           ))}
         </span>
-        {items > 0 && (
-          <span className="flex items-center gap-1.5 rounded-full bg-[var(--l-card-2)] px-4 py-1 font-display text-lg font-bold text-[var(--l-ink-2)]">
-            <Glyph e="🎯" size={26} /> {items} challenge{items === 1 ? "" : "s"}
-          </span>
-        )}
-        {!!lesson.unlocks?.length && (
-          <span className="l-rise flex items-center gap-2 rounded-full bg-[#ffe3f0] py-1 pl-1 pr-4 font-display text-lg font-extrabold text-[#9b2d73]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white">
-              <InstrumentPic id={unlockPicOf(lesson.unlocks[0])} size={28} />
-            </span>
-            Studio prize: {lesson.unlocks.map(powerName).join(", ")}
-          </span>
-        )}
-        {lesson.intro && (
-          <p className="l-rise relative max-w-[560px] text-balance rounded-[22px] bg-[#fff7d6] px-5 py-3 pl-14 text-left font-display text-xl font-bold leading-snug text-[#5a3b00] shadow-[0_4px_0_#f2d27a]">
-            <Glyph e="📜" size={40} className="absolute left-3 top-3" />
-            {lesson.intro}
-          </p>
-        )}
-        {onGo && (
-          <Chunk tone="green" onClick={() => (sfx("pick"), onGo())} className="l-pop-in l-pulse mt-1 flex h-16 items-center gap-3 px-10 font-display text-2xl font-extrabold">
-            Let&apos;s go! <Glyph e="⛵" size={40} />
-          </Chunk>
-        )}
       </div>
+      {!!lesson.unlocks?.length && (
+        <span className="lv-chip lv-chip--prize l-rise">
+          <span className="l-paper flex h-8 w-8 items-center justify-center rounded-full">
+            <InstrumentPic id={unlockPicOf(lesson.unlocks[0])} size={24} />
+          </span>
+          Studio prize: {lesson.unlocks.map(powerName).join(", ")}
+        </span>
+      )}
+      {lesson.intro && (
+        <p className="lv-card__story l-paper l-rise">
+          <ScrollText className="h-6 w-6 shrink-0 text-[var(--l-gold-ink)]" strokeWidth={2.1} aria-hidden />
+          <span>{lesson.intro}</span>
+        </p>
+      )}
+      {onGo && (
+        <Chunk tone="green" onClick={() => (sfx("pick"), onGo())} className="l-pop-in l-pulse mt-1 flex h-16 items-center gap-2.5 rounded-full px-10 font-display text-[23px] font-extrabold">
+          <Play className="h-6 w-6 fill-current" /> Let&apos;s go
+        </Chunk>
+      )}
     </div>
   );
 }

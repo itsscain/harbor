@@ -269,7 +269,7 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
     { icon: Flame, value: s.streak, label: "day streak" },
     { icon: BookOpenCheck, value: s.weekPassed, label: `levels passed this week${s.weekLessons > s.weekPassed ? ` (${s.weekLessons} tries)` : ""}` },
     { icon: Timer, value: s.weekMinutes, label: "minutes this week" },
-    { icon: Medal, value: s.level, label: `level · ${s.levelName}` },
+    { icon: Medal, value: s.level, label: "Learn level" },
   ];
   const shaky: Partial<Record<SubjectId, number>> = Object.fromEntries(s.bySubject.map((b) => [b.subject, b.shaky.length]));
 

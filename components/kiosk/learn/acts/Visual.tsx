@@ -102,7 +102,7 @@ function render(v: V, k: number): ReactNode {
             return (
               <span
                 key={i}
-                className={cn("flex items-center justify-center rounded-2xl font-display font-extrabold", i === v.blank ? "border-4 border-dashed border-[var(--l-gold)] bg-white/70 text-[var(--l-gold-edge)]" : "bg-[var(--l-card-2)]")}
+                className={cn("flex items-center justify-center rounded-2xl font-display font-extrabold", i === v.blank ? "border-4 border-dashed border-[var(--l-gold)] bg-white/70 text-[var(--l-gold-ink)]" : "bg-[var(--l-card-2)]")}
                 style={{ minWidth: 76 * k, height: 76 * k, fontSize: (it.length > 2 ? 30 : 44) * k, padding: pic ? 6 * k : "0 10px", color: INK }}
               >
                 {i === v.blank ? "?" : pic ? <Glyph e={it} size={60 * k} /> : <WithGlyphs text={it} />}
@@ -118,7 +118,7 @@ function render(v: V, k: number): ReactNode {
       return (
         <span className="font-reading font-bold" style={{ fontSize: 88 * k, color: INK, letterSpacing: "0.02em" }}>
           {v.text.slice(0, a)}
-          {b > a && <span className="rounded-xl bg-[var(--l-gold)]/45 px-1 text-[var(--l-coral-edge)]">{v.text.slice(a, b)}</span>}
+          {b > a && <span className="rounded-xl bg-[var(--l-gold)]/45 px-1 text-[var(--l-coral-ink)]">{v.text.slice(a, b)}</span>}
           {v.text.slice(b)}
         </span>
       );

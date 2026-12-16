@@ -105,7 +105,7 @@ export function TraceAct({ act, fx, onDone }: ActProps<"trace">) {
       <PromptRow parts={parts}>
         Trace <SoundChip text={act.letter} /> with your finger
       </PromptRow>
-      <div className="relative rounded-[32px] bg-white p-3 shadow-[0_8px_0_var(--l-line)]">
+      <div className="l-paper relative rounded-[34px] p-3">
         <svg
           ref={svgRef}
           viewBox="0 0 100 104"

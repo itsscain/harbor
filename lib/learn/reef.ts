@@ -25,19 +25,19 @@ export const CREATURES: Creature[] = [
   c("splash", "Splash", "Fish", "🐟", "common", "Fish breathe with gills that pull oxygen right out of the water."),
   c("sunny", "Sunny", "Clownfish", "🐠", "common", "Clownfish live safely inside stinging sea anemones."),
   c("bubbles", "Bubbles", "Pufferfish", "🐡", "common", "A pufferfish puffs up like a ball by gulping water when it's scared."),
-  c("pinch", "Captain Pinch", "Crab", "🦀", "common", "Most crabs walk sideways!"),
+  c("pinch", "Captain Pinch", "Crab", "🦀", "common", "Most crabs walk sideways."),
   c("zippy", "Zippy", "Shrimp", "🦐", "common", "Pistol shrimp snap their claws so fast it makes a loud POP."),
   c("shelly", "Shelly", "Sea Turtle", "🐢", "common", "Sea turtles can rest underwater for hours on one breath."),
   c("echo", "Echo", "Sea Snail", "🐚", "common", "Sea snails build their spiral shells bigger as they grow."),
-  c("puddles", "Puddles", "Duck", "🦆", "common", "A duck's feathers are waterproof — water rolls right off."),
+  c("puddles", "Puddles", "Duck", "🦆", "common", "A duck's feathers are waterproof, so water rolls right off."),
   c("hopper", "Hopper", "Frog", "🐸", "common", "Frogs can drink water through their skin."),
-  c("inky", "Inky", "Octopus", "🐙", "rare", "An octopus has three hearts and blue blood!"),
+  c("inky", "Inky", "Octopus", "🐙", "rare", "An octopus has three hearts and blue blood."),
   c("squirt", "Squirt", "Squid", "🦑", "rare", "Squids squirt clouds of ink to escape."),
-  c("finn", "Finn", "Dolphin", "🐬", "rare", "Dolphins have special whistles — like names — for each other."),
+  c("finn", "Finn", "Dolphin", "🐬", "rare", "Dolphins have special whistles for each other, like names."),
   c("biscuit", "Biscuit", "Seal", "🦭", "rare", "Seals can nap underwater and pop up to breathe."),
   c("pebble", "Pebble", "Sea Otter", "🦦", "rare", "Sea otters hold hands while they sleep so they don't drift apart."),
   c("snaps", "Sir Snaps", "Lobster", "🦞", "rare", "Lobsters keep growing their whole lives."),
-  c("waddles", "Waddles", "Penguin", "🐧", "rare", "Penguins can't fly in the air — but they “fly” underwater!"),
+  c("waddles", "Waddles", "Penguin", "🐧", "rare", "Penguins can't fly in the air, but they fly underwater."),
   c("rosie", "Rosie", "Flamingo", "🦩", "rare", "Flamingos turn pink from the shrimp and algae they eat."),
   c("grace", "Grace", "Swan", "🦢", "rare", "Swans often stay with the same partner their whole lives."),
   c("spout", "Spout", "Blue Whale", "🐳", "epic", "Blue whales are the biggest animals that have ever lived."),
@@ -46,21 +46,21 @@ export const CREATURES: Creature[] = [
   c("snappy", "Snappy", "Crocodile", "🐊", "epic", "A crocodile can't stick its tongue out."),
   c("ruby", "Ruby", "Ruby Pufferfish", "🐡", "epic", "Some pufferfish make beautiful sand art on the sea floor to attract a mate.", "hue-rotate(300deg) saturate(1.4)"),
   c("midnight", "Midnight", "Midnight Octopus", "🐙", "epic", "Octopuses can change color in a blink to hide.", "hue-rotate(200deg) saturate(1.3)"),
-  c("tide", "Tide", "Sea Dragon", "🐉", "legendary", "Leafy sea dragons are real fish that look like floating seaweed!"),
+  c("tide", "Tide", "Sea Dragon", "🐉", "legendary", "Leafy sea dragons are real fish that look like floating seaweed."),
   c("nessie", "Nessie", "Sea Reptile", "🦕", "legendary", "Long ago, giant reptiles called plesiosaurs swam in the oceans."),
-  c("goldie", "Goldie", "Golden Fish", "🐟", "legendary", "Goldfish can remember things for months — not just seconds!", "sepia(1) saturate(5) hue-rotate(-10deg) brightness(1.1)"),
-  c("aurora", "Aurora", "Glow Turtle", "🐢", "legendary", "Some sea turtles glow under blue light — scientists call it biofluorescence.", "hue-rotate(140deg) saturate(1.8) brightness(1.15)"),
+  c("goldie", "Goldie", "Golden Fish", "🐟", "legendary", "Goldfish can remember things for months, not just seconds.", "sepia(1) saturate(5) hue-rotate(-10deg) brightness(1.1)"),
+  c("aurora", "Aurora", "Glow Turtle", "🐢", "legendary", "Some sea turtles glow under blue light. Scientists call it biofluorescence.", "hue-rotate(140deg) saturate(1.8) brightness(1.15)"),
 ];
 export const CREATURE_BY_ID = new Map(CREATURES.map((x) => [x.id, x]));
-export const CREATURE_RARITY_COLOR: Record<CreatureRarity, string> = { common: "#1cb0f6", rare: "#22c59b", epic: "#8b6cff", legendary: "#ffc83d" };
+export const CREATURE_RARITY_COLOR: Record<CreatureRarity, string> = { common: "#48a8f5", rare: "#2fbfa0", epic: "#9278f9", legendary: "#f6c453" };
 
 // ── Eggs ────────────────────────────────────────────────────────────────────────────────────
 export type EggTier = "sea" | "rare" | "golden";
 export type Egg = { id: string; tier: EggTier; why: string };
 export const EGG_LOOK: Record<EggTier, { emoji: string; name: string; color: string }> = {
   sea: { emoji: "🥚", name: "Sea egg", color: "#7cc8ff" },
-  rare: { emoji: "🥚", name: "Rare egg", color: "#22c59b" },
-  golden: { emoji: "🥚", name: "Golden egg", color: "#ffc83d" },
+  rare: { emoji: "🥚", name: "Rare egg", color: "#2fbfa0" },
+  golden: { emoji: "🥚", name: "Golden egg", color: "#f6c453" },
 };
 
 type Progress = { lessons: Record<string, { stars: number; plays: number }>; days: string[]; skills: Skills; stickers: Record<string, number>; subjects?: SubjectId[] };
@@ -96,19 +96,19 @@ export function islandsDone(lessons: Progress["lessons"], subjects: SubjectId[] 
 export function eggsEarned(p: Progress): Egg[] {
   const eggs: Egg[] = [];
   const anyPassed = Object.values(p.lessons).some((l) => l.stars >= 1);
-  if (anyPassed) eggs.push({ id: "welcome", tier: "sea", why: "Your very first level!" });
+  if (anyPassed) eggs.push({ id: "welcome", tier: "sea", why: "For your very first level" });
   const isl = islandsDone(p.lessons);
   isl.forEach((x, i) => {
-    eggs.push({ id: `isl:${x.unit}`, tier: (i + 1) % 5 === 0 ? "rare" : "sea", why: "You finished an island!" });
-    if (x.perfectBoss) eggs.push({ id: `boss3:${x.unit}`, tier: "golden", why: "A perfect boss battle!" });
+    eggs.push({ id: `isl:${x.unit}`, tier: (i + 1) % 5 === 0 ? "rare" : "sea", why: "For finishing an island" });
+    if (x.perfectBoss) eggs.push({ id: `boss3:${x.unit}`, tier: "golden", why: "For a perfect boss level" });
   });
   const streak = bestStreak(p.days);
-  for (const [n, tier] of [[3, "sea"], [7, "rare"], [14, "rare"], [30, "golden"], [60, "golden"], [100, "golden"]] as const) if (streak >= n) eggs.push({ id: `streak:${n}`, tier, why: `${n} days in a row!` });
-  for (const s of albumProgress(p.stickers)) if (s.complete) eggs.push({ id: `set:${s.set.id}`, tier: "golden", why: `You filled the ${s.set.name} sticker set!` });
+  for (const [n, tier] of [[3, "sea"], [7, "rare"], [14, "rare"], [30, "golden"], [60, "golden"], [100, "golden"]] as const) if (streak >= n) eggs.push({ id: `streak:${n}`, tier, why: `For ${n} days in a row` });
+  for (const s of albumProgress(p.stickers)) if (s.complete) eggs.push({ id: `set:${s.set.id}`, tier: "golden", why: `For filling the ${s.set.name} set` });
   const mastered = Object.values(p.skills).filter(isMastered).length;
-  for (const [n, tier] of [[10, "sea"], [25, "rare"], [60, "rare"], [120, "golden"], [250, "golden"]] as const) if (mastered >= n) eggs.push({ id: `mastery:${n}`, tier, why: `${n} skills mastered!` });
+  for (const [n, tier] of [[10, "sea"], [25, "rare"], [60, "rare"], [120, "golden"], [250, "golden"]] as const) if (mastered >= n) eggs.push({ id: `mastery:${n}`, tier, why: `For mastering ${n} skills` });
   const verses = Object.entries(p.skills).filter(([k, s]) => k.startsWith("f:verse:") && isMastered(s)).length;
-  for (const [n, tier] of [[1, "sea"], [5, "rare"], [12, "rare"], [25, "golden"], [50, "golden"]] as const) if (verses >= n) eggs.push({ id: `verses:${n}`, tier, why: n === 1 ? "Your first verse hidden in your heart!" : `${n} verses hidden in your heart!` });
+  for (const [n, tier] of [[1, "sea"], [5, "rare"], [12, "rare"], [25, "golden"], [50, "golden"]] as const) if (verses >= n) eggs.push({ id: `verses:${n}`, tier, why: n === 1 ? "For your first verse by heart" : `For ${n} verses by heart` });
   return eggs;
 }
 

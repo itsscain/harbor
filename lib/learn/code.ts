@@ -235,7 +235,7 @@ const WORLDS: WorldDef[] = [
     { title: "Star of the show", emoji: "🏆", kind: "boss", levels: (r) => [gPetShow(r, 5), gPetLoop(r, { body: [2, 3], times: [2, 3] }), gPetShow(r, 6)] },
   ] },
   // ── Code Lab (Pre-K) ──
-  { id: "chef", title: "Robot Chef", emoji: "🤖", grade: "prek", blurb: "The robot does EXACTLY what you say — in the order you say it!", lessons: [
+  { id: "chef", title: "Robot Chef", emoji: "🤖", grade: "prek", blurb: "The robot does exactly what you say — in the order you say it!", lessons: [
     { title: "Breakfast bot", emoji: "🥣", levels: (r) => [recipeAct(r, "cereal"), recipeAct(r, "fish")] },
     { title: "Bathroom bot", emoji: "🪥", levels: (r) => [recipeAct(r, "teeth"), recipeAct(r, "cereal", true)] },
     { title: "Garden bot", emoji: "🌱", levels: (r) => [recipeAct(r, "seed"), recipeAct(r, "fish", true)] },
@@ -506,7 +506,7 @@ const WORLDS: WorldDef[] = [
     { title: "Lagoon boss", emoji: "🏆", kind: "boss", levels: (r) => [gChannel(r, true, [4, 4]), gLoopDance(r, { body: [3, 3], times: [3, 4], tail: 1 }), gChannel(r, true, [4, 5])] },
   ] },
   // ── Code Lab (1st) ──
-  { id: "factory", title: "Sorting Factory", emoji: "🏭", grade: "1", blurb: "If it's red → red bin. Else → gray bin. Build the rule!", lessons: [
+  { id: "factory", title: "Sorting Factory", emoji: "🏭", grade: "1", blurb: "If it's red, the red bin. Else, the gray bin. Build the rule!", lessons: [
     { title: "If or else", emoji: "❓", levels: (r) => [concept("condition", "middle"), factoryAct(r, "red"), factoryAct(r, "animal")] },
     { title: "Shape sorter", emoji: "⚪", levels: (r) => [factoryAct(r, "circle"), factoryAct(r, "wings")] },
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [factoryAct(r, "red"), factoryAct(r, "circle"), recipeAct(r, "sandwich", true)] },
@@ -661,7 +661,7 @@ const WORLDS: WorldDef[] = [
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [gAdv(r, "Don't get chomped!", { w: 5, h: 4, kind: "shark", len: [5, 11] }), gAdv(r, "Catch every fish!", { w: 5, h: 3, kind: "fish", fish: 2, len: [6, 10] })] },
     { title: "Shark boss", emoji: "🏆", kind: "boss", levels: (r) => [gAdv(r, "Sneak past the shark!", { w: 6, h: 3, kind: "shark", len: [6, 12], shells: 1 }), gAdv(r, "Sneak past — and catch a fish!", { w: 6, h: 4, kind: "shark", len: [6, 13], fish: 1 }), chart("Two sharks — time both crossings!", ["#.##.#", "S....G", "#N##N#"], { boat: true })] },
   ] },
-  { id: "vault", title: "Treasure Vault", emoji: "🗝️", grade: "2", blurb: "Two gates, two keys — plan the whole trip.", story: "The pirate's treasure island is behind TWO locked gates. Find a key for each one — and plan your trip before you press Play.", lessons: [
+  { id: "vault", title: "Treasure Vault", emoji: "🗝️", grade: "2", blurb: "Two gates, two keys — plan the whole trip.", story: "The pirate's treasure island is behind two locked gates. Find a key for each one — and plan your trip before you press Play.", lessons: [
     { title: "Two keys", emoji: "🗝️", levels: (r) => [gAdv(r, "Two keys, two gates!", { w: 7, h: 3, kind: "keys2", len: [8, 14] }), gAdv(r, "Two keys, two gates!", { w: 7, h: 3, kind: "keys2", len: [8, 14] })] },
     { title: "Everything at once", emoji: "🧭", levels: [
       chart("Key, gate, button, bridge!", ["S.k#..", "##.D.b", "G=.#.."]),
@@ -737,7 +737,7 @@ const WORLDS: WorldDef[] = [
     { title: "Studio boss", emoji: "🏆", kind: "boss", levels: (r) => [eventsAct(r, 4), eventsAct(r, 4)] },
   ] },
   // ── Adventure seas (3rd) ──
-  { id: "nets", title: "Smart Nets", emoji: "🐟", grade: "3", blurb: "If/then: one program that catches fish wherever they are.", story: "The fish swim somewhere new every day! Write ONE program that works for every row: move, look — and only cast your net if you're on a fish.", lessons: [
+  { id: "nets", title: "Smart Nets", emoji: "🐟", grade: "3", blurb: "If/then: one program that catches fish wherever they are.", story: "The fish swim somewhere new every day! Write one program that works for every row: move, look — and only cast your net if you're on a fish.", lessons: [
     { title: "Look, then net", emoji: "👀", levels: (r) => [concept("condition", "big"), gNets(r, 2, 4), gNets(r, 3, 4)] },
     { title: "Every row", emoji: "🐟", levels: (r) => [gNets(r, 3, 5), gNets(r, 3, 6), gNets(r, 4, 5)] },
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [gNets(r, 3, 5), gAdv(r, "Don't get chomped!", { w: 5, h: 3, kind: "shark", len: [5, 10] })] },
@@ -798,12 +798,12 @@ const WORLDS: WorldDef[] = [
     { title: "NOT and more", emoji: "🔁", levels: (r) => [logicAct(r, "NOT", "light"), logicAct(r, "OR", "predict"), logicAct(r, "NOT", "predict"), logicAct(r, "AND", "predict")] },
     { title: "Lighthouse boss", emoji: "🏆", kind: "boss", levels: (r) => [logicAct(r, "OR", "predict"), logicAct(r, "AND", "predict"), logicAct(r, "NOT", "predict"), logicAct(r, "OR", "light")] },
   ] },
-  { id: "machines", title: "Function Machines", emoji: "⚙️", grade: "4", blurb: "Input → rule → output. Crack the rule!", lessons: [
+  { id: "machines", title: "Function Machines", emoji: "⚙️", grade: "4", blurb: "A number goes in, a rule changes it, a number comes out. Crack the rule!", lessons: [
     { title: "What comes out?", emoji: "➡️", levels: (r) => [concept("machine", "big"), machineAct(r, 1, "output"), machineAct(r, 2, "output")] },
     { title: "Crack the rule", emoji: "🔓", levels: (r) => [machineAct(r, 1, "rule"), machineAct(r, 2, "rule"), machineAct(r, 2, "output")] },
     { title: "Machine boss", emoji: "🏆", kind: "boss", levels: (r) => [machineAct(r, 3, "output"), machineAct(r, 3, "rule"), machineAct(r, 3, "rule")] },
   ] },
-  { id: "smart-factory", title: "Smart Factory", emoji: "🧠", grade: "4", blurb: "AND conditions — and why the ORDER of your rules matters.", lessons: [
+  { id: "smart-factory", title: "Smart Factory", emoji: "🧠", grade: "4", blurb: "AND conditions — and why the order of your rules matters.", lessons: [
     { title: "Both at once", emoji: "🔴", levels: (r) => [factoryAct(r, "redCircle"), factoryAct(r, "redFruit")] },
     { title: "Order matters", emoji: "🔢", levels: (r) => [factoryAct(r, "order"), factoryAct(r, "redCircle")] },
     { title: "Factory boss", emoji: "🏆", kind: "boss", levels: (r) => [factoryAct(r, "redFruit"), factoryAct(r, "order"), factoryAct(r, "habitat")] },

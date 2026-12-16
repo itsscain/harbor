@@ -30,13 +30,15 @@ export const NOTE_ORDER: { syl: string; semis: number }[] = [
 ];
 
 /** Every unlock a grown-up could see listed, with a kid name. */
+/** A groove's name as it's written ("Hip hop", "EDM"). */
+export const grooveName = (id: string) => ({ hiphop: "Hip hop", edm: "EDM", six8: "6/8" })[id] ?? `${id[0].toUpperCase()}${id.slice(1)}`;
 export function powerName(key: string): string {
   const [kind, id] = key.split(":");
   if (kind === "drum" && isDrum(id)) return DRUMS[id].name;
   if (kind === "inst" && isInst(id)) return INSTRUMENTS[id].name;
   if (kind === "note") return `The note ${id.replace(",", " (low)").replace("'", " (high)")}`;
   if (kind === "scale") return ({ major: "Major scale", minor: "Minor scale", penta: "Pentatonic scale", minorPenta: "Minor pentatonic", blues: "Blues scale", dorian: "Dorian mode", mixolydian: "Mixolydian mode", lydian: "Lydian mode", phrygian: "Phrygian mode", harmonic: "Harmonic minor", chromatic: "All 12 notes", sml: "So-mi-la", somi: "So-mi", dms: "Do-mi-so", dmsl: "Do-mi-so-la" } as Record<string, string>)[id] ?? id;
-  if (kind === "groove") return `${id[0].toUpperCase()}${id.slice(1)} groove`;
+  if (kind === "groove") return `${grooveName(id)} groove`;
   if (kind === "tool")
     return ({ chords: "Chords", bass: "Bass line", lyrics: "Lyrics", sections: "Song sections", swing: "Swing", tempo: "Tempo dial", bars2: "2-bar loops", bars4: "4-bar loops", holds: "Long notes", keys: "Change key", sixteen: "16th-note beats" } as Record<string, string>)[id] ?? id;
   return key;

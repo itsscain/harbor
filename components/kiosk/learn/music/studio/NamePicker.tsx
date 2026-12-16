@@ -40,9 +40,9 @@ export function NamePicker({ title, onPick, onClose }: { title: string; onPick: 
     void say([w]);
   };
   const col = (words: string[], cur: string, set: (w: string) => void, pics?: Record<string, string>) => (
-    <div className="flex max-h-[46vh] flex-col gap-2 overflow-y-auto rounded-[22px] bg-[var(--l-card-2)] p-2">
+    <div className="l-console__zone flex max-h-[46vh] flex-col gap-1.5 overflow-y-auto !p-2">
       {words.map((w) => (
-        <button key={w} type="button" onClick={() => pick(set, w)} className={cn("flex items-center gap-2 rounded-[16px] px-3 py-2 text-left font-display text-xl font-extrabold transition-colors", w === cur ? "bg-[#ff6fb5] text-white shadow-[0_4px_0_#d9408f]" : "bg-white text-[var(--l-ink)]")}>
+        <button key={w} type="button" onClick={() => pick(set, w)} aria-pressed={w === cur} className={cn("flex min-h-12 items-center gap-2.5 rounded-[15px] px-4 py-2 text-left font-display text-[19px] font-bold transition-colors", w === cur ? "l-paper" : "text-[var(--l-ink)] active:bg-[rgba(214,228,245,0.1)]")}>
           {pics?.[w] && <Glyph e={pics[w]} size={30} />}
           {w}
         </button>
@@ -50,13 +50,13 @@ export function NamePicker({ title, onPick, onClose }: { title: string; onPick: 
     </div>
   );
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#2a0b3a]/55 p-4 backdrop-blur-sm">
-      <div className="l-pop-in flex w-full max-w-[860px] flex-col gap-4 rounded-[32px] bg-white p-6 shadow-[0_10px_0_rgba(90,20,80,0.25)]">
+    <div className="l-dialog">
+      <div className="l-panel l-dialog__card l-pop-in flex !max-w-[880px] flex-col gap-4 !text-left" role="dialog" aria-label="Name your song">
         <div className="flex items-center gap-3">
           <Glyph e={NOUN_PIC[noun] ?? "🎵"} size={64} />
-          <p className="flex-1 font-display text-3xl font-extrabold text-[#5b0f6e]">{name}</p>
+          <p className="flex-1 font-display text-[30px] font-extrabold leading-tight text-[var(--l-ink)]">{name}</p>
           <Chunk
-            tone="violet"
+            tone="glass"
             onClick={() => {
               sfx("whoosh");
               const t = titleParts(randomTitle())!;
@@ -65,9 +65,9 @@ export function NamePicker({ title, onPick, onClose }: { title: string; onPick: 
               setKind(t.kind);
               void say(["The", t.adj, t.noun, t.kind]);
             }}
-            className="flex h-14 items-center gap-2 px-4 font-display text-lg font-extrabold"
+            className="flex h-14 items-center gap-2 rounded-full px-6 font-display text-[18px] font-bold"
           >
-            <Shuffle className="h-6 w-6" /> Surprise me
+            <Shuffle className="h-5 w-5" strokeWidth={2.4} /> Surprise me
           </Chunk>
         </div>
         <div className="grid grid-cols-3 gap-3">
@@ -76,11 +76,11 @@ export function NamePicker({ title, onPick, onClose }: { title: string; onPick: 
           {col(SONG_KIND, kind, setKind)}
         </div>
         <div className="flex justify-end gap-3">
-          <Chunk tone="white" onClick={() => (sfx("tap"), onClose())} className="h-14 px-6 font-display text-lg font-bold text-[var(--l-ink-2)]">
+          <Chunk tone="glass" onClick={() => (sfx("tap"), onClose())} className="h-14 rounded-full px-7 font-display text-[18px] font-bold">
             Cancel
           </Chunk>
-          <Chunk tone="green" onClick={() => (sfx("pick"), void say(["The", adj, noun, kind]), onPick(name))} className="flex h-14 items-center gap-2 px-8 font-display text-xl font-extrabold">
-            <Check className="h-6 w-6" strokeWidth={3} /> That&apos;s the name!
+          <Chunk tone="green" onClick={() => (sfx("pick"), void say(["The", adj, noun, kind]), onPick(name))} className="flex h-14 items-center gap-2 px-8 font-display text-xl font-extrabold rounded-full">
+            <Check className="h-5 w-5" strokeWidth={3} /> That&apos;s the name
           </Chunk>
         </div>
       </div>

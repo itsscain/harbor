@@ -97,17 +97,17 @@ export function ListenAct({ act: a, fx, onDone }: ActProps<"listen">) {
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
       {a.sound && (
-        <div className="l-pop-in flex max-w-full items-center gap-5 rounded-[32px] bg-white/95 px-6 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+        <div className="l-paper l-pop-in flex max-w-full items-center gap-5 rounded-[32px] px-6 py-4">
           <PlayButton size={104} playing={player.playing && playingOpt === null} onClick={() => playOne("__main")} pulse={ready} />
           {a.show ? <MusicVisual m={a.show} beat={playingOpt === null ? player.beat : null} score={playingOpt === null ? player.score : null} /> : <ListenWaves on={player.playing && playingOpt === null} />}
         </div>
       )}
       {!a.sound && a.show && (
-        <div className="l-pop-in max-w-full rounded-[30px] bg-white px-6 py-5 shadow-[0_8px_0_var(--l-line)]">
+        <div className="l-pop-in l-paper max-w-full rounded-[32px] px-6 py-5">
           <MusicVisual m={a.show} />
         </div>
       )}
-      <div className={cn("grid w-full gap-4 transition-opacity duration-300", !ready && "pointer-events-none opacity-70", layout === "list" ? "max-w-[860px] grid-cols-1" : layout === "row" ? "max-w-[1000px]" : opts.length === 4 ? "max-w-[1000px] grid-cols-2 lg:grid-cols-4" : "max-w-[920px] grid-cols-2 lg:grid-cols-3")} style={layout === "row" ? { gridTemplateColumns: `repeat(${Math.min(4, opts.length)}, minmax(0, 1fr))` } : undefined}>
+      <div className={cn("grid w-full gap-4 transition-opacity duration-300", !ready && "l-asleep pointer-events-none", layout === "list" ? "max-w-[860px] grid-cols-1" : layout === "row" ? "max-w-[1000px]" : opts.length === 4 ? "max-w-[1000px] grid-cols-2 lg:grid-cols-4" : "max-w-[920px] grid-cols-2 lg:grid-cols-3")} style={layout === "row" ? { gridTemplateColumns: `repeat(${Math.min(4, opts.length)}, minmax(0, 1fr))` } : undefined}>
         {opts.map((o, i) => {
           const tile = (
             <ChoiceTile
@@ -115,7 +115,7 @@ export function ListenAct({ act: a, fx, onDone }: ActProps<"listen">) {
               shakeKey={c.shake?.id === o.id ? c.shake.n : undefined}
               onPick={(el) => (sfx("pick"), c.choose(o.id, el))}
               label={o.text ?? o.id}
-              className={cn("w-full text-[var(--l-ink)]", layout === "list" ? "min-h-[88px] justify-start py-2" : "min-h-[150px]", playingOpt === o.id && "outline outline-[6px] outline-offset-2 outline-[#ff6fb5]")}
+              className={cn("w-full text-[var(--l-ink)]", layout === "list" ? "min-h-[88px] justify-start py-2" : "min-h-[150px]", playingOpt === o.id && "outline outline-[4px] outline-offset-2 outline-[var(--l-pink)]")}
             >
               <Face o={o} layout={layout} />
             </ChoiceTile>
@@ -145,7 +145,7 @@ function ListenWaves({ on }: { on: boolean }) {
   return (
     <span className="flex h-24 items-center gap-2" aria-hidden>
       {[0.5, 0.8, 1, 0.7, 0.9, 0.6, 1, 0.75, 0.5].map((h, k) => (
-        <span key={k} className={cn("w-3 rounded-full bg-[#ff6fb5]", on ? "m-eq" : "opacity-40")} style={{ height: `${h * 100}%`, animationDelay: `${k * 0.09}s` }} />
+        <span key={k} className={cn("w-3 rounded-full bg-[var(--l-pink)]", on ? "m-eq" : "opacity-40")} style={{ height: `${h * 100}%`, animationDelay: `${k * 0.09}s` }} />
       ))}
     </span>
   );

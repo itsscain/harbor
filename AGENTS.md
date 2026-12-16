@@ -323,6 +323,78 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   script.ts records every catalog name, the boat-name words and the block words).
   Preview: `/dev/learn` (`?lesson=<id>&grade=k` jumps into a level; add `&only=<activity kind>`
   for just that level's activities of one kind, e.g. `?lesson=code.factory.1&only=factory`).
+- **How Learn looks (2026-12 rework)** — ONE design system, written at the top of the Learn block in
+  globals.css ("Harbor Learn — one design system"). Three materials and nothing else: **water** (the
+  page, `--l-bg`; a subject lends it one hue as light, `--l-hue`), **glass** (`.l-panel`, `--l-card*`:
+  dark panels with a hairline edge, `data-flat` for a plain one) and **paper** (`.l-paper`, and every
+  `bg-white` / `bg-white/8x–9x` inside `.learn-root`): what a child reads and taps, warm off-white
+  with dark ink, so the thing to look at is the brightest thing on the screen. **The tokens mean "the
+  right one for where you are"** (paper re-defines them): `--l-ink` / `-2` / `-3`, `--l-line`, `--l-card-2`,
+  and the hues as WORDS `--l-{blue,green,coral,gold,violet,orange,pink}-ink` (light on glass, deep on
+  paper). A picture painted light by hand (parchment, a kitchen) needs `.l-light` so the ink inside it is
+  dark. Use the tokens: never `text-white`, a hex, or a white word on a light hue (green, gold, orange,
+  teal, coral fills carry dark ink; `onColor()` for a fill that comes from data).
+  **Pieces**: buttons and tiles `Chunk` (kit.tsx; tones incl. `glass`; lit from above, a 2px press, never
+  a ledge; text buttons are `rounded-full`, default corners live in `@layer components`), `.l-pill`,
+  `.l-kicker` (a small label), `.l-meter` (`--tone`), `.l-rare` / `.l-tag` (tags). Every page under the
+  home is `.l-page` and starts with `LearnHead`; tabs are `.l-tabs` + `.l-tab`, part pickers `.l-part` —
+  the one you're on is paper, the rest glass. Dialogs are `.l-dialog` + a glass `.l-dialog__card`.
+  Home = `LearnHome` (the next mission, the captain's card, an island per subject, a dock) and fits one
+  screen. **Collections** (Treasures, the Fish Book): what you have is lit, what's still to find is a quiet
+  well with its outline, and it says "Still to find", never "???".
+  **Can't use it yet = it SITS BACK**: quiet glass, never a see-through grey slab. One rule in globals.css
+  covers a disabled `Chunk` with any `opacity-*` class, an answer out of play (`data-out`, set by
+  `ChoiceTile`) and a group that isn't awake yet (`.l-asleep`); they light up as paper when it's their turn.
+  **In a lesson** (`acts/common.tsx`): `PromptRow` is a paper pill that hugs its longest line; an idea told
+  in frames (code concepts, music ideas, Boat School, stories) is `Topic` + a picture + `Caption` +
+  `FrameDots` + `FrameNext`. **An explainer is `FrameStage`** (common.tsx; `ConceptAct`, `IdeaAct`): the card,
+  the words and Next stay exactly where they are from frame to frame and only the picture and the words
+  change; its picture is sized by `Grow … steady`, so its kind belongs in `FILL_KINDS` (LessonPlayer) and a new
+  demo draws at its natural size and never picks one for the screen. Timers in a demo go through
+  `useRunTimers` (a quick Next must not leave two animations running). Things to count, sort or move sit on a mat (`.l-mat`), a draggable is
+  `l-drag l-chunk l-paper`, a drop zone is a dashed well, what's been put right keeps a green edge.
+  **Coding** is a full-height workspace (`FILL_KINDS`): the world (`.l-world`; `Grow` in kit.tsx sizes a
+  picture to its box) beside a dark console (`.l-console` + `.l-console__zone`). Every block is
+  `blockFace(color, edge)` with its picture on a light tile (`BlockIcon`), a loop anywhere is `LoopBlock`,
+  and the grounds are `SEA` / `MARS` (code/blocks.ts). **Arcade games** share `GameHud` + `GameTopic`
+  (GameHud.tsx) inside `.l-run`: the score, what to do, a bar for the time (never a number), and right or
+  wrong lands on the score so the board never jumps; the board sits in `GameBoard` (its size is settled once
+  and then only comes down; a `BurstLayer` goes OUTSIDE it, or the sparks land in the wrong place).
+  **The stage grows to fit** (`FitStage.tsx`; `FIT_KINDS` in LessonPlayer): it measures what the activity
+  paints BY LAYOUT (`layoutSpan`: an entrance animation must not count, or a card measured mid-pop grows
+  off the screen) and scales it up to 1.34×, 128px clear at each side, or down to 0.86 when it's a little too
+  tall for a short wall; `stageScale` (kit.tsx) holds the scale and `useDrag` divides finger distances by it,
+  so any new drag code must too. When an activity reaches the companion's corner the pet fades out (`onCrowd`;
+  it looks at whatever is visibly painted there, so a new panel needs no list).
+  **Use what's there before drawing a new one**: a sum is `SumRow` (`isSum`: the question IS the equation, so it
+  isn't said twice), yes/no is `YesNo`, "then" between two things is `To`, a code or log window `.l-screen`, a
+  card laid over the stage `.l-over`, a place to type into `.l-entry` (`.l-entry--in` = something's in it), an
+  empty place `.l-well`, owned-and-out `.l-placed`, being tried on `.l-trying`, several maps side by side
+  `.l-maps`. Ink on a color that comes from data is `inkOn(hex)` (lib/kiosk/colors.ts). **A piece that wears a
+  color from data** (a bell, a chord, a song part, a note, a section) is `pieceFace(color)` (kit.tsx): lit from
+  above, its edge a deeper shade of its own color, its ink chosen for it; never a dark outline (those are for
+  the drawings). The note ladder is `Ladder` (music/kit/kit.tsx); the two landmarks on a subject's horizon are
+  `Landmarks.tsx` (dark shapes, one warm light each: quieter than anything a child can tap). Four blocks to
+  choose from stand in a row or two by two (`Tray` in CodeAct), never three and one. The sea under a boat is
+  `AtSea` + `Afloat` (boat/AtSea.tsx; the resting wall's own sky at a set hour: `HarborScene` with children;
+  `SideBoat awake` = its crew isn't asleep although it's night).
+  **The finish screen** (`LessonDone`): stars and the level on the left; the chest on the right becomes the LIST of
+  everything the level brought (`Prizes`: a row per thing, two small ones side by side, closer together from
+  five rows), so nothing is found only by scrolling. A new kind of prize is a row there. The buttons stay in
+  `.l-donebar`. Preview: `/dev/learn?done=0..3` (`&more=1` everything at once, `&more=studio` a Studio unlock).
+  **Movement** (the wall's own setting): `still` runs no animation in Learn at all, `gentle` only what a finger
+  starts; a new ambient class joins that list in globals.css, and anything that drifts needs a place to rest
+  (`--at`).
+  **Words**: plain, no shouting ("Play", "Collect", "Still to find"), no typed ✓ or → in a label (use a
+  lucide icon). Lesson text doesn't shout either: a word in capitals is a name the subject really writes that
+  way (AND, OR, EDM), a strong beat ("ONE two three"), a stressed syllable, or someone in a story yelling;
+  a chord's step (V → I) is notation and keeps its arrow. **Learn levels are numbers** ("Learn level 4"): the sailor titles are the wall's ranks
+  (lib/voyage.ts) and no trophy reuses one. A sheen (`.l-shiny`) is one slow pass and a long rest, and
+  stops under Movement gentle / still. 14px is the smallest text here too. Old class names are remapped by
+  the stylesheet (a hard ledge `shadow-[0_Npx_0_…]` → soft depth, near-white fills → paper), so an
+  untouched corner still follows the system; NEW Learn UI uses the classes. **Before naming a new `.l-*`
+  class, grep globals.css for it**: two clashes in this rework (`.l-bubble`, `.l-blank`) silently gave one
+  screen another's animation and padding.
 - **Harbor Learn — Music** (`music`, on by default since migration 0080; Kindergarten → 8th grade —
   grades 6–8 exist for every course now, other courses just top out at 5th): kids hear it, read it, play
   it and MAKE it. **Engine** `lib/learn/mus/*` (pure, check-learn compiles it): `types.ts` (Score =
@@ -371,6 +443,12 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   replace work (grooves, scales, a shorter loop, removing a drum) offer Undo. Level `unlocks` must be
   things the Studio can show (`unlockProblem` in `powers.ts`, run by both checkers — no 3/4 or 6/8
   grooves: the beat grid is 4/4).
+  **How the Studio fits a wall**: Beat and Tune fill what's left of the screen (`.l-page--fit` + `Fill`, which
+  hands the grid its height; `beatBoardMin`, `least` = the smallest a row may be), so nothing scrolls while a
+  child is making something; drums, instruments, keys and scales are chosen on a `PickBoard`; a tool not
+  learned yet says which island brings it (`LockNote`). `songPlan` / `sectionAtBeat` (song.ts) say which
+  section is playing, for the whole-song play and the Concert (a night stage on the water). Shared pieces for
+  the activities are in `music/kit/kit.tsx`: `HearFirst`, `EarButton`, `Remark`, `Turn`, `Tries`, `RuleChip`.
   The pet in a lesson grooves to any music playing (`useMusicPlaying`). Arcade Music tab: Rhythm Rush,
   Simon Sea, Note Ninja, Pitch Pirates (`music/games`). Instrument drawings: `music/art/instruments.ts`
   (`node scripts/learn-art.mjs instruments` renders a sheet). Check content with

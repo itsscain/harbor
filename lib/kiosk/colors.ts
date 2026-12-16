@@ -68,15 +68,27 @@ export function memberTint(color: string, pct: number): string {
   return `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 }
 
-/** White or ink — whichever reads on a solid fill of this color (big, bold labels: 3:1). */
-export function onColor(hex: string): string {
+/** How light a color is (WCAG relative luminance); null when it isn't a hex color. */
+function luminance(hex: string): number | null {
   let m = (hex || "").trim().replace("#", "");
   if (m.length === 3) m = [...m].map((c) => c + c).join("");
-  if (!/^[0-9a-fA-F]{6}$/.test(m)) return "#ffffff";
+  if (!/^[0-9a-fA-F]{6}$/.test(m)) return null;
   const ch = [0, 2, 4].map((i) => {
     const v = parseInt(m.slice(i, i + 2), 16) / 255;
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
-  const lum = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-  return 1.05 / (lum + 0.05) >= 3 ? "#ffffff" : "#10222b";
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+/** White or ink — whichever reads on a solid fill of this color (big, bold labels: 3:1). */
+export function onColor(hex: string): string {
+  const lum = luminance(hex);
+  return lum === null || 1.05 / (lum + 0.05) >= 3 ? "#ffffff" : "#10222b";
+}
+
+/** The same for SMALL words on a color: whichever of the two reads better. */
+export function inkOn(hex: string): string {
+  const lum = luminance(hex);
+  if (lum === null) return "#ffffff";
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / (0.0146 + 0.05) ? "#ffffff" : "#10222b";
 }

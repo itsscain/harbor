@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Part } from "@/lib/learn/audio";
@@ -11,11 +11,11 @@ import { strongSyllables } from "@/lib/learn/mus/check";
 import { playNote } from "@/lib/learn/mus/synth";
 import { SAY } from "@/lib/learn/script";
 import { buzz, sfx } from "@/lib/learn/sfx";
-import { Chunk, useDrag, useShuffledApart } from "../../kit";
+import { Chunk, pieceFace, useDrag, useShuffledApart } from "../../kit";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { Glyph, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
-import { PlayButton, SoundOffNote } from "../kit/kit";
+import { PlayButton, Remark, SOUNDING, SoundOffNote, Tip, Tries } from "../kit/kit";
 import { SymbolView } from "../kit/notation";
 import { useWhenQuiet } from "./MelodyAct";
 
@@ -185,7 +185,7 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
     if (!wrong.length) {
       setLocked(act.syllables.map(() => true));
       setPhase("done");
-      setNote("Now sing along!");
+      setNote("Now sing along.");
       fx.right(el);
       celebrate(misses);
       return;
@@ -212,7 +212,7 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
         setLocked(act.syllables.map(() => true));
         setShown(wrong);
         setPhase("reveal");
-        setNote("Here's how the words fit. Sing along!");
+        setNote("Here's how the words fit. Sing along.");
         celebrate(m);
       } else {
         setSlots((s) => s.map((x, i) => (wrong.includes(i) ? null : x)));
@@ -227,7 +227,7 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
     <div className="relative flex w-full max-w-[1120px] flex-col items-center gap-3">
       <PromptRow parts={intro}>{act.prompt}</PromptRow>
       <SoundOffNote />
-      <div className="flex w-full items-center gap-4 rounded-[30px] bg-white/95 px-4 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+      <div className="flex w-full items-center gap-4 rounded-[30px] l-paper px-4 py-4">
         <PlayButton size={little ? 96 : 84} playing={player.playing} onClick={() => playLine()} pulse={!player.playing && phase === "fit"} />
         <div className="relative min-w-0 flex-1 pt-7">
           {/* The bouncing star (karaoke) */}
@@ -240,7 +240,7 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
           )}
           <div className="flex w-full items-stretch">
             {act.syllables.map((_, i) => {
-              const col = ps ? noteColor(ps[i]) : "#ff6fb5";
+              const col = ps ? noteColor(ps[i]) : "#e85fa6";
               const on = active === i;
               const txt = textAt(i);
               const share = ws[i] / 100;
@@ -248,7 +248,7 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
                 <div key={i} className="flex min-w-0 flex-col items-stretch px-[3px]" style={{ width: `${ws[i]}%` }}>
                   <div className="relative" style={{ height: LANE }}>
                     {act.durs[i] >= 1 && <span className="absolute h-3 rounded-full" style={{ left: 4 + B / 2, right: 2, top: yOf(i) + B / 2 - 6, background: col, opacity: on ? 0.9 : 0.45 }} aria-hidden />}
-                    <span className={cn("absolute rounded-full border-[3px] border-[#2a2f45] transition-transform duration-100", on && "scale-125")} style={{ left: 4, top: yOf(i), width: B, height: B, background: col, boxShadow: on ? "0 0 0 4px #fff, 0 0 20px rgba(255,77,141,0.8)" : "0 3px 0 rgba(0,40,80,0.2)" }} aria-hidden />
+                    <span className={cn("absolute rounded-full transition-transform duration-100", on && "scale-125")} style={{ ...pieceFace(col), left: 4, top: yOf(i), width: B, height: B, ...(on ? { boxShadow: SOUNDING } : null) }} aria-hidden />
                   </div>
                   <button
                     type="button"
@@ -258,12 +258,12 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
                     aria-label={txt ? `Box ${i + 1}: ${txt}` : `Box ${i + 1}: empty — hear its note`}
                     className={cn(
                       "@container relative mt-2 flex h-[70px] min-w-0 items-center justify-center rounded-[18px] px-0 transition-all duration-150",
-                      txt ? (on ? "-translate-y-1 scale-105 bg-[#ff4d8d] text-white shadow-[0_5px_0_#c2306c]" : locked[i] ? "bg-white text-[var(--l-ink)] shadow-[0_5px_0_var(--l-green-edge)]" : "bg-white text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]") : on ? "border-[4px] border-dashed border-[#ff4d8d] bg-[#ffe3f0]" : "border-[4px] border-dashed border-[#c9d6e2] bg-[#f2f8fc]",
+                      txt ? (on ? "-translate-y-1 scale-105 bg-[var(--l-pink-edge)] text-white" : locked[i] ? "l-paper l-placed" : "l-paper") : on ? "border-[3px] border-dashed border-[var(--l-pink)] bg-[var(--l-pink)]/15" : "border-[3px] border-dashed border-[rgba(19,35,58,0.26)] bg-[rgba(19,35,58,0.04)]",
                       shown.includes(i) && "l-hint",
                     )}
                   >
                     {txt && (
-                      <span key={bad?.idx.includes(i) ? `b${bad.k}` : "ok"} className={cn("l-pop-in whitespace-nowrap font-reading font-bold leading-none", bad?.idx.includes(i) && "l-shake text-[var(--l-coral-edge)]")} style={{ fontSize: sylFont(txt, share, little) }}>
+                      <span key={bad?.idx.includes(i) ? `b${bad.k}` : "ok"} className={cn("l-pop-in whitespace-nowrap font-reading font-bold leading-none", bad?.idx.includes(i) && "l-shake text-[var(--l-coral-ink)]")} style={{ fontSize: sylFont(txt, share, little) }}>
                         <WithGlyphs text={txt} />
                       </span>
                     )}
@@ -311,21 +311,21 @@ function Fit({ act, fx, onDone }: ActProps<"lyrics">) {
       <div className="relative flex min-h-[70px] items-center justify-center">
         {phase === "fit" || phase === "checking" ? (
           <>
-            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "fit"} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity", slots.every((x) => x !== null) && phase === "fit" ? "l-pulse" : "opacity-70")}>
+            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "fit"} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity rounded-full", slots.every((x) => x !== null) && phase === "fit" ? "l-pulse" : "opacity-95")}>
               <Check className="h-8 w-8" strokeWidth={3.5} /> Check
             </Chunk>
             {note && (
-              <span key={note} className="l-pop-in absolute right-full top-1/2 mr-4 w-max max-w-[400px] -translate-y-1/2 rounded-[20px] bg-[var(--l-orange)] px-5 py-2 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]">
+              <Remark key={note} tone="bad" beside>
                 {note}
-              </span>
+              </Remark>
             )}
-            {misses > 0 && phase === "fit" && <span className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap font-display text-base font-bold text-white/85">Try {misses + 1} of {TRIES}</span>}
+            {misses > 0 && phase === "fit" && <Tries at={misses + 1} of={TRIES} />}
           </>
         ) : (
           note && (
-            <span key={note} className={cn("l-pop-in max-w-[560px] rounded-[20px] px-5 py-2 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", phase === "done" ? "bg-[var(--l-green)]" : "bg-[var(--l-violet)]")}>
+            <Remark key={note} tone={phase === "done" ? "good" : "tip"}>
               {note}
-            </span>
+            </Remark>
           )
         )}
       </div>
@@ -341,8 +341,7 @@ function WordTile({ tile, little, disabled, onTap, onLift, onDrop }: { tile: Til
       data-dragging={dragging}
       role="button"
       aria-label={`word part ${tile.s}`}
-      className={cn("l-drag l-chunk relative flex h-[74px] min-w-[86px] items-center justify-center px-4", disabled && "opacity-70")}
-      style={{ "--f": "var(--l-card)", "--e": "#d9408f" } as CSSProperties}
+      className={cn("l-drag l-chunk l-paper relative flex h-[74px] min-w-[86px] items-center justify-center rounded-[20px] px-4", disabled && "opacity-70")}
     >
       <span className="font-reading font-bold leading-none text-[var(--l-ink)]" style={{ fontSize: little ? 34 : 30 }}>
         <WithGlyphs text={tile.s} />
@@ -449,7 +448,7 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
     const missing = truth.filter((i) => !picked.includes(i));
     if (!extra.length && !missing.length) {
       setPhase("done");
-      setNote("Strong beats, strong words!");
+      setNote("Strong beats, strong words.");
       fx.right(el);
       celebrate(misses);
       return;
@@ -471,7 +470,7 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
       if (m >= TRIES) {
         setPicked(truth);
         setPhase("reveal");
-        setNote("These land on the strong beats. Listen!");
+        setNote("These land on the strong beats. Listen.");
         celebrate(m);
       } else {
         setPicked((p) => p.filter((i) => truth.includes(i)));
@@ -490,13 +489,13 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
     <div className="relative flex w-full max-w-[1120px] flex-col items-center gap-3">
       <PromptRow parts={intro}>{act.prompt}</PromptRow>
       <SoundOffNote />
-      <div className="flex w-full items-center gap-4 rounded-[30px] bg-white/95 px-4 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+      <div className="flex w-full items-center gap-4 rounded-[30px] l-paper px-4 py-4">
         <PlayButton size={little ? 96 : 84} playing={player.playing} onClick={playLine} pulse={awake && !player.playing} />
         <div className="relative min-w-0 flex-1">
           {/* The beat grid */}
           <div className="relative h-[64px]">
             {Array.from({ length: Math.round(span / bar) + 1 }, (_, k) => (
-              <span key={k} className="absolute top-1 h-[56px] w-[3px] -translate-x-1/2 rounded-full bg-[#2a2f45]/35" style={{ left: `${x(k * bar)}%` }} aria-hidden />
+              <span key={k} className="absolute top-1 h-[56px] w-[3px] -translate-x-1/2 rounded-full bg-[rgba(19,35,58,0.22)]" style={{ left: `${x(k * bar)}%` }} aria-hidden />
             ))}
             {marks.map((mk, k) => {
               const s = mk.strong ? (little ? 50 : 44) : 26;
@@ -505,7 +504,7 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
                 <span
                   key={k}
                   className={cn("absolute top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full border-[3px] font-display font-extrabold transition-transform duration-100", on && "scale-125")}
-                  style={{ left: `calc(${x(mk.t)}% + 6px)`, width: s, height: s, background: mk.strong ? (on ? "#ff4d8d" : "#ffc0dc") : on ? "#8b6cff" : "#eef3f8", borderColor: mk.strong ? "#d9408f" : "#b9c7d6", color: mk.strong ? (on ? "#fff" : "#a8306e") : "#6b7c90", fontSize: mk.strong ? 20 : 13, boxShadow: on ? "0 0 18px rgba(255,77,141,0.7)" : undefined }}
+                  style={{ left: `calc(${x(mk.t)}% + 6px)`, width: s, height: s, background: mk.strong ? (on ? "var(--l-pink-edge)" : "color-mix(in srgb, var(--l-pink) 30%, #ffffff)") : on ? "var(--l-violet-edge)" : "#ffffff", borderColor: mk.strong ? "var(--l-pink-edge)" : "rgba(19,35,58,0.24)", color: mk.strong ? (on ? "#ffffff" : "#8c2459") : on ? "#ffffff" : "#55657c", fontSize: mk.strong ? 20 : 14, boxShadow: on ? "0 0 18px rgba(232,95,166,0.6)" : undefined }}
                   aria-hidden
                 >
                   {mk.n}
@@ -518,7 +517,7 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
             {marks
               .filter((mk) => mk.strong)
               .map((mk, k) => (
-                <span key={k} className={cn("absolute inset-y-0 border-l-[3px] border-dotted", guides ? "border-[var(--l-gold-edge)]" : "border-[#d9408f]/30")} style={{ left: `calc(${x(mk.t)}% + ${6 + (little ? 50 : 44) / 2 - 1}px)` }} />
+                <span key={k} className={cn("absolute inset-y-0 border-l-[3px] border-dotted", guides ? "border-[var(--l-gold-edge)]" : "border-[var(--l-pink-edge)]/30")} style={{ left: `calc(${x(mk.t)}% + ${6 + (little ? 50 : 44) / 2 - 1}px)` }} />
               ))}
           </div>
           {/* The word parts, each under its beat */}
@@ -537,17 +536,17 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
                   disabled={!awake}
                   aria-pressed={isPicked}
                   aria-label={`${syl}${isPicked ? ", strong" : ""}`}
-                  className={cn("@container absolute top-3 flex h-[70px] items-center justify-center rounded-[18px] border-[3px] px-0 transition-all duration-150", on && "-translate-y-1 scale-105", !awake && !right && "cursor-default")}
+                  className={cn("@container absolute top-3 flex h-[70px] items-center justify-center rounded-[18px] border-[2.5px] px-0 transition-all duration-150", on && "-translate-y-1 scale-105", !awake && !right && "cursor-default")}
                   style={{
                     left: `calc(${x(onsets[i])}% + 3px)`,
                     width: `calc(${w}% - 6px)`,
-                    background: on ? "#ff4d8d" : right || isPicked ? "#ffc83d" : "#ffffff",
-                    borderColor: wrong ? "#df5444" : right ? "#25a552" : isPicked ? "#e0a21a" : "#dbe8f1",
-                    boxShadow: on ? "0 5px 0 #c2306c, 0 0 20px rgba(255,77,141,0.6)" : right ? "0 5px 0 #25a552" : "0 5px 0 rgba(0,40,80,0.16)",
+                    background: on ? "var(--l-pink-edge)" : right || isPicked ? "#ffe3a3" : "#ffffff",
+                    borderColor: wrong ? "var(--l-coral)" : right ? "var(--l-green-edge)" : isPicked ? "var(--l-gold-edge)" : "rgba(19,35,58,0.16)",
+                    boxShadow: on ? "0 0 20px rgba(232,95,166,0.55)" : "0 8px 14px -10px rgba(19,35,58,0.55)",
                   }}
                 >
                   {(isPicked || right) && (
-                    <span className="absolute -top-4 left-1/2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-[0_2px_0_rgba(0,40,80,0.2)]">
+                    <span className="absolute -top-4 left-1/2 flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-[0_3px_8px_-2px_rgba(19,35,58,0.5)]">
                       <SymbolView sym="accent" size={26} />
                     </span>
                   )}
@@ -561,28 +560,28 @@ function Stress({ act, fx, onDone }: ActProps<"lyrics">) {
           </div>
         </div>
       </div>
-      <span className="flex items-center gap-2 font-display text-lg font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">
-        <span className="inline-block h-7 w-7 rounded-full border-[3px] border-[#d9408f] bg-[#ffc0dc]" aria-hidden /> {little ? "Big circle = strong beat" : "Big circles are the strong beats — tap the word parts that start on one."}
-      </span>
+      <Tip>
+        <span className="inline-block h-6 w-6 shrink-0 rounded-full border-[2.5px] border-[var(--l-pink)] bg-[var(--l-pink)]/35" aria-hidden /> {little ? "A big circle is a strong beat" : "Big circles are the strong beats. Tap the word parts that start on one."}
+      </Tip>
       {/* Check stays put; what it found sits beside it (a button never slides away from a finger). */}
       <div className="relative flex min-h-[70px] items-center justify-center">
         {phase === "pick" || phase === "checking" || phase === "listen" ? (
           <>
-            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "pick" || unchanged} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity", unchanged ? "opacity-50" : picked.length && awake ? "l-pulse" : "opacity-70")}>
+            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "pick" || unchanged} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity rounded-full", unchanged ? "opacity-50" : picked.length && awake ? "l-pulse" : "opacity-70")}>
               <Check className="h-8 w-8" strokeWidth={3.5} /> Check
             </Chunk>
             {note && (
-              <span key={note} className="l-pop-in absolute right-full top-1/2 mr-4 w-max max-w-[400px] -translate-y-1/2 rounded-[20px] bg-[var(--l-orange)] px-5 py-2 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]">
+              <Remark key={note} tone="bad" beside>
                 {note}
-              </span>
+              </Remark>
             )}
-            {misses > 0 && phase === "pick" && <span className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap font-display text-base font-bold text-white/85">Try {misses + 1} of {TRIES}</span>}
+            {misses > 0 && phase === "pick" && <Tries at={misses + 1} of={TRIES} />}
           </>
         ) : (
           note && (
-            <span key={note} className={cn("l-pop-in max-w-[560px] rounded-[20px] px-5 py-2 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", phase === "done" ? "bg-[var(--l-green)]" : "bg-[var(--l-violet)]")}>
+            <Remark key={note} tone={phase === "done" ? "good" : "tip"}>
               {note}
-            </span>
+            </Remark>
           )
         )}
       </div>

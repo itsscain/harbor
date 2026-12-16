@@ -137,7 +137,7 @@ function dictItem(r: Rng, pool: string[], meter: Meter, bars: number, skill: str
 /** A lyric line: one syllable per note, with lengths (and a tune for fitting words). */
 type Line = { syl: string[]; durs: number[]; meter: Meter; pitches?: number[] };
 function stressItem(x: Line, skill = "u:lyrics:stress", bpm = 92): Activity {
-  const prompt = x.meter[0] === 4 && x.meter[1] === 4 ? "Tap the syllables that land on a STRONG beat (beats 1 and 3)." : x.meter[1] === 8 ? "Tap the syllables that land on the two BIG beats of each bar." : "Tap the syllables that land on beat 1 — the strong beat of each bar.";
+  const prompt = x.meter[0] === 4 && x.meter[1] === 4 ? "Tap the syllables that land on a strong beat (beats 1 and 3)." : x.meter[1] === 8 ? "Tap the syllables that land on the two big beats of each bar." : "Tap the syllables that land on beat 1 — the strong beat of each bar.";
   return { kind: "lyrics", mode: "stress", prompt, syllables: x.syl, durs: x.durs, stress: strongSyllables(x.durs, x.meter), bpm, meter: x.meter, skill };
 }
 const fitItem = (x: Line, prompt: string, skill = "u:lyrics:fit", bpm = 92): Activity => ({ kind: "lyrics", mode: "fit", prompt, syllables: x.syl, durs: x.durs, ...(x.pitches ? { pitches: x.pitches } : {}), bpm, meter: x.meter, skill });
@@ -160,7 +160,7 @@ const DOT3 = ["ta", "titi", "taa", "taaa", "tamti"];
 const DOT_Q: Q[] = [
   { q: "How many beats does a dotted half note get?", a: "3", w: ["2", "4"], v: sym("dotted-half"), why: "A half note is 2 beats. The dot adds half of that (1 more), so 2 + 1 = 3." },
   { q: "How many beats does a half note get?", a: "2", w: ["1", "3"], v: sym("half") },
-  { q: "What does a dot after a note do?", a: "Adds half of the note's length", w: ["Makes the note louder", "Makes it twice as long"], v: sym("dotted-half"), why: "The dot adds HALF the note's own length: a half note (2) becomes 3, a quarter (1) becomes 1½." },
+  { q: "What does a dot after a note do?", a: "Adds half of the note's length", w: ["Makes the note louder", "Makes it twice as long"], v: sym("dotted-half"), why: "The dot adds half the note's own length: a half note (2) becomes 3, a quarter (1) becomes 1½." },
   { q: "How many beats does a dotted quarter note get?", a: "1½", w: ["1", "2"], v: sym("dotted-quarter"), why: "A quarter note is 1 beat; the dot adds half of 1, so 1 + ½ = 1½." },
   { q: "Tam-ti is a dotted quarter plus an eighth. How many beats in all?", a: "2", w: ["1½", "3"], v: rhythmShow(["tamti"], "notes"), why: "1½ + ½ = 2 beats — long, then short." },
   { q: "Which single note fills a whole bar of 3/4?", a: "A dotted half note", w: ["A half note", "A whole note"], v: meterPic([3, 4]), why: "3/4 has 3 beats in a bar, and a dotted half lasts exactly 3." },
@@ -235,7 +235,7 @@ const marchBeat = variants("g4-march-beat", MARCH_MAKE);
 
 const DOT_IDEA = idea("The magic dot", [
   frame("A half note lasts 2 beats — listen to the clicks counting under each long note: ta-a.", sym("half", "2 beats"), clicked(melody([67, 64, 65, 62], 2, "violin", 92), 8)),
-  frame("Put a dot after it and the note grows by HALF its length: 2 + 1 = 3 beats. Ta-a-a! A dotted half fills a whole bar of 3/4.", rhythmShow(["taaa", "taaa"], "notes", true, [3, 4]), clicked(melody([67, 64], 3, "violin", 96), 6, [3, 4])),
+  frame("Put a dot after it and the note grows by half its length: 2 + 1 = 3 beats. Ta-a-a! A dotted half fills a whole bar of 3/4.", rhythmShow(["taaa", "taaa"], "notes", true, [3, 4]), clicked(melody([67, 64], 3, "violin", 96), 6, [3, 4])),
   frame("A dotted quarter is 1 + ½ = 1½ beats, and an eighth note finishes the beat: long–short, TAM-ti!", rhythmShow(["tamti", "tamti", "tamti", "taa"], "notes"), clicked(tune(["tamti", "tamti", "tamti", "taa"], [67, 64, 65, 62, 64, 60, 60], "marimba", 84), 8)),
   frame("You already know a tam-ti song: “LON-don Bridge is fall-ing down…”", rhythmShow(["tamti", "ta", "ta", "ta", "ta", "taa"], "notes"), songScore("london", { n: 7, inst: "piano", bpm: 96 })),
   frame("A tie (a curved line between two notes of the same pitch) glues them into one long sound — it can even hold a note across the bar line.", sym("tie", "2 + 1 = 3 beats"), clicked(melody([64, 67, 65], [1, 3, 4], "flute", 92), 8)),
@@ -328,13 +328,13 @@ const wholeHalfKeys = T("g4-wh-keys", (r, d) => {
   const whole = r() < 0.5;
   const up = d < 0.5 || r() < 0.6;
   const target = base + (up ? 1 : -1) * (whole ? 2 : 1);
-  return keysAct("interval", `${spelledName(base)} is pressed. Add the key a ${whole ? "WHOLE" : "HALF"} step ${up ? "above" : "below"} it.`, [base, target].sort((a, b) => a - b), 57, 76, { labels: d < 0.5, given: [base], why: `A ${whole ? "whole step skips one key" : "half step goes to the very next key"}: ${spelledName(base)} → ${spelledName(target)}.` }, "u:keys:steps");
+  return keysAct("interval", `${spelledName(base)} is pressed. Add the key a ${whole ? "whole" : "half"} step ${up ? "above" : "below"} it.`, [base, target].sort((a, b) => a - b), 57, 76, { labels: d < 0.5, given: [base], why: `A ${whole ? "whole step skips one key" : "half step goes to the very next key"}: ${spelledName(base)} → ${spelledName(target)}.` }, "u:keys:steps");
 });
 const SCALE_Q: Q[] = [
   { q: "Which step pattern builds a major scale?", a: "W W H W W W H", w: ["W H W W H W W", "W W W H W W H"], v: C_KB, why: "Whole, whole, half, whole, whole, whole, half — the major scale recipe." },
   { q: "How many half steps make one whole step?", a: "2", w: ["1", "3"], v: keysShow(60, 67, [60, 62], "none") },
-  { q: "In C major, which note is fa?", a: "F", w: ["E", "G"], v: C_KB, why: "Do re mi FA: C D E F." },
-  { q: "In C major, which note is ti?", a: "B", w: ["A", "C"], v: C_KB, why: "So la TI do: G A B C." },
+  { q: "In C major, which note is fa?", a: "F", w: ["E", "G"], v: C_KB, why: "Do, re, mi, fa: C, D, E, F." },
+  { q: "In C major, which note is ti?", a: "B", w: ["A", "C"], v: C_KB, why: "So, la, ti, do: G, A, B, C." },
   { q: "In the C major scale, where are the two half steps?", a: "E–F and B–C", w: ["C–D and G–A", "D–E and A–B"], v: C_KB, why: "There's no black key between E and F, or between B and C — so those steps are half steps." },
   { q: "Which two white keys have NO black key between them?", a: "E and F", w: ["C and D", "G and A"], v: keysShow(60, 72, [], "none") },
   { q: "Fa is a ___ above mi.", a: "Half step", w: ["Whole step", "Skip"], v: ladderShow(60, SOL8, [4, 5]) },
@@ -399,15 +399,15 @@ const SUMMIT: Make[] = [
 const summitCompose = variants("g4-summit-compose", SUMMIT);
 
 const STEPS_IDEA = idea("Whole steps and half steps", [
-  frame("A HALF step is the smallest step on the piano: from one key to the very next key, black or white.", keysShow(60, 72, [64, 65]), melody([64, 65, 64, 65], [1, 1, 1, 2], "piano", 80)),
-  frame("A WHOLE step is two half steps — it skips over one key.", keysShow(60, 72, [60, 62]), melody([60, 62, 60, 62], [1, 1, 1, 2], "piano", 80)),
+  frame("A half step is the smallest step on the piano: from one key to the very next key, black or white.", keysShow(60, 72, [64, 65]), melody([64, 65, 64, 65], [1, 1, 1, 2], "piano", 80)),
+  frame("A whole step is two half steps — it skips over one key.", keysShow(60, 72, [60, 62]), melody([60, 62, 60, 62], [1, 1, 1, 2], "piano", 80)),
   frame("The major scale is a recipe of steps: W W H W W W H. Start on C and you land only on white keys!", C_KB, melody(CMAJ, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2], "piano", 96)),
   frame("Try it: play from C up to high C, one white key at a time. Feel the two half steps, E–F and B–C.", C_KB, undefined, "keys", CMAJ),
 ], "u:scale:idea");
 const FATI_IDEA = idea("Meet fa and ti", [
   frame("You know do, re, mi, so and la. Two notes were hiding in the gaps: fa and ti!", ladderShow(60, [0, 2, 4, 7, 9, 12]), melody([60, 62, 64, 67, 69, 72], 0.5, "bells", 96)),
   frame("Fa lives a half step above mi. Mi–fa: the notes almost touch.", ladderShow(60, SOL8, [4, 5]), melody([64, 65, 64, 65, 67], [1, 1, 1, 1, 2], "bells", 84)),
-  frame("Ti lives a half step below high do — and it PULLS upward. La, ti… do!", ladderShow(60, SOL8, [11, 12]), melody([69, 71, 72], [1, 1, 2], "bells", 84)),
+  frame("Ti lives a half step below high do — and it pulls upward. La, ti… do!", ladderShow(60, SOL8, [11, 12]), melody([69, 71, 72], [1, 1, 2], "bells", 84)),
   frame("All eight together make the major scale: do re mi fa so la ti do. Play it!", ladderShow(60, SOL8), melody(CMAJ, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5], "bells", 100), "bells", CMAJ),
 ], "u:solfege:idea");
 const SUMMIT_IDEA = idea("A summit song", [
@@ -513,7 +513,7 @@ const keySigQ = quiz("g4-keysig-q", "u:key-sig:g-f", KEYSIG_Q, 5);
 const scaleBuildKeys = T("g4-scale-gf", (r, d) => {
   const t = pick(r, d < 0.3 ? [55, 53] : d < 0.7 ? [55, 53, 60] : [55, 53, 62]);
   const nm = t === 55 ? "G" : t === 53 ? "F" : t === 60 ? "C" : "D";
-  const hint = t === 55 ? " It needs one black key: F♯." : t === 53 ? " It needs one black key: B♭." : t === 62 ? " It needs TWO black keys!" : "";
+  const hint = t === 55 ? " It needs one black key: F♯." : t === 53 ? " It needs one black key: B♭." : t === 62 ? " It needs two black keys!" : "";
   return keysAct("scale", `Build the ${nm} major scale (W W H W W W H).${d < 0.5 ? hint : ""}`, scale(t, "major"), t - 2, t + 15, { labels: d < 0.4, given: [t] }, "u:keys:scale-gf");
 });
 const rightScaleEar = T("g4-scale-ear", (r) => {
@@ -542,14 +542,14 @@ const SHOAL: Make[] = [
 const shoalCompose = variants("g4-shoal-compose", SHOAL);
 
 const ACC_IDEA = idea("Sharps, flats and naturals", [
-  frame("A SHARP (♯) raises a note a half step — usually to the black key on its right. C becomes C♯.", keysShow(60, 72, [60, 61]), melody([60, 61], [1, 2], "piano", 80)),
-  frame("A FLAT (♭) lowers a note a half step — to the key on its left. B becomes B♭.", keysShow(60, 72, [71, 70]), melody([71, 70], [1, 2], "piano", 80)),
+  frame("A sharp (♯) raises a note a half step — usually to the black key on its right. C becomes C♯.", keysShow(60, 72, [60, 61]), melody([60, 61], [1, 2], "piano", 80)),
+  frame("A flat (♭) lowers a note a half step — to the key on its left. B becomes B♭.", keysShow(60, 72, [71, 70]), melody([71, 70], [1, 2], "piano", 80)),
   frame("So every black key has two names! The key between C and D is C♯ AND D♭.", { show: "keyboard", lo: 60, hi: 72, lit: [61], marks: { 61: "C♯ = D♭" } }, note1(61, "piano", 2, 80)),
-  frame("A NATURAL (♮) cancels a sharp or flat — back to the plain white key.", sym("natural"), melody([66, 65], [1, 2], "piano", 80)),
+  frame("A natural (♮) cancels a sharp or flat — back to the plain white key.", sym("natural"), melody([66, 65], [1, 2], "piano", 80)),
 ], "u:notation:idea");
 const KEYSIG_IDEA = idea("Key signatures", [
   frame("Build a major scale on G with the W W H W W W H recipe and you need one black key: F♯.", keysShow(64, 81, G_MAJ), melody(G_MAJ, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5], "piano", 100)),
-  frame("Instead of writing ♯ on every F, composers put one sharp at the start of each line — the KEY SIGNATURE. One sharp = G major.", { show: "staff", clef: "treble", key: 1, notes: G_MAJ.map((p) => ({ p, d: 1 })) }, melody(G_MAJ, 0.5, "violin", 104)),
+  frame("Instead of writing ♯ on every F, composers put one sharp at the start of each line — the key signature. One sharp = G major.", { show: "staff", clef: "treble", key: 1, notes: G_MAJ.map((p) => ({ p, d: 1 })) }, melody(G_MAJ, 0.5, "violin", 104)),
   frame("Build a scale on F and you need B♭. One flat in the key signature = F major.", { show: "staff", clef: "treble", key: -1, notes: F_MAJ.map((p) => ({ p, d: 1 })) }, melody(F_MAJ, 0.5, "flute", 104)),
   frame("No sharps or flats at all? That's C major — all white keys.", { show: "staff", clef: "treble", key: 0, notes: CMAJ.map((p) => ({ p, d: 1 })) }, melody(CMAJ, 0.5, "piano", 104)),
 ], "u:key-sig:idea");
@@ -627,7 +627,7 @@ const blockArp = T("g4-block-arp", (r) => {
 const ROMAN_Q: Q[] = [
   { q: "In C major, I is the C chord. Which chord is IV?", a: "F", w: ["D", "G"], v: chordsPic(["I", "IV", "V"]), why: "Count up the scale: C(1) D(2) E(3) F(4)." },
   { q: "In C major, which chord is V?", a: "G", w: ["F", "A"], v: chordsPic(["I", "IV", "V"]), why: "C(1) D(2) E(3) F(4) G(5)." },
-  { q: "Which chord feels like HOME?", a: "I", w: ["IV", "V"] },
+  { q: "Which chord feels like home?", a: "I", w: ["IV", "V"] },
   { q: "Which chord most wants to move back to I?", a: "V", w: ["IV", "I"], why: "V is built on so; its notes lean hard toward do." },
   { q: "IV is built on which note of the scale?", a: "Fa — the 4th note", w: ["So — the 5th note", "Re — the 2nd note"] },
   { q: "V is built on which note of the scale?", a: "So — the 5th note", w: ["Fa — the 4th note", "Ti — the 7th note"] },
@@ -643,7 +643,7 @@ const homeAway = T("g4-home-away", (r) => {
   const home = r() < 0.5;
   const prog = home ? pick(r, [["I", "IV", "V", "I"], ["I", "V", "V", "I"], ["I", "IV", "IV", "I"], ["I", "V", "IV", "I"]]) : pick(r, [["I", "IV", "I", "V"], ["I", "I", "IV", "V"], ["I", "IV", "V", "V"], ["I", "V", "IV", "V"]]);
   return listen({
-    prompt: "Does this music end at HOME (on I), or stop AWAY from home (on V), wanting more?",
+    prompt: "Does this music end at home (on I), or stop away from home (on V), wanting more?",
     sound: progSound(prog, pick(r, [60, 55, 62]), "major", 92),
     options: [opt("home", "Home — it ends on I", { emoji: "🏠" }), opt("away", "Away — it ends on V and wants more", { emoji: "⛵" })],
     answer: home ? "home" : "away",
@@ -671,7 +671,7 @@ const chordFit = T("g4-chord-fit", (r, d) => {
   const mel = pick(r, FIT_TUNES[ch]);
   const label = (x: string) => (d < 0.5 ? `${x} (${{ I: "C–E–G", IV: "F–A–C", V: "G–B–D" }[x]})` : x);
   return listen({
-    prompt: "All of these melody notes belong to ONE chord. Which chord fits under them?",
+    prompt: "All of these melody notes belong to one chord. Which chord fits under them?",
     sound: melody(mel, 1, "flute", 96),
     show: staffShow(mel.map((p) => ({ p, d: 1 }))),
     options: ["I", "IV", "V"].map((x) => opt(x, label(x))),
@@ -684,7 +684,7 @@ const PROG_BUILDS: { prompt: string; rules: ChordRule[]; bars: number }[] = [
   { prompt: "Write a 4-chord progression that starts on I, ends on I, and uses both IV and V.", rules: [{ rule: "start", chord: "I" }, { rule: "end", chord: "I" }, { rule: "use", chords: ["IV", "V"] }], bars: 4 },
   { prompt: "End with V → I — an authentic cadence, the strongest “The End” in music.", rules: [{ rule: "start", chord: "I" }, { rule: "cadence", kind: "authentic" }], bars: 4 },
   { prompt: "End with IV → I — the gentle “A-men” ending (a plagal cadence).", rules: [{ rule: "start", chord: "I" }, { rule: "cadence", kind: "plagal" }], bars: 4 },
-  { prompt: "Make it sound unfinished: start on I, use IV, and END on V (a half cadence).", rules: [{ rule: "start", chord: "I" }, { rule: "use", chords: ["IV"] }, { rule: "end", chord: "V" }], bars: 4 },
+  { prompt: "Make it sound unfinished: start on I, use IV, and end on V (a half cadence).", rules: [{ rule: "start", chord: "I" }, { rule: "use", chords: ["IV"] }, { rule: "end", chord: "V" }], bars: 4 },
   { prompt: "Write an 8-bar progression: start on I, use IV, and finish with V → I.", rules: [{ rule: "start", chord: "I" }, { rule: "use", chords: ["IV"] }, { rule: "cadence", kind: "authentic" }], bars: 8 },
 ];
 const progBuild = T("g4-prog-build", (r, d) => {
@@ -707,19 +707,19 @@ const COVE_BEAT: Make[] = [
 const coveBeat = variants("g4-cove-beat", COVE_BEAT);
 
 const TRIAD_IDEA = idea("Stack the thirds", [
-  frame("A chord is three or more notes played together. The simplest chord is a TRIAD: three notes.", staffShow([{ p: TRI_C, d: 4 }]), chordSound(TRI_C, "piano", 3, 70)),
+  frame("A chord is three or more notes played together. The simplest chord is a triad: three notes.", staffShow([{ p: TRI_C, d: 4 }]), chordSound(TRI_C, "piano", 3, 70)),
   frame("Build it by skipping: C, (skip D) E, (skip F) G. Each skip is a 3rd — so we say we stack thirds.", keysShow(60, 72, TRI_C), arpeggio(TRI_C, "piano", 90)),
-  frame("The bottom note is the ROOT (it names the chord), then the 3rd, then the 5th. On the staff they stack all-lines or all-spaces, like a snowman.", staffShow([{ p: TRI_C, d: 2 }, { p: TRI_F, d: 2 }, { p: TRI_G, d: 2 }]), chain([chordSound(TRI_C, "piano", 2, 80), chordSound(TRI_F, "piano", 2, 80), chordSound(TRI_G, "piano", 2, 80)], 0)),
+  frame("The bottom note is the root (it names the chord), then the 3rd, then the 5th. On the staff they stack all-lines or all-spaces, like a snowman.", staffShow([{ p: TRI_C, d: 2 }, { p: TRI_F, d: 2 }, { p: TRI_G, d: 2 }]), chain([chordSound(TRI_C, "piano", 2, 80), chordSound(TRI_F, "piano", 2, 80), chordSound(TRI_G, "piano", 2, 80)], 0)),
   frame("Play it all at once (a block chord) or one note at a time (a broken chord, or arpeggio). Try some chords!", keysShow(60, 72, TRI_C), then(chordSound(TRI_C, "piano", 2, 90), arpeggio(TRI_C, "harp", 90), 0.5), "keys", CMAJ),
 ], "u:chord:idea");
 const ROMAN_IDEA = idea("I, IV and V", [
   frame("Build a triad on every note of the scale and number them with Roman numerals: I, ii, iii, IV, V, vi, vii°.", chordsPic(["I", "ii", "iii", "IV", "V", "vi", "vii°"]), progSound(["I", "ii", "iii", "IV", "V", "vi", "vii°", "I"], 60, "major", 120)),
   frame("Three are the strongest: I (built on do), IV (on fa) and V (on so). In C major that's C, F and G.", chordsPic(["I", "IV", "V"]), progSound(["I", "IV", "V", "I"], 60, "major", 84)),
-  frame("I is HOME. V is the farthest from home and wants to go back — hear how V → I sounds finished?", chordsPic(["I", "IV", "V", "I"]), progSound(["I", "V", "I", "V", "V", "I"], 60, "major", 100)),
+  frame("I is home. V is the farthest from home and wants to go back — hear how V → I sounds finished?", chordsPic(["I", "IV", "V", "I"]), progSound(["I", "V", "I", "V", "V", "I"], 60, "major", 100)),
   frame("With just I, IV and V you can play thousands of songs: folk songs, hymns, the blues, rock and roll!", chordsPic(["I", "IV", "I", "V"]), progression(["I", "IV", "I", "V"], 60, "major", { bpm: 112, per: 4, inst: "guitar", style: "strum", bass: true, drums: "country" })),
 ], "u:progression:idea");
 const BASS_IDEA = idea("The bass line", [
-  frame("Under the chords, the bass usually plays the ROOT — the note each chord is named after.", chordsPic(["I", "IV", "V", "I"]), progression(["I", "IV", "V", "I"], 60, "major", { bpm: 92, per: 2, inst: "piano", style: "block", bass: true })),
+  frame("Under the chords, the bass usually plays the root — the note each chord is named after.", chordsPic(["I", "IV", "V", "I"]), progression(["I", "IV", "V", "I"], 60, "major", { bpm: 92, per: 2, inst: "piano", style: "block", bass: true })),
   frame("Listen to the bass on its own: C… F… G… C. It walks the progression from underneath.", { show: "staff", clef: "bass", notes: [{ p: 48, d: 2 }, { p: 53, d: 2 }, { p: 55, d: 2 }, { p: 48, d: 2 }] }, melody([48, 53, 55, 48], 2, "bass", 92)),
   frame("A melody note fits a chord when it's one of the chord's notes. Over the C chord (C–E–G), sing C, E or G!", keysShow(60, 72, TRI_C), layer(chordSound(TRI_C, "piano", 4, 92), melody([64, 67, 72, 67], 1, "flute", 92))),
 ], "u:chord:idea");
@@ -801,7 +801,7 @@ const tempoWordEar = T("g4-tempo-ear", (r, d) => {
 const tempoOrder = T("g4-tempo-order", (r, d) => {
   const idx = pickN(r, [0, 1, 2, 3, 4, 5], d < 0.5 ? 3 : d < 0.8 ? 4 : 5).sort((a, b) => a - b);
   const slow = r() < 0.6;
-  return order(slow ? "Put the tempo words in order from SLOWEST to fastest." : "Put the tempo words in order from FASTEST to slowest.", (slow ? idx : [...idx].reverse()).map((k) => TW[k].word), "u:tempo:order");
+  return order(slow ? "Put the tempo words in order from slowest to fastest." : "Put the tempo words in order from fastest to slowest.", (slow ? idx : [...idx].reverse()).map((k) => TW[k].word), "u:tempo:order");
 });
 const DYN_Q: Q[] = [
   ...DYNAMICS.map((x, i): Q => ({ q: `What does ${x.mark} (${x.word}) mean?`, a: cap(x.kid), w: [cap(DYNAMICS[(i + 2) % 6].kid), cap(DYNAMICS[(i + 3) % 6].kid)], v: dynPic(x.mark as Dyn) })),
@@ -848,7 +848,7 @@ const hairpinEar = T("g4-hairpin-ear", (r) => {
 const dynOrder = T("g4-dyn-order", (r, d) => {
   const idx = pickN(r, [0, 1, 2, 3, 4, 5], d < 0.5 ? 3 : d < 0.8 ? 4 : 5).sort((a, b) => a - b);
   const loud = r() < 0.35;
-  return order(loud ? "Put the dynamics in order from LOUDEST to softest." : "Put the dynamics in order from SOFTEST to loudest.", (loud ? [...idx].reverse() : idx).map((k) => `${DYNAMICS[k].mark} — ${DYNAMICS[k].word}`), "u:dynamics:order");
+  return order(loud ? "Put the dynamics in order from loudest to softest." : "Put the dynamics in order from softest to loudest.", (loud ? [...idx].reverse() : idx).map((k) => `${DYNAMICS[k].mark} — ${DYNAMICS[k].word}`), "u:dynamics:order");
 });
 const RAMPS: (() => Score)[] = [
   () => clicked(chain([songScore("frere", { n: 8, inst: "marimba", bpm: 100 }), songScore("frere", { n: 8, inst: "marimba", bpm: 100 })], 0), 16),
@@ -871,7 +871,7 @@ const ACCEL_Q: Q[] = [
   { q: "What does ritardando (rit.) mean?", a: "Gradually slow down", w: ["Gradually speed up", "Get louder"] },
   { q: "Where do you most often see “rit.” in a piece?", a: "Near the end", w: ["In the very first bar", "Nowhere — it's very rare"] },
   { q: "Grieg's “In the Hall of the Mountain King” keeps getting faster. That's an…", a: "Accelerando", w: ["Adagio", "Ritardando"] },
-  { q: "Which of these words is a tempo CHANGE (not one steady speed)?", a: "Ritardando", w: ["Andante", "Allegro"] },
+  { q: "Which of these words is a tempo change (not one steady speed)?", a: "Ritardando", w: ["Andante", "Allegro"] },
   { q: "Accelerando is about speed. Crescendo is about…", a: "Loudness", w: ["Speed", "Pitch"] },
 ];
 const accelQ = quiz("g4-accel-q", "u:tempo:change-words", ACCEL_Q, 3);
@@ -888,7 +888,7 @@ const DYN_GOALS: { mark: Dyn; word: string; goal: [number, number] }[] = [
   { mark: "ff", word: "fortissimo", goal: [0.88, 1] },
   { mark: "pp", word: "pianissimo", goal: [0, 0.22] },
 ];
-const conductDynAct = (r: Rng, g: (typeof DYN_GOALS)[number]): Activity => conduct(`The marking is ${g.mark} (${g.word}). ${g.goal[0] > 0.5 ? "Raise your hand — make the band LOUD!" : "Lower your hand — bring the band down soft."}`, { dyn: g.goal }, pick(r, BANDS)(pick(r, [100, 112])), "u:conduct:dynamics", g.mark);
+const conductDynAct = (r: Rng, g: (typeof DYN_GOALS)[number]): Activity => conduct(`The marking is ${g.mark} (${g.word}). ${g.goal[0] > 0.5 ? "Raise your hand — make the band loud!" : "Lower your hand — bring the band down soft."}`, { dyn: g.goal }, pick(r, BANDS)(pick(r, [100, 112])), "u:conduct:dynamics", g.mark);
 const conductDyn = T("g4-conduct-dyn", (r, d) => conductDynAct(r, pick(r, d < 0.5 ? DYN_GOALS.slice(0, 2) : DYN_GOALS)));
 const CONGA_ROWS: DrumId[] = ["kick", "conga", "shaker"];
 const CONGA_BEATS: string[][] = [["x...x...", "..x..xx.", "xxxxxxxx"], ["x...x...", "x.xx.x.x", "........"], ["x.......", ".x.x.x.x", "x.x.x.x."]];
@@ -899,17 +899,17 @@ const CONGA: Make[] = [
 ];
 const congaBeat = variants("g4-conga-beat", CONGA);
 const TOWER_COMPOSE: Make[] = [
-  () => compose({ prompt: "Write a LARGO lullaby: very slow, with room to breathe — at least two rests, no more than 6 notes, ending on do.", pitches: C_PENTA, slots: 8, dur: 1, bpm: 56, rules: [{ rule: "end", p: 60 }, { rule: "notes", min: 4, max: 6 }, { rule: "rests", min: 2 }], tonic: 60, inst: "harp", labels: "solfege", backing: progression(["I", "IV", "I", "V"], 60, "major", { bpm: 56, per: 2, inst: "pad", style: "pad" }) }, "u:compose:tempo"),
-  () => compose({ prompt: "Write an ALLEGRO dance: fast and bright! Use at least 7 notes and end on high do.", pitches: CMAJ, slots: 8, dur: 1, bpm: 138, rules: [{ rule: "end", p: 72 }, { rule: "notes", min: 7 }], tonic: 60, inst: "xylophone", labels: "solfege", backing: progression(["I", "V", "IV", "V"], 60, "major", { bpm: 138, per: 2, inst: "piano", style: "pulse", bass: true, drums: "pop" }) }, "u:compose:tempo"),
+  () => compose({ prompt: "Write a largo lullaby: very slow, with room to breathe — at least two rests, no more than 6 notes, ending on do.", pitches: C_PENTA, slots: 8, dur: 1, bpm: 56, rules: [{ rule: "end", p: 60 }, { rule: "notes", min: 4, max: 6 }, { rule: "rests", min: 2 }], tonic: 60, inst: "harp", labels: "solfege", backing: progression(["I", "IV", "I", "V"], 60, "major", { bpm: 56, per: 2, inst: "pad", style: "pad" }) }, "u:compose:tempo"),
+  () => compose({ prompt: "Write an allegro dance: fast and bright! Use at least 7 notes and end on high do.", pitches: CMAJ, slots: 8, dur: 1, bpm: 138, rules: [{ rule: "end", p: 72 }, { rule: "notes", min: 7 }], tonic: 60, inst: "xylophone", labels: "solfege", backing: progression(["I", "V", "IV", "V"], 60, "major", { bpm: 138, per: 2, inst: "piano", style: "pulse", bass: true, drums: "pop" }) }, "u:compose:tempo"),
 ];
 const towerCompose = variants("g4-tower-compose", TOWER_COMPOSE);
 
 const tempoDemo = (bpm: number) => songScore("odetojoy", { n: 8, inst: "piano", bpm });
 const TEMPO_IDEA = idea("Speed words", [
   frame("Composers write the tempo in Italian above the music. A metronome measures it in beats per minute (BPM).", { show: "tempo", bpm: 96, word: "Andante" }, clicked(tempoDemo(96), 8)),
-  frame("Slow: LARGO (very slow and broad), then ADAGIO (slow and calm).", { show: "tempo", bpm: 56, word: "Largo" }, then(clicked(tempoDemo(56), 8), clicked(tempoDemo(72), 8), 0.5)),
-  frame("In the middle: ANDANTE (a walking pace) and MODERATO (medium).", { show: "tempo", bpm: 96, word: "Andante" }, then(clicked(tempoDemo(92), 8), clicked(tempoDemo(114), 8), 0.5)),
-  frame("Fast: ALLEGRO (fast and bright) and PRESTO (very, very fast!).", { show: "tempo", bpm: 176, word: "Presto" }, then(clicked(tempoDemo(138), 8), clicked(tempoDemo(180), 8), 0.5)),
+  frame("Slow: largo (very slow and broad), then adagio (slow and calm).", { show: "tempo", bpm: 56, word: "Largo" }, then(clicked(tempoDemo(56), 8), clicked(tempoDemo(72), 8), 0.5)),
+  frame("In the middle: andante (a walking pace) and moderato (medium).", { show: "tempo", bpm: 96, word: "Andante" }, then(clicked(tempoDemo(92), 8), clicked(tempoDemo(114), 8), 0.5)),
+  frame("Fast: allegro (fast and bright) and presto (very, very fast!).", { show: "tempo", bpm: 176, word: "Presto" }, then(clicked(tempoDemo(138), 8), clicked(tempoDemo(180), 8), 0.5)),
 ], "u:tempo:idea");
 const SUR_P = [60, 60, 64, 64, 67, 67, 64, 65, 65, 62, 62, 59, 59, 55];
 const SUR_D = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1];
@@ -923,20 +923,20 @@ const DYN_IDEA = idea("Loud and soft words", [
   frame("Dynamics tell you how loud or soft to play — in Italian too. Piano (p) means soft; forte (f) means loud.", dynPic("p", "f"), then(at(PHRASES[0](), 0.3), at(PHRASES[0](), 0.95), 0.5)),
   frame("Add mezzo (medium) and the extremes: pp, p, mp, mf, f, ff — from very soft to very loud.", dynPic("pp", "p", "mp", "mf", "f", "ff"), chain(DYNAMICS.map((x) => at(melody([60, 64, 67], [0.5, 0.5, 1], "piano", 112), x.gain)), 0)),
   frame("A crescendo (<) grows louder; a decrescendo (>) fades away.", dynPic("cresc", "decresc"), then(hairpin(PHRASES[2](), 0.15, 1), hairpin(PHRASES[2](), 1, 0.15), 0.5)),
-  frame("Haydn wrote a quiet melody, repeated it even quieter… then a sudden FORTISSIMO chord to wake everyone up. It's called the Surprise Symphony!", dynPic("p", "pp", "ff"), surprise()),
+  frame("Haydn wrote a quiet melody, repeated it even quieter… then a sudden fortissimo chord to wake everyone up. It's called the Surprise Symphony!", dynPic("p", "pp", "ff"), surprise()),
 ], "u:dynamics:idea");
 const mountainKing = () => {
   const mk = songScore("mountainking", { inst: "bassoon", bpm: 104 });
   return tempoRamp(hairpin(chain([mk, onInst(mk, "strings")], 0), 0.3, 1), 1.9);
 };
 const ACCEL_IDEA = idea("Speeding up, slowing down", [
-  frame("ACCELERANDO (accel.) means gradually get faster.", { show: "tempo", bpm: 140, word: "accel." }, tempoRamp(RAMPS[2](), 1.8)),
-  frame("RITARDANDO (rit.) means gradually slow down — you'll often see it near the end of a piece.", { show: "tempo", bpm: 60, word: "rit." }, tempoRamp(clicked(songScore("twinkle", { n: 14, inst: "piano", bpm: 120 }), 16), 0.55)),
+  frame("Accelerando (accel.) means gradually get faster.", { show: "tempo", bpm: 140, word: "accel." }, tempoRamp(RAMPS[2](), 1.8)),
+  frame("Ritardando (rit.) means gradually slow down — you'll often see it near the end of a piece.", { show: "tempo", bpm: 60, word: "rit." }, tempoRamp(clicked(songScore("twinkle", { n: 14, inst: "piano", bpm: 120 }), 16), 0.55)),
   frame("Grieg's “In the Hall of the Mountain King” (1875) starts slow and soft, then speeds up and grows louder until the trolls are chasing Peer Gynt!", instShow("bassoon", "strings"), mountainKing()),
 ], "u:tempo:idea");
 const MAESTRO_IDEA = idea("You're the maestro", [
-  frame("A conductor keeps the whole orchestra together: the baton shows the TEMPO, the other hand shows the DYNAMICS.", instShow("strings", "trumpet", "timpani"), piece("fanfare")),
-  frame("Tap a steady beat to set the speed. Raise your hand for forte, lower it for piano. The band follows YOU — then compose music with a tempo of its own.", dynPic("p", "cresc", "f"), hairpin(piece("march", { bpm: 104 }), 0.25, 1)),
+  frame("A conductor keeps the whole orchestra together: the baton shows the tempo, the other hand shows the dynamics.", instShow("strings", "trumpet", "timpani"), piece("fanfare")),
+  frame("Tap a steady beat to set the speed. Raise your hand for forte, lower it for piano. The band follows you — then compose music with a tempo of its own.", dynPic("p", "cresc", "f"), hairpin(piece("march", { bpm: 104 }), 0.25, 1)),
 ], "u:conduct:idea");
 
 const TOWER: WorldDef = {
@@ -1082,21 +1082,21 @@ const GOSPEL: Make[] = [
 const gospelBeat = variants("g4-gospel-beat", GOSPEL);
 
 const BAROQUE_IDEA = idea("Baroque and Classical", [
-  frame("BAROQUE era (1600–1750): Johann Sebastian Bach played the organ in church and wrote music where melodies weave together. This Minuet in G comes from a music notebook the Bach family made in 1725.", instShow("organ", "piano"), piece("minuet")),
-  frame("CLASSICAL era (1750–1820): music became clear and balanced, the piano got popular, and the orchestra grew. Haydn wrote 104 symphonies — including this surprise!", instShow("violin", "cello", "timpani"), surprise()),
+  frame("Baroque era (1600–1750): Johann Sebastian Bach played the organ in church and wrote music where melodies weave together. This Minuet in G comes from a music notebook the Bach family made in 1725.", instShow("organ", "piano"), piece("minuet")),
+  frame("Classical era (1750–1820): music became clear and balanced, the piano got popular, and the orchestra grew. Haydn wrote 104 symphonies — including this surprise!", instShow("violin", "cello", "timpani"), surprise()),
   frame("Mozart was composing by age 5. Here's the start of his Eine kleine Nachtmusik — “A Little Night Music” (1787).", instShow("violin", "cello"), nachtmusik()),
   frame("Mozart even wrote 12 variations on the tune we call “Twinkle, Twinkle”: first the theme, then a fancy version.", staffShow([60, 60, 67, 67, 69, 69, 67].map((p, i) => ({ p, d: i === 6 ? 2 : 1 }))), mozartTwinkle()),
 ], "u:history:idea");
 const ROMANTIC_IDEA = idea("Romantic storms", [
   frame("Ludwig van Beethoven was the bridge from Classical to Romantic. He kept composing even after he lost his hearing. This is his “Für Elise.”", instShow("piano"), songScore("furelise", { inst: "piano", bpm: 66 })),
   frame("His Ninth Symphony (1824) ends with a choir singing the Ode to Joy. Singers in a symphony was a bold new idea!", instShow("choir", "strings"), songScore("odetojoy", { inst: "choir", bpm: 112, n: 15 })),
-  frame("ROMANTIC era (1820–1900): huge orchestras, big feelings, and music that tells stories. Listen as Grieg's trolls get faster and louder…", instShow("bassoon", "strings", "timpani"), mountainKing()),
+  frame("Romantic era (1820–1900): huge orchestras, big feelings, and music that tells stories. Listen as Grieg's trolls get faster and louder…", instShow("bassoon", "strings", "timpani"), mountainKing()),
 ], "u:history:idea");
 const SPIRIT_IDEA = idea("Spirituals to jazz", [
   frame("Spirituals are songs of faith, hope and strength, first created by enslaved African Americans in the 1700s and 1800s. “When the Saints Go Marching In” later became a New Orleans jazz favorite.", instShow("choir"), songScore("saints", { inst: "choir", bpm: 126 })),
-  frame("Many spirituals use CALL AND RESPONSE: a leader sings a line and everyone answers — a tradition with roots in West Africa.", formPic("Call", "Response", "Call", "Response"), chain([callScore(CALLS[0]), respScore(RESPS[0]), callScore(CALLS[1]), respScore(RESPS[1])], 0)),
-  frame("GOSPEL grew in Black churches in the 1920s and 30s. Thomas A. Dorsey mixed the blues with hymns: choirs, organ, and claps on beats 2 and 4!", instShow("choir", "organ"), piece("gospel")),
-  frame("RAGTIME (1890s–1910s): Scott Joplin's “The Entertainer” has a syncopated, “ragged” right hand. Then JAZZ was born in New Orleans — swinging rhythm and improvising!", instShow("piano", "sax", "trumpet"), then(piece("ragtime"), piece("swing"), 1)),
+  frame("Many spirituals use call and response: a leader sings a line and everyone answers — a tradition with roots in West Africa.", formPic("Call", "Response", "Call", "Response"), chain([callScore(CALLS[0]), respScore(RESPS[0]), callScore(CALLS[1]), respScore(RESPS[1])], 0)),
+  frame("Gospel grew in Black churches in the 1920s and 30s. Thomas A. Dorsey mixed the blues with hymns: choirs, organ, and claps on beats 2 and 4!", instShow("choir", "organ"), piece("gospel")),
+  frame("Ragtime (1890s–1910s): Scott Joplin's “The Entertainer” has a syncopated, “ragged” right hand. Then jazz was born in New Orleans — swinging rhythm and improvising!", instShow("piano", "sax", "trumpet"), then(piece("ragtime"), piece("swing"), 1)),
 ], "u:history:idea");
 const TIME_IDEA = idea("Time traveler", [
   frame("Every era borrowed from the one before it — and today's music borrows from all of them. Now it's your turn to add to the story.", picsShow("📜"), then(songScore("minuet", { n: 13, inst: "piano", bpm: 132 }), songScore("entertainer", { inst: "piano", bpm: 100 }), 1)),
@@ -1156,7 +1156,7 @@ const RHYME_Q: Q[] = [
   { q: "Which word rhymes with “song”?", a: "along", w: ["sing", "loud"] },
   { q: "Which word rhymes with “star”?", a: "far", w: ["stop", "sun"] },
   { q: "Which word rhymes with “beat”?", a: "feet", w: ["bat", "drum"] },
-  { q: "Rhyming words end with the same…", a: "Sound", w: ["First letter", "Number of letters"], why: "Boat and note sound alike at the END — that's a rhyme." },
+  { q: "Rhyming words end with the same…", a: "Sound", w: ["First letter", "Number of letters"], why: "Boat and note sound alike at the end — that's a rhyme." },
 ];
 const rhymeQ4 = quiz("g4-rhyme-q", "u:lyrics:rhyme", RHYME_Q, 9);
 const COUPLETS: { story: string; slots: { label: string; options: string[]; answer: string; why: string }[] }[] = [
@@ -1192,7 +1192,7 @@ const STUDIO4: Make[] = [
 const studioCompose4 = variants("g4-studio-compose", STUDIO4);
 
 const SONGPLAN_IDEA = idea("Plan a song", [
-  frame("Most songs have VERSES (new words that tell the story) and a CHORUS (the catchy part that comes back again and again).", formPic("Verse", "Chorus", "Verse", "Chorus"), chain([verseS(), chorusS(), verseS(), chorusS()], 0)),
+  frame("Most songs have verses (new words that tell the story) and a chorus (the catchy part that comes back again and again).", formPic("Verse", "Chorus", "Verse", "Chorus"), chain([verseS(), chorusS(), verseS(), chorusS()], 0)),
   frame("Rhyming words end with the same sound — far and star, loud and proud. Rhymes make lyrics easy to remember.", picsShow("🎤"), then(sing(SONG_LINES[2], "flute"), sing(SONG_LINES[1], "flute"), 0.5)),
   frame("In this studio you'll write a whole song: rhyming words, I–IV–V chords, a melody and a beat!", chordsPic(["I", "IV", "V", "I"]), layer(studioBacking(), melody([64, 65, 69, 67, 67, 62, 64, 60], 1, "piano", 100))),
 ], "u:lyrics:idea");
@@ -1269,7 +1269,7 @@ const RELATIVE_Q: Q[] = [
 const relativeQ = quiz("g5-relative-q", "u:scale:relative", RELATIVE_Q, 4);
 const mmVersion = T("g5-mm-version", (r) => {
   const [maj, min] = mmPair(pick(r, MM_TUNES));
-  return listen({ prompt: "Here's the same tune two ways — major and minor. Which one is the MINOR version?", options: pair(r, ["minor", min], ["major", maj]), answer: "minor", skill: "u:major-minor:versions", why: "The minor version lowers mi (and la and ti) by a half step — it sounds darker." });
+  return listen({ prompt: "Here's the same tune two ways — major and minor. Which one is the minor version?", options: pair(r, ["minor", min], ["major", maj]), answer: "minor", skill: "u:major-minor:versions", why: "The minor version lowers mi (and la and ti) by a half step — it sounds darker." });
 });
 const moodMM = T("g5-mood-mm", (r) => {
   const minor = r() < 0.5;
@@ -1293,13 +1293,13 @@ const MINOR_PROGS2 = [["i", "VI", "VII", "i"], ["i", "VII", "VI", "VII"], ["i", 
 const minorProgMatch = T("g5-minor-prog", (r, d) => chordsMatch("A minor: listen, then put the chord cards in the order you hear.", [...pick(r, d < 0.5 ? MINOR_PROGS : [...MINOR_PROGS, ...MINOR_PROGS2])], { tonic: 57, scale: "minor", palette: d < 0.5 ? ["i", "iv", "v"] : ["i", "III", "iv", "v", "VI", "VII"], bpm: 84 }, "u:progression:minor"));
 const MINE_COMPOSE: Make[] = [
   () => compose({ prompt: "Compose a mine-cart melody in A minor: start and end on A, and use C — the note that makes it minor — somewhere.", pitches: A_MIN, slots: 8, dur: 1, bpm: 92, rules: [{ rule: "start", p: 57 }, { rule: "end", p: 57 }, { rule: "use", pitches: [60] }, { rule: "notes", min: 6 }], tonic: 57, inst: "violin", labels: "letters", backing: progression(["i", "iv", "v", "i"], 57, "minor", { bpm: 92, per: 2, inst: "piano", style: "arp", bass: true }) }, "u:compose:minor"),
-  () => compose({ prompt: "A spooky echo deep in the mine: make the tune sink DOWN (end lower than it starts) on A, with at least one rest.", pitches: A_MIN, slots: 8, dur: 1, bpm: 80, rules: [{ rule: "contour", dir: "down" }, { rule: "end", p: 57 }, { rule: "rests", min: 1 }, { rule: "notes", min: 5 }], tonic: 57, inst: "cello", labels: "letters", backing: progression(["i", "VI", "VII", "i"], 57, "minor", { bpm: 80, per: 2, inst: "strings", style: "pad" }) }, "u:compose:minor"),
+  () => compose({ prompt: "A spooky echo deep in the mine: make the tune sink down (end lower than it starts) on A, with at least one rest.", pitches: A_MIN, slots: 8, dur: 1, bpm: 80, rules: [{ rule: "contour", dir: "down" }, { rule: "end", p: 57 }, { rule: "rests", min: 1 }, { rule: "notes", min: 5 }], tonic: 57, inst: "cello", labels: "letters", backing: progression(["i", "VI", "VII", "i"], 57, "minor", { bpm: 80, per: 2, inst: "strings", style: "pad" }) }, "u:compose:minor"),
 ];
 const mineCompose = variants("g5-mine-compose", MINE_COMPOSE);
 const MINE_PAL = ["i", "iv", "v", "VI", "VII"];
 const MINE_CHORDS: Make[] = [
   () => chordsBuild("Write 4 chords in A minor: start on i, end on i, and use VI (the bright F major chord) somewhere.", 4, [{ rule: "start", chord: "i" }, { rule: "end", chord: "i" }, { rule: "use", chords: ["VI"] }], { tonic: 57, scale: "minor", palette: MINE_PAL, bpm: 84 }, "u:progression:build-minor"),
-  () => chordsBuild("Epic adventure progression: start on i and use BOTH VI and VII — the sound of movie heroes in danger.", 4, [{ rule: "start", chord: "i" }, { rule: "use", chords: ["VI", "VII"] }], { tonic: 57, scale: "minor", palette: MINE_PAL, bpm: 92 }, "u:progression:build-minor"),
+  () => chordsBuild("Epic adventure progression: start on i and use both VI and VII — the sound of movie heroes in danger.", 4, [{ rule: "start", chord: "i" }, { rule: "use", chords: ["VI", "VII"] }], { tonic: 57, scale: "minor", palette: MINE_PAL, bpm: 92 }, "u:progression:build-minor"),
   () => chordsBuild("End with v → i, the minor key's way of saying “The End.” Start on i.", 4, [{ rule: "start", chord: "i" }, { rule: "cadence", kind: "authentic" }], { tonic: 57, scale: "minor", palette: MINE_PAL, bpm: 84 }, "u:progression:build-minor"),
 ];
 const mineChords = variants("g5-mine-chords", MINE_CHORDS);
@@ -1309,7 +1309,7 @@ const MINOR_IDEA = idea("Major and minor", [
   frame("Major sounds bright. Minor sounds darker — serious, sad or mysterious. Same tune, two moods: major first, then minor.", picsShow("🔦"), then(twinkleMM[0], twinkleMM[1], 1)),
   frame("It starts with the 3rd. A major 3rd is 4 half steps (C–E); a minor 3rd is only 3 (C–E♭). One half step changes the whole mood!", keysShow(60, 72, [60, 63, 64, 67]), then(chordSound([60, 64, 67], "piano", 2, 80), chordSound([60, 63, 67], "piano", 2, 80), 0.5)),
   frame("The natural minor scale follows W H W W H W W. Here's A minor.", keysShow(57, 72, A_MIN), melody(A_MIN, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5], "piano", 100)),
-  frame("A minor uses exactly the same notes as C major — it just starts on A (la). They're RELATIVES: A minor is C major's relative minor.", keysShow(57, 72, [...A_MIN, 71, 72]), then(melody(CMAJ, 0.5, "piano", 112), melody(A_MIN, 0.5, "piano", 112), 0.5)),
+  frame("A minor uses exactly the same notes as C major — it just starts on A (la). They're relatives: A minor is C major's relative minor.", keysShow(57, 72, [...A_MIN, 71, 72]), then(melody(CMAJ, 0.5, "piano", 112), melody(A_MIN, 0.5, "piano", 112), 0.5)),
 ], "u:major-minor:idea");
 const MINOR_CHORD_IDEA = idea("Minor chords", [
   frame("A minor chord: root, minor 3rd, 5th. A minor = A–C–E. Compare A major = A–C♯–E.", staffShow([{ p: [57, 60, 64], d: 2 }, { p: [57, 61, 64], d: 2 }]), then(chordSound([57, 60, 64], "piano", 2, 80), chordSound([57, 61, 64], "piano", 2, 80), 0.5)),
@@ -1367,7 +1367,7 @@ const syncoSpot = T("g5-synco-spot", (r) => {
   const straight = randomCells(r, ["ta", "titi", "taa"], [4, 4], 1);
   const syn = randomCells(r, SYN, [4, 4], 1, "synco");
   const s = (cells: string[]) => layer(beat({ kick: "x.x.x.x." }, { bpm: 92, per: 2, times: 2 }), clapCells([...cells, ...cells], 92));
-  return listen({ prompt: "Both rhythms play over a steady kick drum. Which one is SYNCOPATED (a strong note between the beats)?", options: pair(r, ["synco", s(syn)], ["straight", s(straight)]), answer: "synco", skill: "u:rhythm:synco-ear", why: "Syncopation puts a long, strong note between the beats — ti-TA-ti." });
+  return listen({ prompt: "Both rhythms play over a steady kick drum. Which one is syncopated (a strong note between the beats)?", options: pair(r, ["synco", s(syn)], ["straight", s(straight)]), answer: "synco", skill: "u:rhythm:synco-ear", why: "Syncopation puts a long, strong note between the beats — ti-TA-ti." });
 });
 const TRIP = ["ta", "titi", "trip"];
 const tripHear = T("g5-trip-hear", (r, d) => rhythmMatch(r, { pool: d < 0.5 ? TRIP : [...TRIP, "taa"], meter: [4, 4], bars: d < 0.6 ? 1 : 2, must: "trip", style: "notes", bpm: 80, skill: "u:rhythm:triplet" }));
@@ -1392,31 +1392,31 @@ const OFF_ROWS: DrumId[] = ["kick", "snare", "hat"];
 const OFF_BEATS: string[][] = [["x.x.x.x.", "..x...x.", ".x.x.x.x"], ["x...x...", "..x...x.", ".x.x.x.x"], ["x..x..x.", "....x...", "x.x.x.x."], ["x..x.x..", "..x...x.", "xxxxxxxx"]];
 const offbeatCopy = T("g5-offbeat-copy", (r) => beatlab("copy", "Listen closely — some hits land between the beats. Rebuild this groove.", OFF_ROWS, 8, 100, { target: [...pick(r, OFF_BEATS)] }, "u:beatmaking:offbeat"));
 const OFF_MAKE: Make[] = [
-  () => beatlab("make", "Off-beat hi-hats: put the hat ONLY on the “and”s (between the beats) — never on a beat. Kick on beat 1.", OFF_ROWS, 8, 100, { rules: [{ rule: "on", row: "hat", steps: [1, 3, 5, 7] }, { rule: "off", row: "hat", steps: [0, 2, 4, 6] }, { rule: "on", row: "kick", steps: [0] }] }, "u:beatmaking:offbeat"),
+  () => beatlab("make", "Off-beat hi-hats: put the hat only on the “and”s (between the beats) — never on a beat. Kick on beat 1.", OFF_ROWS, 8, 100, { rules: [{ rule: "on", row: "hat", steps: [1, 3, 5, 7] }, { rule: "off", row: "hat", steps: [0, 2, 4, 6] }, { rule: "on", row: "kick", steps: [0] }] }, "u:beatmaking:offbeat"),
   () => beatlab("make", "Syncopate the kick: kick on beat 1 AND on the “and” of beat 2. Snare on beats 2 and 4.", OFF_ROWS, 8, 100, { rules: [{ rule: "on", row: "kick", steps: [0, 3] }, { rule: "on", row: "snare", steps: [2, 6] }] }, "u:beatmaking:offbeat"),
   () => beatlab("make", "The 3–3–2 (tresillo): kicks on steps 1, 4 and 7 — and nowhere else. Add any hi-hat you like (at least 2).", OFF_ROWS, 8, 100, { rules: [{ rule: "on", row: "kick", steps: [0, 3, 6] }, { rule: "count", row: "kick", min: 3, max: 3 }, { rule: "count", row: "hat", min: 2 }] }, "u:beatmaking:offbeat"),
 ];
 const offbeatMake = variants("g5-offbeat-make", OFF_MAKE);
 const SYNCO_CREATE: Make[] = [
-  () => measure("create", "Compose 2 bars that use BOTH a ti-ta-ti and a triplet.", [4, 4], 2, [...SYN, "trip", "taa", "z"], { must: ["synco", "trip"], bpm: 84 }, "u:rhythm:create"),
+  () => measure("create", "Compose 2 bars that use both a ti-ta-ti and a triplet.", [4, 4], 2, [...SYN, "trip", "taa", "z"], { must: ["synco", "trip"], bpm: 84 }, "u:rhythm:create"),
   () => measure("create", "Compose a 4-bar sea-surf rhythm with at least one ti-ta-ti, one triplet and one rest.", [4, 4], 4, [...SYN, "trip", "taa", "z"], { must: ["synco", "trip", "z"], bpm: 88 }, "u:rhythm:create"),
 ];
 const syncoCreate = variants("g5-synco-create", SYNCO_CREATE);
 const REGGAE_ROWS: DrumId[] = ["kick", "rim", "hat"];
 const REGGAE: Make[] = [
-  () => beatlab("make", "One drop! Leave beat 1 EMPTY. Kick and rim click together on beat 3, plus at least 4 hi-hats.", REGGAE_ROWS, 8, 76, { rules: [{ rule: "off", row: "kick", steps: [0] }, { rule: "on", row: "kick", steps: [4] }, { rule: "on", row: "rim", steps: [4] }, { rule: "count", row: "hat", min: 4 }] }, "u:beatmaking:reggae"),
+  () => beatlab("make", "One drop! Leave beat 1 empty. Kick and rim click together on beat 3, plus at least 4 hi-hats.", REGGAE_ROWS, 8, 76, { rules: [{ rule: "off", row: "kick", steps: [0] }, { rule: "on", row: "kick", steps: [4] }, { rule: "on", row: "rim", steps: [4] }, { rule: "count", row: "hat", min: 4 }] }, "u:beatmaking:reggae"),
   () => beatlab("copy", "Listen to this reggae one-drop beat and copy it.", REGGAE_ROWS, 8, 76, { target: ["....x...", "....x...", ".x.x.x.x"] }, "u:beatmaking:reggae"),
 ];
 const reggaeBeat = variants("g5-reggae-beat", REGGAE);
 
 const SYNCO_IDEA = idea("Off the beat", [
-  frame("Most notes land ON the beat. SYNCOPATION puts a strong note BETWEEN the beats — a surprise that makes you want to move.", beatsShow(4, [0]), then(layer(beat({ kick: "x.x.x.x." }, { bpm: 92, per: 2, times: 1 }), clapCells(["ta", "titi", "ta", "ta"], 92)), layer(beat({ kick: "x.x.x.x." }, { bpm: 92, per: 2, times: 1 }), clapCells(["ta", "synco", "ta"], 92)), 1)),
+  frame("Most notes land on the beat. Syncopation puts a strong note between the beats — a surprise that makes you want to move.", beatsShow(4, [0]), then(layer(beat({ kick: "x.x.x.x." }, { bpm: 92, per: 2, times: 1 }), clapCells(["ta", "titi", "ta", "ta"], 92)), layer(beat({ kick: "x.x.x.x." }, { bpm: 92, per: 2, times: 1 }), clapCells(["ta", "synco", "ta"], 92)), 1)),
   frame("Meet ti-TA-ti (syncopa): short, LONG, short. The long note starts halfway between two beats.", rhythmShow(["ta", "synco", "ta"], "notes"), clicked(tune(["ta", "synco", "ta", "ta", "synco", "ta"], [60, 64, 67, 64, 60, 62, 65, 69, 65, 62], "marimba", 88), 8)),
-  frame("A TIE across the beat does the same trick: two eighth notes tied together become one note that starts off the beat.", sym("tie", "ti + ti → TA"), clicked(tune(["synco", "synco", "taa"], [67, 69, 67, 64, 65, 64, 60], "flute", 88), 6)),
+  frame("A tie across the beat does the same trick: two eighth notes tied together become one note that starts off the beat.", sym("tie", "ti + ti = ta"), clicked(tune(["synco", "synco", "taa"], [67, 69, 67, 64, 65, 64, 60], "flute", 88), 6)),
   frame("Scott Joplin's ragtime is packed with syncopation — that's what makes it sound “ragged.”", instShow("piano"), piece("ragtime")),
 ], "u:rhythm:synco");
 const TRIP_IDEA = idea("Triplets", [
-  frame("Ti-ti splits one beat into 2 notes. A TRIPLET squeezes 3 equal notes into one beat: tri-o-la!", rhythmShow(["titi", "trip", "titi", "trip"], "notes"), clicked(tune(["titi", "trip", "titi", "trip"], [60, 62, 64, 65, 64, 67, 65, 64, 62, 60], "marimba", 76), 4)),
+  frame("Ti-ti splits one beat into 2 notes. A triplet squeezes 3 equal notes into one beat: tri-o-la!", rhythmShow(["titi", "trip", "titi", "trip"], "notes"), clicked(tune(["titi", "trip", "titi", "trip"], [60, 62, 64, 65, 64, 67, 65, 64, 62, 60], "marimba", 76), 4)),
   frame("Hear the difference: ti-ti, ti-ti, ti-ti, ti-ti… then tri-o-la, tri-o-la, tri-o-la, tri-o-la.", rhythmShow(["trip", "trip", "trip", "trip"], "notes"), then(clapCells(["titi", "titi", "titi", "titi"], 80), clapCells(["trip", "trip", "trip", "trip"], 80), 1)),
   frame("Triplets make music roll and gallop. Trumpet fanfares use them for a royal entrance!", instShow("trumpet", "timpani"), piece("fanfare")),
 ], "u:rhythm:triplet");
@@ -1426,7 +1426,7 @@ const GROOVE_IDEA = idea("Off-beat grooves", [
 ], "u:beatmaking:idea");
 const REGGAE_IDEA = idea("Reggae waves", [
   frame("Reggae comes from Jamaica (late 1960s). The guitar or organ plays only on the off-beats — a choppy sound called the “skank.” Bob Marley carried it around the world.", instShow("organ", "bass", "kick"), piece("reggae")),
-  frame("Its drum beat is the ONE DROP: beat 1 is left empty, and the kick and rim click land together on beat 3.", gridPic(REGGAE_ROWS, ["....x...", "....x...", ".x.x.x.x"]), beat({ kick: "....x...", rim: "....x...", hat: ".x.x.x.x" }, { bpm: 76, per: 2, times: 2 })),
+  frame("Its drum beat is the one drop: beat 1 is left empty, and the kick and rim click land together on beat 3.", gridPic(REGGAE_ROWS, ["....x...", "....x...", ".x.x.x.x"]), beat({ kick: "....x...", rim: "....x...", hat: ".x.x.x.x" }, { bpm: 76, per: 2, times: 2 })),
 ], "u:beatmaking:idea");
 
 const SYNCO_SEA: WorldDef = {
@@ -1575,14 +1575,14 @@ const bluesChords = variants("g5-blues-chords", BLUES_CHORDS);
 
 const LICK = [72, 75, 77, 78, 79, 75, 72];
 const BLUES_IDEA = idea("The 12-bar blues", [
-  frame("The BLUES was born in the Deep South of the U.S. around 1900. It grew from African American work songs, field hollers and spirituals.", instShow("guitar", "harmonica", "organ"), { ...layer(melody(LICK, [0.5, 0.5, 0.5, 0.5, 1, 0.5, 2.5], "harmonica", 100), progression(["I7", "I7", "IV7", "I7"], 60, "major", { bpm: 100, per: 4, inst: "organ", style: "strum", bass: true, drums: "shuffle" })), swing: 0.33 }),
-  frame("Its form is the 12-BAR BLUES: three lines of 4 bars. Line 1: I I I I · Line 2: IV IV I I · Line 3: V IV I I.", chordsPic(BLUES12), progression(BLUES12, 60, "major", { bpm: 168, per: 4, inst: "piano", style: "strum", bass: true, drums: "shuffle" })),
+  frame("The blues was born in the Deep South of the U.S. around 1900. It grew from African American work songs, field hollers and spirituals.", instShow("guitar", "harmonica", "organ"), { ...layer(melody(LICK, [0.5, 0.5, 0.5, 0.5, 1, 0.5, 2.5], "harmonica", 100), progression(["I7", "I7", "IV7", "I7"], 60, "major", { bpm: 100, per: 4, inst: "organ", style: "strum", bass: true, drums: "shuffle" })), swing: 0.33 }),
+  frame("Its form is the 12-bar blues: three lines of 4 bars. Line 1: I I I I · Line 2: IV IV I I · Line 3: V IV I I.", chordsPic(BLUES12), progression(BLUES12, 60, "major", { bpm: 168, per: 4, inst: "piano", style: "strum", bass: true, drums: "shuffle" })),
   frame("Blues chords add a 7th — I7, IV7, V7 — for that tangy, bluesy sound. Hear C, then C7.", chordsPic(["I", "I7"]), then(chordSound([60, 64, 67], "piano", 2, 80), chordSound([60, 64, 67, 70], "piano", 2, 80), 0.5)),
 ], "u:form:12-bar");
 const BLUENOTE_IDEA = idea("Blue notes and swing", [
-  frame("The BLUES SCALE: 1, ♭3, 4, ♭5, 5, ♭7. In C that's C, E♭, F, G♭, G, B♭. Those flatted “blue notes” give the blues its cry.", keysShow(60, 72, C_BLUES), melody([...C_BLUES, ...[...C_BLUES].reverse().slice(1)], 0.5, "piano", 104)),
+  frame("The blues scale: 1, ♭3, 4, ♭5, 5, ♭7. In C that's C, E♭, F, G♭, G, B♭. Those flatted “blue notes” give the blues its cry.", keysShow(60, 72, C_BLUES), melody([...C_BLUES, ...[...C_BLUES].reverse().slice(1)], 0.5, "piano", 104)),
   frame("Hear a harmonica play a blues lick from that scale.", instShow("harmonica"), { ...layer(melody(LICK, [0.5, 0.5, 0.5, 0.5, 1, 0.5, 2.5], "harmonica", 96), bluesBacking()), swing: 0.33 }),
-  frame("Blues SWINGS: pairs of eighth notes go long–short, doo-BA doo-BA. A swinging drum groove is called a SHUFFLE. Straight first, then swing:", gridPic(SHUF_ROWS, ["x...x...", "..x...x.", "xxxxxxxx"]), then(swingTune(SWING_TUNES[0], false), swingTune(SWING_TUNES[0], true), 1)),
+  frame("Blues swings: pairs of eighth notes go long–short, doo-BA doo-BA. A swinging drum groove is called a shuffle. Straight first, then swing:", gridPic(SHUF_ROWS, ["x...x...", "..x...x.", "xxxxxxxx"]), then(swingTune(SWING_TUNES[0], false), swingTune(SWING_TUNES[0], true), 1)),
 ], "u:scale:blues");
 const aabPhrase = (ps: number[]) => melody(ps, [0.5, 0.5, 0.5, 0.5, 1, 1, 4], "harmonica", 100);
 const AAB_IDEA = idea("AAB blues lyrics", [
@@ -1590,7 +1590,7 @@ const AAB_IDEA = idea("AAB blues lyrics", [
   frame("“My little boat sprang a leak, the water's coming in… / My little boat sprang a leak, the water's coming in… / I'm bailing with my bucket, but I'm wearing a big grin!”", picsShow("⛵"), aabPhrase([72, 70, 67, 70, 67, 63, 60])),
 ], "u:lyrics:aab");
 const JAM_IDEA = idea("Blues jam", [
-  frame("Blues musicians JAM: everyone knows the 12-bar form, so they can make up riffs on the spot and still play together.", instShow("harmonica", "organ", "bass"), { ...layer(melody([72, 70, 67, 70, 72, 75, 72], [0.5, 0.5, 1, 0.5, 0.5, 1, 4], "harmonica", 100), bluesBacking(100)), swing: 0.33 }),
+  frame("Blues musicians jam: everyone knows the 12-bar form, so they can make up riffs on the spot and still play together.", instShow("harmonica", "organ", "bass"), { ...layer(melody([72, 70, 67, 70, 72, 75, 72], [0.5, 0.5, 1, 0.5, 0.5, 1, 4], "harmonica", 100), bluesBacking(100)), swing: 0.33 }),
   frame("Build your blues: a harmonica riff, a shuffle groove, and your own 12 bars.", gridPic(SHUF_ROWS, ["x...x...", "..x...x.", "xxxxxxxx"]), bluesBacking()),
 ], "u:compose:idea");
 
@@ -1677,7 +1677,7 @@ const jigWaltz = T("g5-jig-waltz", (r) => {
 });
 const SIX8_Q: Q[] = [
   { q: "In 6/8, how many eighth notes fill one bar?", a: "6", w: ["3", "8"], v: meterPic([6, 8]) },
-  { q: "How many big beats do you FEEL in each bar of 6/8?", a: "2", w: ["6", "3"], v: meterPic([6, 8]), why: "The six eighths group into two sets of three — two big beats, like rowing." },
+  { q: "How many big beats do you feel in each bar of 6/8?", a: "2", w: ["6", "3"], v: meterPic([6, 8]), why: "The six eighths group into two sets of three — two big beats, like rowing." },
   { q: "When you count 6/8, which numbers get the big beats?", a: "1 and 4", w: ["1, 3 and 5", "2 and 6"] },
   { q: "“Row, Row, Row Your Boat” is in which time signature?", a: "6/8", w: ["4/4", "2/4"] },
   { q: "In 6/8, each big beat lasts as long as a…", a: "Dotted quarter note (3 eighths)", w: ["Quarter note (2 eighths)", "Whole note"], v: sym("dotted-quarter") },
@@ -1708,14 +1708,14 @@ const SIX8_COMPOSE: Make[] = [
 const six8Compose = variants("g5-68-compose", SIX8_COMPOSE);
 
 const SIX8_IDEA = idea("Rowing in 6/8", [
-  frame("In 6/8 time there are SIX eighth notes in every bar, grouped in two sets of three: ONE-two-three FOUR-five-six.", meterPic([6, 8]), sixEighths(true)),
-  frame("So you FEEL two big beats per bar — like pulling the oars: ROW… ROW…", beatsShow(2, [0]), songScore("rowboat", { inst: "piano" })),
+  frame("In 6/8 time there are six eighth notes in every bar, grouped in two sets of three: ONE-two-three FOUR-five-six.", meterPic([6, 8]), sixEighths(true)),
+  frame("So you feel two big beats per bar — like pulling the oars: ROW… ROW…", beatsShow(2, [0]), songScore("rowboat", { inst: "piano" })),
   frame("6/8 rhythms: ti-ti-ti (three eighths), ta-ti (long–short), and ta-i (one big beat).", rhythmShow(["tititi", "tati", "tai", "tai"], "notes", true, [6, 8]), tune(["tititi", "tati", "tai", "tai"], [60, 62, 64, 65, 64, 62, 60], "marimba", 112)),
 ], "u:meter:68");
 const JIG_IDEA = idea("Jig or waltz?", [
   frame("6/8 and 3/4 both have six eighth notes in a bar. But 6/8 groups them 3 + 3, while 3/4 groups them 2 + 2 + 2. Listen: 6/8 first, then 3/4.", meterPic([6, 8]), then(sixEighths(true), sixEighths(false), 1)),
-  frame("A JIG is a lively Irish dance tune in 6/8 — two bouncy big beats in every bar.", instShow("violin", "flute"), jig()),
-  frame("A WALTZ is a smooth, spinning dance in 3/4: ONE two three, ONE two three.", meterPic([3, 4]), piece("waltz")),
+  frame("A jig is a lively Irish dance tune in 6/8 — two bouncy big beats in every bar.", instShow("violin", "flute"), jig()),
+  frame("A waltz is a smooth, spinning dance in 3/4: ONE two three, ONE two three.", meterPic([3, 4]), piece("waltz")),
 ], "u:meter:idea");
 const SHORE_STRESS_IDEA = idea("Words in 6/8", [
   frame("In 6/8 the strong syllables ride the two big beats: ROW, ROW, ROW your BOAT!", beatsShow(2, [0]), sing(SHORE_LINES[0], "piano", 120)),
@@ -1816,7 +1816,7 @@ const beatCopy = T("g5-beat-copy", (r) => {
 });
 const BEAT_MAKE: Make[] = [
   () => beatlab("make", "Rock backbeat: kick on beat 1, snare on beats 2 and 4, and the hi-hat on all 8 eighth notes.", ["kick", "snare", "hat"], 8, 116, { rules: [{ rule: "on", row: "kick", steps: [0] }, { rule: "on", row: "snare", steps: [2, 6] }, { rule: "count", row: "hat", min: 8 }] }, "u:beatmaking:genre"),
-  () => beatlab("make", "Four on the floor: kick on EVERY beat, clap on beats 2 and 4.", ["kick", "clap", "openhat"], 8, 124, { rules: [{ rule: "on", row: "kick", steps: [0, 2, 4, 6] }, { rule: "on", row: "clap", steps: [2, 6] }] }, "u:beatmaking:genre"),
+  () => beatlab("make", "Four on the floor: kick on every beat, clap on beats 2 and 4.", ["kick", "clap", "openhat"], 8, 124, { rules: [{ rule: "on", row: "kick", steps: [0, 2, 4, 6] }, { rule: "on", row: "clap", steps: [2, 6] }] }, "u:beatmaking:genre"),
   () => beatlab("make", "Boom-bap (16 steps): kick on step 1, snare on beats 2 and 4 (steps 5 and 13), and at least 6 hi-hats.", ["kick", "snare", "hat"], 16, 90, { rules: [{ rule: "on", row: "kick", steps: [0] }, { rule: "on", row: "snare", steps: [4, 12] }, { rule: "count", row: "hat", min: 6 }] }, "u:beatmaking:genre"),
   () => beatlab("make", "House groove: kick on every beat, and an open hi-hat on every off-beat — never on the beat.", ["kick", "clap", "openhat"], 8, 124, { rules: [{ rule: "on", row: "kick", steps: [0, 2, 4, 6] }, { rule: "on", row: "openhat", steps: [1, 3, 5, 7] }, { rule: "off", row: "openhat", steps: [0, 2, 4, 6] }] }, "u:beatmaking:genre"),
 ];
@@ -1837,26 +1837,26 @@ const GENRE_COMPOSE: Make[] = [
 const genreCompose = variants("g5-genre-compose", GENRE_COMPOSE);
 
 const GENRE_IDEA = idea("A tour of genres", [
-  frame("ROCK (1950s and on): electric guitars, a driving bass, and drums slamming the BACKBEAT on 2 and 4.", instShow("eguitar", "bass", "snare"), piece("rock")),
-  frame("HIP HOP (the Bronx, New York, 1970s): DJs loop beats, and MCs rap rhymes over them.", instShow("synthbass", "kick", "snare"), piece("hiphop")),
-  frame("JAZZ (New Orleans, early 1900s): swing rhythm, a walking bass, and players who IMPROVISE their solos.", instShow("sax", "doublebass", "ride"), piece("swing")),
-  frame("COUNTRY (the American South, 1920s and on): fiddle, banjo and stories you can sing along with.", instShow("violin", "banjo", "guitar"), piece("country")),
-  frame("REGGAE (Jamaica, late 1960s): off-beat chords and the laid-back one-drop beat.", instShow("organ", "bass", "rim"), piece("reggae")),
+  frame("Rock (1950s and on): electric guitars, a driving bass, and drums slamming the backbeat on 2 and 4.", instShow("eguitar", "bass", "snare"), piece("rock")),
+  frame("Hip hop (the Bronx, New York, 1970s): DJs loop beats, and MCs rap rhymes over them.", instShow("synthbass", "kick", "snare"), piece("hiphop")),
+  frame("Jazz (New Orleans, early 1900s): swing rhythm, a walking bass, and players who improvise their solos.", instShow("sax", "doublebass", "ride"), piece("swing")),
+  frame("Country (the American South, 1920s and on): fiddle, banjo and stories you can sing along with.", instShow("violin", "banjo", "guitar"), piece("country")),
+  frame("Reggae (Jamaica, late 1960s): off-beat chords and the laid-back one-drop beat.", instShow("organ", "bass", "rim"), piece("reggae")),
 ], "u:genre:idea");
 const SIGBEAT_IDEA = idea("Signature beats", [
-  frame("Every genre has a signature beat. ROCK: kick on beat 1, the snare BACKBEAT on 2 and 4, hi-hats on every eighth.", gridPic(["kick", "snare", "hat"], BEAT_COPIES[0].target), beat({ kick: "x...xx..", snare: "..x...x.", hat: "xxxxxxxx" }, { bpm: 112, per: 2, times: 2 })),
-  frame("HIP HOP's BOOM-BAP: a heavy kick (boom) and a crisp snare (bap), with a lazy little swing.", gridPic(["kick", "snare", "hat"], BEAT_COPIES[1].target), groove("hiphop", 2, 90)),
-  frame("Dance music's FOUR ON THE FLOOR: the kick on every single beat, open hi-hats in between.", gridPic(["kick", "clap", "openhat"], BEAT_COPIES[2].target), beat({ kick: "x.x.x.x.", clap: "..x...x.", openhat: ".x.x.x.x" }, { bpm: 124, per: 2, times: 2 })),
+  frame("Every genre has a signature beat. Rock: kick on beat 1, the snare backbeat on 2 and 4, hi-hats on every eighth.", gridPic(["kick", "snare", "hat"], BEAT_COPIES[0].target), beat({ kick: "x...xx..", snare: "..x...x.", hat: "xxxxxxxx" }, { bpm: 112, per: 2, times: 2 })),
+  frame("Hip hop's boom-bap: a heavy kick (boom) and a crisp snare (bap), with a lazy little swing.", gridPic(["kick", "snare", "hat"], BEAT_COPIES[1].target), groove("hiphop", 2, 90)),
+  frame("Dance music's four on the floor: the kick on every single beat, open hi-hats in between.", gridPic(["kick", "clap", "openhat"], BEAT_COPIES[2].target), beat({ kick: "x.x.x.x.", clap: "..x...x.", openhat: ".x.x.x.x" }, { bpm: 124, per: 2, times: 2 })),
 ], "u:beatmaking:idea");
 const WORLD_IDEA = idea("A world of genres", [
-  frame("SALSA grew in New York from Cuban and Puerto Rican roots. It rides the clave rhythm with congas, cowbell and piano.", instShow("conga", "cowbell", "piano"), piece("salsa")),
-  frame("BOSSA NOVA (Brazil, late 1950s): soft guitar, gentle syncopation — cool and calm.", instShow("guitar", "flute"), piece("bossa")),
-  frame("GOSPEL: choirs, organ and hand claps — music of praise from Black churches.", instShow("choir", "organ", "clap"), piece("gospel")),
-  frame("ELECTRONIC music is built from synthesizers and drum machines. House music began in Chicago and techno in Detroit, in the 1980s.", instShow("synth", "synthbass"), piece("edm")),
-  frame("CLASSICAL: written-down music for orchestras and soloists, from Bach to composers writing today.", instShow("violin", "cello", "piano"), piece("minuet")),
+  frame("Salsa grew in New York from Cuban and Puerto Rican roots. It rides the clave rhythm with congas, cowbell and piano.", instShow("conga", "cowbell", "piano"), piece("salsa")),
+  frame("Bossa nova (Brazil, late 1950s): soft guitar, gentle syncopation — cool and calm.", instShow("guitar", "flute"), piece("bossa")),
+  frame("Gospel: choirs, organ and hand claps — music of praise from Black churches.", instShow("choir", "organ", "clap"), piece("gospel")),
+  frame("Electronic music is built from synthesizers and drum machines. House music began in Chicago and techno in Detroit, in the 1980s.", instShow("synth", "synthbass"), piece("edm")),
+  frame("Classical: written-down music for orchestras and soloists, from Bach to composers writing today.", instShow("violin", "cello", "piano"), piece("minuet")),
 ], "u:genre:idea");
 const PRODUCER_IDEA = idea("The producer's chair", [
-  frame("A PRODUCER chooses the ingredients: tempo, drums, bass, chords and sounds. Change the ingredients and you change the genre.", gridPic(["kick", "snare", "hat"], BEAT_COPIES[1].target), piece("lofi")),
+  frame("A producer chooses the ingredients: tempo, drums, bass, chords and sounds. Change the ingredients and you change the genre.", gridPic(["kick", "snare", "hat"], BEAT_COPIES[1].target), piece("lofi")),
   frame("Your turn in the producer's chair: build a beat, write a hip hop melody, and play a rock riff.", instShow("synth", "eguitar"), progression(["i", "VI", "III", "VII"], 57, "minor", { bpm: 88, per: 2, inst: "piano", style: "block", bass: true, drums: "hiphop" })),
 ], "u:beatmaking:idea");
 
@@ -1929,12 +1929,12 @@ const formLabel = T("g5-form-label", (r) => {
   return { kind: "form", mode: "label", prompt: "Listen to the phrases. Which form is it? (Same letter = the same music.)", sections, order: ord, options: shuffle(r, [ans, ...pickN(r, LABEL_FORMS, 2, (x) => x === ans)]), answer: ans, skill: "u:form:label" };
 });
 const HOOK_Q: Q[] = [
-  { q: "What is a HOOK?", a: "The catchy bit you can't stop singing — usually in the chorus", w: ["The first note of every song", "A song with no words"] },
-  { q: "Which part of a song usually comes back with the SAME words each time?", a: "The chorus", w: ["The verse", "The intro"] },
-  { q: "Which part tells the story, with NEW words each time?", a: "The verse", w: ["The chorus", "The outro"] },
-  { q: "What does a BRIDGE usually do?", a: "Brings something new — different chords — before the last chorus", w: ["Repeats the intro exactly", "Ends the song"] },
+  { q: "What is a hook?", a: "The catchy bit you can't stop singing — usually in the chorus", w: ["The first note of every song", "A song with no words"] },
+  { q: "Which part of a song usually comes back with the same words each time?", a: "The chorus", w: ["The verse", "The intro"] },
+  { q: "Which part tells the story, with new words each time?", a: "The verse", w: ["The chorus", "The outro"] },
+  { q: "What does a bridge usually do?", a: "Brings something new — different chords — before the last chorus", w: ["Repeats the intro exactly", "Ends the song"] },
   { q: "Why do songwriters repeat the hook?", a: "Repetition makes it easy to remember and sing along", w: ["To make the song shorter", "Because they ran out of ideas"] },
-  { q: "The INTRO of a song is…", a: "The opening, often just instruments, before the singing starts", w: ["The loudest part", "The middle section"] },
+  { q: "The intro of a song is…", a: "The opening, often just instruments, before the singing starts", w: ["The loudest part", "The middle section"] },
   { q: "Which is a very common song shape?", a: "Verse – chorus – verse – chorus – bridge – chorus", w: ["Chorus – chorus – chorus – chorus", "Bridge – bridge – intro"] },
 ];
 const hookQ = quiz("g5-hook-q", "u:form:hook", HOOK_Q, 4);
@@ -1944,8 +1944,8 @@ const RHYME5_Q: Q[] = [
   { q: "Which word rhymes with “forever”?", a: "never", w: ["forget", "fever"] },
   { q: "Which word rhymes with “believe”?", a: "leave", w: ["believer", "belong"] },
   { q: "Which word rhymes with “thunder”?", a: "wonder", w: ["thinker", "tender"] },
-  { q: "Which pair is a PERFECT rhyme?", a: "light / night", w: ["home / alone", "time / mine"] },
-  { q: "Words that ALMOST rhyme, like “home” and “alone,” make a…", a: "Slant rhyme", w: ["Perfect rhyme", "Chorus"], why: "Songwriters use slant rhymes all the time: the vowels match, but not the whole ending." },
+  { q: "Which pair is a perfect rhyme?", a: "light / night", w: ["home / alone", "time / mine"] },
+  { q: "Words that almost rhyme, like “home” and “alone,” make a…", a: "Slant rhyme", w: ["Perfect rhyme", "Chorus"], why: "Songwriters use slant rhymes all the time: the vowels match, but not the whole ending." },
 ];
 const rhymeQ5 = quiz("g5-rhyme-q", "u:lyrics:rhyme", RHYME5_Q, 5);
 const SCHEMES: { title: string; text: string; a: string }[] = [
@@ -1996,7 +1996,7 @@ const viQ = quiz("g5-vi-q", "u:chord:vi", VI_Q, 4);
 const viEar = T("g5-vi-ear", (r) => {
   const deceptive = r() < 0.5;
   const t = pick(r, [60, 55, 62]);
-  return listen({ prompt: "Does the progression land HOME on I, or swerve to vi — a minor surprise?", sound: progSound(["I", "IV", "V", deceptive ? "vi" : "I"], t, "major", 88), options: [opt("I", "Home on I (major)", { emoji: "🏠" }), opt("vi", "Surprise! It lands on vi (minor)", { emoji: "😮" })], answer: deceptive ? "vi" : "I", skill: "u:progression:deceptive", why: deceptive ? "V → vi is called a deceptive cadence: you expect home, and get a minor surprise." : "V → I: the classic, finished ending." });
+  return listen({ prompt: "Does the progression land home on I, or swerve to vi — a minor surprise?", sound: progSound(["I", "IV", "V", deceptive ? "vi" : "I"], t, "major", 88), options: [opt("I", "Home on I (major)", { emoji: "🏠" }), opt("vi", "Surprise! It lands on vi (minor)", { emoji: "😮" })], answer: deceptive ? "vi" : "I", skill: "u:progression:deceptive", why: deceptive ? "V → vi is called a deceptive cadence: you expect home, and get a minor surprise." : "V → I: the classic, finished ending." });
 });
 const popBacking = () => progression(["I", "V", "vi", "IV"], 60, "major", { bpm: 100, per: 2, inst: "piano", style: "strum", bass: true, drums: "pop" });
 const CHORUS: Make[] = [
@@ -2014,14 +2014,14 @@ const POP_BUILD: Make[] = [
 const popBuild = variants("g5-pop-build", POP_BUILD);
 
 const SONGFORM_IDEA = idea("Song shape", [
-  frame("Songs are built from SECTIONS. The VERSE tells the story — new words every time it comes around.", formPic("Verse", "Chorus", "Verse", "Chorus", "Bridge", "Chorus"), chain([verse5S(), verse5S()], 0)),
-  frame("The CHORUS is the big moment that returns with the same words. Its catchiest piece is the HOOK.", formPic("Chorus"), chain([chorus5S(), chorus5S()], 0)),
-  frame("The BRIDGE changes things up — new chords, a new tune — so the last chorus feels even bigger.", formPic("Bridge"), bridge5S()),
+  frame("Songs are built from sections. The verse tells the story — new words every time it comes around.", formPic("Verse", "Chorus", "Verse", "Chorus", "Bridge", "Chorus"), chain([verse5S(), verse5S()], 0)),
+  frame("The chorus is the big moment that returns with the same words. Its catchiest piece is the hook.", formPic("Chorus"), chain([chorus5S(), chorus5S()], 0)),
+  frame("The bridge changes things up — new chords, a new tune — so the last chorus feels even bigger.", formPic("Bridge"), bridge5S()),
   frame("All together: intro, verse, chorus, verse, chorus, bridge, chorus!", formPic("Intro", "Verse", "Chorus", "Verse", "Chorus", "Bridge", "Chorus"), chain([introS(), verse5S(), chorus5S(), verse5S(), chorus5S(), bridge5S(), chorus5S()], 0)),
 ], "u:form:idea");
 const RHYME_IDEA = idea("Rhyme schemes", [
   frame("Rhymes end with the same sound: light / night. Slant rhymes almost match: home / alone. Songwriters use both.", picsShow("📝"), then(sing(SW_LINES[4], "flute"), sing(SW_LINES[5], "flute"), 0.5)),
-  frame("A RHYME SCHEME labels the line endings with letters. AABB: lines 1 & 2 rhyme, then 3 & 4. ABAB: lines 1 & 3 rhyme, and 2 & 4.", formPic("A", "B", "A", "B"), chain([phrase("A", "flute"), phrase("B", "flute"), phrase("A", "flute"), phrase("B", "flute")], 0)),
+  frame("A rhyme scheme labels the line endings with letters. AABB: lines 1 & 2 rhyme, then 3 & 4. ABAB: lines 1 & 3 rhyme, and 2 & 4.", formPic("A", "B", "A", "B"), chain([phrase("A", "flute"), phrase("B", "flute"), phrase("A", "flute"), phrase("B", "flute")], 0)),
   frame("And keep the strong syllables on strong beats: NEV-er GON-na STOP the MU-sic.", beatsShow(4, [0, 2]), sing(SW_LINES[3], "piano", 100)),
 ], "u:lyrics:idea");
 const FOURCHORD_IDEA = idea("Four magic chords", [

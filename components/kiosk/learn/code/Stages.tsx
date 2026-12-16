@@ -1,12 +1,13 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { Check, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Dir } from "@/lib/learn/types";
 import type { BoatLook } from "@/lib/learn/meta";
 import { cellKey, parseGrid, sharksAt, type GridState, type PixelState, type Seg, type TurtleState } from "@/lib/learn/program";
 import { TopBoat } from "../KidBoat";
-import { MOVE_EMOJI, NOTE_COLOR, PIXEL_COLOR } from "./blocks";
+import { MARS, MOVE_EMOJI, NOTE_COLOR, PIXEL_COLOR, SEA } from "./blocks";
 import { Pet } from "../boat/Pet";
 import type { Trick } from "../boat/pets";
 import { Glyph, GlyphRow, SvgGlyph } from "../art/Glyph";
@@ -47,15 +48,16 @@ function Mission({ map, s }: { map: string[]; s?: GridState }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2" aria-label="Mission">
       {items.map((it) => (
-        <span key={it.icon} className={cn("flex items-center gap-1 rounded-full px-3 py-1 font-display text-lg font-extrabold shadow-[0_3px_0_rgba(0,40,80,0.15)] transition-colors", it.have >= it.need ? "bg-[#dcfce7] text-[#166534]" : "bg-white text-[var(--l-ink)]")}>
-          <GlyphRow s={it.icon ?? ""} size={28} />
-          {it.need > 1 ? `${Math.min(it.have, it.need)}/${it.need}` : it.have >= it.need ? "✓" : ""}
+        <span key={it.icon} className="l-goal" data-done={it.have >= it.need || undefined}>
+          <GlyphRow s={it.icon ?? ""} size={26} />
+          {it.need > 1 ? `${Math.min(it.have, it.need)}/${it.need}` : null}
+          {it.have >= it.need && <Check className="h-4 w-4" strokeWidth={3.4} aria-hidden />}
         </span>
       ))}
-      <span className="text-lg font-extrabold text-white/80">→</span>
-      <span className={cn("flex items-center gap-1 rounded-full px-3 py-1 font-display text-lg font-extrabold shadow-[0_3px_0_rgba(0,40,80,0.15)]", home ? "bg-[#dcfce7] text-[#166534]" : "bg-white text-[var(--l-ink)]")}>
-        <Glyph e="🏝️" size={28} />
-        {home ? "✓" : ""}
+      <ChevronRight className="h-5 w-5 text-[var(--l-ink-3)]" strokeWidth={2.6} aria-hidden />
+      <span className="l-goal" data-done={home || undefined}>
+        <Glyph e="🏝️" size={26} />
+        {home && <Check className="h-4 w-4" strokeWidth={3.4} aria-hidden />}
       </span>
     </div>
   );
@@ -66,14 +68,21 @@ export function SeaStage({ maps, view, look, mars, route = null, width = 560, he
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3">
       <Mission map={maps[view.active]} s={view.states[view.active]} />
-      <OneMap map={maps[view.active]} mapIndex={view.active} view={view} look={look} mars={mars} maxW={width} maxH={multi ? height - 92 : height} route={route} />
+      <OneMap map={maps[view.active]} mapIndex={view.active} view={view} look={look} mars={mars} maxW={width} maxH={multi ? height - 124 : height} route={route} />
       {multi && (
-        <div className="flex items-center gap-3">
-          {maps.map((m, i) => (
-            <div key={i} className={cn("rounded-xl p-1 transition-all", i === view.active ? "bg-[var(--l-gold)]" : "bg-white/40")}>
-              <OneMap map={m} mapIndex={i} view={view} look={look} mars={mars} maxW={96} maxH={72} thumb />
-            </div>
-          ))}
+        <div className="l-maps">
+          <span className="l-kicker">{maps.length === 2 ? "One program, both maps" : `One program, all ${maps.length} maps`}</span>
+          <div className="flex items-center gap-2.5">
+            {maps.map((m, i) => (
+              <div key={i} className="l-maps__one" data-on={i === view.active || undefined} data-done={view.won || i < view.active || undefined}>
+                <OneMap map={m} mapIndex={i} view={view} look={look} mars={mars} maxW={maps.length > 2 ? 116 : 148} maxH={62} thumb />
+                <span className="flex items-center gap-1">
+                  {i + 1}
+                  {(view.won || i < view.active) && <Check className="h-[18px] w-[18px] text-[var(--l-green)]" strokeWidth={3.4} aria-label="done" />}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -88,10 +97,10 @@ function OneMap({ map, mapIndex, view, look, mars, maxW, maxH, thumb, route }: {
   const bump = view.bump?.map === mapIndex ? view.bump : null;
   const sensor = !thumb && view.sensor?.map === mapIndex ? view.sensor : null;
   const ground: CSSProperties = mars
-    ? { background: "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.08) 0 2px, transparent 3px) 0 0/22px 22px, linear-gradient(160deg, #f0905e, #d8653a)" }
-    : { background: "radial-gradient(circle at 50% 120%, rgba(255,255,255,0.18) 0 30%, transparent 31%) 0 0/34px 20px, linear-gradient(160deg, #48d0ef, #1aa6d6)" };
+    ? { background: MARS }
+    : { background: SEA };
   return (
-    <div className={cn("relative overflow-hidden", thumb ? "rounded-lg" : "rounded-[22px] shadow-[0_8px_0_rgba(0,40,80,0.22)]")} style={{ width: cell * g.w, height: cell * g.h, ...ground }}>
+    <div className={cn("relative overflow-hidden", thumb ? "rounded-lg" : "l-map")} style={{ width: cell * g.w, height: cell * g.h, ...ground }}>
       {/* cells */}
       {map.map((row, y) =>
         [...row].map((ch, x) => {
@@ -241,15 +250,11 @@ export type SeqView = { done: string[]; current: string | null; key: number; mis
 const PET_TRICK: Record<string, Trick> = { wave: "wave", spin: "spin", jump: "jump", clap: "flap", kick: "shake", bow: "bounce" };
 export function DanceStage({ target, view, pet = null }: { target: string[]; view: SeqView; pet?: string | null }) {
   return (
-    <div className="flex h-full w-full flex-col items-center gap-4">
-      <SeqCards target={target} view={view} render={(m) => <Glyph e={MOVE_EMOJI[m] ?? "🤖"} size={38} />} label={pet ? (view.demo ? "Watch the trick show!" : "Copy the tricks:") : view.demo ? "Watch the dance!" : "Copy this dance:"} />
-      <div className="relative flex flex-1 items-end justify-center overflow-hidden rounded-[28px] px-10 pb-4" style={{ background: "repeating-conic-gradient(from 45deg, #4c1d95 0 25%, #6d28d9 0 50%) 0 0/64px 64px", minHeight: 300, width: "100%" }}>
-        <span className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/30 to-transparent" />
-        {["#f472b6", "#facc15", "#38bdf8"].map((c, i) => (
-          <span key={c} className="l-pulse pointer-events-none absolute top-0 h-[120%] w-24 origin-top opacity-25 blur-md" style={{ left: `${18 + i * 30}%`, background: `linear-gradient(${c}, transparent)`, transform: `rotate(${(i - 1) * 18}deg)`, animationDelay: `${i * 0.4}s` }} />
-        ))}
+    <div className="l-show">
+      <SeqCards target={target} view={view} render={(m) => <Glyph e={MOVE_EMOJI[m] ?? "🤖"} size={38} />} label={pet ? (view.demo ? "Watch the trick show" : "Copy the tricks") : view.demo ? "Watch the dance" : "Copy this dance"} />
+      <div className="l-show__floor">
         {pet ? (
-          <span className="relative z-[1] mb-2 block drop-shadow-[0_10px_8px_rgba(0,0,0,0.3)]">
+          <span className="relative z-[1] mb-3 block drop-shadow-[0_10px_8px_rgba(0,0,0,0.35)]">
             <Pet id={pet} size={250} trick={view.current ? { t: PET_TRICK[view.current] ?? "jump", k: view.key } : null} react={view.won ? { mood: "cheer", k: view.key } : view.mismatch !== null ? { mood: "oops", k: view.key } : null} />
           </span>
         ) : (
@@ -311,18 +316,26 @@ function Robot({ move, k, happy, sad }: { move: string | null; k: number; happy:
 
 function SeqCards({ target, view, render, label }: { target: string[]; view: SeqView; render: (m: string) => React.ReactNode; label: string }) {
   return (
-    <div className="flex w-full flex-col items-center gap-2">
-      <span className="font-display text-lg font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">{label}</span>
+    <div className="relative z-[1] flex w-full flex-col items-center gap-2.5">
+      <span className="l-kicker">{label}</span>
       <div className="flex flex-wrap justify-center gap-2">
         {target.map((m, i) => {
           const ok = i < view.done.length && view.done[i] === m;
           const bad = view.mismatch === i;
           const now = view.demo ? view.demoIndex === i : i === view.done.length - 1 && !!view.current;
           return (
-            <span key={i} className={cn("relative flex h-[60px] min-w-[60px] items-center justify-center rounded-2xl bg-white px-2 shadow-[0_4px_0_var(--l-line)] transition-transform", now && "scale-110 ring-4 ring-[var(--l-gold)]", ok && !view.demo && "bg-[#dcfce7]", bad && "bg-[#fee2e2] ring-4 ring-[var(--l-coral)]")}>
+            <span key={i} className={cn("l-paper relative flex h-[60px] min-w-[60px] items-center justify-center rounded-[18px] px-2 transition-transform duration-300", now && "scale-110 ring-[3px] ring-[var(--l-gold)]", ok && !view.demo && "ring-[3px] ring-[var(--l-green)]", bad && "ring-[3px] ring-[var(--l-coral)]")}>
               {render(m)}
-              {ok && !view.demo && <Glyph e="✅" size={24} className="absolute -right-1.5 -top-1.5" />}
-              {bad && <Glyph e="❌" size={24} className="absolute -right-1.5 -top-1.5" />}
+              {ok && !view.demo && (
+                <span className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-[var(--l-green)] text-[#04301f]">
+                  <Check className="h-4 w-4" strokeWidth={3.4} aria-hidden />
+                </span>
+              )}
+              {bad && (
+                <span className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-[var(--l-coral)] text-[#3d0f08]">
+                  <X className="h-4 w-4" strokeWidth={3.4} aria-hidden />
+                </span>
+              )}
             </span>
           );
         })}
@@ -336,7 +349,7 @@ const BARS = ["C", "D", "E", "F", "G", "A"];
 export function MusicStage({ target, view }: { target: string[]; view: SeqView }) {
   const lit = view.demo ? (view.demoIndex !== null ? target[view.demoIndex] : null) : view.current;
   return (
-    <div className="flex h-full w-full flex-col items-center gap-5">
+    <div className="l-show">
       <SeqCards
         target={target}
         view={view}
@@ -345,9 +358,9 @@ export function MusicStage({ target, view }: { target: string[]; view: SeqView }
             {n}
           </span>
         )}
-        label={view.demo ? "Listen to the song!" : "Play this song:"}
+        label={view.demo ? "Listen to the song" : "Play this song"}
       />
-      <div className="flex flex-1 items-center justify-center gap-3 rounded-[28px] bg-[#7c4a1f] px-8 py-6 shadow-[inset_0_-10px_0_rgba(0,0,0,0.2)]" style={{ minHeight: 280 }}>
+      <div className="l-show__bars">
         {BARS.map((n, i) => {
           const on = lit === n;
           return (
@@ -357,8 +370,8 @@ export function MusicStage({ target, view }: { target: string[]; view: SeqView }
                 style={{
                   height: 230 - i * 22,
                   background: `linear-gradient(180deg, ${NOTE_COLOR[n][0]}, ${NOTE_COLOR[n][1]})`,
-                  boxShadow: on ? `0 0 0 6px #fff, 0 0 40px 10px ${NOTE_COLOR[n][0]}` : "0 6px 0 rgba(0,0,0,0.25)",
-                  transform: on ? "translateY(6px)" : undefined,
+                  boxShadow: on ? `0 0 0 4px #fff, 0 0 34px 8px ${NOTE_COLOR[n][0]}` : "inset 0 1px 0 rgba(255,255,255,0.4), 0 10px 18px -8px rgba(0,0,0,0.7)",
+                  transform: on ? "translateY(4px)" : undefined,
                 }}
               >
                 {n}
@@ -389,7 +402,7 @@ export function TurtleStage({ target, view, size = 440 }: { target: Seg[]; view:
   const gy: number[] = [];
   for (let v = Math.floor(cy - span / 2); v <= Math.ceil(cy + span / 2); v++) gy.push(v);
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-[#fffaf0] shadow-[0_8px_0_rgba(0,40,80,0.2)]" style={{ width: size, height: size }}>
+    <div className="l-paper l-sheet relative overflow-hidden" style={{ width: size, height: size }}>
       <svg viewBox={vb} width={size} height={size} aria-label="the turtle's drawing">
         {grid.map((v) => (
           <line key={`gx${v}`} x1={v} x2={v} y1={cy - span} y2={cy + span} stroke="#e6dcc8" strokeWidth={0.03} />
@@ -445,7 +458,7 @@ export function PixelStage({ picture, view, size = 420 }: { picture: string[]; v
   const wrong = new Set((view.wrong ?? []).map(([x, y]) => `${x},${y}`));
   return (
     <div className="flex flex-wrap items-center justify-center gap-6">
-      <div className="relative rounded-[18px] bg-white p-2 shadow-[0_8px_0_rgba(0,40,80,0.2)]">
+      <div className="l-paper relative rounded-[20px] p-2.5">
         <div className="relative grid" style={{ gridTemplateColumns: `repeat(${w}, ${cell}px)` }}>
           {Array.from({ length: w * h }, (_, i) => {
             const x = i % w;
@@ -466,15 +479,15 @@ export function PixelStage({ picture, view, size = 420 }: { picture: string[]; v
         </div>
       </div>
       <div className="flex flex-col items-center gap-2">
-        <span className="font-display text-base font-extrabold text-white">Make this:</span>
-        <div className="grid rounded-xl bg-white p-1.5 shadow-[0_5px_0_rgba(0,40,80,0.2)]" style={{ gridTemplateColumns: `repeat(${w}, 22px)` }}>
+        <span className="l-kicker">Make this</span>
+        <div className="l-paper grid rounded-[14px] p-2" style={{ gridTemplateColumns: `repeat(${w}, 22px)` }}>
           {Array.from({ length: w * h }, (_, i) => {
             const c = picture[Math.floor(i / w)]?.[i % w] ?? ".";
             return <span key={i} style={{ width: 22, height: 22, background: c === "." ? "#f8fafc" : PIXEL_COLOR[c], boxShadow: "inset 0 0 0 1px #e2e8f0" }} />;
           })}
         </div>
-        <span className="mt-1 flex items-center gap-2 rounded-full bg-white px-3 py-1 font-display text-sm font-extrabold text-[var(--l-ink)]">
-          brush: <span className="inline-block h-5 w-5 rounded-full" style={{ background: PIXEL_COLOR[s.color] }} />
+        <span className="l-goal mt-1">
+          Brush <span className="inline-block h-5 w-5 rounded-full ring-2 ring-white/70" style={{ background: PIXEL_COLOR[s.color] }} />
         </span>
       </div>
     </div>

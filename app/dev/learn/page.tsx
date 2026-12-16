@@ -9,12 +9,13 @@ import { DonePreview } from "./DonePreview";
 // &grade=prek|k|1…8    → the child's grade · &fresh=1 → a brand-new learner (who still has
 //                              Boat School, the unskippable boat tutorial, ahead)
 // &aq=full → an aquarium with every creature, decoration and tank · &tank=<id> → that tank
-// ?done=0|1|2|3              → the finish screen with made-up results (0 = "so close")
+// ?done=0|1|2|3              → the finish screen with made-up results (0 = "so close");
+//                              &more=1 everything it can show at once, &more=studio a music level
 export const dynamic = "force-dynamic";
 
 export default async function DevLearnPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
-  if (sp.done !== undefined) return <DonePreview stars={Math.max(0, Math.min(3, Number(sp.done) || 0))} />;
+  if (sp.done !== undefined) return <DonePreview stars={Math.max(0, Math.min(3, Number(sp.done) || 0))} more={sp.more} />;
   return <LearnPreview lesson={sp.lesson ?? null} only={sp.only ?? null} grade={sp.grade ?? "k"} fresh={sp.fresh === "1"} aq={sp.aq ?? null} tank={sp.tank ?? null} />;
 }

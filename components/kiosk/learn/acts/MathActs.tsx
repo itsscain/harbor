@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SAY, numberWord, plusLine, putInNet } from "@/lib/learn/script";
@@ -75,7 +75,7 @@ export function CountAct({ act, fx, onDone }: ActProps<"count">) {
   return (
     <div className="flex w-full flex-col items-center gap-6">
       <PromptRow parts={parts}>{counted.length < act.n ? "Tap each one to count" : "How many are there?"}</PromptRow>
-      <div className="relative h-[clamp(270px,44vh,420px)] w-[min(94vw,900px)] rounded-[36px] bg-white/30 shadow-[inset_0_0_0_4px_rgba(255,255,255,0.55),0_10px_30px_rgba(0,40,80,0.12)]" style={{ backgroundImage: "radial-gradient(ellipse 30px 7px at 50% 50%, transparent 60%, rgba(255,255,255,0.45) 62%, transparent 72%)", backgroundSize: "110px 60px" }}>
+      <div className="l-paper l-mat relative h-[clamp(270px,44vh,420px)] w-[min(94vw,900px)]">
         {spots.map((s, i) => {
           const k = counted.indexOf(i);
           return (
@@ -91,7 +91,7 @@ export function CountAct({ act, fx, onDone }: ActProps<"count">) {
                 <Glyph e={act.emoji} size={countSize(act.n)} />
               </span>
               {k >= 0 && (
-                <span className="l-pop-in absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--l-gold)] font-display text-xl font-extrabold text-[#5a3b00] shadow-[0_3px_0_var(--l-gold-edge)]">
+                <span className="l-pop-in absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--l-gold)] font-display text-xl font-extrabold text-[#4a3200] shadow-[0_8px_14px_-8px_rgba(19,35,58,0.7)]">
                   {k + 1}
                 </span>
               )}
@@ -145,21 +145,21 @@ export function MakeAct({ act, fx, onDone }: ActProps<"make">) {
     }
     setMisses((m) => m + 1);
     const over = inNet.length - act.n;
-    setNote(over > 0 ? `Too many! Take ${over} out.` : `Not enough — put ${-over} more in.`);
+    setNote(over > 0 ? `Too many. Take ${over} out.` : `Not enough. Put ${-over} more in.`);
     fx.wrong(el, [over > 0 ? SAY.netTooMany : SAY.netNotEnough]);
   };
 
   return (
     <div className="flex w-full flex-col items-center gap-5">
       <PromptRow parts={parts}>
-        Put <span className="font-display">{act.n}</span> in the net, then tap ✓
+        Put {act.n} in the net, then tap Check.
       </PromptRow>
       <div
         ref={netRef}
         data-drop="net"
         className={cn(
-          "relative flex min-h-[clamp(190px,30vh,260px)] w-[min(90vw,720px)] flex-wrap content-center items-center justify-center gap-3 rounded-[36px] border-[6px] border-dashed p-5 transition-colors",
-          done ? "border-[var(--l-green)] bg-[var(--l-green)]/20" : "border-white/85 bg-white/15",
+          "relative flex min-h-[clamp(190px,30vh,260px)] w-[min(90vw,720px)] flex-wrap content-center items-center justify-center gap-3 rounded-[36px] border-[4px] border-dashed p-5 transition-colors duration-300",
+          done ? "border-[var(--l-green)] bg-[var(--l-green)]/20" : "border-[rgba(214,228,245,0.6)] bg-[rgba(120,180,235,0.12)]",
         )}
         style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0 2px, transparent 2px 22px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.12) 0 2px, transparent 2px 22px)" }}
       >
@@ -169,7 +169,7 @@ export function MakeAct({ act, fx, onDone }: ActProps<"make">) {
             <Glyph e={act.emoji} size="clamp(58px, 9vh, 80px)" />
           </button>
         ))}
-        <span className="absolute -top-6 right-6 flex h-14 min-w-14 items-center justify-center rounded-full bg-white px-3 font-display text-3xl font-extrabold text-[var(--l-ink)] shadow-[0_4px_0_var(--l-line)]">{inNet.length}</span>
+        <span className="l-paper absolute -top-6 right-6 flex h-14 min-w-14 items-center justify-center rounded-full px-3 font-display text-3xl font-extrabold tabular-nums text-[var(--l-ink)]">{inNet.length}</span>
       </div>
       <div className="flex min-h-[clamp(90px,13vh,110px)] flex-wrap justify-center gap-4">
         {Array.from({ length: total }, (_, id) =>
@@ -182,11 +182,11 @@ export function MakeAct({ act, fx, onDone }: ActProps<"make">) {
       </div>
       <div className="flex items-center gap-4">
         {note && !done && (
-          <span key={`${note}${misses}`} className="l-pop-in rounded-full bg-white px-5 py-2.5 font-display text-2xl font-extrabold text-[var(--l-coral-edge)] shadow-[0_4px_0_var(--l-line)]">
+          <span key={`${note}${misses}`} className="l-pop-in l-paper l-note" data-tone="tip">
             {note}
           </span>
         )}
-        <Chunk tone="green" disabled={done || !inNet.length} onClick={(e) => check(e.currentTarget)} aria-label="Check" className={cn("flex h-20 items-center gap-2 px-9 font-display text-3xl font-extrabold", (done || !inNet.length) && "opacity-50")}>
+        <Chunk tone="green" disabled={done || !inNet.length} onClick={(e) => check(e.currentTarget)} aria-label="Check" className={cn("flex h-20 items-center gap-2 px-9 font-display text-3xl font-extrabold rounded-full", (done || !inNet.length) && "opacity-50")}>
           <Check className="h-9 w-9" strokeWidth={3.5} /> Check
         </Chunk>
       </div>
@@ -197,7 +197,7 @@ export function MakeAct({ act, fx, onDone }: ActProps<"make">) {
 function Thing({ emoji, onPut, onTap, disabled }: { emoji: string; onPut: (t: HTMLElement | null) => void; onTap: () => void; disabled: boolean }) {
   const { handlers, dragging } = useDrag({ onDrop: onPut, onTap, onLift: () => sfx("lift"), disabled });
   return (
-    <div {...handlers} data-dragging={dragging} role="button" aria-label="drag me" className="l-drag l-chunk flex h-[clamp(84px,12vh,100px)] w-[clamp(84px,12vh,100px)] items-center justify-center" style={{} as CSSProperties}>
+    <div {...handlers} data-dragging={dragging} role="button" aria-label="drag me" className="l-drag l-chunk l-paper flex h-[clamp(84px,12vh,100px)] w-[clamp(84px,12vh,100px)] items-center justify-center rounded-[22px]">
       <Glyph e={emoji} size="clamp(58px, 8.6vh, 74px)" />
     </div>
   );
@@ -241,25 +241,25 @@ export function AddAct({ act, fx, onDone }: ActProps<"add">) {
         <span className="font-display">
           {act.a} + {act.b}
         </span>
-        {merged ? " — how many in all?" : " — push them together!"}
+        {merged ? ": how many in all?" : ": push them together"}
       </PromptRow>
       {!merged ? (
         <div className="flex items-center gap-5">
-          <div data-drop="left" className="flex min-h-[240px] min-w-[240px] max-w-[420px] flex-wrap items-center justify-center gap-2 rounded-[32px] border-[5px] border-dashed border-white/85 bg-white/15 p-5">
+          <div data-drop="left" className="l-paper l-mat flex min-h-[240px] min-w-[240px] max-w-[420px] flex-wrap items-center justify-center gap-2 p-5">
             {Array.from({ length: act.a }, (_, i) => item(i))}
           </div>
-          <span className="font-display text-7xl font-extrabold text-white drop-shadow-[0_3px_0_rgba(0,40,80,0.3)]">+</span>
-          <div {...handlers} data-dragging={dragging} role="button" aria-label="push together" className="l-drag l-chunk flex min-h-[240px] min-w-[240px] max-w-[420px] flex-wrap items-center justify-center gap-2 p-5" style={{ "--f": "var(--l-card)", "--e": "var(--l-violet-edge)" } as CSSProperties}>
+          <span className="font-display text-[64px] font-extrabold leading-none text-[var(--l-ink-2)]" aria-hidden>+</span>
+          <div {...handlers} data-dragging={dragging} role="button" aria-label="push together" className="l-drag l-chunk l-paper l-mat flex min-h-[240px] min-w-[240px] max-w-[420px] flex-wrap items-center justify-center gap-2 p-5">
             {Array.from({ length: act.b }, (_, i) => item(act.a + i))}
           </div>
         </div>
       ) : (
-        <div className="l-pop-in flex min-h-[240px] max-w-[900px] flex-wrap items-center justify-center gap-3 rounded-[32px] bg-white px-8 py-6 shadow-[0_8px_0_var(--l-line)]">
+        <div className="l-pop-in l-paper l-mat flex min-h-[240px] max-w-[900px] flex-wrap items-center justify-center gap-3 px-8 py-6">
           {Array.from({ length: sum }, (_, i) => item(i))}
         </div>
       )}
       {!merged && (
-        <Chunk tone="violet" onClick={merge} className="flex h-20 items-center gap-3 px-9 font-display text-2xl font-bold">
+        <Chunk tone="violet" onClick={merge} className="flex h-20 items-center gap-3 px-9 font-display text-2xl font-bold rounded-full">
           <Glyph e="👐" size={40} /> Push together
         </Chunk>
       )}

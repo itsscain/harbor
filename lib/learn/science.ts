@@ -86,7 +86,7 @@ const FLOAT_Q: Pol[] = [
   { q: "Big ships are made of metal. Why don't they sink?", e: "🚢", a: "Their shape holds lots of air", w: ["Metal always floats", "The captain holds it up"], why: "A ship's wide, hollow shape is full of air, so it floats." },
   { q: "What happens to an ice cube in water?", e: "🧊🥤", a: "It floats", w: ["It sinks to the bottom", "It flies away"], why: "Ice is a little lighter than water, so it floats." },
   { q: "Does a big thing always sink?", e: "🐋", a: "No — big things can float too", w: ["Yes, always", "Only on Tuesdays"], why: "What matters is how heavy it is for its size, not just how big it is." },
-  { q: "What does a scientist do BEFORE testing?", e: "🧪🤔", a: "Make a prediction", w: ["Go to sleep", "Throw everything away"], why: "Scientists guess first, then test to find out." },
+  { q: "What does a scientist do before testing?", e: "🧪🤔", a: "Make a prediction", w: ["Go to sleep", "Throw everything away"], why: "Scientists guess first, then test to find out." },
   { q: "A coin sinks. What would help it float?", e: "🪙⛵", a: "Putting it on a little boat", w: ["Making it heavier", "Painting it"], why: "A boat spreads out and holds air, so it can carry the coin." },
 ];
 

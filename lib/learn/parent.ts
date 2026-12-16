@@ -1,7 +1,7 @@
 import type { SubjectId, LearnProfile, GradeId, LevelKind } from "./types";
 import { GRADES, isGrade } from "./types";
 import { COURSES, DEFAULT_SUBJECTS, SUBJECT_LOOK, courseMap, isPractice, isSubject, lessonById, levelLabel, unitById } from "./curriculum";
-import { levelName, levelOf, streakFrom, xpFor } from "./progress";
+import { levelOf, streakFrom, xpFor } from "./progress";
 import { skillPicture, skillsFromResults, type SkillInsight } from "./skills";
 import { isMastered, strength, type Skills } from "./mastery";
 import { VERSE_BY_ID } from "./bible";
@@ -143,7 +143,6 @@ export type LearnSummary = {
   weekMinutes: number;
   weekPassed: number;
   level: number;
-  levelName: string;
   totalLessons: number;
   shells: number;
   /** Letter sounds the child has down (mastered, or right 80%+ over 2+ tries). */
@@ -243,7 +242,6 @@ export function summarize(d: KidLearnData, now = new Date()): LearnSummary {
     weekPassed: week.filter((r) => r.stars >= 1).length,
     weekMinutes: Math.round(week.reduce((s, r) => s + r.duration_sec, 0) / 60),
     level: levelOf(xp),
-    levelName: levelName(levelOf(xp)),
     totalLessons: d.results.length,
     shells: d.results.reduce((s, r) => s + (r.shells ?? 0), 0),
     lettersKnown,

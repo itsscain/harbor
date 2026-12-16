@@ -790,18 +790,18 @@ export function ChildView({
 
   if (learnOn && mode === "learn") {
     const learnTopRow = (
-      <div className="relative z-[2] flex items-center justify-between gap-3 px-4 pb-2 pt-3 sm:px-6">
+      <div className="l-top relative z-[2] flex items-center justify-between gap-3 px-4 pb-2 pt-3 sm:px-6">
         {hideHome ? (
-          <span className="w-12" aria-hidden />
+          <span className="w-14" aria-hidden />
         ) : (
-          <button type="button" onClick={onHome} className="kiosk-tap flex h-12 items-center gap-2 rounded-full bg-white/25 px-4 font-display text-[17px] font-bold text-white shadow-[inset_0_2px_0_rgba(0,40,80,0.1)]">
+          <button type="button" onClick={onHome} className="l-pill kiosk-tap">
             <HomeIcon className="h-5 w-5" /> Home
           </button>
         )}
         <ModeSwitch mode="learn" onChange={switchMode} tone="light" />
-        <span className="flex h-12 items-center gap-1.5 rounded-full bg-white px-4 shadow-[0_3px_0_rgba(0,40,80,0.15)]">
-          <Star className="h-5 w-5 fill-[#ffc83d] text-[#e0a21a]" />
-          <span key={points} className={cn("font-display text-lg font-extrabold tabular-nums text-[#17324d]", !settings.reducedMotion && "animate-pop")}>
+        <span className="l-pill" role="img" aria-label={`${points} stars`}>
+          <Star className="h-5 w-5 fill-current text-[var(--l-gold)]" aria-hidden />
+          <span key={points} className={cn("font-display text-[20px] font-bold tabular-nums", !settings.reducedMotion && "animate-pop")} aria-hidden>
             {points}
           </span>
         </span>
@@ -814,11 +814,14 @@ export function ChildView({
         ) : (
           <div className="learn-root relative min-h-dvh">
             {learnTopRow}
-            <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 text-white">
-              <span className={cn("h-24 w-24", !settings.reducedMotion && "l-bob")}>
-                <StepPic e="⛵" className="h-full w-full text-[80px]" />
+            <div className="l-loading" role="status">
+              <span className={cn("l-loading__mark", !settings.reducedMotion && "l-bob")}>
+                <StepPic e="⛵" className="h-full w-full text-[64px]" />
               </span>
-              <span className="font-display text-2xl font-extrabold drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">Setting sail…</span>
+              <span className="l-loading__words">Setting sail</span>
+              <span className="l-loading__bar" aria-hidden>
+                <span />
+              </span>
             </div>
           </div>
         )}

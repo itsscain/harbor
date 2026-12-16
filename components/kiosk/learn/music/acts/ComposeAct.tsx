@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, CheckCircle2, Circle, Eraser, Volume2 } from "lucide-react";
+import { ArrowRight, Check, Eraser, Volume2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Part } from "@/lib/learn/audio";
 import type { ComposeRule, Score } from "@/lib/learn/mus/types";
@@ -14,7 +14,7 @@ import { sfx } from "@/lib/learn/sfx";
 import { Chunk } from "../../kit";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
-import { PlayButton, SoundOffNote } from "../kit/kit";
+import { PlayButton, Remark, RuleChip, SoundOffNote, Turn } from "../kit/kit";
 import { MelodyGrid, type MelodyNote } from "../kit/MelodyGrid";
 import { useShortScreen, useTapGuard } from "../kit/layout";
 
@@ -57,7 +57,7 @@ function ruleText(r: ComposeRule, a: A): string {
       if (r.min <= 1) return `Use no more than ${r.max} notes`;
       return `Use ${r.min} to ${r.max} notes`;
     case "steps":
-      return "Only steps — no skips";
+      return "Only steps, no skips";
     case "leap":
       return r.min <= 2 ? "Make a skip somewhere" : `Make one big jump (${r.min} notes or more)`;
     case "rests":
@@ -215,7 +215,7 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
     setBadRule(null);
     setMarks(undefined);
     fx.right(cardRef.current);
-    setMsg({ text: "What a tune!", good: true, k: 0 });
+    setMsg({ text: "You wrote a tune.", good: true, k: 0 });
     let keep = false;
     if (fx.saveSong) {
       fx.saveSong(tuneSong(a, notes));
@@ -244,7 +244,7 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
     setMarks(undefined);
     setBadRule(null);
     setPhase("shown");
-    setMsg({ text: "Here's one way it could go — listen!", k: 99 });
+    setMsg({ text: "Listen. Here's one way it could go.", k: 99 });
     play(ans, "show", () => later(() => finish(m), 600));
     later(() => finish(m), scoreSeconds(tuneScore(ans)) * 1000 + 3500);
   };
@@ -308,49 +308,40 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
       <PromptRow parts={parts}>{a.prompt}</PromptRow>
       <SoundOffNote />
       <div className="flex w-full items-stretch gap-4">
-        <div ref={cardRef} className="relative min-w-0 flex-1 rounded-[30px] bg-white/95 p-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+        <div ref={cardRef} className="l-paper relative min-w-0 flex-1 rounded-[30px] p-4">
           <MelodyGrid pitches={a.pitches} notes={notes} onChange={onGrid} tonic={a.tonic} labels={labels} inst={inst} playSlot={playSlot} lyric={a.lyric} bar={bar} marks={marks} disabled={!building} size={big ? "lg" : "md"} rowH={rowH} />
         </div>
         <div className={cn("flex w-[min(32%,320px)] shrink-0 flex-col", short ? "gap-2" : "gap-2.5")}>
           {/* The rules, ticking themselves as the tune changes (tap one to hear it). */}
-          <div className={cn("flex flex-col rounded-[26px] bg-white/30", short ? "gap-1.5 p-2" : "gap-2 p-2.5")}>
+          <div className={cn("l-panel flex flex-col !rounded-[26px]", short ? "gap-1.5 p-2" : "gap-2 p-3")} data-flat>
             {a.rules.map((r, i) => {
               const ok = !fails.includes(r);
               const shaking = badRule?.i === i;
               const text = ruleText(r, a);
               return (
-                <button
-                  key={`${i}:${shaking ? badRule?.k : 0}`}
-                  type="button"
-                  onClick={() => (sfx("tap"), void fx.say(text))}
-                  className={cn(
-                    "flex min-h-[52px] items-center gap-2 rounded-[18px] px-3 py-1.5 text-left font-display text-lg font-extrabold leading-tight shadow-[0_3px_0_rgba(0,40,80,0.14)] transition-colors",
-                    ok ? "bg-[#e3fbea] text-[var(--l-green-edge)]" : shaking ? "l-shake bg-[#ffe7e3] text-[var(--l-coral-edge)]" : "bg-white text-[var(--l-ink)]",
-                  )}
-                >
-                  {ok ? <CheckCircle2 key="y" className="l-pop-in h-7 w-7 shrink-0" strokeWidth={2.6} /> : <Circle className="h-7 w-7 shrink-0 opacity-45" strokeWidth={2.6} />}
+                <RuleChip key={`${i}:${shaking ? badRule?.k : 0}`} ok={ok} bad={shaking} onClick={() => (sfx("tap"), void fx.say(text))} className="min-h-[52px]">
                   <span className="min-w-0 flex-1">{text}</span>
                   {ruleDots(r).map((p) => (
                     <span key={p} className="h-5 w-5 shrink-0 rounded-full border-[3px] border-[#2a2f45]/60" style={{ background: noteColor(p) }} aria-hidden />
                   ))}
                   {voiced && <Volume2 className="h-5 w-5 shrink-0 opacity-50" strokeWidth={2.6} aria-hidden />}
-                </button>
+                </RuleChip>
               );
             })}
           </div>
           <div className="flex min-h-11 flex-wrap items-center justify-center gap-2">
             {msg && (
-              <span key={msg.k} className={cn("l-pop-in rounded-[18px] px-4 py-1.5 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.good ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>
+              <Remark key={msg.k} tone={msg.good ? "good" : "bad"}>
                 {msg.text}
-              </span>
+              </Remark>
             )}
-            {saved && <span className="l-pop-in rounded-[18px] bg-[#d9408f] px-4 py-1.5 font-display text-lg font-extrabold text-white shadow-[0_4px_0_#a8306e]">Saved to your Studio!</span>}
+            {saved && <Turn go>Saved to your Studio</Turn>}
           </div>
           <div className="mt-auto flex items-center justify-center gap-3">
             <PlayButton playing={what !== "none"} onClick={toggle} size={big ? 100 : 88} pulse={building && hasNotes && what === "none" && misses === 0} className={cn(!building && "pointer-events-none")} />
             {building ? (
               <div className="flex flex-col gap-2">
-                <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-6 font-display text-2xl font-extrabold disabled:opacity-50", big ? "h-[76px]" : "h-[68px]")}>
+                <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-6 font-display text-2xl font-extrabold disabled:opacity-50 rounded-full", big ? "h-[76px]" : "h-[68px]")}>
                   <Check className="h-8 w-8" strokeWidth={3.5} /> Check
                 </Chunk>
                 <Chunk tone={wipe ? "coral" : "ghost"} disabled={!hasNotes} onClick={clear} aria-label="Clear the tune" className="flex h-12 items-center justify-center gap-2 px-4 font-display text-lg font-extrabold disabled:opacity-40">
@@ -358,7 +349,7 @@ export function ComposeAct({ act: a, fx, onDone }: ActProps<"compose">) {
                 </Chunk>
               </div>
             ) : (
-              <Chunk tone="blue" onClick={() => (sfx("tap"), finish(misses))} className="l-pop-in flex h-[68px] items-center gap-2 px-6 font-display text-2xl font-extrabold">
+              <Chunk tone="blue" onClick={() => (sfx("tap"), finish(misses))} className="l-pop-in flex h-[68px] items-center gap-2 px-6 font-display text-2xl font-extrabold rounded-full">
                 Next <ArrowRight className="h-7 w-7" strokeWidth={3} />
               </Chunk>
             )}

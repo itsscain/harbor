@@ -13,7 +13,7 @@ import { Chunk, useDrag, useShuffled } from "../../kit";
 import { HearButton, PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { Glyph, GlyphRow, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
-import { InstrumentPic, MiniPlay, SoundOffNote } from "../kit/kit";
+import { InstrumentPic, MiniPlay, Remark, SoundOffNote, Tip, Tries } from "../kit/kit";
 import { useShortScreen } from "../kit/layout";
 
 // Sort the sounds: every card is a sound (tap it, or its play button, to hear it — carrying a card
@@ -153,7 +153,7 @@ export function SoundSortAct({ act, fx, onDone }: ActProps<"soundsort">) {
         setLocked(act.items.map((it) => it.id));
         setShown(wrong);
         setPhase("reveal");
-        const help = "Here's where those sounds go. Listen!";
+        const help = "Here's where those sounds go. Listen.";
         setNote(help);
         if (voiced) void fx.say(help);
         later(() => onDone(m), 3200);
@@ -208,13 +208,12 @@ export function SoundSortAct({ act, fx, onDone }: ActProps<"soundsort">) {
       <div
         data-drop="tray"
         onClick={() => selected && placed[selected] && put(selected, "tray")}
-        className={cn("relative flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-3 rounded-[28px] px-3 py-2 transition-colors", short ? "min-h-[84px]" : "min-h-[104px]", selected && placed[selected] && "bg-white/15")}
+        className={cn("relative flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-3 rounded-[28px] px-3 py-2 transition-colors", short ? "min-h-[84px]" : "min-h-[104px]", selected && placed[selected] && "bg-[rgba(214,228,245,0.08)]")}
       >
         {items.map((it) => (placed[it.id] ? <Ghost key={it.id} it={it} small={compact} play={little ? 64 : 56} /> : card(it, false)))}
         {!unplaced.length && (phase === "sort" || phase === "done") && (
-          <span className="l-pop-in absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white px-5 py-2 font-display text-xl font-extrabold text-[var(--l-ink)] shadow-[0_4px_0_rgba(0,40,80,0.15)]">
-            <Glyph e={phase === "done" ? "🎉" : "👆"} size={30} />
-            {phase === "done" ? "Every sound found its group!" : "All sorted! Now press Check."}
+          <span className="l-tip absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap">
+            {phase === "done" ? "Every sound found its group" : "All sorted. Now press Check."}
           </span>
         )}
       </div>
@@ -229,7 +228,7 @@ export function SoundSortAct({ act, fx, onDone }: ActProps<"soundsort">) {
             <div key={b.id} data-drop={b.id} className="flex min-w-0 flex-col gap-2">
               <div className={cn("flex items-center justify-center", narrow ? "gap-1.5" : "gap-2")}>
                 {b.inst && <MiniPlay playing={playing === `bin:${b.id}` && player.playing} onClick={() => play(`bin:${b.id}`, sampleOf(b.inst!), true)} size={btn} />}
-                <span className={cn("flex min-w-0 items-center bg-white font-display font-extrabold text-[var(--l-ink)] shadow-[0_4px_0_var(--l-line)]", narrow ? "flex-col gap-0.5 rounded-[20px] px-3 py-1.5 text-center text-lg leading-tight" : "gap-2 rounded-full px-4 py-1.5 text-2xl")}>
+                <span className={cn("flex min-w-0 items-center font-display font-bold text-[var(--l-ink)]", narrow ? "flex-col gap-0.5 px-1 text-center text-[17px] leading-tight" : "gap-2.5 px-1 text-[22px]")}>
                   {b.emoji ? <GlyphRow s={b.emoji} size={narrow ? 34 : 40} /> : b.inst ? <InstrumentPic id={b.inst} size={narrow ? 38 : 44} /> : null}
                   <WithGlyphs text={b.label} />
                 </span>
@@ -244,7 +243,7 @@ export function SoundSortAct({ act, fx, onDone }: ActProps<"soundsort">) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") tapBin(b);
                 }}
-                className={cn("flex flex-1 flex-wrap content-center items-center justify-center gap-2.5 rounded-[28px] border-[4px] border-dashed transition-colors", short ? "p-2" : "p-3", compact ? "min-h-[96px]" : "min-h-[112px]", phase === "done" ? "border-[var(--l-green)] bg-white/40" : selected ? "border-white bg-white/40" : "border-white/80 bg-white/20", phase === "done" && "l-boing")}
+                className={cn("flex flex-1 flex-wrap content-center items-center justify-center gap-2.5 rounded-[28px] border-[4px] border-dashed transition-colors", short ? "p-2" : "p-3", compact ? "min-h-[96px]" : "min-h-[112px]", phase === "done" ? "!border-[3px] border-[var(--l-green)] bg-[var(--l-green)]/10" : selected ? "border-white bg-white/40" : "border-white/80 bg-white/20", phase === "done" && "l-boing")}
               >
                 {inBin.map((it) => card(it, true))}
               </div>
@@ -256,25 +255,25 @@ export function SoundSortAct({ act, fx, onDone }: ActProps<"soundsort">) {
       <div className={cn("relative flex items-center justify-center", short ? "min-h-[68px]" : "min-h-[72px]")}>
         {phase === "sort" || phase === "checking" ? (
           <>
-            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "sort"} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity", allPlaced && phase === "sort" ? "l-pulse" : "opacity-70")}>
+            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "sort"} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity rounded-full", allPlaced && phase === "sort" ? "l-pulse" : "opacity-70")}>
               <Check className="h-8 w-8" strokeWidth={3.5} /> Check
             </Chunk>
             {note ? (
-              <span key={note} className="l-pop-in absolute right-full top-1/2 mr-4 w-max max-w-[400px] -translate-y-1/2 rounded-[20px] bg-[var(--l-orange)] px-5 py-2 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]">
+              <Remark key={note} tone="bad" beside>
                 {note}
-              </span>
+              </Remark>
             ) : (
-              <span className="absolute right-full top-1/2 mr-4 -translate-y-1/2 whitespace-nowrap font-display text-lg font-extrabold text-white/95">
+              <Tip beside>
                 {Object.keys(placed).length} of {act.items.length} sorted
-              </span>
+              </Tip>
             )}
-            {misses > 0 && phase === "sort" && <span className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap font-display text-base font-bold text-white/85">Try {misses + 1} of {TRIES}</span>}
+            {misses > 0 && phase === "sort" && <Tries at={misses + 1} of={TRIES} />}
           </>
         ) : (
           note && (
-            <span key={note} className="l-pop-in max-w-[560px] rounded-[20px] bg-[var(--l-violet)] px-5 py-2 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]">
+            <Remark key={note} tone="tip">
               {note}
-            </span>
+            </Remark>
           )
         )}
       </div>
@@ -312,8 +311,7 @@ function SoundCard({
 }) {
   const { handlers, dragging } = useDrag({ onTap, onLift, onDrop: (t) => onDrop(t?.dataset.drop ?? null), disabled });
   const label = labelOf(it);
-  const edge = bad ? "var(--l-coral-edge)" : locked ? "var(--l-green-edge)" : "var(--l-line)";
-  const glow = playing ? ", 0 0 0 5px #ff6fb5, 0 0 26px rgba(255,111,181,0.6)" : locked ? ", 0 0 0 4px var(--l-green)" : "";
+  const glow = playing ? ", 0 0 0 4px var(--l-pink), 0 0 26px rgba(232,95,166,0.55)" : bad ? ", 0 0 0 3px var(--l-coral)" : locked ? ", 0 0 0 3px var(--l-green)" : "";
   return (
     <div
       {...handlers}
@@ -325,19 +323,19 @@ function SoundCard({
       role="button"
       aria-pressed={selected}
       aria-label={label ?? "a sound"}
-      className={cn("l-drag l-chunk relative flex items-center", small ? "min-h-[62px] gap-1.5 px-2.5 py-1" : "min-h-[88px] min-w-[132px] gap-2 px-3 py-2", selected && "outline outline-[5px] outline-offset-2 outline-[var(--l-gold)]", hint && "l-hint")}
-      style={{ "--f": bad ? "#fff1ef" : "var(--l-card)", "--e": edge, "--beat": `${60 / Math.max(40, bpm)}s`, boxShadow: `0 6px 0 ${edge}${glow}` } as CSSProperties}
+      className={cn("l-drag l-chunk l-paper relative flex items-center rounded-[20px]", small ? "min-h-[62px] gap-1.5 px-2.5 py-1" : "min-h-[88px] min-w-[132px] gap-2 px-3 py-2", selected && "outline outline-[3px] outline-offset-2 outline-[var(--l-gold)]", hint && "l-hint")}
+      style={{ "--beat": `${60 / Math.max(40, bpm)}s`, boxShadow: `var(--l-lift-paper)${glow}` } as CSSProperties}
     >
       <span key={bad} className={cn("flex items-center", small ? "gap-1.5" : "gap-2", bad > 0 && "l-shake")}>
         <CardFace it={it} small={small} dance={playing} />
       </span>
       {locked && !bad && (
-        <span className="l-pop-in absolute -right-2.5 -top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-[0_3px_0_var(--l-green-edge)]">
+        <span className="l-pop-in absolute -right-2.5 -top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-[0_3px_8px_-2px_rgba(19,35,58,0.5)]">
           <Glyph e="✅" size={28} />
         </span>
       )}
       {bad > 0 && (
-        <span className="l-pop-in absolute -right-2.5 -top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-[0_3px_0_var(--l-line)]">
+        <span className="l-pop-in absolute -right-2.5 -top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-[0_3px_8px_-2px_rgba(19,35,58,0.5)]">
           <Glyph e="❌" size={22} />
         </span>
       )}

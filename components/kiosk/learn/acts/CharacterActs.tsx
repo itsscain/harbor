@@ -51,11 +51,11 @@ export function SpotAct({ act: a, fx, onDone }: ActProps<"spot">) {
       <PromptRow parts={parts}>
         <Glyph e="🕵️" size={40} className="mr-1 align-[-0.35em]" /> {a.prompt}
       </PromptRow>
-      <div className="l-pop-in relative w-full rounded-[30px] border-[5px] border-[#e8d9b5] bg-[#fffdf6] p-5 shadow-[0_9px_0_#d9c497]">
-        <div className="-mt-1 mb-3 flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 font-display text-2xl font-extrabold text-[#5a3b00]">
-            <span className="rounded-lg bg-[#ffe9a8] px-2 py-0.5 text-base uppercase tracking-wider">Case file</span>
-            {a.title}
+      <div className="l-paper l-casefile l-pop-in relative w-full">
+        <div className="mb-3.5 flex items-center justify-between gap-3">
+          <span>
+            <span className="l-kicker block">Case file</span>
+            <span className="mt-0.5 block font-display text-[26px] font-extrabold leading-tight">{a.title}</span>
           </span>
           <GlyphRow s={a.scene ?? "🔍"} size={54} />
         </div>
@@ -70,17 +70,17 @@ export function SpotAct({ act: a, fx, onDone }: ActProps<"spot">) {
                     type="button"
                     onClick={(e) => tap(i, e.currentTarget)}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-[18px] border-[3px] px-4 py-3 text-left transition-colors",
-                      isFound ? "border-[var(--l-coral)] bg-[var(--l-coral)]/12" : isHonest ? "border-[var(--l-green)]/50 bg-[var(--l-green)]/8" : "border-[#efe3c4] bg-white hover:border-[var(--l-gold)]",
+                      "flex w-full items-center gap-3 rounded-[20px] border-2 px-4 py-3 text-left transition-colors active:translate-y-px",
+                      isFound ? "border-[var(--l-coral)] bg-[var(--l-coral)]/12" : isHonest ? "border-[var(--l-green)]/60 bg-[var(--l-green)]/10" : "border-[var(--l-line)] bg-[#fdfcf9]",
                     )}
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f5ead0] font-display text-lg font-extrabold text-[#7a5a1c]">{i + 1}</span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--l-card-2)] font-display text-lg font-bold text-[var(--l-ink-2)]">{i + 1}</span>
                     {l.emoji && <GlyphRow s={l.emoji} size={42} />}
                     <span key={shake?.i === i ? shake.n : 0} className={cn("flex-1 font-reading text-[23px] font-bold leading-snug text-[var(--l-ink)]", shake?.i === i && "l-shake", isFound && "line-through decoration-[var(--l-coral)] decoration-[3px]")}>
                       <WithGlyphs text={l.text} />
                     </span>
-                    {isFound && <span className="l-stamp shrink-0 rotate-[-10deg] rounded-lg border-[3px] border-[var(--l-coral)] px-2 py-0.5 font-display text-sm font-extrabold uppercase text-[var(--l-coral-edge)]">Found!</span>}
-                    {isHonest && !isFound && <Glyph e="✅" size={32} />}
+                    {isFound && <span className="l-stamp shrink-0 rotate-[-6deg] rounded-[10px] border-[2.5px] border-[var(--l-coral)] px-2.5 py-1 font-display text-[16px] font-bold text-[var(--l-coral-ink)]">Found it</span>}
+                    {isHonest && !isFound && <Check className="h-7 w-7 shrink-0 text-[var(--l-green-ink)]" strokeWidth={3} aria-hidden />}
                   </button>
                 </Hearable>
               </li>
@@ -88,11 +88,30 @@ export function SpotAct({ act: a, fx, onDone }: ActProps<"spot">) {
           })}
         </ol>
         {a.answer.length > 1 && (
-          <p className="mt-3 text-center font-display text-lg font-extrabold text-[#7a5a1c]">
+          <p className="mt-3 text-center font-display text-lg font-extrabold text-[var(--l-gold-ink)]">
             Found {found.length} of {a.answer.length}
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** A short story; a verse or a lyric (its lines split by " / ", its stanzas by " // ") is set as lines. */
+function StoryLines({ text }: { text: string }) {
+  const cls = "text-balance text-center font-reading text-[25px] font-bold leading-snug text-[var(--l-ink)]";
+  if (!text.includes(" / ")) return <p className={cls}>{text}</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      {text.split(" // ").map((stanza, i) => (
+        <p key={i} className={cn(cls, "!text-[21px]")}>
+          {stanza.split(" / ").map((line, k) => (
+            <span key={k} className="block">
+              {line}
+            </span>
+          ))}
+        </p>
+      ))}
     </div>
   );
 }
@@ -136,18 +155,18 @@ export function SlotsAct({ act: a, fx, onDone }: ActProps<"slots">) {
   };
   return (
     <div className="flex w-full max-w-[1100px] flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="l-pop-in flex flex-col items-center gap-3 rounded-[30px] bg-white px-6 py-5 shadow-[0_8px_0_var(--l-line)] lg:w-[40%]">
+      <div className="l-paper l-pop-in flex flex-col items-center gap-3 rounded-[30px] px-6 py-6 lg:w-[44%]">
         {a.scene && <GlyphRow s={a.scene} size={96} />}
-        {a.story && <p className="text-balance text-center font-reading text-[25px] font-bold leading-snug text-[var(--l-ink)]">{a.story}</p>}
-        <p className="mt-1 rounded-full bg-[var(--l-card-2)] px-4 py-1.5 text-center font-display text-lg font-extrabold text-[var(--l-violet)]"><Glyph e="🧰" size={28} className="mr-1.5 align-[-0.3em]" />{a.prompt}</p>
+        {a.story && <StoryLines text={a.story} />}
+        <p className="mt-1 text-center font-display text-[21px] font-bold leading-snug text-[var(--l-violet-ink)] text-balance">{a.prompt}</p>
       </div>
       <div className="flex flex-1 flex-col gap-3">
         {a.slots.map((s, i) => (
-          <div key={i} className={cn("rounded-[22px] border-[3px] px-4 py-3 transition-colors", i < k ? "border-transparent bg-white shadow-[0_5px_0_var(--l-green-edge)]" : i === k ? "border-[var(--l-gold)] bg-white/95" : "border-dashed border-white/60 bg-white/25")}>
-            {s.label && <p className={cn("font-display text-sm font-extrabold uppercase tracking-wide", i <= k ? "text-[var(--l-violet)]" : "text-white")}>{s.label}</p>}
+          <div key={i} className={cn("rounded-[24px] px-4 py-3.5 transition-colors", i < k ? "l-paper !shadow-[inset_0_0_0_2.5px_var(--l-green),0_14px_24px_-16px_rgba(0,0,0,0.8)]" : i === k ? "l-panel" : "border-2 border-dashed border-[var(--l-line-2)] bg-[rgba(8,16,29,0.3)]")} data-flat={i === k ? "" : undefined}>
+            {s.label && <p className="l-kicker">{s.label.replace(/…$/, "")}</p>}
             {i < k ? (
               <p className="l-pop-in font-reading text-[23px] font-bold leading-snug text-[var(--l-ink)]">
-                <Check className="mr-1 inline h-6 w-6 text-[var(--l-green)]" strokeWidth={3.5} />
+                <Check className="mr-1.5 inline h-6 w-6 text-[var(--l-green-ink)]" strokeWidth={3} />
                 {s.answer}
               </p>
             ) : i === k ? (
@@ -163,12 +182,12 @@ export function SlotsAct({ act: a, fx, onDone }: ActProps<"slots">) {
                 ))}
               </div>
             ) : (
-              <p className="font-display text-lg font-bold text-white/80">…</p>
+              <p className="mt-0.5 font-display text-[17px] font-medium text-[var(--l-ink-3)]">Next</p>
             )}
           </div>
         ))}
         {tip && !done && (
-          <p key={tip + k} className="l-pop-in rounded-[18px] bg-white/90 px-4 py-2.5 font-display text-lg font-bold text-[var(--l-ink-2)]">
+          <p key={tip + k} className="l-paper l-pop-in rounded-[20px] px-5 py-3 font-display text-[18px] font-bold leading-snug">
             <Glyph e="💡" size={28} className="mr-1.5 align-[-0.3em]" />{tip}
           </p>
         )}
@@ -219,7 +238,7 @@ export function ReflectAct({ act: a, fx, onDone }: ActProps<"reflect">) {
       </PromptRow>
       {phase === "pick" && (
         <>
-          <div className={cn("grid w-full gap-3", a.options.length > 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-1 sm:grid-cols-2")}>
+          <div className={cn("grid w-full gap-3", a.options.length > 4 ? "grid-cols-2 sm:grid-cols-4" : a.options.length === 3 ? "max-w-[680px] grid-cols-1" : "grid-cols-1 sm:grid-cols-2")}>
             {a.options.map((o, i) => {
               const on = picked.includes(o.id);
               return (
@@ -228,7 +247,7 @@ export function ReflectAct({ act: a, fx, onDone }: ActProps<"reflect">) {
                     <Chunk tone={on ? "violet" : "white"} onClick={(e) => tap(o.id, e.currentTarget)} className={cn("flex min-h-[96px] w-full items-center gap-3 px-4 py-3 text-left", on && "l-boing")}>
                       {o.emoji && <GlyphRow s={o.emoji} size={52} />}
                       <span className={cn("flex-1 font-reading text-[22px] font-bold leading-snug", on ? "text-white" : "text-[var(--l-ink)]")}><WithGlyphs text={o.text} /></span>
-                      {a.multi && <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px]", on ? "border-white bg-white text-[var(--l-violet)]" : "border-[var(--l-line)]")}>{on && <Check className="h-5 w-5" strokeWidth={4} />}</span>}
+                      {a.multi && <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px]", on ? "border-white bg-white text-[var(--l-violet-ink)]" : "border-[var(--l-line)]")}>{on && <Check className="h-5 w-5" strokeWidth={4} />}</span>}
                     </Chunk>
                   </Hearable>
                 </div>
@@ -236,14 +255,14 @@ export function ReflectAct({ act: a, fx, onDone }: ActProps<"reflect">) {
             })}
           </div>
           {a.multi && (
-            <Chunk tone="green" disabled={!picked.length} onClick={finishMulti} className={cn("flex h-16 items-center gap-2 px-10 font-display text-2xl font-extrabold", !picked.length && "opacity-50")}>
-              <Glyph e="🙏" size={36} /> Done
+            <Chunk tone="green" disabled={!picked.length} onClick={finishMulti} className={cn("flex h-16 items-center gap-2 px-10 font-display text-2xl font-extrabold rounded-full", !picked.length && "opacity-50")}>
+              <Glyph e="🙏" size={34} /> Done
             </Chunk>
           )}
         </>
       )}
       {phase === "reply" && (
-        <div className="l-pop-in flex w-full max-w-[820px] flex-col items-center gap-4 rounded-[30px] bg-white px-7 py-6 text-center shadow-[0_8px_0_var(--l-line)]">
+        <div className="l-paper l-pop-in flex w-full max-w-[820px] flex-col items-center gap-4 rounded-[32px] px-8 py-7 text-center">
           {a.multi ? (
             <>
               <Glyph e="🙏" size={72} />
@@ -255,11 +274,11 @@ export function ReflectAct({ act: a, fx, onDone }: ActProps<"reflect">) {
           ) : (
             <>
               <GlyphRow s={choice?.emoji ?? "💭"} size={72} />
-              <p className="font-reading text-[26px] font-bold leading-snug text-[var(--l-ink)]">{choice?.reply || "Thanks for sharing!"}</p>
+              <p className="font-reading text-[26px] font-bold leading-snug text-[var(--l-ink)]">{choice?.reply || "Thanks for sharing"}</p>
             </>
           )}
-          <Chunk tone="green" onClick={() => (sfx("pick"), onDone(0))} className="flex h-16 items-center gap-2 px-10 font-display text-2xl font-extrabold">
-            {a.multi ? "Amen ✓" : "Next ✓"}
+          <Chunk tone="green" onClick={() => (sfx("pick"), onDone(0))} className="flex h-16 items-center gap-2 px-10 font-display text-2xl font-extrabold rounded-full">
+            {a.multi ? "Amen" : "Next"} <Check className="h-6 w-6" strokeWidth={3} aria-hidden />
           </Chunk>
         </div>
       )}

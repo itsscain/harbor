@@ -103,7 +103,7 @@ export const STORIES: Story[] = [
       { sky: "day", art: "👦🐑", text: "A shepherd boy named David brought food to his brothers. He heard Goliath and said, “I'm not afraid. God will help me!”" },
       { sky: "day", art: "🏞️", ground: "🪨🪨🪨🪨🪨", text: "David went down to the stream and chose five smooth stones.", act: { type: "collect", prompt: "Tap five smooth stones!", items: ["🪨", "🪨", "🪨", "🪨", "🪨"], into: "👝" } },
       { sky: "day", art: "👦💫", text: "David put a stone in his sling, swung it around and around, and let it fly!", act: { type: "tap", prompt: "Tap to swing the sling!", target: "💫", n: 3, after: "💥" } },
-      { sky: "day", art: "🎉👦", ground: "🙌🙌🙌", text: "The stone hit Goliath, and the giant fell down — BOOM! David said, “The battle is the LORD's!”" },
+      { sky: "day", art: "🎉👦", ground: "🙌🙌🙌", text: "The stone hit Goliath, and the giant fell down — boom! David said, “The battle is the LORD's!”" },
     ],
     order: [["Goliath shouted, “Who will fight me?”", "📢"], ["David said God would help him", "🙏"], ["David picked five smooth stones", "🪨"], ["David swung his sling", "💫"], ["The giant fell down", "💥"]],
     quiz: [
@@ -304,7 +304,7 @@ export const STORIES: Story[] = [
       { sky: "desert", art: "🧔🧑‍🤝‍🧑", text: "God used Moses to lead His people out of slavery in Egypt. They were free at last!" },
       { sky: "desert", top: "🐎🐎", art: "🌊", ground: "🧑‍🤝‍🧑", text: "But Pharaoh changed his mind and chased them with his chariots. God's people were trapped between the army and the Red Sea!" },
       { sky: "desert", art: "🧔🌬️", text: "Moses said, “Don't be afraid. Watch what God will do!” He stretched his staff out over the sea.", act: { type: "tap", prompt: "Tap the sea to part it!", target: "🌊", n: 4, after: "🏜️" } },
-      { sky: "desert", art: "🧑‍🤝‍🧑", ground: "🌊🏜️🌊", text: "God sent a strong wind all night. The water split into two walls, and the people walked through on DRY ground!" },
+      { sky: "desert", art: "🧑‍🤝‍🧑", ground: "🌊🏜️🌊", text: "God sent a strong wind all night. The water split into two walls, and the people walked through on dry ground!" },
       { sky: "day", art: "🙌🎶", text: "When everyone was safe on the other side, the water rushed back. God's people sang and danced to thank Him!" },
     ],
     order: [["God's people left Egypt", "🧑‍🤝‍🧑"], ["Pharaoh's army chased them", "🐎"], ["Moses stretched out his staff", "🧔"], ["God split the sea", "🌊"], ["They walked through on dry ground", "🏜️"], ["They sang to thank God", "🎶"]],
@@ -476,7 +476,7 @@ export const STORIES: Story[] = [
     id: "walking-water", title: "Walking on Water", emoji: "🌊", ref: "Matthew 14:22–33", band: "middle",
     scenes: [
       { sky: "night", art: "⛵", ground: "🌊🌊", text: "Late at night, the disciples were in a boat, fighting strong winds and waves." },
-      { sky: "night", art: "🚶", ground: "🌊", text: "Then they saw someone WALKING on the water toward them! “It's a ghost!” they cried. But Jesus said, “Take courage! It is I. Don't be afraid.”" },
+      { sky: "night", art: "🚶", ground: "🌊", text: "Then they saw someone walking on the water toward them! “It's a ghost!” they cried. But Jesus said, “Take courage! It is I. Don't be afraid.”" },
       { sky: "night", art: "🧔🌊", text: "Peter said, “Lord, if it's You, tell me to come to You on the water.” Jesus said, “Come.” And Peter walked on the water!", act: { type: "tap", prompt: "Tap to help Peter step out!", target: "👣", n: 3, after: "🚶" } },
       { sky: "storm", art: "😨🌊", text: "But when Peter looked at the wind and the waves, he got scared and began to sink. “Lord, save me!”" },
       { sky: "night", art: "🤝", text: "Right away Jesus reached out His hand and caught him. “Why did you doubt?” In the boat, everyone worshiped Jesus: “You really are the Son of God!”" },

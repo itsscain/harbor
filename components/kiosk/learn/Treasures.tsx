@@ -2,7 +2,7 @@
 
 import { Glyph, GlyphRow } from "./art/Glyph";
 import { useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { BookOpen, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { SubjectId } from "@/lib/learn/types";
 import type { KidLearn } from "@/lib/learn/progress";
@@ -14,7 +14,7 @@ import { albumProgress, STICKERS } from "@/lib/learn/stickers";
 import { SAY } from "@/lib/learn/script";
 import { say } from "@/lib/learn/audio";
 import { sfx } from "@/lib/learn/sfx";
-import { Chunk } from "./kit";
+import { Chunk, LearnHead } from "./kit";
 import { StickerAlbum } from "./StickerAlbum";
 import { DECOR_ART, artUrl } from "./tank/art";
 
@@ -54,34 +54,32 @@ export function Treasures({
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 px-4 pb-10 pt-2 sm:px-6">
-      <div className="flex items-center gap-3">
-        <Chunk tone="white" onClick={() => (sfx("tap"), onBack())} aria-label="Back" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-          <ArrowLeft className="h-7 w-7 text-[var(--l-ink)]" strokeWidth={3} />
-        </Chunk>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={artUrl(DECOR_ART.chest)} alt="" width={72} height={60} className="max-w-none drop-shadow-[0_4px_0_rgba(0,40,80,0.18)]" />
-        <p className="font-display text-[34px] font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">Treasures</p>
-      </div>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+    <div className="l-page">
+      <LearnHead
+        onBack={() => (sfx("tap"), onBack())}
+        // eslint-disable-next-line @next/next/no-img-element
+        mark={<img src={artUrl(DECOR_ART.chest)} alt="" width={44} height={37} className="max-w-none" />}
+        tone="var(--l-gold)"
+        title="Treasures"
+        sub="Everything you've collected"
+      />
+      <div className="l-tabs" role="tablist" aria-label="Treasures">
         {TABS.filter((t) => t.show).map((t) => (
           <Chunk
             key={t.id}
-            tone={tab === t.id ? "violet" : "white"}
+            role="tab"
+            aria-selected={tab === t.id}
+            tone={tab === t.id ? "white" : "glass"}
             onClick={() => {
               sfx("pick");
               setTab(t.id);
               void say(t.id === "stickers" ? SAY.stickerBook : t.id === "heroes" ? SAY.heroBinder : t.id === "trophies" ? SAY.trophies : SAY.verseVault);
             }}
-            className="flex shrink-0 items-center gap-3 px-4 py-2.5"
+            className="l-tab"
           >
-            <span className={cn("flex h-12 w-12 items-center justify-center rounded-2xl", tab === t.id ? "bg-white/25" : "bg-[var(--l-card-2)]")}>
-              <GlyphRow s={t.emoji} size={40} />
-            </span>
-            <span className="text-left">
-              <span className={cn("block font-display text-lg font-extrabold leading-tight", tab === t.id ? "text-white" : "text-[var(--l-ink)]")}>{t.label}</span>
-              <span className={cn("block font-display text-sm font-bold", tab === t.id ? "text-white/85" : "text-[var(--l-ink-2)]")}>{t.sub}</span>
-            </span>
+            <GlyphRow s={t.emoji} size={30} />
+            <span>{t.label}</span>
+            <span className="l-tab__count">{t.sub}</span>
           </Chunk>
         ))}
       </div>
@@ -89,23 +87,30 @@ export function Treasures({
       {tab === "stickers" && <StickerAlbum stickers={kid.stickers} onBack={onBack} bare />}
       {tab === "heroes" && <HeroBinder cards={cards} reduced={reduced} />}
       {tab === "trophies" && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {badges.map((b, i) => {
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+          {/* Earned first: what they've won is what they came to see. */}
+          {[...badges].sort((a, b) => Number(earned(b, stats)) - Number(earned(a, stats))).map((b, i) => {
             const got = earned(b, stats);
             const v = Math.min(b.goal, stats[b.stat]);
             return (
-              <div key={b.id} className={cn("l-rise flex flex-col items-center gap-1.5 rounded-[24px] bg-white p-4 text-center shadow-[0_5px_0_var(--l-line)]", !got && "opacity-80")} style={{ animationDelay: `${Math.min(i, 16) * 25}ms` }}>
-                <span className={cn("relative flex h-24 w-24 items-center justify-center rounded-full", got && "l-shiny")} style={{ boxShadow: got ? `0 0 0 6px #ffffff, 0 0 0 10px ${TIER_COLOR[b.tier]}, 0 7px 0 10px rgba(0,40,80,0.12)` : "0 0 0 5px #dbe8f1", background: got ? `radial-gradient(circle at 35% 30%, #ffffff, ${TIER_COLOR[b.tier]}33)` : "#f2f8fc" }}>
-                  <GlyphRow s={b.emoji} size={62} style={got ? undefined : { filter: "grayscale(1) opacity(0.3)" }} />
+              <div key={b.id} className="l-panel l-trophy l-rise" data-got={got || undefined} data-flat={got ? undefined : ""} style={{ animationDelay: `${Math.min(i, 16) * 22}ms`, "--tone": TIER_COLOR[b.tier] } as React.CSSProperties}>
+                <span className="l-trophy__medal">
+                  <GlyphRow s={b.emoji} size={56} style={got ? undefined : { filter: "grayscale(1)", opacity: 0.32 }} />
                 </span>
-                <span className="font-display text-lg font-extrabold leading-tight text-[var(--l-ink)]">{b.name}</span>
-                <span className="font-display text-sm font-bold leading-snug text-[var(--l-ink-2)]">{b.desc}</span>
-                {!got && b.goal > 1 && (
-                  <span className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-[var(--l-card-2)]">
-                    <span className="block h-full rounded-full" style={{ width: `${(v / b.goal) * 100}%`, background: TIER_COLOR[b.tier] }} />
+                <span className="l-trophy__name">{b.name}</span>
+                <span className="l-trophy__desc">{b.desc}</span>
+                {got ? (
+                  <span className="l-rare">{b.tier}</span>
+                ) : b.goal > 1 ? (
+                  <span className="mt-auto flex w-full items-center gap-2.5 pt-1">
+                    <span className="l-meter min-w-0 flex-1">
+                      <span style={{ width: `${(v / b.goal) * 100}%` }} />
+                    </span>
+                    <span className="l-set__count">
+                      {v}/{b.goal}
+                    </span>
                   </span>
-                )}
-                {got && <span className="rounded-full px-2.5 py-0.5 font-display text-xs font-extrabold uppercase text-white" style={{ background: TIER_COLOR[b.tier] }}>{b.tier}</span>}
+                ) : null}
               </div>
             );
           })}
@@ -134,32 +139,31 @@ function HeroBinder({ cards, reduced }: { cards: ReturnType<typeof heroCards>; r
               setFlipped(up ? null : h.id);
               if (!up) void say([h.name]);
             }}
-            className="l-rise relative h-[250px] [perspective:1000px]"
+            className="l-rise l-hero relative h-[262px] [perspective:1000px]"
+            data-have={card ? "" : undefined}
             style={{ animationDelay: `${Math.min(i, 15) * 30}ms` }}
             aria-label={card ? `${h.name} hero card` : "A hero card you haven't found yet"}
           >
             <span className="absolute inset-0 transition-transform duration-500 [transform-style:preserve-3d]" style={{ transform: up ? "rotateY(180deg)" : "none" }}>
-              {/* Front */}
-              <span className={cn("absolute inset-0 flex flex-col items-center justify-between overflow-hidden rounded-[22px] p-3 [backface-visibility:hidden]", card?.holo && !reduced && "l-shiny")} style={{ background: card ? `linear-gradient(160deg, ${h.color}, ${h.color}cc)` : "linear-gradient(160deg,#cfdbe6,#b7c7d6)", boxShadow: `0 6px 0 ${card ? HERO_RARITY_COLOR[h.rarity] : "#9fb3c6"}, inset 0 0 0 4px rgba(255,255,255,0.6)` }}>
-                <span className="self-start rounded-full bg-white/85 px-2 font-display text-[11px] font-extrabold uppercase tracking-wider" style={{ color: HERO_RARITY_COLOR[h.rarity] }}>
-                  {card?.holo ? "Holo" : h.rarity}
-                </span>
-                <span className="flex h-[118px] w-[118px] items-center justify-center rounded-full bg-white/25 shadow-[inset_0_0_0_3px_rgba(255,255,255,0.5)]">
-                  <GlyphRow s={h.emoji} size={100} style={card ? { filter: "drop-shadow(0 6px 0 rgba(0,0,0,0.15))" } : { filter: "brightness(0) opacity(0.25)" }} />
+              {/* Front: a found hero is their own color; one still to find is a quiet outline. */}
+              <span className={cn("l-hero__front", card?.holo && !reduced && "l-shiny")} style={{ "--tone": h.color, "--ring": HERO_RARITY_COLOR[h.rarity] } as React.CSSProperties}>
+                <span className="l-hero__rarity">{card?.holo ? "Holo" : h.rarity}</span>
+                <span className="l-hero__art">
+                  <GlyphRow s={h.emoji} size={92} style={card ? undefined : { filter: "brightness(0) invert(1)", opacity: 0.13 }} />
                 </span>
                 <span className="w-full">
-                  <span className="block font-display text-xl font-extrabold leading-tight text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.2)]">{card ? h.name : "???"}</span>
-                  <span className="mt-1 block rounded-full bg-white/90 px-2 py-0.5 font-display text-sm font-extrabold text-[var(--l-ink)]">{card ? h.trait : "Pass their story"}</span>
+                  <span className="l-hero__name">{card ? h.name : "Still to find"}</span>
+                  <span className="l-hero__trait">{card ? h.trait : "Pass their story"}</span>
                 </span>
               </span>
               {/* Back */}
-              <span className="absolute inset-0 flex flex-col justify-between gap-2 rounded-[22px] bg-white p-4 text-left shadow-[0_6px_0_var(--l-line)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                <span className="flex items-center gap-2 font-display text-lg font-extrabold text-[var(--l-ink)]">
-                  <GlyphRow s={h.emoji} size={36} /> {h.name}
+              <span className="l-hero__back l-paper">
+                <span className="flex items-center gap-2 font-display text-[18px] font-extrabold leading-tight">
+                  <GlyphRow s={h.emoji} size={34} /> {h.name}
                 </span>
-                <span className="font-reading text-[15px] font-bold leading-snug text-[var(--l-ink)]">{h.fact}</span>
-                <span className="flex items-center gap-1.5 rounded-xl bg-[var(--l-card-2)] px-2 py-1 font-display text-sm font-extrabold text-[var(--l-violet)]">
-                  <Glyph e="📖" size={22} /> {h.ref}
+                <span className="font-reading text-[15px] font-semibold leading-snug">{h.fact}</span>
+                <span className="flex items-center gap-1.5 rounded-xl bg-[rgba(19,35,58,0.07)] px-2.5 py-1.5 font-display text-[14px] font-bold text-[var(--l-ink-2)]">
+                  <BookOpen className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden /> {h.ref}
                 </span>
               </span>
             </span>
@@ -181,16 +185,16 @@ function VerseVault({ skills }: { skills: KidLearn["skills"] }) {
   const mastered = list.filter((x) => isMastered(x.s)).length;
   if (!list.length)
     return (
-      <div className="flex flex-col items-center gap-3 rounded-[30px] bg-white/92 px-6 py-10 text-center shadow-[0_6px_0_var(--l-line)]">
-        <Glyph e="💎" size={96} />
-        <p className="font-display text-2xl font-extrabold text-[var(--l-ink)]">Your vault is ready for treasure</p>
-        <p className="max-w-[520px] font-display text-lg font-bold text-[var(--l-ink-2)]">Every memory verse you learn on the Lighthouse voyage becomes a gem here — and it shines brighter as you master it.</p>
+      <div className="l-panel l-empty" data-flat>
+        <Glyph e="💎" size={84} />
+        <p className="l-empty__title">Your vault is ready</p>
+        <p className="l-empty__sub">Every memory verse you learn on the Lighthouse voyage becomes a gem here. It shines brighter as you master it.</p>
       </div>
     );
   return (
     <div className="flex flex-col gap-3">
-      <p className="font-display text-xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">
-        {list.length} verse{list.length === 1 ? "" : "s"} in your heart · <Glyph e="👑" size={28} className="mx-1 inline-block align-[-0.3em]" /> {mastered} mastered
+      <p className="font-display text-[18px] font-semibold text-[var(--l-ink-2)]">
+        <b className="font-extrabold text-[var(--l-ink)]">{list.length}</b> verse{list.length === 1 ? "" : "s"} in your heart · <b className="font-extrabold text-[var(--l-ink)]">{mastered}</b> mastered
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {list.map(({ v, s }) => {
@@ -206,7 +210,8 @@ function VerseVault({ skills }: { skills: KidLearn["skills"] }) {
                 setOpen(isOpen ? null : v.id);
                 if (!isOpen) void say([v.text, { gap: 250 }, refSpoken(v.ref)]);
               }}
-              className="flex items-start gap-3 rounded-[24px] bg-white p-4 text-left shadow-[0_5px_0_var(--l-line)]"
+              className="l-chunk l-paper flex items-start gap-3.5 rounded-[24px] p-4 text-left"
+              aria-expanded={isOpen}
             >
               <span className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl", tier === "gold" && "l-shiny")} style={{ background: `${color}22`, boxShadow: `0 0 0 3px ${color}` }}>
                 <Glyph e={tier === "gold" ? "👑" : "💎"} size={46} />
@@ -214,14 +219,14 @@ function VerseVault({ skills }: { skills: KidLearn["skills"] }) {
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5 font-display text-lg font-extrabold text-[var(--l-ink)]">
                   {v.pic && <GlyphRow s={v.pic} size={28} />} {v.ref}
-                  <span className="ml-2 font-display text-sm font-bold" style={{ color }}>
+                  <span className="l-rare ml-1.5" style={{ "--ring": color } as React.CSSProperties}>
                     {tier === "gold" ? "Mastered" : tier === "green" ? "Getting strong" : "Learning"}
                   </span>
                 </span>
                 <span className={cn("block font-reading text-[17px] font-bold leading-snug text-[#3b2a14]", !isOpen && "line-clamp-2")}>{v.text}</span>
                 {isOpen && (
-                  <span className="mt-2 flex items-start gap-2 rounded-xl bg-[var(--l-card-2)] px-3 py-2 font-display text-[15px] font-bold text-[var(--l-ink)]">
-                    <Glyph e="💡" size={24} /> {v.meaning}
+                  <span className="mt-2.5 flex items-start gap-2 rounded-xl bg-[rgba(19,35,58,0.07)] px-3 py-2 font-display text-[15px] font-semibold leading-snug">
+                    <Lightbulb className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--l-ink-2)]" strokeWidth={2.2} aria-hidden /> {v.meaning}
                   </span>
                 )}
               </span>

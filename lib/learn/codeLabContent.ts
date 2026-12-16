@@ -16,7 +16,7 @@ export const CONCEPTS: Record<ConceptId, ConceptText> = {
   program: {
     title: "What is a program?",
     kid: ["A program is a list of steps for a computer.", "The computer does the steps one at a time, in order.", "It does exactly what the steps say. Nothing more!"],
-    big: ["A program is a list of instructions that a computer follows.", "It runs them one at a time, top to bottom, in order.", "A computer does EXACTLY what the code says — not what you meant. That's why every step matters."],
+    big: ["A program is a list of instructions that a computer follows.", "It runs them one at a time, top to bottom, in order.", "A computer does exactly what the code says, not what you meant. That's why every step matters."],
   },
   bug: {
     title: "What is a bug?",
@@ -31,7 +31,7 @@ export const CONCEPTS: Record<ConceptId, ConceptText> = {
   condition: {
     title: "What is an if?",
     kid: ["An if asks a question. Is it raining?", "If the answer is yes, take an umbrella!", "If the answer is no, do the else part. Sunglasses!"],
-    big: ["An if-block checks a condition — something that is either true or false.", "If it's true, the program runs the first group of blocks.", "If it's false, it runs the else blocks instead. That's how programs make decisions."],
+    big: ["An if-block checks a condition: something that is either true or false.", "If it's true, the program runs the first group of blocks.", "If it's false, it runs the else blocks instead. That's how programs make decisions."],
   },
   until: {
     title: "What is repeat until?",
@@ -41,37 +41,37 @@ export const CONCEPTS: Record<ConceptId, ConceptText> = {
   function: {
     title: "What is a function?",
     kid: ["These three moves make a dance.", "Give them a name: dance! Now one name means all three moves.", "Say dance two times, and the robot does all six moves!"],
-    big: ["These three moves happen together a lot.", "A function gives a group of blocks a name. Define it once: dance = wave, spin, clap.", "Now calling dance runs all three. Write it once, use it anywhere — and fix it in one place."],
+    big: ["These three moves happen together a lot.", "A function gives a group of blocks a name. Define it once: dance = wave, spin, clap.", "Now calling dance runs all three. Write it once, use it anywhere, and fix it in one place."],
   },
   variable: {
     title: "What is a variable?",
     kid: ["A variable is a box with a name. This box is called coins.", "The program can change what's inside. One more coin! One more!", "Games use variables for scores, lives and timers!"],
-    big: ["A variable is a named box that stores a value. This one is called coins.", "The program can change it: coins = coins + 1 means take what's in the box, add 1, and put it back.", "Every game you've played uses variables — for the score, your lives, the timer, your position."],
+    big: ["A variable is a named box that stores a value. This one is called coins.", "The program can change it: coins = coins + 1 means take what's in the box, add 1, and put it back.", "Every game you've played uses variables: the score, your lives, the timer, your position."],
   },
   event: {
     title: "What is an event?",
     kid: ["An event is something that happens, like a tap!", "Try it! Tap the frog, and it jumps.", "Apps and games are full of events: taps, clicks, keys and timers."],
-    big: ["An event is something that happens — a tap, a click, a key press, a timer running out.", "A program can wait for an event, then react. Tap the frog and see!", "Every app works this way: when the button is tapped, do something."],
+    big: ["An event is something that happens: a tap, a click, a key press, a timer running out.", "A program can wait for an event, then react. Tap the frog and see!", "Every app works this way: when the button is tapped, do something."],
   },
   algorithm: {
     title: "What is an algorithm?",
     kid: ["An algorithm is a plan, step by step, that solves a problem.", "Let's find the biggest number. Look at each card, and keep the biggest one so far.", "A good algorithm works every time, with any cards!"],
-    big: ["An algorithm is a step-by-step method for solving a problem.", "To find the biggest number: look at each card in turn, and remember the biggest so far.", "It works for 5 cards or 5 million. Computers are fast — algorithms make them smart."],
+    big: ["An algorithm is a step-by-step method for solving a problem.", "To find the biggest number: look at each card in turn, and remember the biggest so far.", "It works for 5 cards or 5 million. Computers are fast. Algorithms make them smart."],
   },
   binary: {
     title: "How do computers count?",
     kid: ["Computers only understand two things: on and off. One and zero.", "Give each light a number: 8, 4, 2 and 1.", "Add the lights that are on. 4 plus 1 makes 5!"],
-    big: ["Inside, a computer only stores on and off — 1 and 0. Each one is called a bit.", "Give each light a place value: 8, 4, 2, 1. Each is double the one on its right.", "Add the lights that are on: 0101 means 4 + 1 = 5. That's binary!"],
+    big: ["Inside, a computer only stores on and off: 1 and 0. Each one is called a bit.", "Give each light a place value: 8, 4, 2, 1. Each is double the one on its right.", "Add the lights that are on: 0101 means 4 + 1 = 5. That's binary!"],
   },
   sorting: {
     title: "How do computers sort?",
     kid: ["Sorting means putting things in order, smallest to biggest.", "Look at two neighbors. If the left one is bigger, swap them!", "Keep going until nothing needs to swap. Sorted!"],
-    big: ["Sorting puts things in order. Computers sort all day: contacts, scores, search results.", "Bubble sort compares neighbors: if the left one is bigger, swap them.", "Pass after pass, the biggest values bubble to the end — until nothing needs swapping."],
+    big: ["Sorting puts things in order. Computers sort all day: contacts, scores, search results.", "Bubble sort compares neighbors: if the left one is bigger, swap them.", "Pass after pass, the biggest values bubble to the end, until nothing needs swapping."],
   },
   search: {
     title: "How do computers search fast?",
     kid: ["I picked a number from 1 to 16. How fast can you find it?", "Guess the middle: 8. It's higher, so 1 to 8 are gone, all at once!", "Each guess cuts the choices in half. 16, 8, 4, 2, 1. Just four guesses!"],
-    big: ["Find a number from 1 to 16 in as few guesses as possible.", "Guess the middle. Higher or lower? Either way, half the numbers are gone in one guess.", "16 → 8 → 4 → 2 → 1: four guesses. For a million numbers it takes only 20! That's binary search."],
+    big: ["Find a number from 1 to 16 in as few guesses as possible.", "Guess the middle. Higher or lower? Either way, half the numbers are gone in one guess.", "16, 8, 4, 2, 1: four guesses. For a million numbers it takes only 20. That's binary search."],
   },
   coordinates: {
     title: "What are coordinates?",
@@ -81,32 +81,32 @@ export const CONCEPTS: Record<ConceptId, ConceptText> = {
   machine: {
     title: "What is a function machine?",
     kid: ["A function machine follows a rule.", "Put in 3. The rule is times 2. Out comes 6!", "Same rule every time. Put in 5, get 10."],
-    big: ["A function takes an input, follows a rule, and gives an output.", "Input 3 → rule × 2 → output 6.", "Same rule every time: 5 gives 10. Find the rule from the examples, and you can predict any output."],
+    big: ["A function takes an input, follows a rule, and gives an output.", "Put in 3. The rule is times 2. Out comes 6.", "Same rule every time: 5 gives 10. Find the rule from the examples, and you can predict any output."],
   },
   logic: {
     title: "What are AND, OR and NOT?",
-    kid: ["AND means the light needs BOTH switches on.", "OR means the light needs at least ONE switch on.", "NOT flips it. On becomes off, and off becomes on!"],
+    kid: ["AND means the light needs both switches on.", "OR means the light needs at least one switch on.", "NOT flips it. On becomes off, and off becomes on!"],
     big: ["AND is true only when both inputs are true.", "OR is true when at least one input is true.", "NOT flips its input. Computer chips are built from billions of these tiny logic gates."],
   },
   cipher: {
     title: "What is a secret code?",
     kid: ["A secret code changes letters using a rule.", "The rule: move every letter one forward. A becomes B. B becomes C.", "HI becomes IJ! If you know the rule, you can decode the message."],
-    big: ["A cipher scrambles a message with a rule, so only people who know the key can read it.", "A shift cipher moves every letter forward. Shift 1: A→B, B→C, Z wraps around to A.", "To decode, shift back. Your passwords and messages are protected by much stronger codes like this."],
+    big: ["A cipher scrambles a message with a rule, so only people who know the key can read it.", "A shift cipher moves every letter forward. Shift by 1: A becomes B, B becomes C, and Z goes around to A.", "To decode, shift back. Your passwords and messages are protected by much stronger codes like this."],
   },
   nested: {
     title: "A loop inside a loop",
     kid: ["A loop can go inside another loop!", "The inside loop makes a row of four stars.", "The outside loop does that three times. Twelve stars!"],
-    big: ["Loops can be nested: one loop inside another.", "The inner loop runs completely — 4 stars in a row — every time the outer loop runs once.", "Outer 3 × inner 4 = 12 stars. Nested loops draw grids, pictures and whole game boards."],
+    big: ["Loops can be nested: one loop inside another.", "The inner loop runs completely, 4 stars in a row, every time the outer loop runs once.", "Outer 3 × inner 4 = 12 stars. Nested loops draw grids, pictures and whole game boards."],
   },
   data: {
     title: "What is data?",
     kid: ["Data is information. Computers store pictures as data.", "This row is red, red, red, white, white, red.", "Shorter: 3 red, 2 white, 1 red. Saving space like that is called compression!"],
-    big: ["Data is information a computer stores — numbers, words, pictures, sounds.", "A picture is a grid of colors: red, red, red, white, white, red.", "Write it shorter — 3 red, 2 white, 1 red — and it takes less space. That's compression."],
+    big: ["Data is information a computer stores: numbers, words, pictures, sounds.", "A picture is a grid of colors: red, red, red, white, white, red.", "Write it shorter: 3 red, 2 white, 1 red. Now it takes less space. That's compression."],
   },
   python: {
     title: "From blocks to Python",
     kid: ["Grown-up coders type their programs. One coding language is called Python.", "Every block has Python words. Repeat 3 times looks like this.", "The spaces at the front show what's inside the loop.", "print shows words on the screen. Ahoy, ahoy, ahoy!"],
-    big: ["Real programmers type code as text. One of the most popular languages in the world is Python.", "Every block you know has Python words. Repeat 3 times becomes: for i in range(3):", "The spaces at the start of a line matter! They show which lines are INSIDE the loop.", "print() shows words on the screen — this loop prints Ahoy! three times. Now YOU read the code!"],
+    big: ["Real programmers type code as text. One of the most popular languages in the world is Python.", "Every block you know has Python words. Repeat 3 times becomes: for i in range(3):", "The spaces at the start of a line matter. They show which lines are inside the loop.", "print() shows words on the screen. This loop prints Ahoy! three times. Now you read the code."],
   },
 };
 export const concept = (id: ConceptId, band: Band): Activity => ({ kind: "concept", concept: id, title: CONCEPTS[id].title, lines: band === "big" ? CONCEPTS[id].big : CONCEPTS[id].kid });
@@ -148,7 +148,7 @@ export const RECIPES: Recipe[] = [
   ] },
   { id: "dressed", title: "Get dressed", scene: "🚪", done: "Ready to go!", doneEmoji: "🧒", steps: [
     st("undies", "Put on underwear", "🩲"),
-    st("pants", "Put on pants", "👖", ["undies"], "Underwear on the OUTSIDE? Silly robot!", "🤪"),
+    st("pants", "Put on pants", "👖", ["undies"], "Underwear on the outside? Silly robot!", "🤪"),
     st("socks", "Put on socks", "🧦"),
     st("shoes", "Put on shoes", "👟", ["socks", "pants"], "Socks over your shoes?!", "😂"),
     st("shirt", "Put on a shirt", "👕"),
@@ -252,16 +252,16 @@ const THINGS: FactoryItem[] = [
 const C = (id: string, label: string, icon: string, ...tags: string[]): FactoryCond => ({ id, label, icon, tags });
 type FactorySet = { prompt: string; bins: { id: string; label: string; emoji: string }[]; conds: FactoryCond[]; answer: FactoryRule[]; elseBin: string; pool: (it: FactoryItem) => boolean; n: number };
 const FACTORY: Record<string, FactorySet> = {
-  red: { prompt: "Send the RED things to the red bin. Everything else goes in the gray bin.", bins: [{ id: "r", label: "Red bin", emoji: "🟥" }, { id: "x", label: "Gray bin", emoji: "⬜" }], conds: [C("red", "is red", "🔴", "red"), C("blue", "is blue", "🔵", "blue"), C("round", "is round", "⚪", "round")], answer: [{ cond: "red", bin: "r" }], elseBin: "x", pool: (it) => it.tags.includes("shape") || it.tags.includes("fruit"), n: 6 },
+  red: { prompt: "Send the red things to the red bin. Everything else goes in the gray bin.", bins: [{ id: "r", label: "Red bin", emoji: "🟥" }, { id: "x", label: "Gray bin", emoji: "⬜" }], conds: [C("red", "is red", "🔴", "red"), C("blue", "is blue", "🔵", "blue"), C("round", "is round", "⚪", "round")], answer: [{ cond: "red", bin: "r" }], elseBin: "x", pool: (it) => it.tags.includes("shape") || it.tags.includes("fruit"), n: 6 },
   animal: { prompt: "Animals go to the zoo bin. Everything else goes to the toy box.", bins: [{ id: "z", label: "Zoo", emoji: "🦁" }, { id: "t", label: "Toy box", emoji: "🧸" }], conds: [C("animal", "is an animal", "🐾", "animal"), C("food", "is food", "🍽️", "food"), C("toy", "is a toy", "🧸", "toy")], answer: [{ cond: "animal", bin: "z" }], elseBin: "t", pool: (it) => it.tags.includes("animal") || it.tags.includes("toy"), n: 6 },
   circle: { prompt: "Circles go in the circle bin. Everything else goes in the other bin.", bins: [{ id: "c", label: "Circles", emoji: "⚪" }, { id: "o", label: "Other shapes", emoji: "🔶" }], conds: [C("circle", "is a circle", "⚪", "circle"), C("square", "is a square", "⬛", "square"), C("red", "is red", "🔴", "red")], answer: [{ cond: "circle", bin: "c" }], elseBin: "o", pool: (it) => it.tags.includes("shape"), n: 6 },
   wings: { prompt: "Animals with wings go to the sky bin. The rest go to the ground bin.", bins: [{ id: "s", label: "Sky", emoji: "☁️" }, { id: "g", label: "Ground", emoji: "🌳" }], conds: [C("wings", "has wings", "🕊️", "wings"), C("water", "lives in water", "🌊", "water"), C("mammal", "is a mammal", "🐾", "mammal")], answer: [{ cond: "wings", bin: "s" }], elseBin: "g", pool: (it) => it.tags.includes("animal") && !it.tags.includes("water"), n: 6 },
   produce: { prompt: "Fruit to the fruit bin, vegetables to the veggie bin, everything else to the other bin.", bins: [{ id: "f", label: "Fruit", emoji: "🍎" }, { id: "v", label: "Veggies", emoji: "🥦" }, { id: "o", label: "Other", emoji: "📦" }], conds: [C("fruit", "is a fruit", "🍎", "fruit"), C("veg", "is a vegetable", "🥦", "vegetable"), C("red", "is red", "🔴", "red"), C("toy", "is a toy", "🧸", "toy")], answer: [{ cond: "fruit", bin: "f" }, { cond: "veg", bin: "v" }], elseBin: "o", pool: (it) => it.tags.includes("food") || it.tags.includes("toy"), n: 8 },
   colors: { prompt: "Red things to the red bin, blue things to the blue bin, everything else to the gray bin.", bins: [{ id: "r", label: "Red", emoji: "🟥" }, { id: "b", label: "Blue", emoji: "🟦" }, { id: "x", label: "Gray", emoji: "⬜" }], conds: [C("red", "is red", "🔴", "red"), C("blue", "is blue", "🔵", "blue"), C("circle", "is a circle", "⚪", "circle")], answer: [{ cond: "red", bin: "r" }, { cond: "blue", bin: "b" }], elseBin: "x", pool: (it) => it.tags.includes("shape"), n: 8 },
   habitat: { prompt: "Water animals to the sea tank, winged animals to the sky cage, the rest to the field.", bins: [{ id: "w", label: "Sea tank", emoji: "🌊" }, { id: "s", label: "Sky cage", emoji: "☁️" }, { id: "l", label: "Field", emoji: "🌳" }], conds: [C("water", "lives in water", "🌊", "water"), C("wings", "has wings", "🕊️", "wings"), C("mammal", "is a mammal", "🐾", "mammal")], answer: [{ cond: "water", bin: "w" }, { cond: "wings", bin: "s" }], elseBin: "l", pool: (it) => it.tags.includes("animal") && !(it.tags.includes("water") && it.tags.includes("wings")), n: 8 },
-  redCircle: { prompt: "RED circles go to bin A. Other circles go to bin B. Everything else goes to bin C.", bins: [{ id: "a", label: "A: red circles", emoji: "🔴" }, { id: "b", label: "B: other circles", emoji: "🔵" }, { id: "c", label: "C: everything else", emoji: "📦" }], conds: [C("redCircle", "is red AND a circle", "🔴⚪", "red", "circle"), C("circle", "is a circle", "⚪", "circle"), C("red", "is red", "🔴", "red"), C("square", "is a square", "⬛", "square")], answer: [{ cond: "redCircle", bin: "a" }, { cond: "circle", bin: "b" }], elseBin: "c", pool: (it) => it.tags.includes("shape"), n: 8 },
+  redCircle: { prompt: "Red circles go to bin A. Other circles go to bin B. Everything else goes to bin C.", bins: [{ id: "a", label: "A: red circles", emoji: "🔴" }, { id: "b", label: "B: other circles", emoji: "🔵" }, { id: "c", label: "C: everything else", emoji: "📦" }], conds: [C("redCircle", "is red AND a circle", "🔴⚪", "red", "circle"), C("circle", "is a circle", "⚪", "circle"), C("red", "is red", "🔴", "red"), C("square", "is a square", "⬛", "square")], answer: [{ cond: "redCircle", bin: "a" }, { cond: "circle", bin: "b" }], elseBin: "c", pool: (it) => it.tags.includes("shape"), n: 8 },
   redFruit: { prompt: "Red fruit to the jam pot, other fruit to the fruit bowl, everything else to the pantry.", bins: [{ id: "j", label: "Jam pot", emoji: "🍯" }, { id: "f", label: "Fruit bowl", emoji: "🥣" }, { id: "p", label: "Pantry", emoji: "🗄️" }], conds: [C("redFruit", "is red AND a fruit", "🔴🍎", "red", "fruit"), C("fruit", "is a fruit", "🍎", "fruit"), C("red", "is red", "🔴", "red"), C("veg", "is a vegetable", "🥦", "vegetable")], answer: [{ cond: "redFruit", bin: "j" }, { cond: "fruit", bin: "f" }], elseBin: "p", pool: (it) => it.tags.includes("food"), n: 8 },
-  order: { prompt: "Watch the ORDER! Red things go to the red bin first; then any circle left goes to the circle bin; the rest to gray.", bins: [{ id: "r", label: "Red", emoji: "🟥" }, { id: "c", label: "Circles", emoji: "⚪" }, { id: "x", label: "Gray", emoji: "⬜" }], conds: [C("red", "is red", "🔴", "red"), C("circle", "is a circle", "⚪", "circle"), C("blue", "is blue", "🔵", "blue")], answer: [{ cond: "red", bin: "r" }, { cond: "circle", bin: "c" }], elseBin: "x", pool: (it) => it.tags.includes("shape"), n: 8 },
+  order: { prompt: "Watch the order! Red things go to the red bin first; then any circle left goes to the circle bin; the rest to gray.", bins: [{ id: "r", label: "Red", emoji: "🟥" }, { id: "c", label: "Circles", emoji: "⚪" }, { id: "x", label: "Gray", emoji: "⬜" }], conds: [C("red", "is red", "🔴", "red"), C("circle", "is a circle", "⚪", "circle"), C("blue", "is blue", "🔵", "blue")], answer: [{ cond: "red", bin: "r" }, { cond: "circle", bin: "c" }], elseBin: "x", pool: (it) => it.tags.includes("shape"), n: 8 },
 };
 /** A factory level: items that land in every bin (and, for order/AND rules, the tricky ones). */
 export function factoryAct(r: Rng, key: keyof typeof FACTORY): Activity {
@@ -635,13 +635,13 @@ function pyProgram(r: Rng, tier: PyTier, v = int(r, 0, PY_VARIANTS[tier] - 1)): 
       case 1:
         return { lines: ["total = 0", `for i in range(${N}):`, `    total = total + ${K}`, "print(total)"], question: "What does this print?", answer: String(N * K), wrong: [String(K), String(N + K)], output: [String(N * K)], why: `The loop adds ${K}, ${N} times: ${N} × ${K} = ${N * K}.` };
       case 2:
-        return { lines: [`for i in range(${N}):`, "    print(i)"], question: "What is the LAST number it prints?", answer: String(N - 1), wrong: [String(N), "1"], output: Array.from({ length: N }, (_, i) => String(i)), why: `range(${N}) counts 0, 1, 2… and stops before ${N}, so the last number is ${N - 1}.` };
+        return { lines: [`for i in range(${N}):`, "    print(i)"], question: "What is the last number it prints?", answer: String(N - 1), wrong: [String(N), "1"], output: Array.from({ length: N }, (_, i) => String(i)), why: `range(${N}) counts 0, 1, 2… and stops before ${N}, so the last number is ${N - 1}.` };
       case 3:
         return { lines: ["count = 0", `while count < ${N}:`, "    count = count + 1", "print(count)"], question: "What does this print?", answer: String(N), wrong: [String(N - 1), String(N + 1)], output: [String(N)], why: `The loop keeps going while count is less than ${N}, so it stops at ${N}.` };
       default: {
         const lo = int(r, 1, 3), hi = lo + int(r, 3, 5);
         const nums = Array.from({ length: hi - lo }, (_, i) => String(lo + i));
-        return { lines: [`for i in range(${lo}, ${hi}):`, "    print(i)"], question: "How many numbers does it print?", answer: String(hi - lo), wrong: [String(hi - lo + 1), String(lo === 1 ? hi - lo - 1 : hi)], output: nums, why: `range(${lo}, ${hi}) starts at ${lo} and stops BEFORE ${hi}: ${nums.join(", ")}. That's ${hi - lo}.` };
+        return { lines: [`for i in range(${lo}, ${hi}):`, "    print(i)"], question: "How many numbers does it print?", answer: String(hi - lo), wrong: [String(hi - lo + 1), String(lo === 1 ? hi - lo - 1 : hi)], output: nums, why: `range(${lo}, ${hi}) starts at ${lo} and stops before ${hi}: ${nums.join(", ")}. That's ${hi - lo}.` };
       }
     }
   }
@@ -665,7 +665,7 @@ function pyProgram(r: Rng, tier: PyTier, v = int(r, 0, PY_VARIANTS[tier] - 1)): 
       }
       case 4: {
         const w = pick(r, WORDS_PY);
-        return { lines: [`word = "${w}"`, "print(word[0])"], question: "What does this print?", answer: w[0], wrong: [w[1], "word"], output: [w[0]], why: `word[0] is the FIRST letter — computers start counting at 0.` };
+        return { lines: [`word = "${w}"`, "print(word[0])"], question: "What does this print?", answer: w[0], wrong: [w[1], "word"], output: [w[0]], why: `word[0] is the first letter — computers start counting at 0.` };
       }
       case 5: {
         const score = pick(r, [95, 92, 88, 81, 74, 71, 66, 58]);
@@ -762,7 +762,7 @@ function pyBug(r: Rng, tier: 1 | 2, v: number): PyBug {
       case 2: {
         const N = int(r, 3, 5);
         const upTo = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1));
-        return { lines: ["count = 1", `while count < ${N}:`, "    print(count)", "    count = count + 1"], goal: `It should print 1 to ${N}.`, output: upTo(N - 1), line: 2, code: `while count <= ${N}:`, fixed: upTo(N), why: `count < ${N} stops BEFORE ${N}. <= means "less than or equal to", so ${N} gets printed too.` };
+        return { lines: ["count = 1", `while count < ${N}:`, "    print(count)", "    count = count + 1"], goal: `It should print 1 to ${N}.`, output: upTo(N - 1), line: 2, code: `while count <= ${N}:`, fixed: upTo(N), why: `count < ${N} stops before ${N}. <= means "less than or equal to", so ${N} gets printed too.` };
       }
       case 3: {
         const K = int(r, 3, 4);
@@ -787,11 +787,11 @@ function pyBug(r: Rng, tier: 1 | 2, v: number): PyBug {
     }
     case 2: {
       const S = int(r, 3, 5);
-      return { lines: [`n = ${S}`, "while n > 0:", "    print(n)", "    n = n + 1"], goal: `It should count down from ${S} to 1.`, output: [...Array.from({ length: 6 }, (_, i) => String(S + i)), "…it never stops!"], line: 4, code: "    n = n - 1", fixed: Array.from({ length: S }, (_, i) => String(S - i)), why: "n = n + 1 makes n BIGGER, so n > 0 is always true — an endless loop! n = n - 1 counts down." };
+      return { lines: [`n = ${S}`, "while n > 0:", "    print(n)", "    n = n + 1"], goal: `It should count down from ${S} to 1.`, output: [...Array.from({ length: 6 }, (_, i) => String(S + i)), "…it never stops!"], line: 4, code: "    n = n - 1", fixed: Array.from({ length: S }, (_, i) => String(S - i)), why: "n = n + 1 makes n bigger, so n > 0 is always true — an endless loop! n = n - 1 counts down." };
     }
     case 3: {
       const A = int(r, 3, 9);
-      return { lines: ["def double(n):", "    return n + 2", "", `print(double(${A}))`], goal: `double(${A}) should print ${2 * A}.`, output: [String(A + 2)], line: 2, code: "    return n * 2", fixed: [String(2 * A)], why: "n + 2 ADDS two. Doubling means n * 2." };
+      return { lines: ["def double(n):", "    return n + 2", "", `print(double(${A}))`], goal: `double(${A}) should print ${2 * A}.`, output: [String(A + 2)], line: 2, code: "    return n * 2", fixed: [String(2 * A)], why: "n + 2 adds two. Doubling means n * 2." };
     }
     default: {
       const X = int(r, 2, 9);

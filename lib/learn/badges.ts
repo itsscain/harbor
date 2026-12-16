@@ -49,9 +49,10 @@ const b = (id: string, name: string, emoji: string, desc: string, tier: BadgeTie
 
 export const BADGES: Badge[] = [
   b("first", "First Voyage", "🚀", "Pass your first level", "bronze", "passed", 1),
-  b("ten", "Deckhand", "⚓", "Pass 10 levels", "bronze", "passed", 10),
-  b("fifty", "Navigator", "🧭", "Pass 50 levels", "silver", "passed", 50),
-  b("onefifty", "Admiral", "🎖️", "Pass 150 levels", "gold", "passed", 150),
+  // (Not "Deckhand" / "Navigator" / "Admiral": those are the wall's ranks, lib/voyage.ts.)
+  b("ten", "Leaving Port", "⚓", "Pass 10 levels", "bronze", "passed", 10),
+  b("fifty", "Open Water", "🧭", "Pass 50 levels", "silver", "passed", 50),
+  b("onefifty", "Far Horizon", "🎖️", "Pass 150 levels", "gold", "passed", 150),
   b("perfect1", "Perfect!", "⭐", "Get 3 stars on a level", "bronze", "perfect", 1),
   b("perfect25", "Star Collector", "🌟", "Get 3 stars on 25 levels", "silver", "perfect", 25),
   b("perfect100", "Superstar", "💫", "Get 3 stars on 100 levels", "gold", "perfect", 100),

@@ -19,8 +19,8 @@ import type { Egg, EggTier } from "./reef";
 // one, so the machine is a fun surprise, not the smart way to get rare friends.
 export const EGG_SHOP: { tier: EggTier; price: number; odds: string }[] = [
   { tier: "sea", price: 50, odds: "Common friends, sometimes rare ones" },
-  { tier: "rare", price: 150, odds: "Rare and epic friends — maybe a legend!" },
-  { tier: "golden", price: 400, odds: "Never common — epic and legendary friends!" },
+  { tier: "rare", price: 150, odds: "Rare and epic friends, sometimes a legend" },
+  { tier: "golden", price: 400, odds: "Epic and legendary friends, never a common one" },
 ];
 export const ROLL_PRICE = 60;
 /** What the Mystery Egg machine gives — printed on the machine, so there are no secrets. */
@@ -115,7 +115,6 @@ export type Aquarium = {
   eggs: Egg[];
   rolls: number;
 };
-const TIER_NAME: Record<EggTier, string> = { sea: "Sea", rare: "Rare", golden: "Golden" };
 /** Everything the aquarium shows, from what the child owns and every meal so far. */
 export function aquariumOf(owned: Set<string>, fed: Record<string, Fed>, tank: string | null): Aquarium {
   const items = [...owned];
@@ -131,9 +130,9 @@ export function aquariumOf(owned: Set<string>, fed: Record<string, Fed>, tank: s
   const eggs: Egg[] = [
     ...bought("egg:").flatMap((id): Egg[] => {
       const tier = id.split(":")[1] as EggTier;
-      return EGG_SHOP.some((e) => e.tier === tier) ? [{ id, tier, why: `A ${TIER_NAME[tier]} egg from the Egg Shop` }] : [];
+      return EGG_SHOP.some((e) => e.tier === tier) ? [{ id, tier, why: "From the Egg Shop" }] : [];
     }),
-    ...bought("roll:").map((id): Egg => ({ id, tier: rollTier(id), why: "From the Mystery Egg machine!" })),
+    ...bought("roll:").map((id): Egg => ({ id, tier: rollTier(id), why: "From the Mystery Egg machine" })),
   ];
   return { food, decor, tanks, tank: TANK_BY_ID.get(tank && tanks.has(tank) ? tank : "reef")!, eggs, rolls: bought("roll:").length };
 }

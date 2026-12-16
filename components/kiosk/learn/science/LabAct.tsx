@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight, Flame, Snowflake, Play, Sprout } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { ArrowRight, Check, Flame, Snowflake, Play, Sprout } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { LabSpec, LabThing } from "@/lib/learn/types";
 import { SAY } from "@/lib/learn/script";
@@ -89,7 +89,7 @@ function PredictTest({ prompt, spec, fx, onDone }: LabProps<"float" | "magnet" |
     <div className="flex w-full max-w-[1100px] flex-col items-center gap-4">
       <PromptRow parts={[t.intro]}>{prompt || t.q}</PromptRow>
       <div className="flex w-full flex-col items-center gap-4 lg:flex-row lg:items-stretch lg:justify-center">
-        <div className="relative flex h-[330px] w-full max-w-[560px] items-center justify-center overflow-hidden rounded-[28px] shadow-[0_8px_0_rgba(0,40,80,0.18)]" style={{ background: spec.lab === "float" ? "linear-gradient(#f0f9ff 0 30%, #7dd3fc 30%, #0ea5e9)" : spec.lab === "magnet" ? "linear-gradient(#fef3c7,#fde68a)" : "linear-gradient(#e2e8f0,#cbd5e1)" }}>
+        <div className="relative flex h-[330px] w-full max-w-[560px] items-center justify-center overflow-hidden l-picture l-light" style={{ background: spec.lab === "float" ? "linear-gradient(#f0f9ff 0 30%, #7dd3fc 30%, #0ea5e9)" : spec.lab === "magnet" ? "linear-gradient(#fef3c7,#fde68a)" : "linear-gradient(#e2e8f0,#cbd5e1)" }}>
           {spec.lab === "float" && <FloatScene thing={thing} tested={tested} />}
           {spec.lab === "magnet" && <MagnetScene thing={thing} tested={tested} />}
           {spec.lab === "circuit" && <CircuitScene thing={thing} tested={tested} />}
@@ -98,28 +98,28 @@ function PredictTest({ prompt, spec, fx, onDone }: LabProps<"float" | "magnet" |
           </span>
         </div>
         <div className="flex w-full max-w-[440px] flex-col justify-center gap-3">
-          <div className="flex items-center gap-3 rounded-[22px] bg-white/95 px-4 py-3 shadow-[0_5px_0_rgba(0,40,80,0.14)]">
+          <div className="l-panel flex items-center gap-4 !rounded-[24px] px-5 py-3" data-flat>
             <GlyphRow s={thing.emoji ?? ""} size={72} />
             <span className="font-display text-3xl font-extrabold text-[var(--l-ink)]">{thing.name}</span>
           </div>
           {!tested ? (
             <>
-              <span className="text-center font-display text-lg font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]"><Glyph e="🤔" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> What&apos;s your prediction?</span>
+              <span className="text-center font-display text-[19px] font-bold text-[var(--l-ink)]">What&apos;s your prediction?</span>
               <div className="grid grid-cols-2 gap-3">
                 {[true, false].map((g) => (
-                  <Chunk key={String(g)} tone={guess === g ? "gold" : "white"} disabled={guess !== null} onClick={() => predict(g)} className="flex h-20 items-center justify-center px-2 font-display text-2xl font-extrabold">
+                  <Chunk key={String(g)} tone={guess === g ? "gold" : "white"} disabled={guess !== null} onClick={() => predict(g)} className="flex h-20 items-center justify-center rounded-[22px] px-2 font-display text-[22px] font-extrabold">
                     <WithGlyphs text={g ? t.yes : t.no} />
                   </Chunk>
                 ))}
               </div>
             </>
           ) : (
-            <div className="l-card-in flex flex-col gap-2 rounded-[22px] bg-white px-4 py-3 shadow-[0_5px_0_var(--l-line)]">
-              <span className={cn("font-display text-2xl font-extrabold", guess === thing.yes ? "text-[#166534]" : "text-[var(--l-coral-edge)]")}>
-                <WithGlyphs text={`${guess === thing.yes ? "✅ You predicted it!" : "😮 Surprise!"} ${thing.yes ? t.yes : t.no}`} />
+            <div className="l-card-in l-paper flex flex-col gap-2.5 rounded-[24px] px-5 py-4">
+              <span className={cn("font-display text-2xl font-extrabold", guess === thing.yes ? "text-[var(--l-green-ink)]" : "text-[var(--l-coral-ink)]")}>
+                <WithGlyphs text={`${guess === thing.yes ? "✅ Just as you said:" : "😮 A surprise:"} ${thing.yes ? t.yes : t.no}`} />
               </span>
               <span className="font-display text-xl font-bold leading-snug text-[var(--l-ink)]"><Glyph e="💡" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {thing.why}</span>
-              <Chunk tone="blue" onClick={next} className="mt-1 flex h-14 items-center justify-center gap-2 font-display text-xl font-extrabold">
+              <Chunk tone="blue" onClick={next} className="mt-1 flex h-14 items-center justify-center gap-2 rounded-full font-display text-[19px] font-bold">
                 {last ? "Finish" : "Next thing"} <ArrowRight className="h-6 w-6" strokeWidth={3} />
               </Chunk>
             </div>
@@ -234,9 +234,9 @@ function StatesLab({ prompt, spec, fx, onDone }: LabProps<"states">) {
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
       <PromptRow parts={[SAY.labStates]}>{prompt}</PromptRow>
       <div className="flex flex-wrap items-center justify-center gap-6">
-        <div className="relative flex h-[300px] w-[230px] items-end justify-center overflow-hidden rounded-b-[60px] rounded-t-xl border-[6px] border-white/80 bg-white/30">
+        <div className="relative flex h-[300px] w-[230px] items-end justify-center overflow-hidden rounded-b-[60px] rounded-t-[14px] border-[4px] border-[rgba(214,228,245,0.6)] bg-[rgba(214,228,245,0.07)] shadow-[inset_0_0_40px_rgba(120,180,240,0.12)]">
           {state === "solid" && <Glyph e="🧊" size={112} className="mb-6" />}
-          {state === "liquid" && <span className="absolute inset-x-0 bottom-0 h-[55%] bg-[#38bdf8]/70" />}
+          {state === "liquid" && <span className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-b from-[#5cc3f5]/85 to-[#2a8ccd]/85" />}
           {state === "gas" && (
             <>
               <Glyph e="💨" size={60} className="l-rise absolute bottom-10 left-8 opacity-80" />
@@ -247,8 +247,8 @@ function StatesLab({ prompt, spec, fx, onDone }: LabProps<"states">) {
         </div>
         {/* What the tiny particles are doing */}
         <div className="flex flex-col items-center gap-2">
-          <span className="font-display text-base font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">Zoom in: the tiny particles</span>
-          <div className="relative h-[200px] w-[200px] overflow-hidden rounded-[24px] bg-white/95 shadow-[0_6px_0_rgba(0,40,80,0.16)]">
+          <span className="font-display text-[16px] font-semibold text-[var(--l-ink-2)]">Up close: the tiny particles</span>
+          <div className="relative h-[200px] w-[200px] overflow-hidden rounded-[26px] bg-white/95">
             {dots.map((k) => {
               const gx = (k % 4) * 40 + 40;
               const gy = Math.floor(k / 4) * 40 + 40;
@@ -256,18 +256,18 @@ function StatesLab({ prompt, spec, fx, onDone }: LabProps<"states">) {
               const x = state === "gas" ? ((k * 53) % 170) + 15 : gx + ((k * 7) % 11 - 5) * spread * 3;
               // A liquid settles in the bottom of the box, loosely packed; a solid is a tight grid.
               const y = state === "gas" ? ((k * 97) % 170) + 15 : state === "liquid" ? 82 + Math.floor(k / 4) * 30 + ((k * 13) % 9 - 4) * 2 : gy;
-              return <span key={k} className={cn("absolute h-5 w-5 rounded-full bg-[var(--l-blue)]", state === "solid" ? "l-wobble" : state === "liquid" ? "l-sway" : "l-float")} style={{ left: x - 10, top: y - 10, transition: "all 600ms ease", animationDuration: state === "gas" ? "0.9s" : undefined }} />;
+              return <span key={k} className={cn("absolute h-5 w-5 rounded-full bg-[var(--l-blue)]", state === "solid" ? "l-wobble" : state === "liquid" ? "l-sway" : "l-float")} style={{ left: x - 10, top: y - 10, transition: "all 600ms ease", animationDuration: state === "gas" ? "0.9s" : undefined, animationDelay: `${-((k * 37) % 20) / 10}s`, "--wx": "2px" } as CSSProperties} />;
             })}
           </div>
           <span className="rounded-full bg-white px-4 py-1 font-display text-lg font-extrabold text-[var(--l-ink)]">{STATE_WORD[state]}</span>
         </div>
       </div>
-      {change && <span key={`${change}${temp}`} className="l-pop-in rounded-full bg-[#fff7d6] px-5 py-1.5 font-display text-2xl font-extrabold text-[#7a5200]">{change}</span>}
+      {change && <span key={`${change}${temp}`} className="l-pop-in rounded-full bg-[var(--l-gold)]/25 px-5 py-1.5 font-display text-2xl font-extrabold text-[var(--l-gold-ink)]">{change}</span>}
       <div className="flex gap-4">
-        <Chunk tone="coral" disabled={done} onClick={() => press(1)} className="flex h-16 items-center gap-2 px-6 font-display text-2xl font-extrabold">
+        <Chunk tone="coral" disabled={done} onClick={() => press(1)} className="flex h-16 items-center gap-2 px-6 font-display text-2xl font-extrabold rounded-full">
           <Flame className="h-7 w-7" /> Heat
         </Chunk>
-        <Chunk tone="blue" disabled={done} onClick={() => press(-1)} className="flex h-16 items-center gap-2 px-6 font-display text-2xl font-extrabold">
+        <Chunk tone="blue" disabled={done} onClick={() => press(-1)} className="flex h-16 items-center gap-2 px-6 font-display text-2xl font-extrabold rounded-full">
           <Snowflake className="h-7 w-7" /> Cool
         </Chunk>
       </div>
@@ -320,7 +320,7 @@ function PlantLab({ prompt, spec, fx, onDone }: LabProps<"plant">) {
   return (
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
       <PromptRow parts={[SAY.labPlant]}>{prompt}</PromptRow>
-      <div className="relative flex h-[300px] w-full max-w-[560px] items-end justify-center overflow-hidden rounded-[28px] shadow-[0_8px_0_rgba(0,40,80,0.18)]" style={{ background: on.includes("sun") ? "linear-gradient(#7dd3fc,#e0f2fe)" : "linear-gradient(#334155,#64748b)" }}>
+      <div className="l-picture relative flex h-[320px] w-full max-w-[620px] items-end justify-center overflow-hidden" style={{ background: on.includes("sun") ? "linear-gradient(#7dd3fc,#e0f2fe)" : "linear-gradient(#334155,#64748b)" }}>
         {on.includes("sun") && <Glyph e="☀️" size={72} className="l-rays absolute right-6 top-4" />}
         {on.includes("water") && phase !== "set" && <span className="l-rain pointer-events-none absolute inset-0 opacity-70" />}
         <span className="absolute bottom-0 h-16 w-full" style={{ background: on.includes("soil") ? "#7c4a1f" : "#d6d3d1" }} />
@@ -329,19 +329,19 @@ function PlantLab({ prompt, spec, fx, onDone }: LabProps<"plant">) {
         </span>
       </div>
       {missing && (
-        <span className="l-card-in rounded-[20px] bg-white px-5 py-2 font-display text-xl font-bold text-[var(--l-coral-edge)] shadow-[0_4px_0_var(--l-line)]">
+        <span className="l-paper l-card-in rounded-[20px] px-6 py-2.5 font-display text-[19px] font-bold">
           <GlyphRow s={NEEDS.find((x) => x.id === missing)?.emoji ?? ""} size="1.3em" className="mr-1 align-[-0.3em]" />
           {NEEDS.find((x) => x.id === missing)?.why}
         </span>
       )}
       <div className="flex flex-wrap justify-center gap-3">
         {NEEDS.map((n) => (
-          <Chunk key={n.id} tone={on.includes(n.id) ? "teal" : "white"} disabled={phase === "grow" || phase === "won"} onClick={() => toggle(n.id)} className="flex h-16 items-center gap-2 px-4 font-display text-xl font-extrabold">
-            <GlyphRow s={n.emoji ?? ""} size={40} /> {n.label} {on.includes(n.id) ? "✓" : ""}
+          <Chunk key={n.id} tone={on.includes(n.id) ? "teal" : "white"} disabled={phase === "grow" || phase === "won"} onClick={() => toggle(n.id)} aria-pressed={on.includes(n.id)} className="flex h-16 items-center gap-2 rounded-[20px] px-4 font-display text-[19px] font-bold">
+            <GlyphRow s={n.emoji ?? ""} size={38} /> {n.label} {on.includes(n.id) && <Check className="h-5 w-5" strokeWidth={3} aria-hidden />}
           </Chunk>
         ))}
-        <Chunk tone="green" disabled={phase === "grow" || phase === "won"} onClick={grow} className="l-pulse flex h-16 items-center gap-2 px-6 font-display text-2xl font-extrabold">
-          <Sprout className="h-7 w-7" /> Grow!
+        <Chunk tone="green" disabled={phase === "grow" || phase === "won"} onClick={grow} className="l-pulse flex h-16 items-center gap-2 px-6 font-display text-2xl font-extrabold rounded-full">
+          <Sprout className="h-6 w-6" strokeWidth={2.4} /> Grow
         </Chunk>
       </div>
     </div>
@@ -376,7 +376,7 @@ function ShadowLab({ prompt, spec, fx, onDone }: LabProps<"shadow">) {
   return (
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
       <PromptRow parts={[SAY.labShadow]}>{prompt}</PromptRow>
-      <div className="relative h-[300px] w-full max-w-[640px] overflow-hidden rounded-[28px] shadow-[0_8px_0_rgba(0,40,80,0.18)]" style={{ background: `linear-gradient(${height > 0.4 ? "#7dd3fc" : "#fdba74"}, #fef3c7)` }}>
+      <div className="l-picture relative h-[320px] w-full max-w-[680px] overflow-hidden" style={{ background: `linear-gradient(${height > 0.4 ? "#7dd3fc" : "#fdba74"}, #fef3c7)` }}>
         <span className="absolute text-6xl" style={{ left: `${sx}%`, top: `${sy}%`, transform: "translate(-50%,-50%)", transition: "all 500ms ease" }}><Glyph e="☀️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
         <span className="absolute bottom-0 h-[22%] w-full bg-[#86efac]" />
         {/* the shadow lies on the ground, away from the sun */}
@@ -392,8 +392,8 @@ function ShadowLab({ prompt, spec, fx, onDone }: LabProps<"shadow">) {
           Later <Glyph e="🌇" size="1.2em" className="ml-1 inline-block align-[-0.25em]" />
         </Chunk>
       </div>
-      <Chunk tone="green" disabled={done} onClick={check} className="flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold">
-        <Glyph e="✅" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> Check
+      <Chunk tone="green" disabled={done} onClick={check} className="flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full">
+        <Check className="h-6 w-6" strokeWidth={3} aria-hidden /> Check
       </Chunk>
     </div>
   );
@@ -440,7 +440,7 @@ function RampLab({ prompt, spec, fx, onDone }: LabProps<"ramp">) {
   return (
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
       <PromptRow parts={[SAY.labRamp]}>{prompt}</PromptRow>
-      <div className="relative h-[260px] w-full max-w-[700px] overflow-hidden rounded-[28px] bg-gradient-to-b from-[#e0f2fe] to-[#f8fafc] shadow-[0_8px_0_rgba(0,40,80,0.18)]">
+      <div className="l-light l-picture relative h-[260px] w-full max-w-[700px] overflow-hidden bg-gradient-to-b from-[#cfe6f7] to-[#f3f6f8]">
         <svg viewBox="0 0 700 260" className="absolute inset-0 h-full w-full">
           <polygon points={`20,230 200,230 20,${230 - ramp}`} fill="#94a3b8" />
           <rect x="200" y="230" width="500" height="30" fill={SURF[surf].color} />
@@ -455,13 +455,13 @@ function RampLab({ prompt, spec, fx, onDone }: LabProps<"ramp">) {
         {dist !== null && <span className="l-pop-in absolute right-4 top-3 rounded-full bg-white px-4 py-1 font-display text-xl font-extrabold text-[var(--l-ink)]">Rolled {dist} cm</span>}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <span className="font-display text-lg font-extrabold text-white">Ramp:</span>
+        <span className="l-kicker">Ramp</span>
         {["Low", "Medium", "High"].map((l, k) => (
           <Chunk key={l} tone={h === k ? "orange" : "white"} disabled={rolling || done} onClick={() => (sfx("tick"), setH(k), setDist(null))} className="flex h-12 items-center px-4 font-display text-lg font-extrabold">
             {l}
           </Chunk>
         ))}
-        <span className="ml-2 font-display text-lg font-extrabold text-white">Floor:</span>
+        <span className="l-kicker ml-3">Floor</span>
         {SURF.map((s, k) => (
           <Chunk key={s.id} tone={surf === k ? "teal" : "white"} disabled={rolling || done} onClick={() => (sfx("tick"), setSurf(k), setDist(null))} className="flex h-12 items-center gap-1 px-3 font-display text-lg font-extrabold">
             <GlyphRow s={s.emoji} size={30} />
@@ -469,8 +469,8 @@ function RampLab({ prompt, spec, fx, onDone }: LabProps<"ramp">) {
           </Chunk>
         ))}
       </div>
-      <Chunk tone="green" disabled={rolling || done} onClick={roll} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold">
-        <Play className="h-7 w-7 fill-current" /> Roll!
+      <Chunk tone="green" disabled={rolling || done} onClick={roll} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full">
+        <Play className="h-6 w-6 fill-current" strokeWidth={0} /> Roll
       </Chunk>
       {done && <span className="l-pop-in rounded-[20px] bg-white px-5 py-2 text-center font-display text-xl font-bold text-[var(--l-ink)]"><WithGlyphs text={spec.goal === "far" ? "💡 A higher ramp gives more speed, and a smooth floor means less friction to slow it down." : "💡 A low ramp means less speed, and a rough floor has more friction to stop it."} /></span>}
     </div>

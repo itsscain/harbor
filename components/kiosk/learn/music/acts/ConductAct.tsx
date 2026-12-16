@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent } from "react";
 import { cn } from "@/lib/cn";
+import { useBox } from "@/components/kiosk/fx/useBox";
 import { speakingNow, type Part } from "@/lib/learn/audio";
 import type { DrumId, InstId, MHit, MNote, MTrack, Score } from "@/lib/learn/mus/types";
 import { DYNAMICS, TEMPO_WORDS, barBeats, tempoWord } from "@/lib/learn/mus/theory";
@@ -12,7 +13,7 @@ import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { useWhenQuiet } from "./MelodyAct";
 import { Glyph } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
-import { BeatDots, InstrumentPic, SoundOffNote } from "../kit/kit";
+import { BeatDots, InstrumentPic, Remark, SoundOffNote, Turn } from "../kit/kit";
 import { SymbolView } from "../kit/notation";
 
 // Be the conductor! The band plays — and follows YOU. Tap the baton to set the beat: once your taps
@@ -119,14 +120,14 @@ type Loud = "soft" | "mid" | "loud";
 const speedOf = (r: [number, number]): Speed => (r[1] <= 90 ? "slow" : r[0] >= 112 ? "fast" : "walk");
 const loudOf = (r: [number, number]): Loud => (r[1] <= 0.45 ? "soft" : r[0] >= 0.62 ? "loud" : "mid");
 const SPEED: Record<Speed, { word: string; like: string; e: string }> = {
-  slow: { word: "SLOW", like: "like a turtle", e: "🐢" },
-  walk: { word: "WALKING SPEED", like: "like your feet walking", e: "🚶" },
-  fast: { word: "FAST", like: "like a hopping bunny", e: "🐇" },
+  slow: { word: "slow", like: "like a turtle", e: "🐢" },
+  walk: { word: "walking speed", like: "like your feet walking", e: "🚶" },
+  fast: { word: "fast", like: "like a hopping bunny", e: "🐇" },
 };
 const LOUD: Record<Loud, { word: string; like: string; e: string }> = {
-  soft: { word: "SOFT", like: "like a tiny mouse", e: "🐭" },
-  mid: { word: "MEDIUM LOUD", like: "not too loud, not too soft", e: "👂" },
-  loud: { word: "LOUD", like: "like a big elephant", e: "🐘" },
+  soft: { word: "soft", like: "like a tiny mouse", e: "🐭" },
+  mid: { word: "medium loud", like: "not too loud, not too soft", e: "👂" },
+  loud: { word: "loud", like: "like a big elephant", e: "🐘" },
 };
 /** The dynamic marking nearest a loudness (pp … ff). */
 const dynOf = (v: number) => DYNAMICS.reduce((b, d) => (Math.abs(d.gain - v) < Math.abs(b.gain - v) ? d : b), DYNAMICS[0]);
@@ -135,11 +136,11 @@ const mid = (r: [number, number]) => (r[0] + r[1]) / 2;
 type Goal = { tempo?: [number, number]; dyn?: [number, number] };
 function hintFor(goal: Goal, bpm: number, loud: number, taps: number): { text: string; on: "baton" | "hand" } {
   if (goal.tempo && (bpm < goal.tempo[0] || bpm > goal.tempo[1])) {
-    if (taps < 3) return { text: "Tap the baton again and again — tap, tap, tap — like a ticking clock.", on: "baton" };
-    return bpm > goal.tempo[1] ? { text: "Tap slower — like a turtle. Wait longer between taps.", on: "baton" } : { text: "Tap faster — like a bunny hopping!", on: "baton" };
+    if (taps < 3) return { text: "Tap the baton again and again, like a ticking clock.", on: "baton" };
+    return bpm > goal.tempo[1] ? { text: "Tap slower, like a turtle. Wait longer between taps.", on: "baton" } : { text: "Tap faster, like a bunny hopping.", on: "baton" };
   }
-  if (goal.dyn && (loud < goal.dyn[0] || loud > goal.dyn[1])) return loud > goal.dyn[1] ? { text: "Lower your hand to make the band softer.", on: "hand" } : { text: "Raise your hand up high to make the band louder!", on: "hand" };
-  return { text: "That's it — now keep it right there!", on: goal.tempo ? "baton" : "hand" };
+  if (goal.dyn && (loud < goal.dyn[0] || loud > goal.dyn[1])) return loud > goal.dyn[1] ? { text: "Lower your hand to make the band softer.", on: "hand" } : { text: "Raise your hand up high to make the band louder.", on: "hand" };
+  return { text: "That's it. Keep it right there.", on: goal.tempo ? "baton" : "hand" };
 }
 
 type Phase = "intro" | "play" | "won" | "show";
@@ -340,7 +341,7 @@ export function ConductAct({ act, fx, onDone }: ActProps<"conduct">) {
     setBpm(tb);
     setLoud(tl);
     setLive(null);
-    const line = "Listen — this is how it sounds!";
+    const line = SAY.conductShow;
     setTip({ text: line, k: 99, on: goal.tempo ? "baton" : "hand" });
     const pb = player.current();
     if (!s.noAudio) startBand(pb ? Math.ceil(s.from + (audioNow() - pb.t0) / pb.spb) % len : s.from);
@@ -421,18 +422,18 @@ export function ConductAct({ act, fx, onDone }: ActProps<"conduct">) {
     phase === "intro"
       ? "Get ready…"
       : phase === "won"
-        ? "Bravo!"
+        ? "Bravo"
         : phase === "show"
-          ? "Like this!"
+          ? "Like this"
           : run === 0
-            ? "Tap the baton!"
+            ? "Tap the baton"
             : run < 3
-              ? "Keep tapping…"
+              ? "Keep tapping"
               : !steady
-                ? "Keep it steady!"
+                ? "Keep it steady"
                 : live !== null && Math.abs(live - bpm) >= 3
-                  ? "The band is catching up…"
-                  : "The band follows you!";
+                  ? "The band is catching up"
+                  : "The band follows you";
 
   return (
     <div className="relative flex w-full max-w-[1140px] flex-col items-center gap-3">
@@ -441,12 +442,11 @@ export function ConductAct({ act, fx, onDone }: ActProps<"conduct">) {
       <GoalCard goal={goal} word={word} little={little} keys={fx.voice === "keys"} hold={hold} phase={phase} />
       <div className="flex w-full items-stretch justify-center gap-4">
         <LoudSlider value={loud} onChange={onLoud} goal={goal.dyn} little={little} disabled={!active} nudge={!!tip && tip.on === "hand" && active} />
-        <div ref={stageRef} className={cn("relative flex min-w-0 flex-1 flex-col items-center justify-between gap-2 overflow-hidden rounded-[30px] bg-white/95 px-5 pb-4 pt-2 shadow-[0_8px_0_rgba(0,40,80,0.14)] transition-shadow duration-300", phase === "won" && "shadow-[0_8px_0_var(--l-green-edge),0_0_0_6px_var(--l-green)]")}>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-b from-transparent to-[#ffe3f0]" aria-hidden />
+        <div ref={stageRef} data-won={phase === "won" || undefined} className="l-paper l-bandstand transition-shadow duration-300">
           {tip && (
-            <span key={tip.k} className="l-pop-in absolute left-1/2 top-2 z-[2] max-w-[92%] -translate-x-1/2 rounded-full bg-[var(--l-orange)] px-4 py-1.5 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_var(--l-orange-edge)]">
+            <Remark key={tip.k} tone="tip" className="absolute left-1/2 top-2.5 z-[2] w-max max-w-[92%] -translate-x-1/2">
               {tip.text}
-            </span>
+            </Remark>
           )}
           <Band ids={band} beat={mus} playing={playing} bpm={bpm} loud={loud} size={size} won={phase === "won"} />
           <div className="relative">
@@ -460,31 +460,31 @@ export function ConductAct({ act, fx, onDone }: ActProps<"conduct">) {
             aria-label="The baton: tap it on every beat"
             disabled={!active}
             onPointerDown={onBaton}
-            className={cn("relative flex shrink-0 touch-none select-none items-center justify-center rounded-full transition-[filter,opacity] active:translate-y-1", !active && "opacity-60 saturate-50", !!tip && tip.on === "baton" && active && "l-hint", active && run === 0 && "l-pulse")}
-            style={{ width: little ? 196 : 176, height: little ? 196 : 176, background: "radial-gradient(circle at 35% 30%, #a593ff, #6b4fe0)", boxShadow: "0 9px 0 #4b33b8, 0 16px 28px rgba(60,20,120,0.3)" }}
+            className={cn("l-round touch-none select-none", !!tip && tip.on === "baton" && active && "l-hint", active && run === 0 && "l-pulse")}
+            style={{ width: little ? 196 : 176, height: little ? 196 : 176, "--f": "#7a5fe6" } as CSSProperties}
           >
-            {taps > 0 && <span key={taps} className="m-ripple pointer-events-none absolute inset-0 rounded-full border-[6px] border-white/70" aria-hidden />}
+            {taps > 0 && <span key={taps} className="m-ripple pointer-events-none absolute inset-0 rounded-full border-[4px] border-white/60" aria-hidden />}
             <svg viewBox="0 0 120 120" className="h-[80%] w-[80%] transition-transform duration-100 ease-out" style={{ transform: `rotate(${swing * 16}deg)`, transformOrigin: "34% 76%" }} aria-hidden>
-              <path d="M30 34 Q24 40 30 46 M22 26 Q12 40 22 54" stroke="#fff" strokeWidth={4} strokeLinecap="round" fill="none" opacity={0.55} />
-              <line x1={40} y1={84} x2={100} y2={20} stroke="#2a2f45" strokeWidth={11} strokeLinecap="round" />
-              <line x1={40} y1={84} x2={100} y2={20} stroke="#ffffff" strokeWidth={6} strokeLinecap="round" />
-              <ellipse cx={36} cy={89} rx={15} ry={11} transform="rotate(-47 36 89)" fill="#c98a4a" stroke="#2a2f45" strokeWidth={4.5} />
+              <path d="M30 34 Q24 40 30 46 M22 26 Q12 40 22 54" stroke="#fff" strokeWidth={3.5} strokeLinecap="round" fill="none" opacity={0.5} />
+              <line x1={40} y1={84} x2={100} y2={20} stroke="#241a55" strokeWidth={10} strokeLinecap="round" />
+              <line x1={40} y1={84} x2={100} y2={20} stroke="#fffdf8" strokeWidth={6} strokeLinecap="round" />
+              <ellipse cx={36} cy={89} rx={15} ry={11} transform="rotate(-47 36 89)" fill="#c98a4a" stroke="#241a55" strokeWidth={4} />
               <ellipse cx={32} cy={85} rx={5} ry={3} transform="rotate(-47 32 85)" fill="#fff" opacity={0.55} />
             </svg>
           </button>
-          <div className="flex items-center gap-1 rounded-full bg-white/95 py-0.5 pl-1 pr-4 shadow-[0_4px_0_rgba(0,40,80,0.15)]" aria-label={`${bpm} beats per minute`}>
+          <div className="l-paper flex items-center gap-1 rounded-full py-0.5 pl-1 pr-4" aria-label={`${bpm} beats per minute`}>
             <SymbolView sym="quarter" size={40} />
-            <span className="font-display text-3xl font-extrabold tabular-nums text-[var(--l-ink)]">= {bpm}</span>
+            <span className="font-display text-[28px] font-extrabold tabular-nums text-[var(--l-ink)]">= {bpm}</span>
           </div>
           {!little && (
-            <span className="text-center font-[Georgia,serif] text-2xl font-black italic leading-none text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.35)]">
+            <span className="text-center font-[Georgia,serif] text-2xl font-black italic leading-none text-[var(--l-ink)]">
               {tempoWord(bpm)}
-              {fx.voice === "core" && <span className="mt-1 block font-display text-base font-bold not-italic text-white/90">{TEMPO_WORDS.find((w) => w.word === tempoWord(bpm))?.kid}</span>}
+              {fx.voice === "core" && <span className="l-under block not-italic">{TEMPO_WORDS.find((w) => w.word === tempoWord(bpm))?.kid}</span>}
             </span>
           )}
-          <span key={status} className="l-pop-in rounded-full bg-[#d9408f] px-4 py-1 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_3px_0_#a8306e]">
+          <Turn key={status} go>
             {status}
-          </span>
+          </Turn>
         </div>
       </div>
     </div>
@@ -498,15 +498,15 @@ function GoalCard({ goal, word, little, keys, hold, phase }: { goal: Goal; word:
   const words = [sp?.word, ld?.word].filter(Boolean).join(" and ");
   const like = sp && ld ? null : (sp?.like ?? ld?.like);
   return (
-    <div className={cn("relative flex w-full max-w-[880px] items-center gap-4 rounded-[26px] bg-white/95 px-5 py-2 shadow-[0_6px_0_rgba(0,40,80,0.14)] transition-shadow", phase === "won" && "shadow-[0_6px_0_var(--l-green-edge)]")}>
+    <div className={cn("l-paper relative flex w-full max-w-[880px] items-center gap-4 rounded-[26px] px-5 py-2 transition-shadow", phase === "won" && "l-placed")}>
       <span className="flex shrink-0 items-end gap-1">
         {sp && <Glyph e={sp.e} size={little ? 64 : 52} className={cn(phase === "won" && "l-boing")} />}
         {ld && <Glyph e={ld.e} size={little ? 64 : 52} className={cn(phase === "won" && "l-boing")} />}
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-display text-[22px] font-extrabold leading-tight text-[var(--l-ink)] sm:text-2xl">
-          Make the band <span className="text-[#d9408f]">{words}</span>
-          {like && <span className="text-[var(--l-ink-2)]"> — {like}</span>}
+          Make the band <span className="text-[var(--l-pink-ink)]">{words}</span>
+          {like && <span className="text-[var(--l-ink-2)]">, {like}</span>}
         </p>
         {keys && (
           <p className="flex flex-wrap items-center gap-x-4 font-display text-base font-bold text-[var(--l-ink-2)]">
@@ -524,13 +524,13 @@ function GoalCard({ goal, word, little, keys, hold, phase }: { goal: Goal; word:
           </p>
         )}
         <div className="mt-1.5 flex items-center gap-2">
-          <div className="relative h-3.5 flex-1 overflow-hidden rounded-full bg-[#ffe3f0]">
-            <div className={cn("absolute inset-y-0 left-0 rounded-full transition-[width] duration-150", phase === "won" ? "bg-[var(--l-green)]" : "bg-gradient-to-r from-[#ff6fb5] to-[var(--l-green)]")} style={{ width: `${(phase === "won" ? 1 : hold) * 100}%` }} />
+          <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-[rgba(19,35,58,0.12)]">
+            <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--l-green)] transition-[width] duration-150" style={{ width: `${(phase === "won" ? 1 : hold) * 100}%` }} />
           </div>
-          <span className="w-[120px] shrink-0 font-display text-sm font-extrabold text-[var(--l-ink-2)]">{phase === "won" ? "You did it!" : hold > 0 ? "Keep it there!" : "Hold it 2 bars"}</span>
+          <span className="w-[124px] shrink-0 font-display text-[15px] font-semibold text-[var(--l-ink-2)]">{phase === "won" ? "You did it" : hold > 0 ? "Keep it there" : "Hold it for 2 bars"}</span>
         </div>
       </div>
-      {word && <span className="shrink-0 font-[Georgia,serif] text-[32px] font-black italic leading-none text-[#6b4fe0]">{word}</span>}
+      {word && <span className="shrink-0 font-[Georgia,serif] text-[32px] font-black italic leading-none text-[var(--l-violet-ink)]">{word}</span>}
       {phase === "won" && <Glyph e="✅" size={46} className="l-pop-in absolute -right-3 -top-3" />}
     </div>
   );
@@ -539,23 +539,26 @@ function GoalCard({ goal, word, little, keys, hold, phase }: { goal: Goal; word:
 function Band({ ids, beat, playing, bpm, loud, size, won }: { ids: (InstId | DrumId)[]; beat: number | null; playing: boolean; bpm: number; loud: number; size: number; won: boolean }) {
   const k = beat !== null ? Math.floor(beat + EPS) : -1;
   const sc = 0.8 + loud * 0.34;
+  // The whole band stays on its stage: a narrow one (a wall standing up) gets smaller instruments.
+  const [ref, box] = useBox();
+  const pic = box ? Math.min(size, Math.floor((box.w * (1 - 0.05 * (ids.length - 1))) / ids.length / 1.06)) : size;
   return (
-    <div className="relative flex w-full items-end justify-center gap-[5%] pt-11" style={{ "--beat": `${60 / Math.max(30, bpm)}s` } as CSSProperties}>
+    <div ref={ref} className="relative flex w-full items-end justify-center gap-[5%] pt-11" style={{ "--beat": `${60 / Math.max(30, bpm)}s` } as CSSProperties}>
       {ids.map((id, i) => {
         const note = playing && k >= 0 && (k % ids.length === i || (loud > 0.72 && ids.length > 2 && (k + 2) % ids.length === i));
         return (
           <div key={id} className="relative flex flex-col items-center">
             {note && (
               <span key={k} className="m-tap pointer-events-none absolute -top-9 left-1/2" aria-hidden>
-                <Glyph e={(k + i) % 2 ? "🎶" : "🎵"} size={Math.round(size * 0.4)} />
+                <Glyph e={(k + i) % 2 ? "🎶" : "🎵"} size={Math.round(pic * 0.4)} />
               </span>
             )}
             <span className={cn("block", playing && "m-groove", won && "l-hop")} style={{ animationDelay: playing ? `${-i * 0.17}s` : undefined }}>
               <span className="block transition-transform duration-300" style={{ transform: `scale(${sc})`, transformOrigin: "50% 100%" }}>
-                <InstrumentPic id={id} size={size} />
+                <InstrumentPic id={id} size={pic} />
               </span>
             </span>
-            <span className="-mt-1 h-3 rounded-[50%] bg-[#2a2f45]/10" style={{ width: size * 0.8 }} aria-hidden />
+            <span className="-mt-1 h-3 rounded-[50%] bg-[rgba(19,35,58,0.16)] blur-[2px]" style={{ width: pic * 0.8 }} aria-hidden />
           </div>
         );
       })}
@@ -569,17 +572,17 @@ function TempoGauge({ bpm, live, goal, little, words }: { bpm: number; live: num
     <div className="relative flex w-full items-center gap-2.5" role="img" aria-label={`Speed: ${bpm} beats per minute`}>
       <Glyph e="🐢" size={little ? 50 : 42} />
       <div className="relative h-11 flex-1">
-        <div className="absolute inset-0 overflow-hidden rounded-full bg-gradient-to-r from-[#d8f3e6] via-[#fff3c4] to-[#ffd2cd] shadow-[inset_0_3px_0_rgba(0,40,80,0.1)]">
+        <div className="absolute inset-0 overflow-hidden rounded-full bg-[rgba(19,35,58,0.08)] shadow-[inset_0_0_0_1.5px_rgba(19,35,58,0.1)]">
           {words &&
             TEMPO_WORDS.map((w, i) => (
-              <span key={w.word} className="absolute inset-y-0 flex items-center justify-center" style={{ left: x(Math.max(BPM_LO, w.lo)), width: `${gx(w.hi + 1) - gx(Math.max(BPM_LO, w.lo))}%`, borderLeft: i ? "2px solid rgba(42,47,69,0.12)" : undefined }}>
-                {gx(w.hi + 1) - gx(w.lo) > 11 && <span className="font-[Georgia,serif] text-[13px] font-black italic text-[#2a2f45]/45">{w.word}</span>}
+              <span key={w.word} className="absolute inset-y-0 flex items-center justify-center" style={{ left: x(Math.max(BPM_LO, w.lo)), width: `${gx(w.hi + 1) - gx(Math.max(BPM_LO, w.lo))}%`, borderLeft: i ? "1.5px solid rgba(19,35,58,0.13)" : undefined }}>
+                {gx(w.hi + 1) - gx(w.lo) > 11 && <span className="font-[Georgia,serif] text-[14px] font-bold italic text-[#55657c]">{w.word}</span>}
               </span>
             ))}
         </div>
         {goal && <span className="absolute -inset-y-1.5 rounded-full border-[3px] border-dashed border-[var(--l-green-edge)] bg-[var(--l-green)]/30" style={{ left: x(goal[0]), width: `${gx(goal[1]) - gx(goal[0])}%` }} aria-hidden />}
-        {live !== null && <span className="absolute -bottom-2 -top-2 w-2 -translate-x-1/2 rounded-full bg-[#8b6cff]/55 transition-[left] duration-200" style={{ left: x(live) }} aria-hidden />}
-        <span className="absolute -bottom-3 -top-3 w-2.5 -translate-x-1/2 rounded-full bg-[#d9408f] shadow-[0_0_0_3px_#fff,0_3px_6px_rgba(0,40,80,0.3)] transition-[left] duration-500 ease-out" style={{ left: x(bpm) }} aria-hidden />
+        {live !== null && <span className="absolute -bottom-2 -top-2 w-2 -translate-x-1/2 rounded-full bg-[var(--l-violet)]/60 transition-[left] duration-200" style={{ left: x(live) }} aria-hidden />}
+        <span className="absolute -bottom-3 -top-3 w-2.5 -translate-x-1/2 rounded-full bg-[var(--l-pink-edge)] shadow-[0_0_0_3px_#f7f4ee,0_4px_10px_-2px_rgba(19,35,58,0.6)] transition-[left] duration-500 ease-out" style={{ left: x(bpm) }} aria-hidden />
       </div>
       <Glyph e="🐇" size={little ? 50 : 42} />
     </div>
@@ -622,25 +625,25 @@ function LoudSlider({ value, onChange, goal, little, disabled, nudge }: { value:
         onPointerMove={(e) => {
           if (!disabled && e.currentTarget.hasPointerCapture(e.pointerId)) setAt(e.clientY);
         }}
-        className={cn("relative w-[88px] flex-1 touch-none select-none rounded-[44px] shadow-[inset_0_4px_0_rgba(0,40,80,0.12),0_5px_0_rgba(0,40,80,0.18)]", disabled && "opacity-60 saturate-50", nudge && "l-hint")}
-        style={{ minHeight: 210, background: "linear-gradient(0deg, #fff0f7 0%, #ffb3d6 45%, #ff6fb5 75%, #d9408f 100%)" }}
+        className={cn("l-fader w-[88px] flex-1", nudge && "l-hint")}
+        style={{ minHeight: 210, "--fill": "linear-gradient(0deg, color-mix(in srgb, var(--l-pink) 26%, transparent), var(--l-pink))" } as CSSProperties}
       >
+        <span className="l-fader__fill inset-x-[7px] bottom-[7px]" style={{ height: `calc((100% - ${thumb}px) * ${value} + ${thumb - 14}px)`, opacity: disabled ? 0.45 : 1 }} aria-hidden />
         <div ref={area} className="absolute inset-x-0" style={{ top: thumb / 2, bottom: thumb / 2 }}>
-          {goal && <span className="absolute -inset-x-2 rounded-[18px] border-[3px] border-dashed border-[var(--l-green-edge)] bg-[var(--l-green)]/35" style={{ bottom: `${goal[0] * 100}%`, height: `${(goal[1] - goal[0]) * 100}%` }} aria-hidden />}
+          {goal && <span className="l-fader__zone -inset-x-2" style={{ bottom: `${goal[0] * 100}%`, height: `${(goal[1] - goal[0]) * 100}%` }} aria-hidden />}
           {!little &&
             DYNAMICS.map((m) => (
-              <span key={m.mark} className="absolute left-full ml-1 translate-y-1/2 font-[Georgia,serif] text-[15px] font-black italic leading-none text-white drop-shadow-[0_1px_0_rgba(0,40,80,0.5)]" style={{ bottom: `${m.gain * 100}%` }} aria-hidden>
+              <span key={m.mark} className="absolute left-full ml-1 translate-y-1/2 font-[Georgia,serif] text-[15px] font-bold italic leading-none text-[var(--l-ink-2)]" style={{ bottom: `${m.gain * 100}%` }} aria-hidden>
                 {m.mark}
               </span>
             ))}
-          <span className="absolute left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_5px_0_rgba(0,40,80,0.22)]" style={{ bottom: `${value * 100}%`, width: thumb, height: thumb }} aria-hidden>
+          <span className="l-fader__knob absolute left-1/2 -translate-x-1/2 translate-y-1/2" style={{ bottom: `${value * 100}%`, width: thumb, height: thumb }} aria-hidden>
             <Glyph e="✋" size={thumb * 0.7} />
           </span>
         </div>
       </div>
       <Glyph e="🐭" size={little ? 50 : 40} />
-      {/* A pill, so it reads even over the companion pet in the corner. */}
-      <span className="rounded-full bg-white/95 px-3 py-0.5 text-center font-display text-base font-extrabold leading-tight text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.15)]">
+      <span className="text-center font-display text-base font-bold leading-tight text-[var(--l-ink)]">
         {little ? (
           d.kid
         ) : (

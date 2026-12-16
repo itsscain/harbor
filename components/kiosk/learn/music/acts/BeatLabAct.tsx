@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, CheckCircle2, Circle, Ear, Eraser } from "lucide-react";
+import { ArrowRight, Check, Eraser } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Part } from "@/lib/learn/audio";
 import type { BeatRule, DrumId } from "@/lib/learn/mus/types";
@@ -15,7 +15,7 @@ import { sfx } from "@/lib/learn/sfx";
 import { Chunk } from "../../kit";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { usePlayer } from "../kit/player";
-import { InstrumentPic, PlayButton, SoundOffNote } from "../kit/kit";
+import { EarButton, HearFirst, InstrumentPic, PlayButton, Remark, RuleChip, SoundOffNote, Tip, Turn, Under } from "../kit/kit";
 import { BeatGrid, gridLoop, gridStep, loopFactor, normGrid } from "../kit/BeatGrid";
 import { useShortScreen, useTapGuard } from "../kit/layout";
 
@@ -287,7 +287,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
     setBadRule(null);
     const g = gridRef.current;
     fx.right(cardRef.current);
-    setMsg({ text: make ? "What a groove!" : "That's the beat!", good: true, k: 0 });
+    setMsg({ text: make ? "That's a good groove." : "That's the beat.", good: true, k: 0 });
     let keep = false;
     if (a.mode === "make" && fx.saveSong) {
       fx.saveSong(beatSong(a.rows, g, steps, a.bpm, swing));
@@ -311,7 +311,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
     setFlag(undefined);
     setBadRule(null);
     setPhase("shown");
-    setMsg({ text: make ? "Here's one way to do it!" : "Here's how the beat goes!", k: 99 });
+    setMsg({ text: make ? "Here's one way to do it." : "Here's how the beat goes.", k: 99 });
     playShow(ans, () => finish(m));
   };
   const check = () => {
@@ -339,7 +339,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
     } else if (target) {
       rowsBad = a.rows.map((_, i) => i).filter((i) => g[i] !== target[i]);
       if (!rowsBad.length) return win();
-      line = rowsBad.length === 1 ? `Listen to the ${drumWord(a.rows[rowsBad[0]])} again!` : "Listen again! Some drums are different.";
+      line = rowsBad.length === 1 ? `Listen to the ${drumWord(a.rows[rowsBad[0]])} again.` : "Listen again. Some drums are different.";
       cells = a.rows.map((_, r) => Array.from({ length: steps }, (_, c) => g[r][c] !== target[r][c]));
     }
     setLastWrong(sig);
@@ -394,25 +394,22 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
       <div ref={cardRef} className="relative w-full">
         <BeatGrid rows={a.rows} grid={grid} steps={steps} onChange={onGrid} playStep={playStep} disabled={!awake} size={big ? "lg" : "md"} flash={what !== "target"} marks={marks} flag={flag} names={fx.voice === "keys"} maxRow={rowCap(a.rows.length, big, short, showRules && rules.length >= 5)} compact={short} />
         {!heard && building && (
-          <button type="button" onClick={toggleTarget} className="absolute inset-0 flex items-center justify-center rounded-[28px]" aria-label="Hear the beat first">
-            <span className="l-pop-in flex items-center gap-3 rounded-full bg-white px-6 py-3 font-display text-2xl font-extrabold text-[var(--l-ink)] shadow-[0_6px_0_rgba(0,40,80,0.25),0_0_0_6px_rgba(139,108,255,0.35)]">
-              <Ear className={cn("h-8 w-8 text-[var(--l-violet)]", what === "target" && "l-hear-wiggle")} strokeWidth={2.6} />
-              {what === "target" ? "Listen…" : "Hear the beat first!"}
-            </span>
-          </button>
+          <HearFirst on={what === "target"} dark onClick={toggleTarget} label="Hear the beat first">
+            Hear the beat first
+          </HearFirst>
         )}
       </div>
 
       <div className="flex h-10 items-center justify-center">
         {msg ? (
-          <span key={msg.k} className={cn("l-pop-in rounded-full px-5 py-1.5 text-center font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.good ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>
+          <Remark key={msg.k} tone={msg.good ? "good" : "bad"}>
             {msg.text}
-          </span>
+          </Remark>
         ) : saved ? null : !heard ? (
-          <span className="rounded-full bg-white/95 px-5 py-1.5 font-display text-xl font-extrabold text-[var(--l-ink)]">{a.mode === "fix" ? "Listen first, then fix it!" : "Listen first, then copy it!"}</span>
+          <Tip>{a.mode === "fix" ? "Listen first, then fix it." : "Listen first, then copy it."}</Tip>
         ) : null}
         {saved && (
-          <span className="l-pop-in ml-3 rounded-full bg-[#d9408f] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_#a8306e]">Saved to your Studio!</span>
+          <Turn go className="ml-3">Saved to your Studio</Turn>
         )}
       </div>
 
@@ -424,20 +421,10 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
               const ok = !fails.includes(r);
               const shake = badRule?.i === i;
               return (
-                <button
-                  key={`${i}:${shake ? badRule?.k : 0}`}
-                  type="button"
-                  onClick={() => (sfx("tap"), void fx.say(ruleText(r, steps)))}
-                  className={cn(
-                    "flex items-center gap-1.5 text-left font-display font-extrabold leading-tight shadow-[0_3px_0_rgba(0,40,80,0.15)] transition-colors",
-                    bigChips ? "min-h-[52px] max-w-[calc(50%-4px)] rounded-[20px] py-1.5 pl-2 pr-4 text-lg" : "rounded-full py-1 pl-1.5 pr-3.5 text-base",
-                    ok ? "bg-[#e3fbea] text-[var(--l-green-edge)]" : shake ? "l-shake bg-[#ffe7e3] text-[var(--l-coral-edge)]" : "bg-white/95 text-[var(--l-ink)]",
-                  )}
-                >
-                  {ok ? <CheckCircle2 key="y" className="l-pop-in h-6 w-6 shrink-0" strokeWidth={2.6} /> : <Circle className="h-6 w-6 shrink-0 opacity-50" strokeWidth={2.6} />}
+                <RuleChip key={`${i}:${shake ? badRule?.k : 0}`} ok={ok} bad={shake} onClick={() => (sfx("tap"), void fx.say(ruleText(r, steps)))} className={bigChips ? "max-w-[calc(50%-4px)] min-h-[52px]" : undefined}>
                   {"row" in r && <InstrumentPic id={r.row} size={28} className="shrink-0" />}
                   <span className="min-w-0">{ruleText(r, steps)}</span>
-                </button>
+                </RuleChip>
               );
             })}
           </div>
@@ -445,27 +432,17 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
         <div className="flex items-center justify-center gap-5">
         {target && (
           <div className="flex flex-col items-center gap-1">
-            <button
-              type="button"
-              aria-label={what === "target" ? "Stop" : "Hear the beat"}
-              onClick={toggleTarget}
-              disabled={!building}
-              className={cn("relative flex items-center justify-center rounded-full bg-[var(--l-violet)] text-white shadow-[0_6px_0_var(--l-violet-edge)] transition-transform active:translate-y-1 disabled:opacity-50", !heard && what !== "target" && "l-pulse")}
-              style={{ width: big ? 96 : 84, height: big ? 96 : 84 }}
-            >
-              {what === "target" && <span className="l-hear-ring pointer-events-none absolute inset-0 rounded-full" aria-hidden />}
-              <Ear className={cn(big ? "h-12 w-12" : "h-10 w-10", what === "target" && "l-hear-wiggle")} strokeWidth={2.4} />
-            </button>
-            {!big && <span className="font-display text-base font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">Hear it</span>}
+            <EarButton on={what === "target"} onClick={toggleTarget} disabled={!building} size={big ? 96 : 84} pulse={!heard} label="Hear the beat" />
+            {!big && <Under>Hear it</Under>}
           </div>
         )}
         <div className="flex flex-col items-center gap-1">
           <PlayButton playing={what === "mine" || what === "show"} onClick={toggleMine} size={big ? 100 : 88} pulse={awake && hasHits && what === "none" && misses === 0} className={cn(!building && "pointer-events-none")} />
-          {!big && <span className="font-display text-base font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.3)]">{target ? "My beat" : "Play"}</span>}
+          {!big && <Under>{target ? "My beat" : "Play"}</Under>}
         </div>
         {building ? (
           <>
-            <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50", big ? "h-[80px]" : "h-[72px]")}>
+            <Chunk tone="green" disabled={!ready} onClick={check} className={cn("flex items-center gap-2 px-8 font-display text-2xl font-extrabold disabled:opacity-50 rounded-full", big ? "h-[80px]" : "h-[72px]")}>
               <Check className="h-8 w-8" strokeWidth={3.5} /> Check
             </Chunk>
             <Chunk tone={wipe ? "coral" : "ghost"} disabled={!awake || !hasHits} onClick={clear} aria-label="Clear the beat" className="flex h-[60px] items-center gap-2 px-4 font-display text-lg font-extrabold disabled:opacity-40">
@@ -473,7 +450,7 @@ export function BeatLabAct({ act: a, fx, onDone }: ActProps<"beatlab">) {
             </Chunk>
           </>
         ) : (
-          <Chunk tone="blue" onClick={() => (sfx("tap"), finish(misses))} className="l-pop-in flex h-[72px] items-center gap-2 px-8 font-display text-2xl font-extrabold">
+          <Chunk tone="blue" onClick={() => (sfx("tap"), finish(misses))} className="l-pop-in flex h-[72px] items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full">
             Next <ArrowRight className="h-7 w-7" strokeWidth={3} />
           </Chunk>
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, type ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 import type { Band } from "@/lib/learn/types";
 import { speakingNow } from "@/lib/learn/audio";
@@ -13,7 +13,8 @@ import { playDrum, playNote, tapTime, type Playback } from "@/lib/learn/mus/synt
 import { BurstLayer, Chunk, useBursts, type Tone } from "../../kit";
 import { useLater } from "../../acts/common";
 import { Glyph, WithGlyphs } from "../../art/Glyph";
-import { ClockBar, useClock } from "../../BrainGym";
+import { GameBoard, GameHud, GameTopic } from "../../GameHud";
+import { useClock } from "../../BrainGym";
 import { usePlayer } from "../kit/player";
 import { Bells, DrumPad, InstrumentPic, MiniPlay, PlayButton, SoundOffNote } from "../kit/kit";
 import { Staff } from "../kit/notation";
@@ -72,44 +73,33 @@ function AfterVoice({ children }: { children: ReactNode }) {
   useEffect(() => whenQuiet(() => setGo(true)), []);
   if (go) return children;
   return (
-    <div className="l-pop-in flex items-center gap-3 rounded-full bg-white px-8 py-4 font-display text-3xl font-extrabold text-[var(--l-ink)] shadow-[0_6px_0_var(--l-line)]">
-      <Glyph e="🎵" size={48} className="l-bob" /> Get ready…
+    <div className="l-paper l-pop-in flex items-center gap-3 rounded-full px-8 py-4 font-display text-[26px] font-extrabold">
+      <Glyph e="🎵" size={44} className="l-bob" /> Get ready
     </div>
   );
 }
 
-function ScorePill({ score }: { score: number }) {
-  return (
-    <span key={score} className="l-pop-in rounded-full bg-white px-5 py-1.5 font-display text-2xl font-extrabold text-[var(--l-ink)]">
-      <Glyph e="⭐" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {score}
-    </span>
-  );
-}
 /** The fast-answer streak (bonus points from three in a row). */
 function Streak({ n }: { n: number }) {
   if (n < 3) return null;
   return (
-    <span key={n} className="l-pop-in flex items-center gap-1 rounded-full bg-[var(--l-orange)] px-4 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_var(--l-orange-edge)]">
-      <Glyph e="🔥" size={28} className="l-flame" /> {n} fast! +{n >= 6 ? 2 : 1}
+    <span key={n} className="l-pop-in flex items-center gap-1.5 rounded-full bg-[var(--l-orange)] px-4 py-1.5 font-display text-[18px] font-bold text-[#451f03]">
+      <Glyph e="🔥" size={24} className="l-flame" /> {n} fast, +{n >= 6 ? 2 : 1}
     </span>
   );
 }
 
 /** The timed games' frame: the clock, the score, a banner, and the board (which ignores taps
  *  while `locked`: just after a wrong answer, or while a sound is still being heard). */
-function Frame({ left, score, top, locked, children }: { left: number; score: number; top?: ReactNode; locked?: boolean; children: ReactNode }) {
+function Frame({ left, score, top, locked, bursts, children }: { left: number; score: number; top?: ReactNode; locked?: boolean; bursts: ComponentProps<typeof BurstLayer>["bursts"]; children: ReactNode }) {
   return (
-    <div className="flex w-full max-w-[1040px] flex-col items-center gap-4">
-      <ClockBar left={left} total={ROUND} />
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <ScorePill score={score} />
+    <div className="l-run gap-4">
+      <GameHud left={left} total={ROUND} score={score}>
         {top}
-      </div>
+      </GameHud>
       <SoundOffNote />
-      <div className={cn("relative flex w-full flex-col items-center gap-5 transition-opacity", locked && "opacity-80")}>
-        {children}
-        {locked && <div className="absolute inset-0 z-10" aria-hidden />}
-      </div>
+      <GameBoard locked={locked}>{children}</GameBoard>
+      <BurstLayer bursts={bursts} />
     </div>
   );
 }
@@ -316,14 +306,14 @@ type Judge = "perfect" | "good" | "early" | "late" | "wrong";
 type PopKind = Judge | "oops" | "combo" | "miss";
 type RushPop = { id: number; lane: number; kind: PopKind };
 const POP: Record<PopKind, { text: string; color: string; size: number }> = {
-  perfect: { text: "PERFECT!", color: "#ffe066", size: 34 },
-  good: { text: "GOOD!", color: "#8dffb4", size: 30 },
-  early: { text: "EARLY", color: "#ffbb7a", size: 24 },
-  late: { text: "LATE", color: "#ffbb7a", size: 24 },
-  oops: { text: "OOPS", color: "#ffa598", size: 24 },
-  wrong: { text: "OOPS", color: "#ffa598", size: 24 },
-  miss: { text: "MISS", color: "#dfe4f0", size: 24 },
-  combo: { text: "+5 COMBO!", color: "#ffe066", size: 44 },
+  perfect: { text: "Perfect", color: "#f8cf6d", size: 34 },
+  good: { text: "Good", color: "#86ebba", size: 30 },
+  early: { text: "Early", color: "#ffb985", size: 24 },
+  late: { text: "Late", color: "#ffb985", size: 24 },
+  oops: { text: "Oops", color: "#ffab9d", size: 24 },
+  wrong: { text: "Oops", color: "#ffab9d", size: 24 },
+  miss: { text: "Miss", color: "#a6b6ca", size: 24 },
+  combo: { text: "+5 combo", color: "#f8cf6d", size: 44 },
 };
 const COMBO_EVERY = 10;
 const COMBO_BONUS = 5;
@@ -494,7 +484,7 @@ function Rush({ band, onEnd }: GameProps) {
   const pulse = li >= 0 && li + 1 < chart.lines.length ? Math.max(0, 1 - (b - chart.lines[li].b) / (chart.lines[li + 1].b - chart.lines[li].b)) : 0;
   const first = chart.notes[0]?.beat ?? 0;
   const count = b >= 0 && first - b > 0 && first - b <= 4 ? Math.ceil(first - b - 1e-6) : null;
-  const banner = b >= 0 && b < seg.first - 0.05 ? (segIdx === 0 ? "Get ready!" : "Next song!") : null;
+  const banner = b >= 0 && b < seg.first - 0.05 ? (segIdx === 0 ? "Get ready" : "Next song") : null;
   const hit = (n: RushNote) => judged[n.id] === "perfect" || judged[n.id] === "good";
   const visible = chart.notes.filter((n) => n.beat - b < lookBeats + 0.25 && n.beat - b > -missBeats - 1.4 && !hit(n));
   const missed = chart.notes.filter((n) => !judged[n.id] && b > n.beat + missBeats && b < n.beat + missBeats + 1.6);
@@ -505,19 +495,18 @@ function Rush({ band, onEnd }: GameProps) {
 
   return (
     <div className="flex h-full w-full max-w-[1000px] flex-col items-center gap-3">
-      <ClockBar left={left} total={total} />
-      <div className="flex w-full flex-wrap items-center justify-center gap-3">
-        <ScorePill score={tl.score} />
-        <ComboMeter combo={tl.combo} />
-        <span className="flex max-w-[460px] items-center gap-2 rounded-full bg-white/90 py-1 pl-2 pr-4 font-display text-lg font-extrabold text-[var(--l-ink)]">
-          <InstrumentPic id={seg.lead} size={36} />
+      <GameHud score={tl.score} left={left} total={total} extra={<ComboMeter combo={tl.combo} />}>
+        <span className="l-topic max-w-[420px]">
+          <span className="l-topic__pic" aria-hidden>
+            <InstrumentPic id={seg.lead} size={26} />
+          </span>
           <span className="truncate">{seg.title}</span>
         </span>
-      </div>
+      </GameHud>
       <SoundOffNote />
       <div className="relative min-h-[230px] w-full flex-1" style={{ maxWidth: width }}>
         {/* The highway, tipped back like a real rhythm game. */}
-        <div className="absolute inset-0 overflow-hidden rounded-[30px] border-[4px] border-white/35 shadow-[0_10px_0_rgba(0,40,80,0.18)]" style={{ background: "linear-gradient(180deg,#110d30 0%,#22165a 55%,#3a1b66 100%)", transform: "perspective(900px) rotateX(22deg)", transformOrigin: "50% 100%" }}>
+        <div className="absolute inset-0 overflow-hidden rounded-[30px] border-2 border-[rgba(214,228,245,0.28)]" style={{ background: "linear-gradient(180deg,#110d30 0%,#22165a 55%,#3a1b66 100%)", transform: "perspective(900px) rotateX(22deg)", transformOrigin: "50% 100%" }}>
           {chart.lines
             .filter((l) => l.b > b - 0.4 && l.b - b < lookBeats + 0.2)
             .map((l) => (
@@ -582,17 +571,17 @@ function Rush({ band, onEnd }: GameProps) {
         {pops
           .filter((p) => p.lane === -1)
           .map((p) => (
-            <span key={p.id} className="l-float-num pointer-events-none absolute left-1/2 top-[30%] whitespace-nowrap font-display font-black" style={{ fontSize: POP.combo.size, color: POP.combo.color, textShadow: "0 3px 0 #5a2a00, 0 0 18px rgba(255,200,61,0.8)" }}>
+            <span key={p.id} className="l-float-num pointer-events-none absolute left-1/2 top-[30%] whitespace-nowrap font-display font-extrabold" style={{ fontSize: POP.combo.size, color: POP.combo.color, textShadow: "0 2px 12px rgba(4,9,18,0.9)" }}>
               {POP.combo.text}
             </span>
           ))}
         {banner && (
-          <span key={banner + segIdx} className="l-pop-in pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-5 py-1 font-display text-xl font-extrabold text-[var(--l-ink)] shadow-[0_4px_0_rgba(0,40,80,0.2)]">
+          <span key={banner + segIdx} className="l-pop-in pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 l-paper whitespace-nowrap rounded-full px-5 py-1.5 font-display text-lg font-bold">
             {banner}
           </span>
         )}
         {count !== null && (
-          <span key={count} className="m-count pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[120px] font-black text-white drop-shadow-[0_5px_0_#d9408f]" style={{ "--beat": `${chart.spb}s` } as CSSProperties}>
+          <span key={count} className="m-count pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[120px] font-extrabold text-[var(--l-ink)] drop-shadow-[0_8px_20px_rgba(0,0,0,0.5)]" style={{ "--beat": `${chart.spb}s` } as CSSProperties}>
             {count}
           </span>
         )}
@@ -613,7 +602,7 @@ function Rush({ band, onEnd }: GameProps) {
 function PopText({ kind }: { kind: PopKind }) {
   const p = POP[kind];
   return (
-    <span className="l-float-num absolute bottom-0 left-1/2 whitespace-nowrap font-display font-black" style={{ fontSize: p.size, color: p.color, textShadow: "0 3px 0 rgba(20,10,50,0.85), 0 0 14px rgba(0,0,0,0.35)" }}>
+    <span className="l-float-num absolute bottom-0 left-1/2 whitespace-nowrap font-display font-extrabold" style={{ fontSize: p.size, color: p.color, textShadow: "0 2px 10px rgba(4,9,18,0.95)" }}>
       {p.text}
     </span>
   );
@@ -622,11 +611,11 @@ function PopText({ kind }: { kind: PopKind }) {
 function ComboMeter({ combo }: { combo: number }) {
   const fire = combo >= COMBO_EVERY;
   return (
-    <span className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-1.5 font-display text-xl font-extrabold text-[var(--l-ink)]">
+    <span className="flex items-center gap-2.5 rounded-full bg-[rgba(13,24,41,0.9)] px-5 py-2 font-display text-[18px] font-bold text-[var(--l-ink)] shadow-[inset_0_0_0_1px_var(--l-line-2)]">
       {fire ? <Glyph e="🔥" size={30} className="l-flame" /> : <Glyph e="⚡" size={26} />}
       <span className="tabular-nums">Combo {combo}</span>
-      <span className="relative h-3 w-24 overflow-hidden rounded-full bg-[var(--l-line)]" aria-hidden>
-        <span className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-150" style={{ width: `${((combo % COMBO_EVERY) / COMBO_EVERY) * 100}%`, background: fire ? "linear-gradient(90deg,#ffc83d,#ff6a3d)" : "#ff6fb5" }} />
+      <span className="relative h-3 w-24 overflow-hidden rounded-full bg-[rgba(214,228,245,0.14)]" aria-hidden>
+        <span className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-150" style={{ width: `${((combo % COMBO_EVERY) / COMBO_EVERY) * 100}%`, background: fire ? "var(--l-gold)" : "var(--l-pink)" }} />
       </span>
     </span>
   );
@@ -635,7 +624,7 @@ function ComboMeter({ combo }: { combo: number }) {
 /** A white eighth note (the mark on each falling gem). */
 function NoteMark({ size, color = "#ffffff" }: { size: number; color?: string }) {
   return (
-    <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden className="drop-shadow-[0_2px_0_rgba(0,0,0,0.25)]">
+    <svg viewBox="0 0 40 40" width={size} height={size} aria-hidden className="drop-shadow-[0_3px_4px_rgba(0,0,0,0.35)]">
       <ellipse cx="15" cy="30" rx="8.6" ry="6.4" transform="rotate(-22 15 30)" fill={color} />
       <rect x="20.6" y="5" width="3.6" height="25" rx="1.6" fill={color} />
       <path d="M22.5 5 C27 8.5 34 11 31.5 22.5 C30.5 16.5 27 14 22.5 13.5 Z" fill={color} />
@@ -760,23 +749,25 @@ function Simon({ band, onEnd }: GameProps) {
   const at = b !== null && b >= 0 ? Math.floor(b) : -1;
   const singing = at >= 0 && at < seq.length && b !== null && b - at < 0.72 ? seq[at] : null;
   const expected = phase === "fail" ? seq[pos] : null;
-  const status = phase === "show" ? "👂 Listen…" : phase === "input" ? "👆 Your turn!" : phase === "won" ? "✨ You got it!" : "🐚 It was this one!";
+  const [pic, status] = phase === "show" ? ["👂", "Listen"] : phase === "input" ? ["👆", "Your turn"] : phase === "won" ? ["✨", "You got it"] : ["🐚", "It was this one"];
   return (
-    <div className="flex w-full max-w-[1040px] flex-col items-center gap-5">
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <ScorePill score={best} />
-        <span key={status} className="l-pop-in rounded-full bg-white px-6 py-2 font-display text-2xl font-extrabold text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]">
-          <WithGlyphs text={status} size={36} />
+    <div className="l-run gap-4">
+      <GameHud score={best}>
+        <span key={status} className="l-pop-in">
+          <GameTopic e={pic} big>
+            {status}
+          </GameTopic>
         </span>
-      </div>
+      </GameHud>
       <SoundOffNote />
+      <GameBoard gap={22}>
       <div className="flex items-center gap-2" aria-label={`${seq.length} notes`}>
         {seq.map((k, i) => {
           const on = phase === "show" ? i === at && singing !== null : i < pos;
-          return <span key={i} className="block h-5 w-5 rounded-full border-[3px] border-white transition-colors duration-100" style={{ background: on ? noteColor(SIMON[k]) : "rgba(255,255,255,0.3)" }} />;
+          return <span key={i} className="block h-[18px] w-[18px] rounded-full shadow-[inset_0_0_0_1.5px_rgba(214,228,245,0.32)] transition-colors duration-100" style={{ background: on ? noteColor(SIMON[k]) : "rgba(214,228,245,0.14)" }} />;
         })}
       </div>
-      <div className="relative flex w-full items-end justify-center gap-5 rounded-[36px] px-6 pb-8 pt-10 shadow-[0_10px_0_rgba(140,95,30,0.35)]" style={{ background: "linear-gradient(180deg,#fff2cc 0%,#ffe1a1 60%,#f5cf7f 100%)" }}>
+      <div className="l-sand relative flex items-end justify-center gap-5 rounded-[36px] px-10 pb-8 pt-10">
         {SIMON.map((m, k) => {
           const color = noteColor(m);
           const on = singing === k || tapped?.k === k || (expected === k && phase === "fail");
@@ -798,7 +789,8 @@ function Simon({ band, onEnd }: GameProps) {
           );
         })}
       </div>
-      <p className="font-display text-2xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">Round {seq.length}</p>
+      <p className="font-display text-[19px] font-semibold text-[var(--l-ink-2)]">{seq.length === 1 ? "1 note" : `${seq.length} notes`} to remember</p>
+      </GameBoard>
     </div>
   );
 }
@@ -891,28 +883,26 @@ function BellMatch({ band, onEnd }: GameProps) {
     <Frame
       left={left}
       score={quick.score}
+      bursts={bursts}
       locked={quick.locked || ringing || !open}
       top={
         <>
-          <span className="rounded-full bg-[#ff6fb5] px-5 py-1.5 font-display text-2xl font-extrabold text-white shadow-[0_4px_0_#d9408f]">
-            <WithGlyphs text="👂 Which bell sang?" size={34} />
-          </span>
+          <GameTopic e="👂">Which bell sang?</GameTopic>
           <Streak n={quick.streak} />
         </>
       }
     >
       <div className="flex items-center gap-5">
         <PlayButton playing={ringing} onClick={() => ring(target, false)} size={92} label="Again" />
-        <div ref={card} className="relative w-[min(78vw,720px)] rounded-[30px] bg-white/95 px-6 pb-4 pt-6 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+        <div ref={card} className="l-paper relative w-[min(78vw,720px)] rounded-[30px] px-6 pb-4 pt-6">
           <Bells pitches={bells} onPress={pick} labels="none" lit={lit} wrong={bad} height={280} />
           {newBell && (
-            <span className="l-pop-in absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-xl font-extrabold text-[#5a3b00] shadow-[0_4px_0_var(--l-gold-edge)]">
-              <WithGlyphs text="🔔 A new bell!" size={30} />
+            <span className="l-pop-in absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-lg font-bold text-[#4a3200] shadow-[0_10px_18px_-10px_rgba(0,0,0,0.7)]">
+              <WithGlyphs text="🔔 A new bell" size={28} />
             </span>
           )}
         </div>
       </div>
-      <BurstLayer bursts={bursts} />
     </Frame>
   );
 }
@@ -973,7 +963,7 @@ function StaffNinja({ band, onEnd }: GameProps) {
       setSliced(true);
       const n = right + 1;
       setRight(n);
-      const msg = n === WIDE_AT ? "Higher and lower notes!" : band === "big" && n === ACC_AT ? "Sharps ♯ and flats ♭!" : null;
+      const msg = n === WIDE_AT ? "Higher and lower notes" : band === "big" && n === ACC_AT ? "Sharps ♯ and flats ♭" : null;
       if (msg) {
         setNews(msg);
         quick.later(() => setNews(null), 1800);
@@ -991,31 +981,30 @@ function StaffNinja({ band, onEnd }: GameProps) {
     <Frame
       left={left}
       score={quick.score}
+      bursts={bursts}
       locked={quick.locked}
       top={
         <>
-          <span className="rounded-full bg-[var(--l-violet)] px-5 py-1.5 font-display text-2xl font-extrabold text-white shadow-[0_4px_0_var(--l-violet-edge)]">
-            <WithGlyphs text="🎼 Name the note!" size={34} />
-          </span>
+          <GameTopic e="🎼">Name the note</GameTopic>
           <Streak n={quick.streak} />
         </>
       }
     >
-      <div ref={card} key={q.id} className="l-pop-in relative flex items-center justify-center rounded-[30px] bg-white px-8 py-3 shadow-[0_8px_0_var(--l-line)]">
-        <Staff notes={[{ p: stepToMidi(q.step), d: 4, acc: q.acc === 1 ? "#" : q.acc === -1 ? "b" : undefined }]} clef={q.clef} height={band === "big" ? 220 : 240} minWidth={210} />
+      <div ref={card} key={q.id} className="l-pop-in l-paper relative flex items-center justify-center rounded-[30px] px-8 py-3">
+        <Staff notes={[{ p: stepToMidi(q.step), d: 4, acc: q.acc === 1 ? "#" : q.acc === -1 ? "b" : undefined }]} clef={q.clef} height={band === "big" ? 220 : 240} minWidth={170} center />
         {sliced && (
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-            <path d="M8 88 L92 12" pathLength={1} className="l-draw" stroke="#ff6fb5" strokeWidth={5} strokeLinecap="round" fill="none" vectorEffect="non-scaling-stroke" />
+            <path d="M8 88 L92 12" pathLength={1} className="l-draw" stroke="#e85fa6" strokeWidth={5} strokeLinecap="round" fill="none" vectorEffect="non-scaling-stroke" />
           </svg>
         )}
         {reveal && (
-          <span className="l-pop-in absolute -right-4 -top-4 rounded-full bg-[var(--l-green)] px-4 py-1 font-display text-2xl font-extrabold text-white shadow-[0_4px_0_var(--l-green-edge)]">
+          <span className="l-pop-in absolute -right-4 -top-4 rounded-full bg-[var(--l-green)] px-4 py-1 font-display text-2xl font-extrabold text-[#04301f] shadow-[0_10px_18px_-10px_rgba(0,0,0,0.7)]">
             {LETTERS[letterOf(q.step)]}
             {accSign(q.acc)}
           </span>
         )}
         {news && (
-          <span className="l-pop-in absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-xl font-extrabold text-[#5a3b00] shadow-[0_4px_0_var(--l-gold-edge)]">
+          <span className="l-pop-in absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-lg font-bold text-[#4a3200] shadow-[0_10px_18px_-10px_rgba(0,0,0,0.7)]">
             {news}
           </span>
         )}
@@ -1043,7 +1032,6 @@ function StaffNinja({ band, onEnd }: GameProps) {
           </div>
         ))}
       </div>
-      <BurstLayer bursts={bursts} />
     </Frame>
   );
 }
@@ -1140,22 +1128,21 @@ function Pirates({ band, onEnd }: GameProps) {
     <Frame
       left={left}
       score={quick.score}
+      bursts={bursts}
       locked={quick.locked}
       top={
         <>
-          <span className="rounded-full bg-[var(--l-orange)] px-5 py-1.5 font-display text-2xl font-extrabold text-white shadow-[0_4px_0_var(--l-orange-edge)]">
-            <WithGlyphs text={band === "big" ? "🏴‍☠️ Higher, lower or the same?" : "🏴‍☠️ Higher or lower?"} size={34} />
-          </span>
+          <GameTopic e="🏴‍☠️">{band === "big" ? "Higher, lower or the same?" : "Higher or lower?"}</GameTopic>
           <Streak n={quick.streak} />
         </>
       }
     >
       <div className="flex items-center gap-5">
-        <div className="relative flex items-end gap-6 rounded-[34px] px-8 pb-5 pt-8 shadow-[0_10px_0_rgba(140,95,30,0.35)]" style={{ background: "linear-gradient(180deg,#fff2cc 0%,#ffe1a1 60%,#f5cf7f 100%)" }}>
+        <div className="relative flex items-end gap-6 l-sand rounded-[34px] px-9 pb-5 pt-12">
           <ChestSpot n={1} open={open1} singing={sing1} noteKey={`${q.id}a`} />
           <div className="flex h-[150px] w-[110px] items-center justify-center">
             {result && (
-              <span key={q.id} className="l-pop-in flex h-[96px] w-[96px] items-center justify-center rounded-full bg-white shadow-[0_0_0_6px_var(--l-green),0_6px_0_rgba(0,40,80,0.2)]">
+              <span key={q.id} className="l-pop-in flex h-[96px] w-[96px] items-center justify-center rounded-full bg-[#fffdf9] shadow-[0_0_0_5px_var(--l-green),0_14px_22px_-12px_rgba(0,0,0,0.6)]">
                 <DirIcon d={q.dir} size={64} />
               </span>
             )}
@@ -1166,7 +1153,7 @@ function Pirates({ band, onEnd }: GameProps) {
         </div>
         <MiniPlay playing={player.playing} onClick={() => (player.playing ? player.stop() : play(q))} size={band === "little" ? 72 : 64} />
       </div>
-      <div className={cn("flex gap-5 transition-opacity", !heard && "pointer-events-none opacity-60")}>
+      <div className={cn("flex gap-5", !heard && "l-asleep pointer-events-none")}>
         {dirs.map((d) => {
           const look = DIR_LOOK[d];
           const showRight = result && !result.ok && d === q.dir;
@@ -1178,12 +1165,14 @@ function Pirates({ band, onEnd }: GameProps) {
               aria-label={look.label}
               className={cn("flex h-[112px] min-w-[220px] items-center justify-center gap-3 px-6 font-display text-3xl font-extrabold", result?.pick === d && !result.ok && "l-shake", showRight && "l-boing")}
             >
-              <DirIcon d={d} size={60} /> {look.label}
+              <span className="grid h-[68px] w-[68px] place-items-center rounded-[22px] bg-[rgba(255,255,255,0.93)]">
+                <DirIcon d={d} size={50} />
+              </span>
+              {look.label}
             </Chunk>
           );
         })}
       </div>
-      <BurstLayer bursts={bursts} />
     </Frame>
   );
 }
@@ -1206,7 +1195,7 @@ function ChestSpot({ n, open, singing, noteKey }: { n: number; open: boolean; si
         <TreasureChest open={open} glow={singing} />
         {singing && <Glyph key={noteKey} e="🎵" size={56} className="l-float-num pointer-events-none absolute left-1/2 top-0" />}
       </div>
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white font-display text-2xl font-extrabold text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.2)]">{n}</span>
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#fffdf9] font-display text-[22px] font-extrabold text-[#13233a] shadow-[0_8px_14px_-8px_rgba(0,0,0,0.6)]">{n}</span>
     </div>
   );
 }

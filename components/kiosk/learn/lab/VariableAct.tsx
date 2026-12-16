@@ -66,14 +66,14 @@ export function VariableAct({ act, fx, onDone }: ActProps<"variable">) {
   return (
     <div className="flex w-full max-w-[1120px] flex-col gap-4">
       <PromptRow parts={[SAY.varIntro]}>
-        What will <code className="rounded-lg bg-[#fff3c4] px-2 font-mono text-[var(--l-ink)] shadow-[0_3px_0_#f2d27a]">{act.name}</code> be at the end?
+        What will <code className="rounded-lg bg-[var(--l-gold)]/30 px-2 font-mono text-[var(--l-ink)]">{act.name}</code> be at the end?
       </PromptRow>
       <div className="flex w-full flex-col items-stretch gap-4 lg:flex-row">
         {/* The program */}
-        <div className="flex-1 rounded-[24px] bg-[#0f172a] p-4 shadow-[0_8px_0_rgba(0,40,80,0.25)]">
+        <div className="l-console__zone flex-1 !rounded-[26px] !p-5">
           {text.map((ln, i) => (
-            <div key={i} className={cn("flex items-center gap-3 rounded-xl px-2 py-1.5 font-mono text-[22px] transition-colors", line === i ? "bg-[#facc15]/25 text-white" : "text-[#cbd5e1]")}>
-              <span className="w-6 text-right text-base text-[#64748b]">{i + 1}</span>
+            <div key={i} className={cn("flex items-center gap-3 rounded-xl px-2 py-1.5 font-mono text-[22px] transition-colors", line === i ? "bg-[var(--l-gold)]/20 text-white" : "text-[#d5deeb]")}>
+              <span className="w-6 text-right text-base text-[#7f91ab]">{i + 1}</span>
               <span style={{ paddingLeft: ln.depth * 28 }} className="whitespace-pre">
                 {colorize(ln.text, act.name)}
               </span>
@@ -84,21 +84,21 @@ export function VariableAct({ act, fx, onDone }: ActProps<"variable">) {
         {/* The box + trace */}
         <div className="flex w-full flex-col items-center gap-3 lg:w-[40%]">
           <div className="relative flex flex-col items-center">
-            <span className="rounded-t-xl bg-[var(--l-orange)] px-4 py-1 font-mono text-xl font-bold text-white">
+            <span className="rounded-t-[16px] bg-[var(--l-orange)] px-5 pb-1 pt-1.5 font-mono text-xl font-bold text-[#4a2206]">
               <GlyphRow s={act.emoji} size="1.3em" className="mr-1 align-[-0.3em]" />
               {act.name}
             </span>
-            <span key={bumpKey} className={cn("flex h-32 w-44 items-center justify-center rounded-[24px] border-[6px] border-[var(--l-orange)] bg-white font-display text-7xl font-extrabold text-[var(--l-ink)]", bumpKey > 0 && "l-pop-in")}>
+            <span key={bumpKey} className={cn("flex h-32 w-44 items-center justify-center rounded-[26px] border-[4px] border-[var(--l-orange)] bg-white font-display text-7xl font-extrabold text-[var(--l-ink)]", bumpKey > 0 && "l-pop-in")}>
               {value ?? "?"}
             </span>
           </div>
-          <div className="w-full rounded-2xl bg-white/92 p-2 shadow-[0_5px_0_rgba(0,40,80,0.14)]">
-            <div className="grid grid-cols-2 gap-x-3 px-2 font-display text-sm font-extrabold uppercase text-[var(--l-ink-2)]">
+          <div className="l-panel w-full !rounded-[22px] p-3" data-flat>
+            <div className="l-kicker grid grid-cols-2 gap-x-3 px-2 pb-1">
               <span>line</span>
               <span>{act.name}</span>
             </div>
             <div className="max-h-[160px] overflow-y-auto">
-              {trace.length === 0 && <p className="px-2 py-2 font-display text-base font-bold text-[var(--l-ink-2)]">The trace table fills in as it runs.</p>}
+              {trace.length === 0 && <p className="px-2 py-2 font-display text-base font-medium text-[var(--l-ink-2)]">The trace table fills in as it runs.</p>}
               {trace.map((t, i) => (
                 <div key={i} className="l-pop-in grid grid-cols-2 gap-x-3 rounded-lg px-2 py-0.5 font-mono text-lg text-[var(--l-ink)] odd:bg-[var(--l-card-2)]">
                   <span>{t.line + 1}</span>
@@ -111,14 +111,14 @@ export function VariableAct({ act, fx, onDone }: ActProps<"variable">) {
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">
         {options.map((n) => (
-          <Chunk key={n} tone={guess === n ? (phase === "right" ? "green" : phase === "wrong" ? "coral" : "gold") : "white"} disabled={phase !== "ask"} onClick={(e) => choose(n, e.currentTarget)} className="flex h-20 min-w-[110px] items-center justify-center px-4 font-display text-4xl font-extrabold">
+          <Chunk key={n} tone={guess === n ? (phase === "right" ? "green" : phase === "wrong" ? "coral" : "gold") : "white"} disabled={phase !== "ask"} onClick={(e) => choose(n, e.currentTarget)} className="flex h-20 min-w-[110px] items-center justify-center rounded-[22px] px-4 font-display text-4xl font-extrabold">
             {n}
           </Chunk>
         ))}
         {phase === "wrong" && (
-          <div className="l-card-in flex items-center gap-3 rounded-[20px] bg-white px-5 py-3 font-display text-xl font-bold text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]">
-            It ended at {act.answer}. Follow the trace table, line by line!
-            <Chunk tone="blue" onClick={() => (sfx("tap"), onDone(1))} className="flex h-12 items-center gap-1 px-4 font-display text-lg font-extrabold">
+          <div className="l-card-in l-paper flex items-center gap-4 rounded-[24px] py-3 pl-6 pr-3 font-display text-[19px] font-bold leading-snug">
+            It ended at {act.answer}. Follow the trace table, line by line.
+            <Chunk tone="blue" onClick={() => (sfx("tap"), onDone(1))} className="flex h-12 shrink-0 items-center gap-1.5 rounded-full px-5 font-display text-[17px] font-bold">
               Got it <ArrowRight className="h-5 w-5" strokeWidth={3} />
             </Chunk>
           </div>

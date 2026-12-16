@@ -8,8 +8,10 @@ import { say } from "@/lib/learn/audio";
 import { sfx, buzz } from "@/lib/learn/sfx";
 import { ANTONYMS, DOLCH, FAMILIES, RHYME_SETS } from "@/lib/learn/readingBanks";
 import { Chunk } from "./kit";
-import { ClockBar, useClock } from "./BrainGym";
+import { GameBoard, GameHud, GameTopic, type GameFlash } from "./GameHud";
+import { useClock } from "./BrainGym";
 import { colorize } from "./lab/CodeReadAct";
+import { BlockIcon, LoopBlock } from "./code/Editor";
 
 // The Game Arcade's learning games: quick, replayable rounds that turn practice into play — number
 // sense (make ten, bigger wins, number-line estimation, coin counting), word games (word rocket,
@@ -33,18 +35,13 @@ type GameProps = { band: Band; onEnd: (score: number) => void };
 
 /** `locked`: a wrong tap just happened — the board ignores taps for a moment, so hammering every
  *  answer is slower than thinking. */
-function Frame({ left, score, children, top, locked }: { left: number; score: number; children: ReactNode; top?: ReactNode; locked?: boolean }) {
+function Frame({ left, score, children, top, locked, flash }: { left: number; score: number; children: ReactNode; top?: ReactNode; locked?: boolean; flash?: GameFlash }) {
   return (
-    <div className="flex w-full max-w-[1000px] flex-col items-center gap-5">
-      <ClockBar left={left} total={ROUND} />
-      <div className="flex items-center gap-3">
-        <span key={score} className="l-pop-in rounded-full bg-white px-5 py-1.5 font-display text-2xl font-extrabold text-[var(--l-ink)]"><Glyph e="⭐" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {score}</span>
+    <div className="l-run gap-4">
+      <GameHud left={left} total={ROUND} score={score} flash={flash}>
         {top}
-      </div>
-      <div className={cn("relative flex w-full flex-col items-center gap-5 transition-opacity", locked && "opacity-70")}>
-        {children}
-        {locked && <div className="absolute inset-0 z-10" aria-hidden />}
-      </div>
+      </GameHud>
+      <GameBoard locked={locked}>{children}</GameBoard>
     </div>
   );
 }
@@ -117,15 +114,15 @@ export function MakeTen({ band, onEnd }: GameProps) {
     setSel(null);
   };
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-2xl font-extrabold text-[#5a3b00]">Make {goal}!</span>}>
+    <Frame left={left} score={score} locked={locked} top={<GameTopic big>Make {goal}</GameTopic>}>
       <div className="grid grid-cols-4 gap-4">
         {nums.map((n, i) => (
-          <button key={`${i}-${n}`} type="button" onClick={() => tap(i)} className={cn("flex h-28 w-28 items-center justify-center rounded-full font-display text-4xl font-extrabold text-white shadow-[inset_0_-8px_0_rgba(0,0,0,0.15),0_6px_0_rgba(0,40,80,0.2)] transition-transform", sel === i && "scale-110 ring-[6px] ring-[var(--l-gold)]", pop.includes(i) && "scale-0 opacity-0 duration-300")} style={{ background: `hsl(${(n * 37) % 360} 70% 55%)` }}>
+          <button key={`${i}-${n}`} type="button" onClick={() => tap(i)} className={cn("l-bubble h-[124px] w-[124px] text-[42px] transition-[transform,opacity]", pop.includes(i) && "scale-0 opacity-0 duration-300")} data-on={sel === i || undefined}>
             {band === "little" ? <Dots n={n} /> : n}
           </button>
         ))}
       </div>
-      <p className="font-display text-lg font-bold text-white/90">Tap two that add up to {goal}.</p>
+      <p className="font-display text-[18px] font-medium text-[var(--l-ink-2)]">Tap two that add up to {goal}.</p>
     </Frame>
   );
 }
@@ -168,7 +165,7 @@ export function BiggerWins({ band, onEnd }: GameProps) {
     setP(makePair(band));
   };
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-violet)] px-5 py-1.5 font-display text-2xl font-extrabold text-white">Tap the BIGGER one!</span>}>
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic>Tap the bigger one</GameTopic>}>
       <div className="flex gap-8">
         {(["a", "b"] as const).map((w) => (
           <Chunk key={`${w}${p.la}${p.lb}`} tone="white" onClick={() => pick(w)} className="l-pop-in flex h-56 w-56 items-center justify-center font-display text-7xl font-extrabold text-[var(--l-ink)]">
@@ -176,7 +173,6 @@ export function BiggerWins({ band, onEnd }: GameProps) {
           </Chunk>
         ))}
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={64} className="l-pop-in" />}
     </Frame>
   );
 }
@@ -216,14 +212,14 @@ export function NumberHop({ band, onEnd }: GameProps) {
     }, 900);
   };
   return (
-    <Frame left={left} score={score} top={<span className="rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-3xl font-extrabold text-[#5a3b00]">Where is {target}?</span>}>
+    <Frame left={left} score={score} top={<GameTopic big>Where is {target}?</GameTopic>}>
       <div className="relative w-full max-w-[860px] px-6 pt-10">
         <div onClick={tap} className="relative h-24 cursor-pointer" role="button" aria-label={`Tap where ${target} goes on the line`}>
           <span className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-full bg-white" />
           {Array.from({ length: 11 }, (_, k) => (
             <span key={k} className="absolute top-1/2 flex -translate-x-1/2 flex-col items-center" style={{ left: `${k * 10}%` }}>
               <span className={cn("w-1 -translate-y-1/2 rounded-full bg-white", k % 5 === 0 ? "h-10" : "h-6")} />
-              {(k % 5 === 0 || band === "little") && <span className="mt-2 font-display text-xl font-extrabold text-white">{(max / 10) * k}</span>}
+              {(k % 5 === 0 || band === "little") && <span className="mt-2 font-display text-[19px] font-bold text-[var(--l-ink)]">{(max / 10) * k}</span>}
             </span>
           ))}
           {mark && (
@@ -234,7 +230,7 @@ export function NumberHop({ band, onEnd }: GameProps) {
           )}
         </div>
       </div>
-      <p className="font-display text-lg font-bold text-white/90">Tap the line where the number belongs. Closer = more stars!</p>
+      <p className="font-display text-[18px] font-medium text-[var(--l-ink-2)]">Tap the line where the number belongs. Closer is worth more.</p>
     </Frame>
   );
 }
@@ -255,10 +251,10 @@ export function CoinCounter({ band, onEnd }: GameProps) {
   const { flash, hit, locked } = useHit(() => setScore((s) => s + 1), () => setScore((s) => Math.max(0, s - 1)));
   const left = useClock(ROUND, () => onEnd(score));
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-green)] px-5 py-1.5 font-display text-2xl font-extrabold text-white">How much money?</span>}>
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic>How much money?</GameTopic>}>
       <div key={q.coins.join("")} className="l-pop-in flex max-w-[760px] flex-wrap justify-center gap-3 rounded-[28px] bg-white/95 p-5">
         {q.coins.map((c, i) => (
-          <span key={i} className={cn("flex items-center justify-center rounded-full font-display font-extrabold shadow-[0_4px_0_rgba(0,0,0,0.2)]", c === "p" ? "bg-[#c2410c] text-white" : "bg-[#cbd5e1] text-[#334155]")} style={{ width: c === "q" ? 92 : c === "n" ? 80 : c === "p" ? 70 : 64, height: c === "q" ? 92 : c === "n" ? 80 : c === "p" ? 70 : 64, fontSize: 22 }}>
+          <span key={i} className="l-coin" data-copper={c === "p" || undefined} style={{ width: c === "q" ? 92 : c === "n" ? 80 : c === "p" ? 70 : 64, height: c === "q" ? 92 : c === "n" ? 80 : c === "p" ? 70 : 64, fontSize: 22 }}>
             {COIN_LOOK[c].name}
           </span>
         ))}
@@ -270,7 +266,6 @@ export function CoinCounter({ band, onEnd }: GameProps) {
           </Chunk>
         ))}
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={64} className="l-pop-in" />}
     </Frame>
   );
 }
@@ -315,8 +310,8 @@ export function WordRocket({ band, onEnd }: GameProps) {
     window.setTimeout(() => void say(n.say), 250);
   };
   return (
-    <Frame left={left} score={score} locked={locked} top={<Chunk tone="blue" onClick={() => (sfx("tap"), void say(q.say))} className="flex h-14 items-center px-5 font-display text-xl font-extrabold"><Glyph e="🔊" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Hear it</Chunk>}>
-      <span className="font-display text-2xl font-extrabold text-white">{band === "big" ? "Which one is spelled right?" : band === "middle" ? "Tap the word you hear!" : "Tap the picture you hear!"}</span>
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<Chunk tone="blue" onClick={() => (sfx("tap"), void say(q.say))} className="flex h-14 items-center px-5 font-display text-xl font-extrabold rounded-full"><Glyph e="🔊" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Hear it</Chunk>}>
+      <span className="font-display text-[23px] font-bold text-[var(--l-ink)]">{band === "big" ? "Which one is spelled right?" : band === "middle" ? "Tap the word you hear" : "Tap the picture you hear"}</span>
       <div className="flex gap-5">
         {q.options.map((o) => (
           <Chunk key={`${q.say}-${o.id}`} tone="white" onClick={() => (hit(o.id === q.answer), next())} className="l-rise flex h-48 w-56 flex-col items-center justify-center gap-2 text-[var(--l-ink)]">
@@ -325,7 +320,6 @@ export function WordRocket({ band, onEnd }: GameProps) {
           </Chunk>
         ))}
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={64} className="l-pop-in" />}
       <AutoSay text={q.say} />
     </Frame>
   );
@@ -381,8 +375,8 @@ export function RhymeTime({ onEnd }: GameProps) {
     }
   };
   return (
-    <Frame left={left} score={score} locked={locked} top={<Chunk tone="blue" onClick={() => void say(q.target.word)} className="flex h-14 items-center gap-2 px-5 font-display text-xl font-extrabold"><Glyph e="🔊" size={30} /> <GlyphRow s={q.target.emoji} size={36} /> {q.target.word}</Chunk>}>
-      <span className="font-display text-2xl font-extrabold text-white">Tap everything that rhymes with “{q.target.word}”!</span>
+    <Frame left={left} score={score} locked={locked} top={<Chunk tone="blue" onClick={() => void say(q.target.word)} className="flex h-14 items-center gap-2 px-5 font-display text-xl font-extrabold rounded-full"><Glyph e="🔊" size={30} /> <GlyphRow s={q.target.emoji} size={36} /> {q.target.word}</Chunk>}>
+      <span className="font-display text-[23px] font-bold text-[var(--l-ink)]">Tap everything that rhymes with “{q.target.word}”</span>
       <div className="grid grid-cols-3 gap-4">
         {q.cards.map((c) => (
           <Chunk key={`${q.target.word}-${c.word}`} tone={found.includes(c.word) ? "green" : "white"} onClick={() => tap(c)} className={cn("flex h-36 w-44 flex-col items-center justify-center gap-1", miss === c.word && "l-shake")}>
@@ -411,8 +405,8 @@ export function Opposites({ onEnd }: GameProps) {
   const { flash, hit, locked } = useHit(() => setScore((s) => s + 1), () => setScore((s) => Math.max(0, s - 1)));
   const left = useClock(ROUND, () => onEnd(score));
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-violet)] px-5 py-1.5 font-display text-2xl font-extrabold text-white">What&apos;s the opposite?</span>}>
-      <span key={q.word} className="l-pop-in rounded-[28px] bg-white px-10 py-5 font-reading text-6xl font-bold text-[var(--l-ink)] shadow-[0_8px_0_var(--l-line)]">{q.word}</span>
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic>What&apos;s the opposite?</GameTopic>}>
+      <span key={q.word} className="l-pop-in l-paper rounded-[30px] px-10 py-5 font-reading text-6xl font-bold text-[var(--l-ink)]">{q.word}</span>
       <div className="flex gap-4">
         {q.options.map((o) => (
           <Chunk key={`${q.word}-${o}`} tone="white" onClick={() => (hit(o === q.answer), setQ(makeOpp()))} className="flex h-24 min-w-[180px] items-center justify-center px-5 font-reading text-4xl font-bold text-[var(--l-ink)]">
@@ -420,7 +414,6 @@ export function Opposites({ onEnd }: GameProps) {
           </Chunk>
         ))}
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={64} className="l-pop-in" />}
     </Frame>
   );
 }
@@ -453,22 +446,21 @@ export function BinaryBlitz({ band, onEnd }: GameProps) {
       }, 300);
   };
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-gold)] px-5 py-1.5 font-display text-3xl font-extrabold text-[#5a3b00]">Make {goal}!</span>}>
-      <div className="flex gap-5 rounded-[28px] bg-[#1e293b] px-6 py-6">
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic big>Make {goal}</GameTopic>}>
+      <div className="l-panel flex gap-5 !rounded-[32px] px-8 py-6" data-flat>
         {vals.map((v, i) => (
           <button key={v} type="button" onClick={() => flip(i)} className="flex flex-col items-center gap-2">
             <Glyph e="💡" size={88} className={cn("transition-all", on[i] ? "drop-shadow-[0_0_24px_rgba(250,204,21,0.95)]" : "opacity-25 grayscale")} />
-            {band !== "little" && <span className="rounded-full bg-white/15 px-3 py-0.5 font-display text-xl font-extrabold text-white">{v}</span>}
+            {band !== "little" && <span className="rounded-full bg-[rgba(214,228,245,0.12)] px-3 py-0.5 font-display text-[19px] font-bold tabular-nums text-[var(--l-ink)]">{v}</span>}
           </button>
         ))}
       </div>
       <div className="flex items-center gap-4">
         <span className="rounded-full bg-white px-5 py-1.5 font-display text-2xl font-extrabold text-[var(--l-ink)]">= {total}</span>
-        <Chunk tone="green" onClick={go} className="flex h-16 items-center px-8 font-display text-2xl font-extrabold">
-          ✓ Go
+        <Chunk tone="green" onClick={go} className="flex h-16 items-center px-8 font-display text-2xl font-extrabold rounded-full">
+          Go
         </Chunk>
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={54} className="l-pop-in" />}
     </Frame>
   );
 }
@@ -490,20 +482,19 @@ export function BugSquash({ band, onEnd }: GameProps) {
   const { flash, hit, locked } = useHit(() => setScore((s) => s + 1), () => setScore((s) => Math.max(0, s - 1)));
   const left = useClock(ROUND, () => onEnd(score));
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-coral)] px-5 py-1.5 font-display text-2xl font-extrabold text-white"><Glyph e="🐞" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Tap the bug!</span>}>
-      <div className="flex flex-col items-center gap-2 rounded-[24px] bg-white/95 px-6 py-4">
-        <span className="font-display text-lg font-extrabold text-[var(--l-ink-2)]">The path should go:</span>
-        <div className="flex gap-2">{q.path.map((d, k) => <Glyph key={k} e={ARROW[d]} size={56} />)}</div>
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic e="🐞">Tap the bug</GameTopic>}>
+      <div className="l-panel flex flex-col items-center gap-3 !rounded-[28px] px-8 py-5" data-flat>
+        <span className="l-kicker">The path should go</span>
+        <div className="flex gap-2">{q.path.map((d, k) => <BlockIcon key={k} e={ARROW[d]} size={62} />)}</div>
       </div>
-      <span className="font-display text-xl font-extrabold text-white">The program says:</span>
+      <span className="font-display text-[19px] font-bold text-[var(--l-ink)]">The program says</span>
       <div className="flex gap-3">
         {q.prog.map((d, k) => (
-          <Chunk key={`${q.path.join("")}-${k}`} tone="blue" onClick={() => (hit(k === q.bug), setQ(makeBug(band)))} className="flex h-24 w-24 items-center justify-center">
+          <Chunk key={`${q.path.join("")}-${k}`} tone="white" onClick={() => (hit(k === q.bug), setQ(makeBug(band)))} className="flex h-28 w-28 items-center justify-center rounded-[26px]">
             <Glyph e={ARROW[d]} size={60} />
           </Chunk>
         ))}
       </div>
-      {flash && <span key={flash.k} className="l-pop-in font-display text-4xl font-extrabold text-white"><WithGlyphs text={flash.ok ? "✅ Squashed!" : "❌"} size={56} /></span>}
     </Frame>
   );
 }
@@ -530,18 +521,17 @@ export function SinkFloat({ onEnd }: GameProps) {
     }, 700);
   };
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-blue)] px-5 py-1.5 font-display text-2xl font-extrabold text-white">Sink or float?</span>}>
-      <div className="relative h-[280px] w-[420px] overflow-hidden rounded-[28px]" style={{ background: "linear-gradient(#f0f9ff 0 32%, #7dd3fc 32%, #0284c7)" }}>
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic>Sink or float?</GameTopic>}>
+      <div className="l-picture relative h-[300px] w-[460px] overflow-hidden" style={{ background: "linear-gradient(#dceefa 0 32%, #5db7e6 32%, #1b6ba8)" }}>
         <span key={`${q[1]}${drop?.k ?? ""}`} className="absolute left-1/2 block" style={{ top: drop ? (drop.floats ? "20%" : "72%") : "4%", transform: "translateX(-50%)", transition: drop ? "top 600ms cubic-bezier(0.34,1.4,0.64,1)" : "none" }}>
           <Glyph e={q[0]} size={92} />
         </span>
       </div>
-      <span className="font-display text-3xl font-extrabold text-white">{q[1]}</span>
+      <span className="font-display text-[28px] font-bold text-[var(--l-ink)]">{q[1]}</span>
       <div className="flex gap-5">
-        <Chunk tone="teal" onClick={() => guess(true)} className="flex h-20 w-48 items-center justify-center font-display text-2xl font-extrabold"><Glyph e="⛵" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Floats</Chunk>
-        <Chunk tone="blue" onClick={() => guess(false)} className="flex h-20 w-48 items-center justify-center font-display text-2xl font-extrabold"><Glyph e="⬇️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Sinks</Chunk>
+        <Chunk tone="teal" onClick={() => guess(true)} className="flex h-20 w-52 items-center justify-center gap-3 rounded-[24px] font-display text-[23px] font-extrabold"><BlockIcon e="⛵" size={46} /> Floats</Chunk>
+        <Chunk tone="blue" onClick={() => guess(false)} className="flex h-20 w-52 items-center justify-center gap-3 rounded-[24px] font-display text-[23px] font-extrabold"><BlockIcon e="⬇️" size={46} /> Sinks</Chunk>
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={54} className="l-pop-in" />}
     </Frame>
   );
 }
@@ -619,10 +609,10 @@ export function RobotPath({ band, onEnd }: GameProps) {
   };
   const bot = walking ? (walkTo(q.size, q.start, walking.prog.slice(0, walking.step)) ?? q.start) : q.start;
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-blue)] px-5 py-1.5 font-display text-2xl font-extrabold text-white"><Glyph e="🤖" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Which program reaches the <Glyph e="⭐" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" />?</span>}>
-      <div className="relative rounded-[20px] bg-white/95 p-2 shadow-[0_6px_0_rgba(0,40,80,0.16)]" style={{ width: q.size * C + 16, height: q.size * C + 16 }}>
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic e="🤖">Which program gets to the star?</GameTopic>}>
+      <div className="l-paper relative rounded-[24px] p-2" style={{ width: q.size * C + 16, height: q.size * C + 16 }}>
         {Array.from({ length: q.size * q.size }, (_, i) => (
-          <span key={i} className="absolute rounded-xl bg-[#e0f2fe]" style={{ left: 8 + (i % q.size) * C + 3, top: 8 + Math.floor(i / q.size) * C + 3, width: C - 6, height: C - 6 }} />
+          <span key={i} className="absolute rounded-xl bg-[var(--l-blue)]/20" style={{ left: 8 + (i % q.size) * C + 3, top: 8 + Math.floor(i / q.size) * C + 3, width: C - 6, height: C - 6 }} />
         ))}
         <span className="absolute flex items-center justify-center" style={{ left: 8 + q.goal[0] * C, top: 8 + q.goal[1] * C, width: C, height: C, }}>
           <Glyph e="⭐" size={C * 0.72} />
@@ -640,7 +630,6 @@ export function RobotPath({ band, onEnd }: GameProps) {
           </Chunk>
         ))}
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={54} className="l-pop-in" />}
     </Frame>
   );
 }
@@ -675,8 +664,8 @@ export function LoopSpotter({ band, onEnd }: GameProps) {
   const left = useClock(ROUND, () => onEnd(score));
   const id = q.seq.join("");
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[#ff9149] px-5 py-1.5 font-display text-2xl font-extrabold text-white"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Which loop makes this?</span>}>
-      <div key={id} className="l-pop-in flex max-w-[900px] flex-wrap justify-center gap-1.5 rounded-[24px] bg-white/95 px-5 py-4 shadow-[0_6px_0_rgba(0,40,80,0.16)]">
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic e="🔁">Which loop makes this?</GameTopic>}>
+      <div key={id} className="l-paper l-pop-in flex max-w-[900px] flex-wrap justify-center gap-1.5 rounded-[28px] px-6 py-5">
         {q.seq.map((x, i) => (
           <Glyph key={i} e={x} size={56} />
         ))}
@@ -684,18 +673,16 @@ export function LoopSpotter({ band, onEnd }: GameProps) {
       <div className="flex flex-wrap justify-center gap-4">
         {q.options.map((o, i) => (
           <Chunk key={`${id}-${i}`} tone="white" onClick={() => (hit(i === q.answer), setQ(makeLoopQ(band)))} className="flex flex-col items-start p-3">
-            <span className="rounded-[16px] bg-[#ff9149] px-3 pb-2 pt-1 shadow-[0_4px_0_#e26f27]">
-              <span className="font-display text-xl font-extrabold text-white"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Repeat ×{o.times}</span>
-              <span className="mt-1 flex gap-1 rounded-xl bg-white/90 px-2 py-1">
-                {o.unit.map((x, k) => (
-                  <Glyph key={k} e={x} size={44} />
-                ))}
-              </span>
-            </span>
+            <LoopBlock times={o.times}>
+              {o.unit.map((x, k) => (
+                <span key={k} className="grid h-12 w-12 place-items-center rounded-[14px] bg-[rgba(255,255,255,0.93)]">
+                  <Glyph e={x} size={40} />
+                </span>
+              ))}
+            </LoopBlock>
           </Chunk>
         ))}
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={54} className="l-pop-in" />}
     </Frame>
   );
 }
@@ -776,12 +763,12 @@ export function PySpeed({ onEnd }: GameProps) {
   const answer = (o: string) => {
     const ok = o === q.answer;
     hit(ok);
-    setMiss(ok ? null : `${q.code} → ${q.answer}`);
+    setMiss(ok ? null : `${q.code.replace(/\n/g, "; ")} prints ${q.answer}`);
     setQ(makePyQ(q.code));
   };
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[#0f172a] px-5 py-1.5 font-display text-2xl font-extrabold text-[#86efac]"><Glyph e="▶" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> What does it print?</span>}>
-      <div key={q.code} className="l-pop-in whitespace-pre rounded-[24px] bg-[#0f172a] px-8 py-5 font-mono text-[40px] text-[#e2e8f0] shadow-[0_8px_0_rgba(0,0,0,0.3)]">
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic e="▶">What does it print?</GameTopic>}>
+      <div key={q.code} className="l-console__zone l-pop-in whitespace-pre !rounded-[26px] !px-10 !py-6 font-mono text-[40px] text-[#e2e8f0]">
         {colorize(q.code)}
       </div>
       <div className="flex flex-wrap justify-center gap-4">
@@ -791,7 +778,10 @@ export function PySpeed({ onEnd }: GameProps) {
           </Chunk>
         ))}
       </div>
-      {flash && (flash.ok ? <span key={flash.k} className="l-pop-in text-5xl"><Glyph e="✅" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span> : miss && <span key={miss} className="l-pop-in rounded-2xl bg-black/70 px-5 py-2 font-mono text-2xl text-[#fca5a5]"><Glyph e="❌" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {miss}</span>)}
+      {/* What the last one really printed, in a row that's always there (the board never jumps). */}
+      <div className="flex min-h-[46px] items-center justify-center">
+        {miss && <span key={miss} className="l-pop-in font-mono text-[21px] text-[var(--l-coral-ink)]">{miss}</span>}
+      </div>
     </Frame>
   );
 }
@@ -815,10 +805,10 @@ export function AnimalGroups({ band, onEnd }: GameProps) {
   const groups = band === "little" ? LITTLE_GROUPS : CLASS_GROUPS;
   const answer = band === "little" ? q[2] : q[3];
   return (
-    <Frame left={left} score={score} locked={locked} top={<span className="rounded-full bg-[var(--l-green)] px-5 py-1.5 font-display text-2xl font-extrabold text-white">{band === "little" ? "Where does it live?" : "Which animal group?"}</span>}>
+    <Frame left={left} score={score} locked={locked} flash={flash} top={<GameTopic>{band === "little" ? "Where does it live?" : "Which animal group?"}</GameTopic>}>
       <div key={q[1]} className="l-pop-in flex flex-col items-center gap-1">
         <Glyph e={q[0]} size={150} />
-        <span className="font-display text-3xl font-extrabold text-white">{q[1]}</span>
+        <span className="font-display text-[28px] font-bold text-[var(--l-ink)]">{q[1]}</span>
       </div>
       <div className="grid grid-cols-3 gap-3">
         {groups.map(([id, label]) => (
@@ -827,7 +817,6 @@ export function AnimalGroups({ band, onEnd }: GameProps) {
           </Chunk>
         ))}
       </div>
-      {flash && <Glyph key={flash.k} e={flash.ok ? "✅" : "❌"} size={54} className="l-pop-in" />}
     </Frame>
   );
 }

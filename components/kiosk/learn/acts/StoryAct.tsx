@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Sky, StoryAct as SceneAct } from "@/lib/learn/types";
 import { SAY } from "@/lib/learn/script";
 import { sfx, buzz } from "@/lib/learn/sfx";
 import { Chunk, shuffleSeeded } from "../kit";
-import { MiniSpeaker, useLater, type ActProps } from "./common";
+import { FrameDots, MiniSpeaker, Topic, useLater, type ActProps } from "./common";
 import { emojisIn } from "../art";
 import { Glyph, GlyphRow, picName, WithGlyphs } from "../art/Glyph";
 
@@ -29,7 +29,6 @@ const SKY: Record<Sky, [string, string]> = {
   glory: ["#ffe58a", "#fff8dc"],
   indoor: ["#e9cfae", "#f8ead8"],
 };
-const DARK: Sky[] = ["night", "storm", "dusk"];
 
 /** The pictures in a scene string ("🧔🐑🐑" → three pictures). */
 const pics = (s: string) => emojisIn(s);
@@ -74,24 +73,18 @@ export function StoryAct({ act: a, fx, onDone }: ActProps<"story">) {
   const afterSky = scene.act?.type === "tap" ? scene.act.afterSky : undefined;
   const sky = acted && afterSky ? afterSky : baseSky;
   const [c0, c1] = SKY[baseSky];
-  const dark = DARK.includes(sky);
   return (
     <div className="flex w-full max-w-[1100px] flex-col items-center gap-4">
       <div className="flex w-full items-center justify-between gap-3 px-1">
-        <span className="rounded-full bg-white/90 px-4 py-1.5 font-display text-lg font-extrabold text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.15)]">
-          <GlyphRow s={a.emoji} size={30} className="mr-1.5 align-[-0.35em]" />
+        <Topic e={a.emoji}>
           {a.title}
-          {a.ref && <span className="ml-2 text-base font-bold text-[var(--l-ink-2)]">· {a.ref}</span>}
-        </span>
-        <span className="flex gap-1.5" aria-label={`Scene ${i + 1} of ${a.scenes.length}`}>
-          {a.scenes.map((_, k) => (
-            <span key={k} className={cn("h-3 rounded-full transition-all", k === i ? "w-8 bg-white" : k < i ? "w-3 bg-white/80" : "w-3 bg-white/35")} />
-          ))}
-        </span>
+          {a.ref && <span className="text-[16px] font-medium text-[var(--l-ink-2)]">{a.ref}</span>}
+        </Topic>
+        <FrameDots at={i} of={a.scenes.length} label={`Scene ${i + 1} of ${a.scenes.length}`} />
       </div>
 
       {/* The stage */}
-      <div key={i} className="l-scene-in relative h-[min(46dvh,430px)] w-full overflow-hidden rounded-[34px] shadow-[0_10px_0_rgba(0,40,80,0.18)]" style={{ background: `linear-gradient(180deg, ${c0}, ${c1})` }}>
+      <div key={i} className="l-picture l-scene-in relative h-[min(48dvh,470px)] w-full overflow-hidden" style={{ background: `linear-gradient(180deg, ${c0}, ${c1})` }}>
         {afterSky && <div className="pointer-events-none absolute inset-0 transition-opacity duration-[1400ms] ease-out" style={{ background: `linear-gradient(180deg, ${SKY[afterSky][0]}, ${SKY[afterSky][1]})`, opacity: acted ? 1 : 0 }} />}
         {sky === "glory" && !fx.reduced && <div className="l-rays pointer-events-none absolute left-1/2 top-[-30%] h-[160%] w-[160%] -translate-x-1/2 opacity-40" style={{ background: "repeating-conic-gradient(rgba(255,255,255,0.8) 0deg 8deg, transparent 8deg 24deg)" } as CSSProperties} />}
         {sky === "night" && <Stars reduced={fx.reduced} />}
@@ -122,12 +115,12 @@ export function StoryAct({ act: a, fx, onDone }: ActProps<"story">) {
 
       {/* Narration + next */}
       <div className="flex w-full items-stretch gap-3">
-        <div className={cn("relative flex flex-1 items-center rounded-[26px] px-6 py-4 shadow-[0_6px_0_var(--l-line)]", dark ? "bg-[#f4f1ff]" : "bg-white")}>
+        <div className="l-paper relative flex flex-1 items-center rounded-[26px] px-7 py-4">
           <p className="text-balance font-reading text-[26px] font-bold leading-snug text-[var(--l-ink)]"><WithGlyphs text={scene.text} /></p>
           {!voiced && <MiniSpeaker parts={[scene.text]} className="-right-2 -top-2" />}
         </div>
-        <Chunk tone={ready ? "green" : "white"} disabled={!ready} onClick={next} aria-label={last ? "Finish the story" : "Next scene"} className={cn("flex w-[112px] shrink-0 flex-col items-center justify-center gap-1 font-display text-lg font-extrabold", ready && !fx.reduced && "l-pulse", !ready && "opacity-50")}>
-          {last ? <Glyph e="✅" size={44} /> : <ChevronRight className="h-12 w-12" strokeWidth={3.5} />}
+        <Chunk tone={ready ? "green" : "glass"} disabled={!ready} onClick={next} aria-label={last ? "Finish the story" : "Next scene"} className={cn("flex w-[116px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[26px] font-display text-[18px] font-bold", ready && !fx.reduced && "l-pulse", !ready && "opacity-50")}>
+          {last ? <Check className="h-10 w-10" strokeWidth={3} aria-hidden /> : <ChevronRight className="h-10 w-10" strokeWidth={3} aria-hidden />}
           {last ? "The end" : "Next"}
         </Chunk>
       </div>
@@ -141,7 +134,7 @@ function Art({ art, reduced }: { art: string; reduced: boolean }) {
   return (
     <div className="flex items-end justify-center gap-3">
       {g.map((e, k) => (
-        <span key={k} className={cn("block drop-shadow-[0_8px_0_rgba(0,30,60,0.15)]", !reduced && "l-bob")} style={{ animationDelay: `${k * 0.35}s` }}>
+        <span key={k} className={cn("block drop-shadow-[0_12px_12px_rgba(4,12,26,0.28)]", !reduced && "l-bob")} style={{ animationDelay: `${k * 0.35}s` }}>
           <Glyph e={e} size={size} />
         </span>
       ))}
@@ -223,7 +216,7 @@ function SceneAction({ act, art, fx, seed, onDone }: { act: SceneAct; art: strin
 }
 
 function Prompt({ text }: { text: string }) {
-  return <span className="l-pop-in absolute left-1/2 top-3 z-[2] -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-5 py-2 font-display text-xl font-extrabold text-[var(--l-ink)] shadow-[0_4px_0_rgba(0,40,80,0.18)]"><Glyph e="👆" size={30} className="mr-1.5 align-[-0.35em]" />{text}</span>;
+  return <span className="l-pop-in absolute left-1/2 top-3 z-[2] -translate-x-1/2 l-paper whitespace-nowrap rounded-full px-5 py-2 font-display text-xl font-extrabold text-[var(--l-ink)]"><Glyph e="👆" size={30} className="mr-1.5 align-[-0.35em]" />{text}</span>;
 }
 
 function TapIt({ act, fx, onDone }: { act: Extract<SceneAct, { type: "tap" }>; fx: ActProps<"story">["fx"]; onDone: () => void }) {
@@ -249,13 +242,13 @@ function TapIt({ act, fx, onDone }: { act: Extract<SceneAct, { type: "tap" }>; f
     <>
       {!done && <Prompt text={act.prompt} />}
       <button type="button" onClick={(e) => tap(e.currentTarget)} className="relative flex flex-col items-center gap-3" aria-label={act.prompt}>
-        <span key={done ? "after" : bump} className={cn("block drop-shadow-[0_8px_0_rgba(0,30,60,0.18)]", done ? "l-pop-in" : bump ? "l-boing" : !fx.reduced && "l-pulse")}>
+        <span key={done ? "after" : bump} className={cn("block drop-shadow-[0_12px_12px_rgba(4,12,26,0.3)]", done ? "l-pop-in" : bump ? "l-boing" : !fx.reduced && "l-pulse")}>
           <GlyphRow s={done ? act.after ?? act.target : act.target} size={186} />
         </span>
         {act.n > 1 && !done && (
           <span className="flex gap-1.5">
             {Array.from({ length: act.n }, (_, k) => (
-              <span key={k} className={cn("h-4 w-4 rounded-full border-[3px] border-white", k < n ? "bg-[var(--l-gold)]" : "bg-white/30")} />
+              <span key={k} className={cn("h-4 w-4 rounded-full shadow-[0_0_0_3px_rgba(251,250,246,0.95),0_6px_10px_rgba(4,12,26,0.5)]", k < n ? "bg-[var(--l-gold)]" : "bg-[rgba(19,35,58,0.5)]")} />
             ))}
           </span>
         )}
@@ -334,7 +327,7 @@ function CollectIt({ act, art, fx, onDone }: { act: Extract<SceneAct, { type: "c
           <Glyph e={pics(art).filter((e) => e !== act.into)[0]} size={84} />
         </span>
       )}
-      <span ref={target} key={done ? "full" : "empty"} className={cn("absolute left-1/2 top-[38%] block -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_8px_0_rgba(0,30,60,0.15)]", done && "l-boing")}>
+      <span ref={target} key={done ? "full" : "empty"} className={cn("absolute left-1/2 top-[38%] block -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_12px_12px_rgba(4,12,26,0.28)]", done && "l-boing")}>
         <GlyphRow s={act.into} size={164} />
       </span>
       <div className="absolute inset-x-0 bottom-[10%] flex flex-wrap justify-center gap-4 px-6">

@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, ThumbsUp } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ConceptId } from "@/lib/learn/types";
 import { say } from "@/lib/learn/audio";
 import { sfx } from "@/lib/learn/sfx";
-import { Chunk } from "../kit";
 import type { ActProps } from "../acts/common";
-import { MiniSpeaker, useLater } from "../acts/common";
-import { BlockPill } from "../code/Editor";
-import { Glyph, WithGlyphs } from "../art/Glyph";
+import { FrameStage } from "../acts/common";
+import { BlockIcon, BlockPill, LoopBlock } from "../code/Editor";
+import { blockFace, lookOf } from "../code/blocks";
+import { To, YesNo } from "../kit";
+import { Glyph } from "../art/Glyph";
 
 // Code Lab concept cards: a big coding idea, shown — not told. Each idea is a few frames; every
 // frame has one sentence (spoken for kids who can't read yet) and a little animated demo of
@@ -20,13 +21,18 @@ import { Glyph, WithGlyphs } from "../art/Glyph";
 
 export function ConceptAct({ act, fx, onDone }: ActProps<"concept">) {
   const [frame, setFrame] = useState(0);
+  const [seen, setSeen] = useState(-1);
   const last = act.lines.length - 1;
   const voiced = fx.voice !== "keys";
   useEffect(() => {
     fx.setPrompt([act.lines[frame]]);
-    if (!voiced) return;
-    const t = window.setTimeout(() => void say(act.lines[frame]), frame === 0 ? 450 : 250);
-    return () => window.clearTimeout(t);
+    // (Next only asks to be pressed once the picture has had time to show the idea.)
+    const ready = window.setTimeout(() => setSeen(frame), 5200);
+    const t = voiced ? window.setTimeout(() => void say(act.lines[frame]), frame === 0 ? 450 : 250) : 0;
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(ready);
+    };
     // Each frame speaks its own sentence once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
@@ -39,38 +45,13 @@ export function ConceptAct({ act, fx, onDone }: ActProps<"concept">) {
     }
   };
   return (
-    <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
-      <span className="l-pop-in rounded-full bg-[var(--l-violet)] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_var(--l-violet-edge)]"><Glyph e="💡" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {act.title}</span>
-      <div className="relative flex min-h-[300px] w-full items-center justify-center rounded-[32px] bg-white/95 px-4 py-6 shadow-[0_8px_0_rgba(0,40,80,0.16)]">
-        <Demo concept={act.concept} frame={frame} reduced={fx.reduced} />
-      </div>
-      <div key={frame} className="l-card-in relative flex w-full max-w-[860px] items-center gap-3 rounded-[24px] bg-[#fff7d6] px-5 py-4 shadow-[0_5px_0_#f2d27a]">
-        <p className="flex-1 text-balance text-center font-display text-2xl font-bold leading-snug text-[#5a3b00]">{act.lines[frame]}</p>
-        <MiniSpeaker parts={[act.lines[frame]]} className="relative" />
-      </div>
-      <div className="flex items-center gap-3">
-        <span className="flex gap-1.5" aria-label={`part ${frame + 1} of ${last + 1}`}>
-          {act.lines.map((_, i) => (
-            <span key={i} className={cn("h-3 rounded-full transition-all", i === frame ? "w-8 bg-white" : i < frame ? "w-3 bg-white/80" : "w-3 bg-white/35")} />
-          ))}
-        </span>
-        <Chunk tone={frame < last ? "blue" : "green"} onClick={next} className="l-pulse flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold">
-          {frame < last ? (
-            <>
-              Next <ArrowRight className="h-7 w-7" strokeWidth={3} />
-            </>
-          ) : (
-            <>
-              Got it! <ThumbsUp className="h-7 w-7" strokeWidth={2.6} />
-            </>
-          )}
-        </Chunk>
-      </div>
-    </div>
+    <FrameStage e="💡" title={act.title} text={act.lines[frame]} at={frame} of={last + 1} pulse={seen === frame} onNext={next}>
+      <Demo concept={act.concept} frame={frame} />
+    </FrameStage>
   );
 }
 
-function Demo({ concept, frame, reduced }: { concept: ConceptId; frame: number; reduced: boolean }): ReactNode {
+function Demo({ concept, frame }: { concept: ConceptId; frame: number }): ReactNode {
   switch (concept) {
     case "program": return <ProgramDemo frame={frame} />;
     case "bug": return <BugDemo frame={frame} />;
@@ -92,8 +73,20 @@ function Demo({ concept, frame, reduced }: { concept: ConceptId; frame: number; 
     case "data": return <DataDemo frame={frame} />;
     case "python": return <PythonDemo frame={frame} />;
   }
-  void reduced;
-  return null;
+}
+
+/** The timers of one frame's picture. Every effect that plans them returns `stop`, so a quick Next (or
+ *  leaving) drops what the frame before still had coming, and two pictures never play at once. */
+function useRunTimers() {
+  const timers = useRef<number[]>([]);
+  const later = useCallback((fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  }, []);
+  const stop = useCallback(() => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  }, []);
+  return { later, stop };
 }
 
 // ── A tiny robot world: a row of cells and a strip of instruction cards ─────────────────────
@@ -105,9 +98,10 @@ function useRun(cards: Card[], go: number, start = 0, cells = 5) {
   const [i, setI] = useState(-1);
   const [pos, setPos] = useState(start);
   const [fell, setFell] = useState(false);
-  const later = useLater();
+  const { later, stop } = useRunTimers();
   useEffect(() => {
     if (go <= 0) return;
+    later(() => (setI(-1), setPos(start), setFell(false)), 0);
     let p = start;
     cards.forEach((c, k) => {
       later(() => {
@@ -122,6 +116,7 @@ function useRun(cards: Card[], go: number, start = 0, cells = 5) {
       }, 700 + k * 650);
     });
     later(() => setI(cards.length), 700 + cards.length * 650);
+    return stop;
     // The run restarts whenever `go` changes (a new frame).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [go]);
@@ -133,7 +128,7 @@ function Path({ cells = 5, pos, goal, fell, mood, actor = "🤖", goalEmoji = "�
   return (
     <div className="relative" style={{ width: cells * W, height: W + 26 }}>
       {Array.from({ length: cells }, (_, x) => (
-        <span key={x} className="absolute rounded-2xl bg-[#e0f2fe] shadow-[inset_0_-4px_0_#bae6fd]" style={{ left: x * W + 4, top: 22, width: W - 8, height: W - 8 }} />
+        <span key={x} className="absolute rounded-2xl bg-[#e4ebf2] shadow-[inset_0_0_0_1.5px_rgba(19,35,58,0.07)]" style={{ left: x * W + 4, top: 22, width: W - 8, height: W - 8 }} />
       ))}
       {goal !== undefined && (
         <span className={cn("absolute flex items-center justify-center", pos === goal && !fell && "l-boing")} style={{ left: goal * W, top: 22, width: W, height: W - 8 }}>
@@ -152,8 +147,8 @@ function Cards({ cards, at, bad, fixed }: { cards: Card[]; at: number; bad?: num
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {cards.map((c, k) => (
-        <span key={`${k}-${c}`} className={cn("rounded-2xl transition-transform", k === at && "scale-110 ring-[5px] ring-[var(--l-gold)]", k === bad && "l-pulse ring-[5px] ring-[var(--l-coral)]", k === fixed && "l-pop-in")}>
-          <BlockPill op={CARD_OP[c]} band="middle" size="md" />
+        <span key={`${k}-${c}`} className={cn("rounded-[18px] transition-transform duration-300", k === at && "scale-110 ring-[3px] ring-[var(--l-gold)] ring-offset-2 ring-offset-[var(--l-paper)]", k === bad && "l-pulse ring-[3px] ring-[var(--l-coral)] ring-offset-2 ring-offset-[var(--l-paper)]", k === fixed && "l-pop-in")}>
+          <BlockPill op={CARD_OP[c]} size="md" />
         </span>
       ))}
     </div>
@@ -196,21 +191,55 @@ function LoopDemo({ frame }: { frame: number }) {
       {frame === 0 ? (
         <Cards cards={claps} at={run.i} />
       ) : (
-        <div className="l-pop-in flex items-center gap-3 rounded-[20px] bg-[#ff9149] px-4 py-3 shadow-[0_5px_0_#e26f27]">
-          <span className="font-display text-xl font-extrabold text-white"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Repeat</span>
-          <span className="rounded-xl bg-white px-3 py-1 font-display text-xl font-extrabold text-[#e26f27]">×6</span>
-          <span className={cn("rounded-2xl", frame === 2 && run.i >= 0 && run.i < 6 && "ring-[5px] ring-[var(--l-gold)]")}>
-            <BlockPill op="clap" band="middle" />
-          </span>
-          {frame === 2 && run.i >= 0 && run.i < 6 && <span key={n} className="l-pop-in rounded-xl bg-[#fff7d6] px-2.5 py-1 font-display text-lg font-extrabold text-[#7a5200]">{n} of 6</span>}
+        <div className="l-pop-in flex items-center gap-3">
+          <LoopBlock times={6}>
+            <span className={cn("rounded-[18px]", frame === 2 && run.i >= 0 && run.i < 6 && "ring-[3px] ring-[var(--l-gold)]")}>
+              <BlockPill op="clap" />
+            </span>
+          </LoopBlock>
+          <span key={n} className={cn("min-w-[84px] text-center font-display text-lg font-bold text-[var(--l-ink-2)]", frame === 2 && run.i >= 0 && run.i < 6 ? "l-pop-in" : "opacity-0")}>{n} of 6</span>
         </div>
       )}
       <div className="flex items-center gap-6">
         <span key={run.i} className={cn("text-7xl", run.i >= 0 && run.i < 6 && "l-hop")}><Glyph e="🤖" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
         <span className="font-display text-5xl font-extrabold text-[var(--l-ink)]"><Glyph e="👏" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> × {n}</span>
       </div>
-      {frame >= 1 && <span className="l-pop-in rounded-full bg-[#dcfce7] px-4 py-1.5 font-display text-xl font-extrabold text-[#166534]">6 blocks → 1 loop</span>}
+      {frame >= 1 && <span className="l-pop-in rounded-full bg-[var(--l-green)]/25 px-4 py-1.5 font-display text-xl font-extrabold text-[var(--l-green-ink)]">6 blocks <To /> 1 loop</span>}
     </div>
+  );
+}
+
+/** The robot out in the weather, with what the if chose for it. Drawn on the robot's own 100 × 100 board, so
+ *  the umbrella is over its head and the sunglasses sit on its eyes. */
+function OutsideRobot({ wears, size }: { wears?: "umbrella" | "sunglasses"; size: number }) {
+  return (
+    <span className="relative block" style={{ width: size, height: size }}>
+      {wears === "umbrella" && (
+        <svg viewBox="0 0 100 100" className="l-pop-in absolute inset-0 overflow-visible" style={{ transformOrigin: "90% 70%" }} aria-hidden>
+          <g transform="translate(88 -24) rotate(-9)" stroke="#2a2f45" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M0 20 V104 Q0 117 12 115" fill="none" strokeWidth="9.5" />
+            <path d="M0 20 V104 Q0 117 12 115" fill="none" stroke="#b07a44" strokeWidth="4.6" />
+            <path d="M0 -38 V-47" strokeWidth="5" />
+            <path d="M-76 26 Q-70 -34 0 -38 Q70 -34 76 26 Q62 14 50 24 Q38 14 25 25 Q12 15 0 25 Q-12 15 -25 25 Q-38 14 -50 24 Q-62 14 -76 26 Z" fill="#8b6cff" strokeWidth="3.6" />
+            <path d="M-76 26 Q-70 -34 0 -38 Q-40 -22 -50 24 Q-62 14 -76 26 Z M0 -38 Q-20 -12 -25 25 Q-12 15 0 25 Z M0 -38 Q22 -12 25 25 Q38 14 50 24 Q42 -20 0 -38 Z" fill="#a893ff" stroke="none" opacity="0.75" />
+            <path d="M0 -38 Q-20 -12 -25 25 M0 -38 Q20 -12 25 25 M0 -38 Q-42 -22 -50 24 M0 -38 Q42 -22 50 24" fill="none" strokeWidth="2.4" opacity="0.55" />
+          </g>
+        </svg>
+      )}
+      <Glyph e="🤖" size={size} className="relative" />
+      {wears === "sunglasses" && (
+        <svg viewBox="0 0 100 100" className="l-pop-in absolute inset-0" aria-hidden>
+          <path d="M18 46 L27 47 M82 46 L73 47" stroke="#ff7363" strokeWidth="4" strokeLinecap="round" />
+          <path d="M47 48 Q50 44.5 53 48" fill="none" stroke="#ff7363" strokeWidth="3.4" />
+          {[26, 52].map((x) => (
+            <g key={x}>
+              <rect x={x} y={41.5} width={22} height={18} rx={7} fill="#171b2c" stroke="#ff7363" strokeWidth="3" />
+              <path d={`M${x + 5.5} 55.5 L${x + 12.5} 45`} stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.4" />
+            </g>
+          ))}
+        </svg>
+      )}
+    </span>
   );
 }
 
@@ -218,20 +247,21 @@ function IfDemo({ frame }: { frame: number }) {
   const rainy = frame === 1;
   return (
     <div className="flex flex-col items-center gap-5">
-      <div className="flex items-center gap-3 rounded-[20px] bg-[#a855f7] px-4 py-3 font-display text-xl font-extrabold text-white shadow-[0_5px_0_#7e22ce]">
-        <Glyph e="❓" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> If
-        <span className={cn("rounded-xl bg-white px-3 py-1 text-[#7e22ce]", frame === 1 && "bg-[#bbf7d0] text-[#15803d]", frame === 2 && "bg-[#fecaca] text-[#b91c1c]")}>
-          <Glyph e="🌧️" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> raining? {frame === 1 ? "✓" : frame === 2 ? "✗" : ""}
+      <div className="flex items-center gap-3 rounded-[22px] px-4 py-3 font-display text-xl font-bold" style={blockFace(lookOf("if").color, lookOf("if").edge)}>
+        <BlockIcon e="❓" size={37} /> If
+        <span className={cn("rounded-xl bg-white px-3 py-1 text-[#6b2bb5]", frame === 1 && "bg-[#cdf6e0] text-[#0b5c3a]", frame === 2 && "bg-[#fbd5ce] text-[#97311f]")}>
+          <Glyph e="🌧️" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> raining? {frame > 0 && <YesNo yes={frame === 1} />}
         </span>
         <span className={cn("rounded-xl bg-white/85 px-3 py-1 text-[var(--l-ink)]", frame === 1 && "ring-4 ring-[var(--l-gold)]")}><Glyph e="☂️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> umbrella</span>
         <span className="text-white/90">else</span>
-        <span className={cn("rounded-xl bg-white/85 px-3 py-1 text-[var(--l-ink)]", frame === 2 && "ring-4 ring-[var(--l-gold)]")}><Glyph e="😎" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> sunglasses</span>
+        <span className={cn("rounded-xl bg-white/85 px-3 py-1 text-[var(--l-ink)]", frame === 2 && "ring-4 ring-[var(--l-gold)]")}><Glyph e="🕶️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> sunglasses</span>
       </div>
-      <div className="relative flex h-44 w-[420px] items-end justify-center overflow-hidden rounded-[24px]" style={{ background: frame === 0 ? "linear-gradient(#cbd5e1,#e2e8f0)" : rainy ? "linear-gradient(#64748b,#94a3b8)" : "linear-gradient(#7dd3fc,#e0f2fe)" }}>
-        <Glyph e={frame === 0 ? "❔" : rainy ? "🌧️" : "☀️"} size={64} className="absolute left-6 top-3" />
+      <div className="relative flex h-[216px] w-[460px] items-end justify-center overflow-hidden rounded-[26px] transition-[background] duration-500" style={{ background: frame === 0 ? "linear-gradient(#cbd5e1,#e6ebf2)" : rainy ? "linear-gradient(#5c6b82,#94a3b8)" : "linear-gradient(#7dd3fc,#e0f2fe)" }}>
+        <Glyph key={`w${frame}`} e={frame === 0 ? "❔" : rainy ? "🌧️" : "☀️"} size={70} className="l-pop-in absolute left-5 top-4" />
         {rainy && <span className="l-rain pointer-events-none absolute inset-0" />}
-        <span key={frame} className="l-hop mb-3 text-7xl"><Glyph e="🤖" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
-        {frame > 0 && <Glyph key={`g${frame}`} e={rainy ? "☂️" : "😎"} size={64} className="l-pop-in mb-16 -ml-6" />}
+        <span key={frame} className="l-hop relative mb-3">
+          <OutsideRobot size={112} wears={frame === 0 ? undefined : rainy ? "umbrella" : "sunglasses"} />
+        </span>
       </div>
     </div>
   );
@@ -240,7 +270,7 @@ function IfDemo({ frame }: { frame: number }) {
 function UntilDemo({ frame }: { frame: number }) {
   const [p, setP] = useState(0);
   const [checks, setChecks] = useState<boolean[]>([]);
-  const later = useLater();
+  const { later, stop } = useRunTimers();
   useEffect(() => {
     if (frame < 1) return;
     let x = 0;
@@ -258,21 +288,25 @@ function UntilDemo({ frame }: { frame: number }) {
         }
       }, 600 + k * 900);
     }
+    return stop;
     // Runs once when the walking frame starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
   const lastCheck = checks[checks.length - 1];
   return (
     <div className="flex flex-col items-center gap-5">
-      <div className="flex items-center gap-3 rounded-[20px] bg-[#ff9149] px-4 py-3 font-display text-xl font-extrabold text-white shadow-[0_5px_0_#e26f27]">
-        <Glyph e="🔁" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> Repeat until
-        <span className={cn("rounded-xl bg-white px-3 py-1 text-[#e26f27]", lastCheck === true && "bg-[#bbf7d0] text-[#15803d]", lastCheck === false && "bg-[#fecaca] text-[#b91c1c]")}>
-          <Glyph e="🚪" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> at the door? {lastCheck === undefined ? "" : lastCheck ? "✓ yes!" : "✗ no"}
+      <div className="flex items-center gap-3 rounded-[22px] px-4 py-3 font-display text-xl font-bold" style={blockFace(lookOf("until").color, lookOf("until").edge)}>
+        <BlockIcon e="🔁" size={37} /> Repeat until
+        <span className={cn("rounded-xl bg-white px-3 py-1 text-[#a84d0f]", lastCheck === true && "bg-[#cdf6e0] text-[#0b5c3a]", lastCheck === false && "bg-[#fbd5ce] text-[#97311f]")}>
+          <Glyph e="🚪" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> at the door? {lastCheck !== undefined && <YesNo yes={lastCheck} />}
         </span>
-        <BlockPill op="right" band="middle" size="sm" />
+        <BlockPill op="right" size="sm" />
       </div>
       <Path pos={p} goal={4} goalEmoji="🚪" mood={lastCheck ? "🎉" : undefined} />
-      {frame >= 1 && <span className="font-display text-lg font-extrabold text-[var(--l-ink-2)]">checks: {checks.map((c) => (c ? "✓" : "✗")).join(" ")}</span>}
+      {/* (Its row is there from the start, so nothing moves when the checks begin.) */}
+      <span className={cn("flex min-h-7 items-center gap-1.5 font-display text-lg font-bold text-[var(--l-ink-2)]", frame < 1 && "invisible")}>
+        Checks: {checks.map((c, i) => <YesNo key={i} yes={c} className={cn("l-pop-in", c ? "text-[var(--l-green-ink)]" : "text-[var(--l-coral-ink)]")} />)}
+      </span>
     </div>
   );
 }
@@ -282,39 +316,41 @@ function FunctionDemo({ frame }: { frame: number }) {
   const run = useRun([...steps, ...steps], frame === 2 ? 3 : 0);
   const move = run.i >= 0 && run.i < 6 ? CARD_OP[[...steps, ...steps][run.i]] : null;
   return (
-    <div className="flex flex-col items-center gap-5">
-      {frame === 0 ? (
-        <Cards cards={steps} at={-1} />
-      ) : (
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <div className="l-pop-in rounded-[20px] bg-[#ff6aa2] p-3 shadow-[0_5px_0_#e0457f]">
-            <span className="mb-2 block font-display text-xl font-extrabold text-white"><Glyph e="🧩" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> dance =</span>
-            <div className="flex gap-2 rounded-xl bg-white/85 p-2">
+    <div className="flex items-center gap-10">
+      <div className="flex w-[400px] flex-col items-center gap-4">
+        {frame === 0 ? (
+          <Cards cards={steps} at={-1} />
+        ) : (
+          <div className="l-pop-in rounded-[22px] p-3" style={blockFace(lookOf("def").color, lookOf("def").edge)}>
+            <span className="mb-2 flex items-center gap-2 font-display text-xl font-bold"><BlockIcon e="🧩" size={35} /> dance =</span>
+            <div className="l-inside flex gap-2 !p-2">
               {steps.map((c) => (
-                <BlockPill key={c} op={CARD_OP[c]} band="middle" size="sm" />
+                <BlockPill key={c} op={CARD_OP[c]} size="sm" />
               ))}
             </div>
           </div>
-          {frame === 2 && (
-            <div className="flex flex-col gap-2">
-              {[0, 1].map((k) => (
-                <span key={k} className={cn("rounded-2xl transition-transform", run.i >= k * 3 && run.i < k * 3 + 3 && "scale-110 ring-[5px] ring-[var(--l-gold)]")}>
-                  <BlockPill op="call" block={{ op: "call", name: "dance" }} band="middle" />
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-      <span key={run.i} className={cn("text-8xl", move && "l-hop")}><Glyph e="🤖" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
-      {frame === 2 && <span className="font-display text-xl font-extrabold text-[var(--l-ink)]">2 blocks → {Math.max(0, Math.min(6, run.i + 1))} moves</span>}
+        )}
+        {frame === 2 && (
+          <div className="flex gap-3">
+            {[0, 1].map((k) => (
+              <span key={k} className={cn("l-pop-in rounded-[18px] transition-transform", run.i >= k * 3 && run.i < k * 3 + 3 && "scale-105 ring-[3px] ring-[var(--l-gold)] ring-offset-2 ring-offset-[var(--l-paper)]")}>
+                <BlockPill op="call" block={{ op: "call", name: "dance" }} />
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="flex w-[190px] flex-col items-center gap-3">
+        <span key={run.i} className={cn("block", move && "l-hop")}><Glyph e="🤖" size={132} /></span>
+        <span className={cn("whitespace-nowrap font-display text-xl font-extrabold text-[var(--l-ink)]", frame !== 2 && "invisible")}>2 blocks <To /> {Math.max(0, Math.min(6, run.i + 1))} moves</span>
+      </div>
     </div>
   );
 }
 
 function VariableDemo({ frame }: { frame: number }) {
   const [v, setV] = useState(0);
-  const later = useLater();
+  const { later, stop } = useRunTimers();
   useEffect(() => {
     if (frame !== 1) return;
     [1, 2, 3].forEach((n, k) =>
@@ -323,35 +359,41 @@ function VariableDemo({ frame }: { frame: number }) {
         sfx("shell");
       }, 700 + k * 900),
     );
+    return stop;
     // Runs once on the counting frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
   const shown = frame === 0 ? 0 : frame === 2 ? 3 : v;
   return (
-    <div className="flex flex-col items-center gap-4">
-      {frame === 1 && <code className="rounded-xl bg-[#0f172a] px-4 py-2 font-mono text-xl text-[#e2e8f0]">coins = coins + 1</code>}
+    <div className="grid grid-cols-[236px_auto_236px] items-center gap-6">
+      <span className="flex justify-end">{frame === 1 && <code className="l-pop-in whitespace-nowrap rounded-xl bg-[#0f172a] px-4 py-2.5 font-mono text-xl text-[#e2e8f0]">coins = coins + 1</code>}</span>
       <div className="relative flex flex-col items-center">
-        <span className="rounded-t-xl bg-[var(--l-orange)] px-4 py-1 font-mono text-lg font-bold text-white">coins</span>
-        <span key={shown} className="l-pop-in flex h-32 w-40 items-center justify-center rounded-[22px] border-[6px] border-[var(--l-orange)] bg-white font-display text-7xl font-extrabold text-[var(--l-ink)]">{shown}</span>
+        <span className="rounded-t-[14px] bg-[var(--l-orange)] px-5 pb-1 pt-1.5 font-mono text-lg font-bold text-[#4a2206]">coins</span>
+        <span className="flex h-32 w-40 items-center justify-center rounded-[24px] border-[4px] border-[var(--l-orange)] bg-white font-display text-7xl font-extrabold text-[var(--l-ink)]">
+          <span key={shown} className="l-pop-in">{shown}</span>
+        </span>
         {frame === 1 && v > 0 && <span key={`c${v}`} className="l-float-num absolute -top-4 text-5xl"><Glyph e="🪙" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>}
       </div>
-      {frame === 2 && (
-        <div className="l-pop-in flex gap-3 font-display text-xl font-extrabold">
-          <span className="rounded-full bg-[#fff7d6] px-4 py-1.5 text-[#7a5200]"><Glyph e="🏆" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> score: 3</span>
-          <span className="rounded-full bg-[#fee2e2] px-4 py-1.5 text-[#b91c1c]"><Glyph e="❤️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> lives: 2</span>
-          <span className="rounded-full bg-[#e0f2fe] px-4 py-1.5 text-[#075985]"><Glyph e="⏱️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> time: 30</span>
-        </div>
-      )}
+      <div className="flex flex-col items-start gap-2.5 font-display text-xl font-extrabold">
+        {frame === 2 && (
+          <>
+            <span className="l-pop-in rounded-full bg-[var(--l-gold)]/25 px-4 py-1.5 text-[var(--l-gold-ink)]"><Glyph e="🏆" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> score: 3</span>
+            <span className="l-pop-in rounded-full bg-[var(--l-coral)]/25 px-4 py-1.5 text-[var(--l-coral-ink)]" style={{ animationDelay: "120ms" }}><Glyph e="❤️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> lives: 2</span>
+            <span className="l-pop-in rounded-full bg-[var(--l-blue)]/20 px-4 py-1.5 text-[var(--l-blue-ink)]" style={{ animationDelay: "240ms" }}><Glyph e="⏱️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> time: 30</span>
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
+const EVENT_KINDS: [string, string][] = [["👆", "a tap"], ["🖱️", "a click"], ["⌨️", "a key"], ["⏰", "a timer"]];
 function EventDemo({ frame }: { frame: number }) {
   const [hops, setHops] = useState(0);
   return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="flex items-center gap-3 rounded-[20px] bg-[#facc15] px-4 py-3 font-display text-xl font-extrabold text-[#5a3b00] shadow-[0_5px_0_#ca8a04]">
-        <Glyph e="⚡" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> When <span className="rounded-xl bg-white px-3 py-1"><Glyph e="🐸" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> tapped</span> → <span className="rounded-xl bg-white px-3 py-1"><Glyph e="⬆️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> jump</span>
+    <div className="flex w-[560px] flex-col items-center gap-3">
+      <div className="flex items-center gap-3 rounded-[22px] bg-[var(--l-gold)] px-4 py-3 font-display text-xl font-bold text-[#4a3200]">
+        <Glyph e="⚡" size="1.2em" className="mr-1 inline-block align-[-0.25em]" /> When <span className="rounded-xl bg-white px-3 py-1"><Glyph e="🐸" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> tapped</span> <To className="mx-0" /> <span className="rounded-xl bg-white px-3 py-1"><Glyph e="⬆️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> jump</span>
       </div>
       <button
         type="button"
@@ -360,19 +402,23 @@ function EventDemo({ frame }: { frame: number }) {
           sfx("pop");
           setHops((h) => h + 1);
         }}
-        className={cn("rounded-full p-4", frame >= 1 && "l-pulse")}
+        className={cn("rounded-full px-4 pb-1 pt-3", frame === 1 && hops === 0 && "l-pulse")}
         aria-label="Tap the frog"
       >
-        <span key={hops} className={cn("block text-8xl", hops > 0 && "l-hop")}><Glyph e="🐸" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
+        <span key={hops} className={cn("block", hops > 0 && "l-hop")}><Glyph e="🐸" size={120} /></span>
       </button>
-      {frame >= 1 && <span className="font-display text-xl font-extrabold text-[var(--l-ink)]"><WithGlyphs text={hops === 0 ? "👆 Tap the frog!" : `Jumps: ${hops}`} /></span>}
-      {frame === 2 && (
-        <div className="flex gap-3 text-4xl">
-          <span><Glyph e="👆" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
-          <span><Glyph e="🖱️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
-          <span><Glyph e="⌨️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
-          <span><Glyph e="⏰" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
-        </div>
+      {frame < 2 ? (
+        <span className={cn("flex h-[46px] items-center gap-2 font-display text-xl font-extrabold text-[var(--l-ink)]", frame === 0 && "invisible")}>
+          {hops === 0 ? <><Glyph e="👆" size={30} /> Tap the frog</> : `Jumps: ${hops}`}
+        </span>
+      ) : (
+        <span className="flex h-[46px] items-center gap-2.5 font-display text-lg font-bold text-[var(--l-ink)]">
+          {EVENT_KINDS.map(([e, name], i) => (
+            <span key={name} className="l-pop-in flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--l-card-2)] py-1.5 pl-2 pr-4" style={{ animationDelay: `${i * 110}ms` }}>
+              <Glyph e={e} size={32} /> {name}
+            </span>
+          ))}
+        </span>
       )}
     </div>
   );
@@ -381,10 +427,12 @@ function EventDemo({ frame }: { frame: number }) {
 function AlgorithmDemo({ frame }: { frame: number }) {
   const nums = [3, 7, 2, 9, 4];
   const [k, setK] = useState(-1);
-  const later = useLater();
+  const { later, stop } = useRunTimers();
   useEffect(() => {
     if (frame < 1) return;
+    later(() => setK(-1), 0);
     nums.forEach((_, i) => later(() => (setK(i), sfx("beep")), 600 + i * 800));
+    return stop;
     // One walk-through per frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
@@ -394,7 +442,7 @@ function AlgorithmDemo({ frame }: { frame: number }) {
       <span className="font-display text-xl font-extrabold text-[var(--l-ink)]">Find the biggest number</span>
       <div className="flex gap-3">
         {nums.map((n, i) => (
-          <span key={i} className={cn("flex h-24 w-20 items-center justify-center rounded-2xl bg-white font-display text-4xl font-extrabold text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)] transition-transform", i === k && "scale-110 ring-[5px] ring-[var(--l-gold)]", best === n && k >= i && "bg-[#dcfce7]")}>
+          <span key={i} className={cn("flex h-24 w-20 items-center justify-center rounded-[20px] bg-[#fdfcf9] font-display text-4xl font-extrabold text-[var(--l-ink)] shadow-[inset_0_0_0_1.5px_var(--l-line)] transition-transform duration-300", i === k && "scale-110 ring-[3px] ring-[var(--l-gold)]", best === n && k >= i && "bg-[#d3f3e1]")}>
             {n}
           </span>
         ))}
@@ -403,7 +451,7 @@ function AlgorithmDemo({ frame }: { frame: number }) {
         <div className="flex flex-col items-center gap-1 font-display text-xl font-bold text-[var(--l-ink-2)]">
           <span>1. Look at each card, one at a time.</span>
           <span>2. If it&apos;s bigger than the best so far, it&apos;s the new best.</span>
-          <span className="l-pop-in mt-1 rounded-full bg-[#fff7d6] px-4 py-1 font-extrabold text-[#7a5200]">Best so far: {best ?? "—"}</span>
+          <span className="l-pop-in mt-1 rounded-full bg-[var(--l-gold)]/25 px-4 py-1 font-extrabold text-[var(--l-gold-ink)]">Best so far: {best ?? "none yet"}</span>
         </div>
       )}
     </div>
@@ -425,45 +473,71 @@ function BinaryDemo({ frame }: { frame: number }) {
           </div>
         ))}
       </div>
-      {frame === 2 && <span className="l-pop-in rounded-full bg-[#dcfce7] px-5 py-2 font-display text-3xl font-extrabold text-[#166534]">4 + 1 = {total}</span>}
+      {frame === 2 && <span className="l-pop-in rounded-full bg-[var(--l-green)]/25 px-5 py-2 font-display text-3xl font-extrabold text-[var(--l-green-ink)]">4 + 1 = {total}</span>}
     </div>
   );
 }
 
+/** Bubble sort, one compare at a time: the two being compared are gold, they glide past each other to swap,
+ *  and a bar that has reached its place turns green. */
 function SortingDemo({ frame }: { frame: number }) {
   const start = [5, 2, 4, 1, 3];
   const [arr, setArr] = useState(start);
   const [cmp, setCmp] = useState<number | null>(null);
-  const later = useLater();
+  const [home, setHome] = useState(0);
+  const { later, stop } = useRunTimers();
   useEffect(() => {
     if (frame === 0) return;
-    // Bubble sort, one compare at a time.
     const a = frame === 1 ? [...start] : [2, 4, 1, 3, 5];
-    let t = 500;
+    const first = [...a];
+    later(() => (setArr(first), setCmp(null), setHome(frame === 1 ? 0 : 1)), 0);
+    let t = 700;
+    const from = frame === 1 ? 0 : 1;
     const passes = frame === 1 ? 1 : 4;
-    for (let p = 0; p < passes; p++)
-      for (let i = 0; i < a.length - 1 - (frame === 1 ? 0 : p); i++) {
+    for (let p = from; p < from + passes; p++) {
+      for (let i = 0; i < a.length - 1 - p; i++) {
         const j = i;
         later(() => (setCmp(j), sfx("beep")), t);
-        t += 450;
+        t += 480;
         if (a[i] > a[i + 1]) {
           [a[i], a[i + 1]] = [a[i + 1], a[i]];
           const snap = [...a];
           later(() => (setArr(snap), sfx("whoosh")), t);
-          t += 450;
+          t += 480;
         }
       }
-    later(() => setCmp(null), t);
+      const n = p + 1;
+      later(() => (setCmp(null), setHome(n >= 4 ? 5 : n)), t);
+      t += 200;
+    }
+    return stop;
     // One sorting run per frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
   return (
-    <div className="flex items-end gap-3" style={{ height: 230 }}>
-      {arr.map((v, i) => (
-        <span key={v} className={cn("flex w-16 items-start justify-center rounded-t-2xl pt-2 font-display text-2xl font-extrabold text-white transition-all duration-300", cmp !== null && (i === cmp || i === cmp + 1) && "ring-[5px] ring-[var(--l-gold)]")} style={{ height: v * 40, background: `hsl(${200 + v * 25} 80% 55%)`, order: i }}>
-          {v}
-        </span>
-      ))}
+    <div className="relative" style={{ width: 5 * 78 - 12, height: 212 }}>
+      <span className="absolute inset-x-[-14px] bottom-0 h-[3px] rounded-full bg-[var(--l-line)]" aria-hidden />
+      {start.map((v) => {
+        const i = arr.indexOf(v);
+        const looking = cmp !== null && (i === cmp || i === cmp + 1);
+        const done = i >= arr.length - home;
+        return (
+          <span
+            key={v}
+            className="absolute bottom-[3px] left-0 flex w-[66px] items-start justify-center rounded-t-[16px] pt-1.5 font-display text-2xl font-extrabold"
+            style={{
+              height: 14 + v * 38,
+              transform: `translateX(${i * 78}px)`,
+              background: looking ? "var(--l-gold)" : done ? "var(--l-green)" : "var(--l-blue)",
+              color: looking ? "#4a3200" : done ? "#04301f" : "#06223d",
+              transition: "transform 420ms var(--ease-tide, ease-out), background-color 240ms, color 240ms",
+              boxShadow: "inset 0 1.5px 0 rgba(255,255,255,0.45)",
+            }}
+          >
+            {v}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -476,50 +550,58 @@ function SearchDemo({ frame }: { frame: number }) {
     <div className="flex flex-col items-center gap-4">
       <div className="grid grid-cols-8 gap-2">
         {Array.from({ length: 16 }, (_, i) => i + 1).map((n) => (
-          <span key={n} className={cn("flex h-14 w-14 items-center justify-center rounded-xl font-display text-xl font-extrabold transition-all duration-500", n >= lo && n <= hi ? "bg-white text-[var(--l-ink)] shadow-[0_4px_0_var(--l-line)]" : "bg-slate-200 text-slate-400", n === guess && "ring-[5px] ring-[var(--l-gold)]")}>
+          <span key={n} className={cn("flex h-14 w-14 items-center justify-center rounded-xl font-display text-xl font-extrabold transition-all duration-500", n >= lo && n <= hi ? "bg-[#fdfcf9] text-[var(--l-ink)] shadow-[inset_0_0_0_1.5px_var(--l-line)]" : "bg-[var(--l-card-2)] text-[#8a94a3] line-through decoration-2", n === guess && "ring-[3px] ring-[var(--l-gold)]")}>
             {n}
           </span>
         ))}
       </div>
-      {guess && <span className="l-pop-in rounded-full bg-[#fff7d6] px-4 py-1.5 font-display text-xl font-extrabold text-[#7a5200]">Guess {guess}? “Higher!” <Glyph e="⬆️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>}
-      {frame === 2 && <span className="font-display text-xl font-extrabold text-[var(--l-ink)]">16 → 8 → 4 → 2 → 1</span>}
+      {guess && <span className="l-pop-in rounded-full bg-[var(--l-gold)]/25 px-4 py-1.5 font-display text-xl font-extrabold text-[var(--l-gold-ink)]">Guess {guess}? “Higher” <Glyph e="⬆️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>}
+      {frame === 2 && <span className="font-display text-xl font-extrabold text-[var(--l-ink)]">16 <To /> 8 <To /> 4 <To /> 2 <To /> 1</span>}
     </div>
   );
 }
 
 function CoordsDemo({ frame }: { frame: number }) {
   // Same convention as the Treasure Map game: each square has an address, counted from the
-  // bottom-left square (0, 0) — across first, then up.
-  const C = 60;
+  // bottom-left square (0, 0): across first, then up.
+  const C = 58;
   const COLS = 6;
   const ROWS = 5;
   const L = 34;
   const x = frame >= 1 ? 3 : 0;
   const y = frame >= 2 ? 2 : 0;
+  const part = (on: boolean) => cn("rounded-xl px-2.5 transition-colors duration-500", on ? "bg-[var(--l-gold)]/40 text-[var(--l-gold-ink)]" : "text-[var(--l-ink)]");
   return (
-    <div className="relative" style={{ width: L + COLS * C + 8, height: ROWS * C + 34 }}>
-      {Array.from({ length: ROWS }, (_, r) =>
-        Array.from({ length: COLS }, (_, c) => {
-          const cy = ROWS - 1 - r;
-          const across = frame >= 1 && cy === 0 && c <= x;
-          const up = frame >= 2 && c === x && cy <= y;
-          return <span key={`${r}-${c}`} className={cn("absolute rounded-md border border-[#cbd5e1] transition-colors duration-500", (across || up) && "bg-[#fff3c4]")} style={{ left: L + c * C, top: r * C, width: C, height: C }} />;
-        }),
-      )}
-      {Array.from({ length: COLS }, (_, c) => (
-        <span key={`x${c}`} className={cn("absolute text-center font-display text-lg font-extrabold", frame >= 1 && c === x ? "text-[#b45309]" : "text-[var(--l-ink-2)]")} style={{ left: L + c * C, top: ROWS * C + 4, width: C }}>
-          {c}
+    <div className="flex items-center gap-9">
+      <div className="relative" style={{ width: L + COLS * C + 4, height: ROWS * C + 32 }}>
+        {Array.from({ length: ROWS }, (_, r) =>
+          Array.from({ length: COLS }, (_, c) => {
+            const cy = ROWS - 1 - r;
+            const across = frame >= 1 && cy === 0 && c <= x;
+            const up = frame >= 2 && c === x && cy <= y;
+            return <span key={`${r}-${c}`} className={cn("absolute rounded-[10px] bg-[#fdfcf9] shadow-[inset_0_0_0_1.5px_var(--l-line)] transition-colors duration-500", (across || up) && "bg-[#fbe5b4]")} style={{ left: L + c * C + 2, top: r * C + 2, width: C - 4, height: C - 4 }} />;
+          }),
+        )}
+        {Array.from({ length: COLS }, (_, c) => (
+          <span key={`x${c}`} className={cn("absolute text-center font-display text-lg font-extrabold", frame >= 1 && c === x ? "text-[var(--l-gold-ink)]" : "text-[var(--l-ink-2)]")} style={{ left: L + c * C, top: ROWS * C + 4, width: C }}>
+            {c}
+          </span>
+        ))}
+        {Array.from({ length: ROWS }, (_, r) => (
+          <span key={`y${r}`} className={cn("absolute text-right font-display text-lg font-extrabold", frame >= 2 && r === y ? "text-[var(--l-gold-ink)]" : "text-[var(--l-ink-2)]")} style={{ left: 0, top: (ROWS - 1 - r) * C + C / 2 - 13, width: L - 8 }}>
+            {r}
+          </span>
+        ))}
+        <span className="absolute flex items-center justify-center text-5xl" style={{ left: L, top: 0, width: C, height: C, transform: `translate(${x * C}px, ${(ROWS - 1 - y) * C}px)`, transition: "transform 700ms var(--ease-tide, ease-out)" }}>
+          <Glyph e={frame === 2 ? "💎" : "📍"} size={46} />
         </span>
-      ))}
-      {Array.from({ length: ROWS }, (_, r) => (
-        <span key={`y${r}`} className={cn("absolute text-right font-display text-lg font-extrabold", frame >= 2 && r === y ? "text-[#b45309]" : "text-[var(--l-ink-2)]")} style={{ left: 0, top: (ROWS - 1 - r) * C + C / 2 - 13, width: L - 8 }}>
-          {r}
+      </div>
+      <div className="flex w-[210px] flex-col items-center gap-3">
+        <span className="whitespace-nowrap font-display text-[56px] font-extrabold leading-none text-[var(--l-ink-2)]">
+          (<span className={part(frame === 1)}>{x}</span>, <span className={part(frame === 2)}>{y}</span>)
         </span>
-      ))}
-      <span className="absolute flex items-center justify-center text-5xl" style={{ left: L + x * C, top: (ROWS - 1 - y) * C, width: C, height: C, transition: "all 700ms cubic-bezier(0.34,1.3,0.64,1)" }}>
-        <Glyph e={frame === 2 ? "💎" : "📍"} size="1.1em" />
-      </span>
-      {frame >= 1 && <span className="l-pop-in absolute -top-10 left-1/2 -translate-x-1/2 rounded-full bg-[#fff7d6] px-4 py-1 font-display text-xl font-extrabold text-[#7a5200]">({x}, {y})</span>}
+        <span className="whitespace-nowrap font-display text-xl font-bold text-[var(--l-ink-2)]">{frame === 0 ? "across, up" : frame === 1 ? "3 across" : "3 across, 2 up"}</span>
+      </div>
     </div>
   );
 }
@@ -528,14 +610,14 @@ function MachineDemo({ frame }: { frame: number }) {
   const input = frame === 2 ? 5 : 3;
   return (
     <div className="flex items-center gap-4">
-      <span key={`in${frame}`} className={cn("flex h-20 w-20 items-center justify-center rounded-full bg-[var(--l-blue)] font-display text-4xl font-extrabold text-white shadow-[0_5px_0_var(--l-blue-edge)]", frame >= 1 && "l-pop-in")}>{input}</span>
+      <span key={`in${frame}`} className={cn("flex h-20 w-20 items-center justify-center rounded-full bg-[var(--l-blue)] font-display text-4xl font-extrabold text-[#06223d]", frame >= 1 && "l-pop-in")}>{input}</span>
       <Glyph e="➡️" size={48} />
-      <div className="flex h-36 w-44 flex-col items-center justify-center rounded-[26px] bg-[#64748b] font-display text-white shadow-[0_8px_0_#475569]">
+      <div className="l-machinebox h-36 w-44">
         <Glyph e="⚙️" size={48} className={cn("", frame >= 1 && "l-spin-slow")} />
         <span className="text-3xl font-extrabold">× 2</span>
       </div>
       <Glyph e="➡️" size={48} />
-      <span key={`out${frame}`} className={cn("flex h-20 w-20 items-center justify-center rounded-full font-display text-4xl font-extrabold text-white shadow-[0_5px_0_var(--l-green-edge)]", frame >= 1 ? "l-pop-in bg-[var(--l-green)]" : "bg-slate-300")} style={{ animationDelay: "600ms" }}>
+      <span key={`out${frame}`} className={cn("flex h-20 w-20 items-center justify-center rounded-full font-display text-4xl font-extrabold", frame >= 1 ? "l-pop-in bg-[var(--l-green)] text-[#04301f]" : "bg-[var(--l-card-3)] text-[var(--l-ink-2)]")} style={{ animationDelay: "600ms" }}>
         {frame >= 1 ? input * 2 : "?"}
       </span>
     </div>
@@ -551,13 +633,13 @@ function LogicDemo({ frame }: { frame: number }) {
     <div className="flex items-center gap-5">
       <div className="flex flex-col gap-3">
         {[["A", a, setA] as const, ...(g === "NOT" ? [] : [["B", b, setB] as const])].map(([name, v, set]) => (
-          <button key={name} type="button" onClick={() => (sfx("tap"), set(!v))} className={cn("flex h-16 w-28 items-center justify-center gap-2 rounded-2xl font-display text-2xl font-extrabold shadow-[0_5px_0_rgba(0,0,0,0.2)]", v ? "bg-[var(--l-green)] text-white" : "bg-slate-300 text-slate-600")}>
-            {name}: {v ? "ON" : "OFF"}
+          <button key={name} type="button" onClick={() => (sfx("tap"), set(!v))} aria-pressed={v} className="l-switchbox h-16 w-32 text-[21px]">
+            {name}: {v ? "On" : "Off"}
           </button>
         ))}
       </div>
       <Glyph e="➡️" size={48} />
-      <span className="flex h-24 w-28 items-center justify-center rounded-[22px] bg-[#334155] font-display text-3xl font-extrabold text-white shadow-[0_6px_0_#1e293b]">{g}</span>
+      <span className="l-machinebox h-24 w-28 text-3xl font-extrabold">{g}</span>
       <Glyph e="➡️" size={48} />
       <Glyph e="💡" size={112} className={cn("transition-all", out ? "drop-shadow-[0_0_28px_rgba(250,204,21,0.95)]" : "opacity-30 grayscale")} />
     </div>
@@ -572,15 +654,15 @@ function CipherDemo({ frame }: { frame: number }) {
       <div className="flex gap-1.5">
         {letters.map((l, i) => (
           <div key={l} className="flex flex-col items-center gap-1">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white font-mono text-2xl font-bold text-[var(--l-ink)] shadow-[0_3px_0_var(--l-line)]">{l}</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fdfcf9] font-mono text-2xl font-bold text-[var(--l-ink)] shadow-[inset_0_0_0_1.5px_var(--l-line)]">{l}</span>
             {frame >= 1 && <span className="l-pop-in text-xl" style={{ animationDelay: `${i * 60}ms` }}><Glyph e="⬇️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>}
-            {frame >= 1 && <span className="l-pop-in flex h-12 w-12 items-center justify-center rounded-xl bg-[#ede9fe] font-mono text-2xl font-bold text-[#6d28d9]" style={{ animationDelay: `${i * 60}ms` }}>{String.fromCharCode(l.charCodeAt(0) + 1)}</span>}
+            {frame >= 1 && <span className="l-pop-in flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--l-violet)]/20 font-mono text-2xl font-bold text-[var(--l-violet-ink)]" style={{ animationDelay: `${i * 60}ms` }}>{String.fromCharCode(l.charCodeAt(0) + 1)}</span>}
           </div>
         ))}
       </div>
       {frame === 2 && (
-        <span className="l-pop-in rounded-full bg-[#fff7d6] px-5 py-2 font-mono text-3xl font-bold text-[#7a5200]">
-          {word.join("")} → {word.map((l) => String.fromCharCode(l.charCodeAt(0) + 1)).join("")}
+        <span className="l-pop-in rounded-full bg-[var(--l-gold)]/25 px-5 py-2 font-mono text-3xl font-bold text-[var(--l-gold-ink)]">
+          {word.join("")} <To /> {word.map((l) => String.fromCharCode(l.charCodeAt(0) + 1)).join("")}
         </span>
       )}
     </div>
@@ -589,24 +671,25 @@ function CipherDemo({ frame }: { frame: number }) {
 
 function NestedDemo({ frame }: { frame: number }) {
   const [n, setN] = useState(0);
-  const later = useLater();
+  const { later, stop } = useRunTimers();
   useEffect(() => {
     later(() => setN(0), 0);
-    if (frame === 0) return;
+    if (frame === 0) return stop;
     const total = frame === 1 ? 4 : 12;
     for (let k = 1; k <= total; k++) later(() => (setN(k), sfx("pop")), 400 + k * 260);
+    return stop;
     // One drawing run per frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
   return (
     <div className="flex items-center gap-8">
-      <div className="rounded-[20px] bg-[#ff9149] p-3 shadow-[0_5px_0_#e26f27]">
-        <span className="font-display text-lg font-extrabold text-white"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Repeat ×3</span>
-        <div className={cn("mt-2 rounded-[16px] bg-[#ffb27a] p-2", frame === 1 && "ring-[5px] ring-[var(--l-gold)]")}>
-          <span className="font-display text-base font-extrabold text-white"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Repeat ×4</span>
-          <div className="mt-1 rounded-xl bg-white/85 p-1.5 text-2xl"><Glyph e="⭐" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></div>
-        </div>
-      </div>
+      <LoopBlock times={3}>
+        <span className={cn("rounded-[22px]", frame === 1 && "ring-[3px] ring-[var(--l-gold)]")}>
+          <LoopBlock times={4}>
+            <Glyph e="⭐" size={34} />
+          </LoopBlock>
+        </span>
+      </LoopBlock>
       <div className="grid grid-cols-4 gap-2">
         {Array.from({ length: 12 }, (_, i) => (
           <span key={i} className={cn("text-4xl transition-all", i < n ? "l-pop-in" : "opacity-15 grayscale")}><Glyph e="⭐" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
@@ -621,13 +704,13 @@ function DataDemo({ frame }: { frame: number }) {
   const col: Record<string, string> = { r: "#ef4444", w: "#f8fafc" };
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="flex gap-1.5 rounded-xl bg-white p-2 shadow-[0_5px_0_var(--l-line)]">
+      <div className="flex gap-1.5 rounded-[18px] bg-[#fdfcf9] p-2.5 shadow-[inset_0_0_0_1.5px_var(--l-line)]">
         {row.map((c, i) => (
           <span key={i} className="h-14 w-14 rounded-lg" style={{ background: col[c], boxShadow: "inset 0 0 0 2px #e2e8f0" }} />
         ))}
       </div>
       {frame >= 1 && <span className="l-pop-in font-mono text-2xl font-bold text-[var(--l-ink)]">red red red white white red</span>}
-      {frame === 2 && <span className="l-pop-in rounded-full bg-[#dcfce7] px-5 py-2 font-mono text-2xl font-bold text-[#166534]">3 red · 2 white · 1 red</span>}
+      {frame === 2 && <span className="l-pop-in rounded-full bg-[var(--l-green)]/25 px-5 py-2 font-mono text-2xl font-bold text-[var(--l-green-ink)]">3 red · 2 white · 1 red</span>}
     </div>
   );
 }
@@ -639,19 +722,20 @@ function PythonDemo({ frame }: { frame: number }) {
   const inside = frame === 3 ? 'print("Ahoy!")' : "clap()";
   return (
     <div className="flex flex-wrap items-center justify-center gap-6">
-      <div className="rounded-[20px] bg-[#ff9149] p-3 shadow-[0_5px_0_#e26f27]">
-        <span className="font-display text-xl font-extrabold text-white"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Repeat ×3</span>
-        <div className="mt-2 rounded-[14px] bg-[#3b82f6] px-4 py-2 font-display text-xl font-extrabold text-white shadow-[0_4px_0_#1d4ed8]"><WithGlyphs text={frame === 3 ? "💬 say Ahoy!" : "👏 clap"} /></div>
-      </div>
+      <LoopBlock times={3}>
+        <span className="flex h-[54px] items-center gap-2 rounded-[18px] pl-[9px] pr-4 font-display text-[19px] font-bold" style={blockFace("#3b82f6", "#1d4ed8")}>
+          <BlockIcon e={frame === 3 ? "💬" : "👏"} size={37} /> {frame === 3 ? "Say Ahoy!" : "Clap"}
+        </span>
+      </LoopBlock>
       <ArrowRight className="h-10 w-10 text-[var(--l-ink-2)]" strokeWidth={3} />
-      <div className="min-w-[330px] overflow-hidden rounded-[20px] bg-[#0f172a] shadow-[0_6px_0_rgba(0,40,80,0.25)]">
-        <div className="bg-[#1e293b] px-4 py-1.5 font-mono text-sm text-[#94a3b8]">program.py</div>
+      <div className="l-screen min-w-[330px]">
+        <div className="l-screen__bar font-mono text-[15px] text-[#a6b6ca]">program.py</div>
         <div className="p-4 font-mono text-[24px] leading-[1.7]">
           {frame === 0 ? (
             <span className="l-blink text-[#e2e8f0]">▍</span>
           ) : (
             <>
-              <div key={`a${frame}`} className="l-pop-in rounded-md px-1 text-[#e2e8f0] ring-2 ring-[#ff9149]">
+              <div key={`a${frame}`} className="l-pop-in rounded-md px-1 text-[#e2e8f0] ring-2 ring-[#d66617]">
                 <span className="text-[#f472b6]">for</span> i <span className="text-[#f472b6]">in</span> <span className="text-[#f472b6]">range</span>(<span className="text-[#fbbf24]">3</span>):
               </div>
               <div key={`b${frame}`} className="l-pop-in relative mt-1 whitespace-pre rounded-md px-1 text-[#e2e8f0] ring-2 ring-[#3b82f6]" style={{ animationDelay: "250ms" }}>
@@ -664,7 +748,7 @@ function PythonDemo({ frame }: { frame: number }) {
                   <span className="text-[#7dd3fc]">{inside}</span>
                 )}
               </div>
-              {frame === 2 && <div className="l-pop-in mt-3 w-fit rounded-full bg-[#fbbf24] px-3 py-0.5 font-display text-base font-extrabold text-[#5a3b00]">↑ 4 spaces = inside the loop</div>}
+              {frame === 2 && <div className="l-pop-in mt-3 w-fit rounded-full bg-[var(--l-gold)] px-4 py-1.5 font-display text-base font-bold leading-none text-[#4a3200]">4 spaces: inside the loop</div>}
             </>
           )}
         </div>

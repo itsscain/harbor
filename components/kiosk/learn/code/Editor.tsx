@@ -4,9 +4,10 @@ import type { CSSProperties, ReactNode } from "react";
 import { Trash2, Minus, Plus, CornerDownRight, CornerLeftUp } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Block } from "@/lib/learn/types";
-import { COND_LABEL, lookOf, pyLine, sameList, type Cursor, type ListPath, type Sel } from "./blocks";
+import { COND_LABEL, LOOP, blockFace, lookOf, pyLine, sameList, type Cursor, type ListPath, type Sel } from "./blocks";
 import { colorize } from "../lab/CodeReadAct";
 import { GlyphRow } from "../art/Glyph";
+import { YesNo } from "../kit";
 
 // The program, as chunky blocks a child can read at a glance — every block shows its picture AND
 // its code word, the lines are numbered (a program runs top to bottom), loops and if/else are
@@ -50,25 +51,47 @@ export function blockWord(op: string, block?: Block) {
   return op === "call" ? block?.name ?? "call" : lookOf(op).word;
 }
 
-export function BlockPill({ op, block, band, mode = "blocks", size = "md", style, className }: { op: string; block?: Block; band: EditorProps["band"]; mode?: EditorMode; size?: "sm" | "md" | "lg"; style?: CSSProperties; className?: string }) {
+export function BlockPill({ op, block, mode = "blocks", size = "md", style, className }: { op: string; block?: Block; mode?: EditorMode; size?: "sm" | "md" | "lg"; style?: CSSProperties; className?: string }) {
   const lk = lookOf(op);
   if (mode === "code") {
     const line = pyLine(block ?? { op });
     return (
-      <span className={cn("inline-flex items-center rounded-xl bg-[#1e293b] font-mono font-bold text-[#e2e8f0] shadow-[0_4px_0_#020617]", size === "lg" ? "h-[60px] px-4 text-lg" : size === "sm" ? "h-9 px-2.5 text-sm" : "h-[50px] px-3.5 text-base", className)} style={style}>
+      <span className={cn("inline-flex items-center rounded-xl bg-[#22304a] font-mono font-bold text-[#e2e8f0] shadow-[inset_0_0_0_1px_rgba(214,228,245,0.16),inset_0_1px_0_rgba(255,255,255,0.1)]", size === "lg" ? "h-[60px] px-4 text-lg" : size === "sm" ? "h-9 px-2.5 text-sm" : "h-[50px] px-3.5 text-base", className)} style={style}>
         <span className="whitespace-pre">{colorize(line)}</span>
       </span>
     );
   }
   const word = blockWord(op, block);
-  const icon = mode === "words" ? null : <GlyphRow s={lk.icon} size={size === "lg" ? 40 : size === "sm" ? 24 : 31} />;
+  const icon = mode === "words" ? null : <BlockIcon e={lk.icon} size={size === "lg" ? 46 : size === "sm" ? 28 : 37} />;
   return (
     <span
-      className={cn("inline-flex items-center gap-2 rounded-2xl font-display font-extrabold text-white", size === "lg" ? "h-[68px] px-4 text-xl" : size === "sm" ? "h-10 px-2.5 text-sm" : "h-[54px] px-3.5 text-lg", mode === "words" && (size === "sm" ? "text-base" : "text-2xl"), className)}
-      style={{ background: lk.color, boxShadow: `0 5px 0 ${lk.edge}`, ...style }}
+      className={cn("inline-flex items-center gap-2 rounded-[18px] font-display font-bold", size === "lg" ? "h-[68px] pl-[11px] pr-[18px] text-[21px]" : size === "sm" ? "h-10 rounded-[14px] pl-1.5 pr-2.5 text-[15px]" : "h-[54px] pl-[9px] pr-4 text-[19px]", mode === "words" && (size === "sm" ? "text-base" : "text-2xl"), className)}
+      style={{ ...blockFace(lk.color, lk.edge), ...style }}
     >
       {icon}
-      <span className={cn("whitespace-nowrap drop-shadow-[0_1px_0_rgba(0,0,0,0.2)]", band === "little" && mode !== "words" && size !== "sm" && "text-base")}>{mode === "words" ? word.toLowerCase() : word}</span>
+      <span className="whitespace-nowrap">{mode === "words" ? word.toLowerCase() : word}</span>
+    </span>
+  );
+}
+
+/** A block's picture, on its own light tile so it reads on any color. */
+export function BlockIcon({ e, size }: { e: string; size: number }) {
+  return (
+    <span className="grid shrink-0 place-items-center bg-[rgba(255,255,255,0.93)]" style={{ width: size, height: size, borderRadius: Math.round(size * 0.3) }} aria-hidden>
+      <GlyphRow s={e} size={Math.round(size * ([...e].length > 2 ? 0.5 : 0.76))} />
+    </span>
+  );
+}
+
+/** A Repeat block around what it repeats — the same one the editor draws, for pictures of a loop. */
+export function LoopBlock({ times, size = "md", children, className }: { times: number | string; size?: "sm" | "md"; children: ReactNode; className?: string }) {
+  const sm = size === "sm";
+  return (
+    <span className={cn("inline-flex flex-wrap items-center", sm ? "gap-1.5 rounded-[16px] p-1" : "gap-2.5 rounded-[22px] p-2.5", className)} style={blockFace(LOOP.color, LOOP.edge)}>
+      <BlockIcon e="🔁" size={sm ? 28 : 37} />
+      {!sm && <span className="font-display text-[19px] font-bold">Repeat</span>}
+      <span className={cn("rounded-[12px] bg-white font-display font-extrabold text-[#a84d0f]", sm ? "px-2 py-0.5 text-[15px]" : "px-3 py-1 text-xl")}>×{times}</span>
+      <span className={cn("l-inside flex flex-wrap items-center gap-1.5", sm ? "!p-1" : "!p-1.5")}>{children}</span>
     </span>
   );
 }
@@ -113,16 +136,16 @@ function Slot({ p, list, index, last }: { p: EditorProps; list: ListPath; index:
       className={cn("relative flex w-full items-center transition-all duration-150", target ? "h-12" : p.dragging ? "h-5" : here ? "h-11" : tappable ? "h-3.5" : "h-1.5")}
     >
       {target ? (
-        <span className="flex h-10 w-full items-center gap-2 rounded-xl border-[3px] border-[var(--l-green)] bg-[var(--l-green)]/20 px-3 font-display text-sm font-extrabold text-[var(--l-green-edge)]">
-          <Plus className="h-4 w-4" strokeWidth={3.5} /> drop it here
+        <span className="flex h-10 w-full items-center gap-2 rounded-xl border-2 border-[var(--l-green)] bg-[var(--l-green)]/20 px-3 font-display text-[15px] font-bold text-[var(--l-green)]">
+          <Plus className="h-4 w-4" strokeWidth={3} /> Drop it here
         </span>
       ) : p.dragging ? (
-        <span className="h-1 w-full rounded-full bg-[var(--l-ink-2)]/15" />
+        <span className="h-1 w-full rounded-full bg-[rgba(214,228,245,0.16)]" />
       ) : (
         here &&
         !p.running && (
-          <span className={cn("l-pulse flex h-9 w-full items-center gap-2 rounded-xl border-[3px] border-dashed px-3 font-display text-sm font-extrabold", p.mode === "code" ? "border-[#facc15] bg-[#facc15]/10 text-[#facc15]" : "border-[var(--l-gold)] bg-[var(--l-gold)]/20 text-[var(--l-gold-edge)]")}>
-            <Plus className="h-4 w-4" strokeWidth={3.5} /> next {p.mode === "code" ? "line" : "block"} goes here
+          <span className="flex h-9 w-full items-center gap-2 rounded-xl border-2 border-dashed border-[var(--l-gold)]/80 bg-[var(--l-gold)]/10 px-3 font-display text-[15px] font-bold text-[var(--l-gold)]">
+            <Plus className="h-4 w-4" strokeWidth={3} /> Next {p.mode === "code" ? "line" : "block"} goes here
           </span>
         )
       )}
@@ -146,7 +169,7 @@ function ListInner({ p, lines, list, blocks, depth }: { p: EditorProps; lines: M
 
 const stop = { onPointerDown: (e: React.PointerEvent) => e.stopPropagation() };
 function LineNo({ n, code }: { n: number | undefined; code: boolean }) {
-  return <span className={cn("w-6 shrink-0 text-right font-mono text-sm font-bold tabular-nums", code ? "text-[#64748b]" : "text-[var(--l-ink-2)]/60")}>{n}</span>;
+  return <span className={cn("w-6 shrink-0 text-right font-mono text-sm font-medium tabular-nums", code ? "text-[#7f91ab]" : "text-[var(--l-ink-3)]")}>{n}</span>;
 }
 
 function Row({ p, lines, list, index, b, depth }: { p: EditorProps; lines: Map<string, number>; list: ListPath; index: number; b: Block; depth: number }) {
@@ -192,9 +215,9 @@ function Row({ p, lines, list, index, b, depth }: { p: EditorProps; lines: Map<s
           role="button"
           tabIndex={0}
           aria-label={`${blockWord(b.op, b)} — drag to move, tap to select`}
-          className={cn("touch-none rounded-2xl", !p.running && "cursor-grab", isActive && "ring-[5px] ring-white ring-offset-2 ring-offset-[var(--l-gold)]", isSel && "ring-[4px] ring-[var(--l-gold)]", isBad && !isSel && "l-pulse ring-[4px] ring-[var(--l-coral)]")}
+          className={cn("touch-none rounded-[18px]", !p.running && "cursor-grab", isActive && "ring-[3px] ring-[var(--l-gold)] ring-offset-[3px] ring-offset-[#0b1524]", isSel && "ring-[3px] ring-[var(--l-gold)] ring-offset-2 ring-offset-[#0b1524]", isBad && !isSel && "l-pulse ring-[3px] ring-[var(--l-coral)] ring-offset-2 ring-offset-[#0b1524]")}
         >
-          <BlockPill op={b.op} block={b} band={p.band} mode={p.mode} />
+          <BlockPill op={b.op} block={b} mode={p.mode} />
         </span>
         {toolbar}
       </div>
@@ -204,7 +227,7 @@ function Row({ p, lines, list, index, b, depth }: { p: EditorProps; lines: Map<s
   // Containers: a colored bracket (or, as code, an indented block) around the blocks it holds.
   const cond = b.cond ? COND_LABEL[b.cond] ?? { icon: "❓", word: b.cond } : null;
   const countBtn = b.op === "repeat" && (
-    <button {...stop} type="button" disabled={p.running} onClick={() => p.onCount(list, index, 1)} className={cn("rounded-xl px-3 py-1 font-display text-xl font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.15)]", code ? "bg-[#334155] font-mono text-[#fbbf24]" : "bg-white text-[#e26f27]")} aria-label={`${b.n} times — tap to change`}>
+    <button {...stop} type="button" disabled={p.running} onClick={() => p.onCount(list, index, 1)} className={cn("min-h-11 min-w-12 rounded-[14px] px-3 py-1 font-display text-xl font-extrabold", code ? "bg-[#334155] font-mono text-[#fbbf24]" : "bg-white text-[#a84d0f]")} aria-label={`${b.n} times — tap to change`}>
       {code ? b.n : `×${b.n}`}
     </button>
   );
@@ -215,21 +238,21 @@ function Row({ p, lines, list, index, b, depth }: { p: EditorProps; lines: Map<s
       disabled={p.running}
       onClick={() => p.onCond(list, index)}
       className={cn(
-        "flex items-center gap-1.5 rounded-xl px-3 py-1 font-display text-base font-extrabold shadow-[0_3px_0_rgba(0,0,0,0.15)] transition-colors",
-        code ? "bg-[#334155] font-mono text-[#93c5fd]" : "bg-white text-[#7e22ce]",
-        isActive && p.active?.answer === "yes" && "bg-[#bbf7d0] text-[#15803d]",
-        isActive && p.active?.answer === "no" && "bg-[#fecaca] text-[#b91c1c]",
+        "flex min-h-11 items-center gap-1.5 rounded-[14px] px-3 py-1 font-display text-base font-bold transition-colors",
+        code ? "bg-[#334155] font-mono text-[#93c5fd]" : "bg-white text-[#6b2bb5]",
+        isActive && p.active?.answer === "yes" && "bg-[#cdf6e0] text-[#0b5c3a]",
+        isActive && p.active?.answer === "no" && "bg-[#fbd5ce] text-[#97311f]",
       )}
       aria-label={`${cond.word} — tap to change`}
     >
       {!code && <GlyphRow s={cond.icon} size={26} />}
       {code ? pyLine({ op: "if", cond: b.cond }).replace(/^if /, "").replace(/:$/, "") : p.band !== "little" && <span>{cond.word}</span>}
-      {isActive && p.active?.answer && <span className="text-lg">{p.active.answer === "yes" ? "✓" : "✗"}</span>}
+      {isActive && p.active?.answer && <YesNo yes={p.active.answer === "yes"} className="text-lg" />}
     </button>
   );
   const passBadge = pass && (
     // The loop counts its passes out loud (well, in big friendly numbers) while it runs.
-    <span key={pass.k} className="l-pop-in flex items-center gap-1 rounded-xl bg-[#fff7d6] px-2.5 py-1 font-display text-base font-extrabold text-[#7a5200] shadow-[0_3px_0_rgba(0,0,0,0.15)]" aria-label={pass.n ? `pass ${pass.k} of ${pass.n}` : `check number ${pass.k}`}>
+    <span key={pass.k} className="l-pop-in flex items-center gap-1 rounded-xl bg-[var(--l-gold)] px-2.5 py-1 font-display text-base font-extrabold text-[#4a3200]" aria-label={pass.n ? `pass ${pass.k} of ${pass.n}` : `check number ${pass.k}`}>
       {pass.n ? (
         <>
           <span className="text-xl">{pass.k}</span>
@@ -243,8 +266,8 @@ function Row({ p, lines, list, index, b, depth }: { p: EditorProps; lines: Map<s
     </span>
   );
   const stepOut = (sameList(p.cursor.list.slice(0, list.length + 2), [...list, index, "b"]) || sameList(p.cursor.list.slice(0, list.length + 2), [...list, index, "e"])) && !p.running && (
-    <button type="button" onClick={() => p.onCursor({ list, index: index + 1 })} className={cn("flex items-center gap-1 font-display text-xs font-extrabold", code ? "text-[#94a3b8]" : "text-white/90")} aria-label="Step out of this block">
-      <CornerLeftUp className="h-4 w-4" strokeWidth={3} /> done inside
+    <button type="button" onClick={() => p.onCursor({ list, index: index + 1 })} className={cn("flex h-11 items-center gap-1.5 font-display text-[15px] font-bold", code ? "text-[#a6b6ca]" : "text-white")} aria-label="Step out of this block">
+      <CornerLeftUp className="h-4 w-4" strokeWidth={2.8} /> Done inside
     </button>
   );
 
@@ -275,16 +298,16 @@ function Row({ p, lines, list, index, b, depth }: { p: EditorProps; lines: Map<s
             </div>
           </>
         )}
-        <div className="flex h-6 items-center pl-8">{stepOut}</div>
+        <div className={cn("flex items-center pl-8", stepOut ? "h-11" : "h-4")}>{stepOut}</div>
       </div>
     );
   }
 
   const header = (
     <div className="flex min-h-[52px] items-center gap-2 px-2.5 py-1.5">
-      <span className="font-mono text-sm font-bold text-white/70">{n}</span>
+      <span className="font-mono text-sm font-medium text-white/80">{n}</span>
       <span {...grab} role="button" tabIndex={0} aria-label={`${blockWord(b.op, b)} — drag to move, tap to select`} className={cn("flex touch-none items-center gap-2 font-display text-lg font-extrabold text-white", !p.running && "cursor-grab")}>
-        {p.mode !== "words" && <GlyphRow s={lk.icon ?? ""} size={29} />}
+        {p.mode !== "words" && <BlockIcon e={lk.icon ?? ""} size={35} />}
         {b.op === "def" ? <span>Define {b.name}</span> : b.op === "repeat" ? <span>Repeat</span> : <span>{b.op === "until" ? "Repeat until" : "If"}</span>}
       </span>
       {countBtn}
@@ -294,20 +317,20 @@ function Row({ p, lines, list, index, b, depth }: { p: EditorProps; lines: Map<s
     </div>
   );
   return (
-    <div className={cn("rounded-[20px] transition-transform", isActive && "scale-[1.02]", isGhost && "l-hint", isSel && "ring-[4px] ring-[var(--l-gold)]", isBad && !isSel && "ring-[4px] ring-[var(--l-coral)]", isLifted && "opacity-30")} style={{ background: lk.color, boxShadow: `0 5px 0 ${lk.edge}` }}>
+    <div className={cn("rounded-[20px] transition-transform", isActive && "scale-[1.02]", isGhost && "l-hint", isSel && "ring-[3px] ring-[var(--l-gold)] ring-offset-2 ring-offset-[#0b1524]", isBad && !isSel && "ring-[3px] ring-[var(--l-coral)] ring-offset-2 ring-offset-[#0b1524]", isLifted && "opacity-30")} style={blockFace(lk.color, lk.edge)}>
       {header}
-      <div className="ml-4 mr-1.5 rounded-xl bg-white/85 px-2">
+      <div className="l-inside ml-4 mr-1.5">
         <ListInner p={p} lines={lines} list={[...list, index, "b"]} blocks={b.body} depth={depth + 1} />
       </div>
       {b.op === "ifelse" && (
         <>
-          <div className="px-3 py-1 font-display text-base font-extrabold text-white">Else</div>
-          <div className="ml-4 mr-1.5 rounded-xl bg-white/85 px-2">
+          <div className="px-3 py-1.5 font-display text-[17px] font-bold text-white">Else</div>
+          <div className="l-inside ml-4 mr-1.5">
             <ListInner p={p} lines={lines} list={[...list, index, "e"]} blocks={b.else ?? []} depth={depth + 1} />
           </div>
         </>
       )}
-      <div className="flex h-6 items-center px-3">{stepOut}</div>
+      <div className={cn("flex items-center px-3", stepOut ? "h-11" : "h-4")}>{stepOut}</div>
     </div>
   );
 }
@@ -327,7 +350,7 @@ function ToolBtn({ children, label, onClick, danger }: { children: ReactNode; la
         e.stopPropagation();
         onClick();
       }}
-      className={cn("flex h-10 w-10 items-center justify-center rounded-xl shadow-[0_3px_0_rgba(0,0,0,0.18)]", danger ? "bg-[var(--l-coral)] text-white" : "bg-white text-[var(--l-ink)]")}
+      className={cn("flex h-11 w-11 items-center justify-center rounded-[14px]", danger ? "bg-[var(--l-coral)] text-[#3d0f08]" : "bg-white text-[var(--l-ink)]")}
     >
       {children}
     </button>

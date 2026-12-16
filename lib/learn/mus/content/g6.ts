@@ -609,7 +609,7 @@ const blSwing = topic("g6-bl-swing", (r, d) => {
     return listen({ prompt: "The same beat twice. Which version swings (long-short, long-short)?", options: [soundOpt("a", swungFirst ? sw : st, "Version A"), soundOpt("b", swungFirst ? st : sw, "Version B")], answer: swungFirst ? "a" : "b", skill: "u:beatmaking:swing", why: "Swing delays every second 8th note, so the beat bounces long-short, long-short: the feel of jazz, shuffles and lots of hip hop." });
   }
   const amts = shuffle(r, [0, 0.16, 0.33]);
-  return listen({ prompt: "Three swing settings. Which version has the MOST swing?", options: amts.map((s, i) => soundOpt(`s${i}`, g16(rows, 96, s ? { swing: s } : {}), `Version ${"ABC"[i]}`)), answer: `s${amts.indexOf(0.33)}`, skill: "u:beatmaking:swing", why: "Producers dial swing from 0 (perfectly straight) up to a full triplet feel. A little swing gives hip hop its lazy bounce; a lot sounds like jazz." });
+  return listen({ prompt: "Three swing settings. Which version has the most swing?", options: amts.map((s, i) => soundOpt(`s${i}`, g16(rows, 96, s ? { swing: s } : {}), `Version ${"ABC"[i]}`)), answer: `s${amts.indexOf(0.33)}`, skill: "u:beatmaking:swing", why: "Producers dial swing from 0 (perfectly straight) up to a full triplet feel. A little swing gives hip hop its lazy bounce; a lot sounds like jazz." });
 });
 
 const FUNK_BASE: Rows = { kick: "x..x..x...x..x..", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." };
@@ -807,7 +807,7 @@ const BC_READ_IDEA = idea("Read it fast", [
 ], "u:staff:idea");
 const BC_GRAND_IDEA = idea("The grand staff", [
   frame("Piano music joins a treble staff and a bass staff with a brace: the grand staff. Middle C, C4, sits on a ledger line right between them.", { show: "keyboard", lo: 48, hi: 72, lit: [60], labels: "letters", marks: { 60: "C4" } }, note1(60, "piano", 2, 60), "keys", naturals(48, 72)),
-  fb("On the bass staff, middle C is the first ledger line ABOVE. On the treble staff, it's the first ledger line BELOW. Same pitch, same key.", staffSound([57, 59, 60], [1, 1, 2], { clef: "bass", bpm: 80, marks: [2] })),
+  fb("On the bass staff, middle C is the first ledger line above. On the treble staff, it's the first ledger line below. Same pitch, same key.", staffSound([57, 59, 60], [1, 1, 2], { clef: "bass", bpm: 80, marks: [2] })),
   fb("Count octaves by the Cs: C2 (two ledger lines below), C3 (the 2nd space), C4 (middle C, the ledger line above). Every C starts a new octave number.", staffSound([36, 48, 60], [1.5, 1.5, 2], { clef: "bass", bpm: 80 })),
 ], "u:staff:idea");
 const BC_LINE_IDEA = idea("Write a bass line", [
@@ -938,7 +938,7 @@ const ssWavelength = topic("g6-ss-wavelength", (r) => {
   const v = int(r, 0, 2);
   if (v === 0) {
     const lowFirst = r() < 0.5;
-    return listen({ prompt: "Which tone has the LONGER wavelength?", options: [soundOpt("a", tone(lowFirst ? 69 : 81, 1.5), "Tone A"), soundOpt("b", tone(lowFirst ? 81 : 69, 1.5), "Tone B")], answer: lowFirst ? "a" : "b", skill: "u:acoustics:wavelength", why: "Lower frequency means longer waves. At 440 Hz each wave is about 78 cm long; at 880 Hz, about 39 cm." });
+    return listen({ prompt: "Which tone has the longer wavelength?", options: [soundOpt("a", tone(lowFirst ? 69 : 81, 1.5), "Tone A"), soundOpt("b", tone(lowFirst ? 81 : 69, 1.5), "Tone B")], answer: lowFirst ? "a" : "b", skill: "u:acoustics:wavelength", why: "Lower frequency means longer waves. At 440 Hz each wave is about 78 cm long; at 880 Hz, about 39 cm." });
   }
   if (v === 1) return seeChoice({ prompt: "Sound travels about 343 meters per second in air. What is the wavelength of a 343 Hz tone?", visual: { show: "wave", hz: 343, amp: 0.6 }, options: textOpts(r, "About 1 meter", ["About 343 meters", "About 1 centimeter"]), answer: "About 1 meter", skill: "u:acoustics:wavelength", why: "Wavelength = speed ÷ frequency: 343 ÷ 343 = 1 meter." });
   return listen({ prompt: "If you double a sound's frequency, what happens to its wavelength?", sound: then(tone(64, 1.5), tone(76, 1.5), 0.5), show: { show: "wave", hz: 330, amp: 0.6, compare: { hz: 660, amp: 0.6 } }, options: textOpts(r, "It's cut in half", ["It doubles", "It stays the same"]), answer: "It's cut in half", skill: "u:acoustics:wavelength", why: "Speed stays the same, so twice as many waves per second must each be half as long." });
@@ -1016,7 +1016,7 @@ const ssAdd = topic("g6-ss-add", (r) => {
   const richFirst = r() < 0.5;
   const rich = additive(60, int(r, 5, 7));
   const thin = additive(60, int(r, 1, 2));
-  return listen({ prompt: "Additive synthesis: both tones stack sine waves on a C. Which one was built from MORE harmonics?", options: [soundOpt("a", richFirst ? rich : thin, "Tone A"), soundOpt("b", richFirst ? thin : rich, "Tone B")], answer: richFirst ? "a" : "b", skill: "u:acoustics:harmonics", why: "More harmonics make a brighter, buzzier timbre. Synthesizers build sounds exactly this way." });
+  return listen({ prompt: "Additive synthesis: both tones stack sine waves on a C. Which one was built from more harmonics?", options: [soundOpt("a", richFirst ? rich : thin, "Tone A"), soundOpt("b", richFirst ? thin : rich, "Tone B")], answer: richFirst ? "a" : "b", skill: "u:acoustics:harmonics", why: "More harmonics make a brighter, buzzier timbre. Synthesizers build sounds exactly this way." });
 });
 const BUGLE = [60, 67, 72, 76, 79]; // harmonics 2–6 of a low C
 const ssBugle = topic("g6-ss-bugle", (r) => {
@@ -1420,7 +1420,7 @@ const CQ_SYMBOL_IDEA = idea("Chord symbols", [
 const CQ_ROMAN_IDEA = idea("Roman numerals", [
   frame("Build a triad on every note of a major scale, using only notes from that scale, and you get seven chords.", { show: "chords", romans: ROMAN_MAJOR, tonic: 60, scale: "major" }, progression(ROMAN_MAJOR, 60, "major", { bpm: 100, per: 1, style: "block" })),
   frame("Roman numerals name them by scale degree: I ii iii IV V vi vii°. Uppercase = major, lowercase = minor, ° = diminished.", { show: "chords", romans: ROMAN_MAJOR, tonic: 60, scale: "major" }),
-  frame("The pattern is the same in EVERY major key. In G major: I = G, IV = C, V = D, vi = Em.", { show: "chords", romans: ["I", "IV", "V", "vi"], tonic: 67, scale: "major" }, progression(["I", "IV", "V", "vi"], 55, "major", { bpm: 92, per: 2, style: "block" })),
+  frame("The pattern is the same in every major key. In G major: I = G, IV = C, V = D, vi = Em.", { show: "chords", romans: ["I", "IV", "V", "vi"], tonic: 67, scale: "major" }, progression(["I", "IV", "V", "vi"], 55, "major", { bpm: 92, per: 2, style: "block" })),
   frame("I, IV and V are the three major chords. Together they can harmonize thousands of songs.", { show: "chords", romans: ["I", "IV", "V", "I"], tonic: 60, scale: "major" }, progression(["I", "IV", "V", "I"], 60, "major", { bpm: 96, per: 2, style: "strum", inst: "guitar", bass: true })),
   frame("Add vi and you get the four chords behind countless pop hits: I–V–vi–IV.", { show: "chords", romans: ["I", "V", "vi", "IV"], tonic: 60, scale: "major" }, progression(["I", "V", "vi", "IV"], 60, "major", { bpm: 100, per: 4, style: "strum", inst: "guitar", bass: true, drums: "pop" })),
 ], "u:progression:idea");
@@ -1827,7 +1827,7 @@ const prSection = topic("g6-pr-section", (r) => {
 const prDrop = topic("g6-pr-drop", (r) => {
   const order = shuffle(r, ["drop", "build", "break"]);
   const sound: Record<string, () => Score> = { drop: theDrop, build: buildUp, break: breakdown };
-  return listen({ prompt: "Dance-music sections: which clip is the DROP?", options: order.map((id, i) => soundOpt(id, sound[id](), `Clip ${"ABC"[i]}`)), answer: "drop", skill: "u:production:arrangement", why: "The build-up rises (snare rolls speeding up), the breakdown strips the beat away, and the drop slams back in with the full beat, bass and hook." });
+  return listen({ prompt: "Dance-music sections: which clip is the drop?", options: order.map((id, i) => soundOpt(id, sound[id](), `Clip ${"ABC"[i]}`)), answer: "drop", skill: "u:production:arrangement", why: "The build-up rises (snare rolls speeding up), the breakdown strips the beat away, and the drop slams back in with the full beat, bass and hook." });
 });
 const prMix = topic("g6-pr-mix", (r, d) => {
   const v = int(r, 0, d < 0.5 ? 1 : 2);

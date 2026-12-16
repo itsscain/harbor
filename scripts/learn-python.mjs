@@ -325,7 +325,7 @@ function answerFrom(q, out) {
   if (/^What does this print/.test(q)) return out.join("\n");
   const times = q.match(/^How many times does it print "(.*)"\?$/);
   if (times) return String(out.filter((o) => o === times[1]).length);
-  if (q === "What is the LAST number it prints?") return out[out.length - 1];
+  if (q === "What is the last number it prints?") return out[out.length - 1];
   if (q === "How many stars does it print?") return String(out.filter((o) => o === "*").length);
   if (q === "How many numbers does it print?") return String(out.length);
   return undefined;

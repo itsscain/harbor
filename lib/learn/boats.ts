@@ -32,14 +32,14 @@ export type ShopItem = {
 
 export const SHOP: ShopItem[] = [
   // ── Boats: the upgrades ──
-  { id: "boat-sloop", slot: "boat", name: "Little Sloop", price: 0, model: "sloop", blurb: "Your first boat — small and quick!" },
+  { id: "boat-sloop", slot: "boat", name: "Little Sloop", price: 0, model: "sloop", blurb: "Your first boat, small and quick." },
   { id: "boat-catamaran", slot: "boat", name: "Catamaran", price: 300, level: 2, model: "catamaran", blurb: "Two hulls make it super steady." },
-  { id: "boat-tug", slot: "boat", name: "Tug Toot", price: 450, level: 3, model: "tug", blurb: "Small but mighty. Toot toot!" },
-  { id: "boat-schooner", slot: "boat", name: "Schooner", price: 650, level: 4, model: "schooner", blurb: "Two masts — double the sails!" },
+  { id: "boat-tug", slot: "boat", name: "Tug Toot", price: 450, level: 3, model: "tug", blurb: "Small but mighty. Toot toot." },
+  { id: "boat-schooner", slot: "boat", name: "Schooner", price: 650, level: 4, model: "schooner", blurb: "Two masts, twice the sails." },
   { id: "boat-paddle", slot: "boat", name: "Paddle Steamer", price: 800, level: 5, model: "paddle", blurb: "Its big wheel turns as it goes." },
-  { id: "boat-viking", slot: "boat", name: "Longship", price: 1000, level: 6, model: "viking", blurb: "Row, row! Shields along the side." },
-  { id: "boat-duck", slot: "boat", name: "Rubber Ducky", price: 1200, level: 7, model: "duck", blurb: "Squeak! The silliest ship at sea." },
-  { id: "boat-galleon", slot: "boat", name: "Galleon", price: 1500, level: 8, model: "galleon", blurb: "Three masts. A real tall ship!" },
+  { id: "boat-viking", slot: "boat", name: "Longship", price: 1000, level: 6, model: "viking", blurb: "Row, row. Shields along the side." },
+  { id: "boat-duck", slot: "boat", name: "Rubber Ducky", price: 1200, level: 7, model: "duck", blurb: "Squeak. The silliest ship at sea." },
+  { id: "boat-galleon", slot: "boat", name: "Galleon", price: 1500, level: 8, model: "galleon", blurb: "Three masts. A real tall ship." },
   // ── Hull colors ──
   { id: "hull-coral", slot: "hull", name: "Coral Red", price: 0, color: "#ff7363" },
   { id: "hull-sky", slot: "hull", name: "Sky Blue", price: 60, color: "#1cb0f6" },

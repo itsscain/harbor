@@ -19,13 +19,13 @@ export function ModeSwitch({ mode, onChange, tone, badge }: { mode: WallMode; on
         onClick={() => !on && onChange(m)}
         className={cn(
           "kiosk-tap relative z-[1] flex h-12 items-center justify-center gap-2 rounded-full px-4 font-display text-[17px] font-bold transition-colors duration-500 sm:px-6",
-          on ? (light ? "text-[var(--l-ink)]" : "text-[#0c2233]") : light ? "text-white" : "text-ktext/80",
+          on ? "text-[#0c2233]" : light ? "text-[#edf3fa]/85" : "text-ktext/80",
         )}
       >
         {icon}
         {label}
         {m === "learn" && badge && !on && (
-          <span className={cn("absolute flex items-center justify-center rounded-full bg-[#ffc83d] font-display font-extrabold text-[#5a3b00]", badge === "dot" ? "right-2.5 top-2.5 h-2.5 w-2.5" : cn("-right-1 -top-1 h-6 min-w-6 px-1.5 text-sm ring-2", light ? "ring-white" : "ring-[#0c2233]"))}>
+          <span className={cn("absolute flex items-center justify-center rounded-full bg-[#f6c453] font-display font-extrabold text-[#4a3200]", badge === "dot" ? "right-2.5 top-2.5 h-2.5 w-2.5" : "-right-1 -top-1 h-6 min-w-6 px-1.5 text-sm ring-2 ring-[#0c2233]")}>
             {badge === "dot" ? "" : badge}
           </span>
         )}
@@ -33,11 +33,11 @@ export function ModeSwitch({ mode, onChange, tone, badge }: { mode: WallMode; on
     );
   };
   return (
-    <div role="tablist" aria-label="My Day or Learn" className={cn("relative grid grid-cols-2 items-center rounded-full p-1", light ? "bg-white/30 shadow-[inset_0_2px_0_rgba(0,40,80,0.12)]" : "bg-white/12 ring-1 ring-white/10")}>
+    <div role="tablist" aria-label="My Day or Learn" className="relative grid grid-cols-2 items-center rounded-full bg-white/12 p-1 ring-1 ring-white/10">
       {/* sliding pill */}
       <span
         aria-hidden
-        className={cn("absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full transition-transform duration-[520ms] ease-[var(--spring-soft)]", light ? "bg-white shadow-[0_3px_0_rgba(0,40,80,0.15)]" : "bg-white")}
+        className="absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full bg-[#f4f7fb] transition-transform duration-[520ms] ease-[var(--spring-soft)]"
         style={{ left: 4, transform: mode === "learn" ? "translateX(100%)" : "none" }}
       />
       {seg("day", <Sun className="h-5 w-5" strokeWidth={2.6} />, "My Day")}

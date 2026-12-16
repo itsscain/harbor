@@ -360,5 +360,5 @@ export const barFull = (cells: string[], m: Meter) => near(cellsBeats(cells), ba
 // ── Colors ───────────────────────────────────────────────────────────────────────────────────
 /** One color per pitch class (like classroom boomwhackers: C red, D orange, E yellow, F green,
  *  G teal, A purple, B pink). Sharps sit between their neighbors. */
-export const NOTE_COLORS = ["#ff4d4d", "#ff7a3d", "#ff9f1c", "#ffc21a", "#ffd93d", "#8ad43f", "#3ccf6e", "#1fb8a8", "#1c9cf0", "#7b5cff", "#b45cff", "#ff5cb8"];
+export const NOTE_COLORS = ["#ef5d56", "#f27a4c", "#f69a3c", "#f6b53c", "#f8d257", "#8fcb55", "#46c37f", "#27b2a4", "#3f9bea", "#8268f2", "#ad68ee", "#ec68b0"];
 export const noteColor = (m: number) => NOTE_COLORS[pcOf(m)];

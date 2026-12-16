@@ -9,18 +9,18 @@ export type Sticker = { id: string; emoji: string; name: string; rarity: Rarity;
 export type StickerSet = { id: string; name: string; emoji: string; color: string };
 
 export const SETS: StickerSet[] = [
-  { id: "ocean", name: "Ocean Friends", emoji: "🐠", color: "#1cb0f6" },
-  { id: "legends", name: "Sea Legends", emoji: "🐉", color: "#8b6cff" },
-  { id: "dino", name: "Dino Island", emoji: "🦕", color: "#3ccf6e" },
+  { id: "ocean", name: "Ocean Friends", emoji: "🐠", color: "#48a8f5" },
+  { id: "legends", name: "Sea Legends", emoji: "🐉", color: "#9278f9" },
+  { id: "dino", name: "Dino Island", emoji: "🦕", color: "#3bcf8e" },
   { id: "space", name: "Space Voyage", emoji: "🚀", color: "#4c5bd4" },
   { id: "garden", name: "Bug Garden", emoji: "🐞", color: "#7cc54b" },
-  { id: "snacks", name: "Snack Shack", emoji: "🍩", color: "#ff9149" },
-  { id: "wheels", name: "Things That Go", emoji: "🚒", color: "#ff7363" },
+  { id: "snacks", name: "Snack Shack", emoji: "🍩", color: "#f99b5b" },
+  { id: "wheels", name: "Things That Go", emoji: "🚒", color: "#f57a67" },
   { id: "jungle", name: "Jungle Trek", emoji: "🦁", color: "#e0a21a" },
   { id: "farm", name: "Happy Farm", emoji: "🐮", color: "#c97733" },
   { id: "magic", name: "Magic Kingdom", emoji: "🦄", color: "#e05fb0" },
   { id: "sky", name: "Sky & Weather", emoji: "🌈", color: "#4cc3f0" },
-  { id: "sports", name: "Game Day", emoji: "⚽", color: "#22c59b" },
+  { id: "sports", name: "Game Day", emoji: "⚽", color: "#2fbfa0" },
 ];
 
 const st = (set: string, rarity: Rarity, list: [string, string, string][]): Sticker[] => list.map(([id, emoji, name]) => ({ id, emoji, name, rarity, set }));
@@ -90,8 +90,8 @@ export const STICKERS: Sticker[] = [
 export const STICKER_BY_ID = new Map(STICKERS.map((s) => [s.id, s]));
 export const SET_BY_ID = new Map(SETS.map((s) => [s.id, s]));
 export const stickersInSet = (set: string) => STICKERS.filter((s) => s.set === set);
-export const RARITY_COLOR: Record<Rarity, string> = { common: "#1cb0f6", rare: "#22c59b", epic: "#8b6cff", legendary: "#ffc83d" };
-export const RARITY_LABEL: Record<Rarity, string> = { common: "Sticker", rare: "Rare!", epic: "Epic!", legendary: "Legendary!" };
+export const RARITY_COLOR: Record<Rarity, string> = { common: "#48a8f5", rare: "#2fbfa0", epic: "#9278f9", legendary: "#f6c453" };
+export const RARITY_LABEL: Record<Rarity, string> = { common: "Sticker", rare: "Rare", epic: "Epic", legendary: "Legendary" };
 
 /** Stored sticker ids may carry a shiny marker: "shark*". */
 export const isShiny = (id: string) => id.endsWith("*");

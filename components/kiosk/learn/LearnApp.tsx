@@ -3,10 +3,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { useKiosk } from "../useKiosk";
 import type { KioskChild } from "@/lib/kiosk/types";
+import { cn } from "@/lib/cn";
+import { useWallPrefs } from "@/lib/kiosk/wallPrefs";
 import { bandOf, type LearnResult, type Lesson, type SubjectId } from "@/lib/learn/types";
 import { COURSES, lessonById, levelLabel, mixedPractice, nextLessonFor, practiceLesson, unitById } from "@/lib/learn/curriculum";
 import { albumProgress, pickSticker, type ChestKind } from "@/lib/learn/stickers";
-import { levelName, levelOf, mergeKid, starsFor, streakFrom, xpFor } from "@/lib/learn/progress";
+import { mergeKid, starsFor, streakFrom, xpFor } from "@/lib/learn/progress";
 import { SHELLS, equipItem, shellsForLesson, type BoatLook, type ShopItem } from "@/lib/learn/meta";
 import { voiceLevelFor, SAY } from "@/lib/learn/script";
 import { prefetchLibrary, say, stopVoice } from "@/lib/learn/audio";
@@ -66,7 +68,7 @@ export function LearnApp({
   kiosk,
   child,
   accent,
-  reduced,
+  reduced: lessMotion,
   sound,
   intensity,
   header,
@@ -100,6 +102,9 @@ export function LearnApp({
     const lesson = l && picked.length ? { ...l, activities: picked } : l;
     return lesson ? { s: "lesson", lesson, playId: "preview", back: { s: "home" } } : { s: "home" };
   });
+  // The kid's own "less movement" setting, or the whole wall set to Still.
+  const wallStill = useWallPrefs().motion === "still";
+  const reduced = lessMotion || wallStill;
   const [greeted, setGreeted] = useState(false);
   const [chestOpen, setChestOpen] = useState(false);
   const state = kiosk.state;
@@ -235,7 +240,6 @@ export function LearnApp({
       newSticker,
       xpBefore: kid.xp,
       xpGain,
-      levelNames: [levelName(levelOf(kid.xp)), levelName(levelOf(kid.xp + xpGain))],
       goal: { before: kid.todayCount, after: kid.todayCount + 1, target: profile.daily_goal },
       streak: { before: kid.streak, after: streakFrom([todayKey, ...kid.days], todayKey) },
       wallStars: starsForLesson(view, stars),
@@ -370,7 +374,7 @@ export function LearnApp({
   } else if (screen.s === "shop") {
     body = <Shipyard look={look} owned={kid.owned} shells={kid.shells} level={kid.level} reduced={reduced} onBack={() => setScreen({ s: "home" })} onBuy={buy} onEquip={equip} onSail={() => !funPaused && setScreen({ s: "sail" })} sailPaused={funPaused} />;
   } else if (screen.s === "sail") {
-    body = <SailMode look={look} onBack={() => setScreen({ s: "shop" })} />;
+    body = <SailMode look={look} reduced={reduced} onBack={() => setScreen({ s: "shop" })} />;
   } else if (screen.s === "lesson") {
     const here = screen;
     body = (
@@ -413,7 +417,7 @@ export function LearnApp({
   }
 
   return (
-    <div className="learn-root relative min-h-dvh" data-tone={tone} data-reduced={reduced ? "true" : undefined}>
+    <div className={cn("learn-root relative min-h-dvh", screen.s === "studio" && "flex flex-col")} data-tone={tone} data-reduced={reduced ? "true" : undefined}>
       {header}
       {body}
       {chestOpen && <DailyChest ready={chestReady} prize={prize} accent={accent} reduced={reduced} onOpen={openChest} onClose={() => setChestOpen(false)} />}

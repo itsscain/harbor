@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Play } from "lucide-react";
+import { ArrowRight, Check, Play, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { FactoryRule } from "@/lib/learn/types";
 import { condTest, factoryWins, route } from "@/lib/learn/codelab";
@@ -113,23 +113,23 @@ export function FactoryAct({ act, fx, onDone }: ActProps<"factory">) {
     <div className="flex w-full max-w-[1180px] flex-col gap-4">
       <PromptRow parts={[act.prompt]}>{act.prompt}</PromptRow>
       {/* The factory floor: belt → sensor → bins */}
-      <div className="flex w-full flex-col items-center gap-3 rounded-[28px] bg-gradient-to-b from-[#e2e8f0] to-[#cbd5e1] p-4 shadow-[0_8px_0_rgba(0,40,80,0.16)]">
+      <div className="l-panel flex w-full flex-col items-center gap-3 !rounded-[30px] p-4" data-flat>
         <div className="flex w-full items-center gap-3">
-          <div className="relative flex min-h-[86px] flex-1 items-center gap-2 overflow-hidden rounded-2xl bg-[#475569] px-3 py-2" style={{ backgroundImage: "repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 18px, transparent 18px 36px)" }}>
+          <div className="relative flex min-h-[86px] flex-1 items-center gap-2 overflow-hidden rounded-[20px] bg-[#0b1524] px-3 py-2 shadow-[inset_0_0_0_1px_rgba(214,228,245,0.1)]" style={{ backgroundImage: "repeating-linear-gradient(90deg, rgba(214,228,245,0.06) 0 18px, transparent 18px 36px)" }}>
             {waiting.map((it) => (
-              <span key={it.id} className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[0_4px_0_rgba(0,0,0,0.25)] transition-all duration-300", act.items[cur]?.id === it.id && "-translate-y-1 scale-110 ring-[5px] ring-[var(--l-gold)]")} title={it.name}>
+              <span key={it.id} className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] bg-white transition-all duration-300", act.items[cur]?.id === it.id && "-translate-y-1 scale-110 ring-[3px] ring-[var(--l-gold)]")} title={it.name}>
                 <GlyphRow s={it.emoji} size={50} />
               </span>
             ))}
           </div>
-          <span className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#1e293b] shadow-[0_4px_0_rgba(0,0,0,0.3)]", line && (line.yes ? "ring-[5px] ring-[#22c55e]" : "ring-[5px] ring-[#ef4444]"))}>
+          <span className={cn("flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#22304a] shadow-[inset_0_0_0_1px_rgba(214,228,245,0.2)] transition-shadow", line && (line.yes ? "ring-[4px] ring-[var(--l-green)]" : "ring-[4px] ring-[var(--l-coral)]"))}>
             <Glyph e="📡" size={44} />
           </span>
         </div>
         <div className="flex w-full flex-wrap justify-center gap-3">
           {act.bins.map((b) => (
-            <div key={b.id} className="flex min-w-[160px] flex-1 flex-col items-center gap-1 rounded-2xl border-[4px] border-white/80 bg-white/60 p-2">
-              <span className="font-display text-lg font-extrabold text-[var(--l-ink)]">
+            <div key={b.id} className="flex min-w-[160px] flex-1 flex-col items-center gap-1 rounded-[20px] bg-[rgba(214,228,245,0.06)] p-2.5 shadow-[inset_0_0_0_1.5px_rgba(214,228,245,0.16)]">
+              <span className="font-display text-[18px] font-bold text-[var(--l-ink)]">
                 <GlyphRow s={b.emoji} size={30} className="mr-1 align-[-0.3em]" />
                 {b.label}
               </span>
@@ -149,26 +149,29 @@ export function FactoryAct({ act, fx, onDone }: ActProps<"factory">) {
       </div>
 
       {/* The rule */}
-      <div className="flex w-full flex-col gap-2 rounded-[26px] bg-white/95 p-4 shadow-[0_8px_0_rgba(0,40,80,0.16)]">
-        <span className="font-display text-lg font-extrabold text-[var(--l-ink-2)]"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> For each thing on the belt:</span>
+      {/* (The rule on the left, Run beside it: the whole factory stays on one screen.) */}
+      <div className="l-panel l-console w-full !flex-row flex-wrap items-end !gap-4 !p-4" data-flat>
+        <div className="flex min-w-[min(100%,520px)] flex-1 flex-col gap-1.5">
+        <span className="flex items-center gap-2 font-display text-[18px] font-bold text-[var(--l-ink-2)]"><Glyph e="🔁" size={24} /> For each thing on the belt</span>
         {rules.map((r, k) => (
           <RuleRow key={k} lead={k === 0 ? "IF" : "ELSE IF"} active={line?.i === k ? line.yes : null}>
             <Pick onClick={() => setCond(k)} disabled={!editing} empty={!r.cond} tone="violet">
-              <WithGlyphs text={r.cond ? `${condOf(r.cond)?.icon} ${condOf(r.cond)?.label}` : "tap to pick ❓"} />
+              <WithGlyphs text={r.cond ? `${condOf(r.cond)?.icon} ${condOf(r.cond)?.label}` : "Pick a test"} />
             </Pick>
-            <span className="font-display text-2xl font-extrabold text-[var(--l-ink)]">→</span>
+            <ArrowRight className="h-6 w-6 shrink-0 text-[var(--l-ink-2)]" strokeWidth={2.8} aria-label="goes to" />
             <Pick onClick={() => setBin(k)} disabled={!editing} empty={!r.bin} tone="teal">
-              <WithGlyphs text={r.bin ? `${binOf(r.bin)?.emoji} ${binOf(r.bin)?.label}` : "pick a bin 📦"} />
+              <WithGlyphs text={r.bin ? `${binOf(r.bin)?.emoji} ${binOf(r.bin)?.label}` : "Pick a bin"} />
             </Pick>
           </RuleRow>
         ))}
         <RuleRow lead="ELSE" active={line?.i === -1 ? true : null}>
           <Pick onClick={() => setBin(-1)} disabled={!editing} empty={!elseBin} tone="teal">
-            <WithGlyphs text={elseBin ? `${binOf(elseBin)?.emoji} ${binOf(elseBin)?.label}` : "pick a bin 📦"} />
+            <WithGlyphs text={elseBin ? `${binOf(elseBin)?.emoji} ${binOf(elseBin)?.label}` : "Pick a bin"} />
           </Pick>
         </RuleRow>
-        <Chunk tone="green" disabled={!editing || !ready} onClick={run} className={cn("mt-1 flex h-16 items-center justify-center gap-2 font-display text-2xl font-extrabold", editing && ready && "l-pulse")}>
-          <Play className="h-8 w-8 fill-current" /> {phase === "oops" ? "Run it again" : "Run the factory"}
+        </div>
+        <Chunk tone="green" disabled={!editing || !ready} onClick={run} className={cn("flex h-16 grow items-center justify-center gap-2.5 rounded-full px-8 font-display text-[21px] font-extrabold sm:grow-0", editing && ready && "l-pulse", !ready && "opacity-60")}>
+          <Play className="h-6 w-6 fill-current" strokeWidth={0} /> {phase === "oops" ? "Run it again" : "Run the factory"}
         </Chunk>
       </div>
     </div>
@@ -177,17 +180,17 @@ export function FactoryAct({ act, fx, onDone }: ActProps<"factory">) {
 
 function RuleRow({ lead, active, children }: { lead: string; active: boolean | null; children: React.ReactNode }) {
   return (
-    <div className={cn("flex flex-wrap items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors", active === true && "bg-[#dcfce7]", active === false && "bg-[#fee2e2]")}>
-      <span className="w-[110px] font-display text-xl font-extrabold text-[#7e22ce]">{lead}</span>
+    <div className={cn("flex flex-wrap items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors", active === true && "bg-[var(--l-green)]/20", active === false && "bg-[var(--l-coral)]/20")}>
+      <span className="w-[110px] font-mono text-[20px] font-bold text-[var(--l-violet-ink)]">{lead}</span>
       {children}
-      {active !== null && <span className="l-pop-in text-2xl">{active ? "✓" : "✗"}</span>}
+      {active !== null && <span className="l-pop-in">{active ? <Check className="h-6 w-6 text-[var(--l-green-ink)]" strokeWidth={3} /> : <X className="h-6 w-6 text-[var(--l-coral-ink)]" strokeWidth={3} />}</span>}
     </div>
   );
 }
 
 function Pick({ children, onClick, disabled, empty, tone }: { children: React.ReactNode; onClick: () => void; disabled: boolean; empty: boolean; tone: "violet" | "teal" }) {
   return (
-    <Chunk tone={empty ? "white" : tone} disabled={disabled} onClick={onClick} className={cn("flex h-14 items-center px-4 font-display text-lg font-extrabold", empty && "border-[3px] border-dashed border-[var(--l-line)] text-[var(--l-ink-2)]")}>
+    <Chunk tone={empty ? "glass" : tone} disabled={disabled} onClick={onClick} className={cn("flex h-14 items-center rounded-[16px] px-5 font-display text-[18px] font-bold", empty && "outline-dashed outline-2 -outline-offset-2 outline-[rgba(214,228,245,0.4)]")}>
       {children}
     </Chunk>
   );

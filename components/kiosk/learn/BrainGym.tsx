@@ -2,14 +2,15 @@
 
 import { Glyph, GlyphRow, WithGlyphs } from "./art/Glyph";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { Medal, Play, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Band } from "@/lib/learn/types";
 import { SAY } from "@/lib/learn/script";
 import { say } from "@/lib/learn/audio";
 import { note, sfx, buzz } from "@/lib/learn/sfx";
 import { Shape } from "./acts/Visual";
-import { Chunk, ShellIcon } from "./kit";
+import { GameBoard, GameHud, GameTopic } from "./GameHud";
+import { Chunk, LearnHead, ShellIcon } from "./kit";
 import { AnimalGroups, BiggerWins, BinaryBlitz, BugSquash, CoinCounter, LoopSpotter, MakeTen, NumberHop, Opposites, PySpeed, RhymeTime, RobotPath, SinkFloat, WordRocket } from "./ArcadeGames";
 import { NoteNinja, PitchPirates, RhythmRush, SimonSea } from "./music/games/MusicGames";
 
@@ -35,27 +36,27 @@ export const ARCADE_CATS: { id: ArcadeCat; label: string; emoji: string }[] = [
 ];
 export const GYM: { id: GymGame; cat: ArcadeCat; name: string; emoji: string; skill: string; how: string; /** How it plays for the youngest, when that's different (said and shown). */ howLittle?: string; introLittle?: string; color: string; intro: string; bands?: Band[] }[] = [
   { id: "lights", cat: "brain", name: "Lighthouse Lights", emoji: "💡", skill: "Memory", how: "Watch the lights flash, then tap them in the same order.", color: "#ffc83d", intro: SAY.gymLights },
-  { id: "fish", cat: "brain", name: "Fish or Shark?", emoji: "🐟", skill: "Focus", how: "Tap every fish — but DON'T tap the sharks!", color: "#1cb0f6", intro: SAY.gymFish },
-  { id: "switch", cat: "brain", name: "Switch!", emoji: "🔀", skill: "Flexible thinking", how: "Sort each card by color or by shape. Watch the rule — it switches!", color: "#8b6cff", intro: SAY.gymSwitch },
-  { id: "count", cat: "brain", name: "Quick Count", emoji: "⚡", skill: "Number sense", how: "How many? Look fast — then tap the answer.", color: "#3ccf6e", intro: SAY.gymCount },
+  { id: "fish", cat: "brain", name: "Fish or Shark?", emoji: "🐟", skill: "Focus", how: "Tap every fish. Leave the sharks alone.", color: "#1cb0f6", intro: SAY.gymFish },
+  { id: "switch", cat: "brain", name: "Switch", emoji: "🔀", skill: "Flexible thinking", how: "Sort each card by color or by shape. Watch the rule: it switches.", color: "#8b6cff", intro: SAY.gymSwitch },
+  { id: "count", cat: "brain", name: "Quick Count", emoji: "⚡", skill: "Number sense", how: "How many? Look fast, then tap the answer.", color: "#3ccf6e", intro: SAY.gymCount },
   { id: "grid", cat: "brain", name: "Star Grid", emoji: "✨", skill: "Picture memory", how: "Remember where the stars light up, then tap those spots.", color: "#ff9149", intro: SAY.gymGrid },
   { id: "ten", cat: "numbers", name: "Make Ten", emoji: "🔟", skill: "Number bonds", how: "Tap two bubbles that add up to the goal number.", color: "#ff6aa2", intro: SAY.gameTen },
-  { id: "bigger", cat: "numbers", name: "Bigger Wins", emoji: "⚖️", skill: "Comparing", how: "Two numbers — tap the bigger one, fast!", color: "#8b6cff", intro: SAY.gameBigger },
+  { id: "bigger", cat: "numbers", name: "Bigger Wins", emoji: "⚖️", skill: "Comparing", how: "Two numbers. Tap the bigger one, fast.", color: "#8b6cff", intro: SAY.gameBigger },
   { id: "hop", cat: "numbers", name: "Number Line Hop", emoji: "📏", skill: "Estimation", how: "Tap where the number belongs on the line. Closer = more stars.", color: "#22c59b", intro: SAY.gameHop },
   { id: "coins", cat: "numbers", name: "Coin Counter", emoji: "🪙", skill: "Money", how: "Count the coins and tap the total.", color: "#ffc83d", intro: SAY.gameCoins },
   { id: "rocket", cat: "words", name: "Word Rocket", emoji: "🚀", skill: "Reading", how: "Listen to the word, then tap the right rocket.", color: "#1cb0f6", intro: SAY.gameRocket },
   { id: "rhyme", cat: "words", name: "Rhyme Time", emoji: "🎵", skill: "Rhyming", how: "Tap every picture that rhymes with the word.", color: "#ff9149", intro: SAY.gameRhyme, bands: ["little", "middle"] },
   { id: "opposites", cat: "words", name: "Opposites", emoji: "🔄", skill: "Vocabulary", how: "Tap the word that means the opposite.", color: "#8b6cff", intro: SAY.gameOpposites, bands: ["middle", "big"] },
   { id: "bits", cat: "code", name: "Binary Blitz", emoji: "💡", skill: "Binary", how: "Turn on lights to make the number. How many can you make?", color: "#ffc83d", intro: SAY.gameBits },
-  { id: "bugsquash", cat: "code", name: "Bug Squash", emoji: "🐞", skill: "Debugging", how: "One arrow in the program is wrong. Find it and squash it!", color: "#ff5d5d", intro: SAY.gameBugs },
-  { id: "robot", cat: "code", name: "Robot Path", emoji: "🤖", skill: "Sequencing", how: "Three programs — which one gets the robot to the star? Trace each step!", color: "#1cb0f6", intro: SAY.gameRobot },
+  { id: "bugsquash", cat: "code", name: "Bug Squash", emoji: "🐞", skill: "Debugging", how: "One arrow in the program is wrong. Find it and squash it.", color: "#ff5d5d", intro: SAY.gameBugs },
+  { id: "robot", cat: "code", name: "Robot Path", emoji: "🤖", skill: "Sequencing", how: "Three programs. Which one gets the robot to the star? Trace each step.", color: "#1cb0f6", intro: SAY.gameRobot },
   { id: "loopspot", cat: "code", name: "Loop Spotter", emoji: "🔁", skill: "Loops", how: "Find the part that repeats. Which loop makes the pattern?", color: "#ff9149", intro: SAY.gameLoops },
-  { id: "pyspeed", cat: "code", name: "Python Speed Run", emoji: "🐍", skill: "Reading code", how: "One line of real Python — tap what it prints. Go fast!", color: "#22c59b", intro: SAY.gamePython, bands: ["big"] },
+  { id: "pyspeed", cat: "code", name: "Python Speed Run", emoji: "🐍", skill: "Reading code", how: "One line of real Python. Tap what it prints, fast.", color: "#22c59b", intro: SAY.gamePython, bands: ["big"] },
   { id: "sinkfloat", cat: "science", name: "Sink or Float?", emoji: "⛵", skill: "Science", how: "Will it sink or float? Decide fast!", color: "#1cb0f6", intro: SAY.gameFloat },
   { id: "animals", cat: "science", name: "Animal Groups", emoji: "🐾", skill: "Life science", how: "Put each animal in its group.", color: "#3ccf6e", intro: SAY.gameAnimals },
-  { id: "rush", cat: "music", name: "Rhythm Rush", emoji: "🥁", skill: "Rhythm", how: "Notes fall to the beat of the song. Tap the drum just as each one reaches the line!", color: "#ff6fb5", intro: SAY.gameRush },
-  { id: "simon", cat: "music", name: "Simon Sea", emoji: "🐚", skill: "Musical memory", how: "Listen to the shells sing, then play their tune back. It grows every round!", color: "#22c59b", intro: SAY.gameSimon },
-  { id: "ninja", cat: "music", name: "Note Ninja", emoji: "🎼", skill: "Reading notes", how: "Name each note on the staff as fast as you can!", howLittle: "A bell rings — tap the bell that sang!", color: "#8b6cff", intro: SAY.gameNinja, introLittle: SAY.gameNinjaLittle },
+  { id: "rush", cat: "music", name: "Rhythm Rush", emoji: "🥁", skill: "Rhythm", how: "Notes fall to the beat of the song. Tap the drum just as each one reaches the line.", color: "#ff6fb5", intro: SAY.gameRush },
+  { id: "simon", cat: "music", name: "Simon Sea", emoji: "🐚", skill: "Musical memory", how: "Listen to the shells sing, then play their tune back. It grows every round.", color: "#22c59b", intro: SAY.gameSimon },
+  { id: "ninja", cat: "music", name: "Note Ninja", emoji: "🎼", skill: "Reading notes", how: "Name each note on the staff as fast as you can.", howLittle: "A bell rings. Tap the bell that sang.", color: "#8b6cff", intro: SAY.gameNinja, introLittle: SAY.gameNinjaLittle },
   { id: "pirates", cat: "music", name: "Pitch Pirates", emoji: "🏴‍☠️", skill: "Pitch", how: "Two chests sing two notes. Was the second one higher or lower?", color: "#ff9149", intro: SAY.gamePitch },
 ];
 export const GYM_PAID_PER_DAY = 3;
@@ -107,20 +108,18 @@ export function BrainGym({ band, bests, paidToday, reduced, onBack, onResult }: 
 
   if (!g)
     return (
-      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-4 pb-10 pt-2 sm:px-6">
-        <div className="flex items-center gap-3">
-          <Chunk tone="white" onClick={() => (sfx("tap"), onBack())} aria-label="Back" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-            <ArrowLeft className="h-7 w-7 text-[var(--l-ink)]" strokeWidth={3} />
-          </Chunk>
-          <div>
-            <p className="font-display text-3xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]"><Glyph e="🕹️" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Game Arcade</p>
-            <p className="font-display text-base font-bold text-white/90">Beat your own best! {paidToday < GYM_PAID_PER_DAY ? `${GYM_PAID_PER_DAY - paidToday} shell round${GYM_PAID_PER_DAY - paidToday === 1 ? "" : "s"} left today` : "Shell rounds done today — play for records!"}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <div className="l-page">
+        <LearnHead
+          onBack={() => (sfx("tap"), onBack())}
+          mark={<Glyph e="🕹️" size={38} />}
+          tone="var(--l-coral)"
+          title="Game Arcade"
+          sub={`Beat your own best. ${paidToday < GYM_PAID_PER_DAY ? `${GYM_PAID_PER_DAY - paidToday} shell round${GYM_PAID_PER_DAY - paidToday === 1 ? "" : "s"} left today` : "Shell rounds are done for today: play for records"}`}
+        />
+        <div className="l-tabs" role="tablist" aria-label="Kinds of games">
           {ARCADE_CATS.map((c) => (
-            <Chunk key={c.id} tone={cat === c.id ? "gold" : "ghost"} onClick={() => (sfx("tap"), setCat(c.id))} className="flex h-14 items-center gap-2 px-5 font-display text-xl font-extrabold">
-              <GlyphRow s={c.emoji ?? ""} size={32} /> {c.label}
+            <Chunk key={c.id} role="tab" aria-selected={cat === c.id} tone={cat === c.id ? "white" : "glass"} onClick={() => (sfx("tap"), setCat(c.id))} className="l-tab">
+              <GlyphRow s={c.emoji ?? ""} size={28} /> {c.label}
             </Chunk>
           ))}
         </div>
@@ -128,27 +127,27 @@ export function BrainGym({ band, bests, paidToday, reduced, onBack, onResult }: 
           {GYM.filter((x) => x.cat === cat && (!x.bands || x.bands.includes(band))).map((x, i) => (
             <Chunk
               key={x.id}
-              tone="white"
+              tone="glass"
               onClick={() => {
                 sfx("pick");
                 setGame(x.id);
                 setPhase("intro");
                 void say(band === "little" && x.introLittle ? x.introLittle : x.intro);
               }}
-              className="l-rise flex flex-col items-start gap-2 p-5 text-left"
-              style={{ animationDelay: `${i * 60}ms` }}
+              className="l-game l-rise"
+              style={{ animationDelay: `${i * 45}ms`, "--tone": x.color } as React.CSSProperties}
             >
-              <span className="flex w-full items-center justify-between">
-                <span className="flex h-[72px] w-[72px] items-center justify-center rounded-[22px] shadow-[inset_0_-4px_0_rgba(0,40,80,0.1)]" style={{ background: `radial-gradient(circle at 35% 28%, #ffffffcc, ${x.color}66)` }}>
-                  <GlyphRow s={x.emoji} size={52} />
+              <span className="flex w-full items-center justify-between gap-3">
+                <span className="l-game__mark">
+                  <GlyphRow s={x.emoji} size={46} />
                 </span>
-                <span className="rounded-full px-3 py-1 font-display text-sm font-extrabold text-white" style={{ background: x.color }}>
-                  {x.skill}
-                </span>
+                <span className="l-game__skill">{x.skill}</span>
               </span>
-              <span className="font-display text-2xl font-extrabold text-[var(--l-ink)]">{x.name}</span>
-              <span className="font-display text-base font-bold leading-snug text-[var(--l-ink-2)]">{band === "little" && x.howLittle ? x.howLittle : x.how}</span>
-              <span className="font-display text-lg font-extrabold text-[var(--l-violet)]"><Glyph e="🏅" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Best: {bests[x.id] ?? "—"}</span>
+              <span className="l-game__name">{x.name}</span>
+              <span className="l-game__how">{band === "little" && x.howLittle ? x.howLittle : x.how}</span>
+              <span className="l-game__best">
+                <Medal className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden /> Best: <b>{bests[x.id] ?? "none yet"}</b>
+              </span>
             </Chunk>
           ))}
         </div>
@@ -157,23 +156,34 @@ export function BrainGym({ band, bests, paidToday, reduced, onBack, onResult }: 
 
   return (
     <div className="fixed inset-0 z-[45] flex flex-col" style={{ background: "var(--l-bg)" }}>
-      <div className="flex items-center gap-3 px-5 pt-4 sm:px-8">
-        <Chunk tone="ghost" onClick={() => (sfx("tap"), setGame(null))} aria-label="Leave the game" className="flex h-14 w-14 items-center justify-center rounded-full" style={{ borderRadius: 999 }}>
-          <ArrowLeft className="h-7 w-7" strokeWidth={3} />
-        </Chunk>
-        <p className="font-display text-3xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">
-          <GlyphRow s={g.emoji} size={44} className="mr-2 align-[-0.4em]" />
-          {g.name}
-        </p>
-        <span className="ml-auto rounded-full bg-white/90 px-4 py-1.5 font-display text-lg font-extrabold text-[var(--l-ink)]"><Glyph e="🏅" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Best {bests[g.id] ?? 0}</span>
+      <div className="px-5 pt-4 sm:px-8">
+        <LearnHead
+          onBack={() => (sfx("tap"), setGame(null))}
+          backLabel="Leave the game"
+          mark={<GlyphRow s={g.emoji} size={38} />}
+          tone={g.color}
+          title={g.name}
+          sub={g.skill}
+          right={
+            <span className="l-pill" role="img" aria-label={`Your best is ${bests[g.id] ?? 0}`}>
+              <Medal className="h-5 w-5 text-[var(--l-gold)]" strokeWidth={2.2} aria-hidden />
+              <span className="text-[18px]" aria-hidden>
+                Best <b className="tabular-nums">{bests[g.id] ?? 0}</b>
+              </span>
+            </span>
+          }
+        />
       </div>
       <div className="flex min-h-0 flex-1 items-center justify-center p-5">
         {phase === "intro" && (
-          <div className="l-pop-in flex max-w-lg flex-col items-center gap-4 rounded-[34px] bg-white p-8 text-center shadow-[0_10px_0_var(--l-line)]">
-            <GlyphRow s={g.emoji ?? ""} size={115} />
-            <p className="text-balance font-display text-2xl font-bold text-[var(--l-ink)]">{band === "little" && g.howLittle ? g.howLittle : g.how}</p>
-            <Chunk tone="green" onClick={() => (sfx("pick"), void say(SAY.ready), setPhase("play"))} className={cn("flex h-20 w-64 items-center justify-center font-display text-3xl font-extrabold", !reduced && "l-pulse")}>
-              Go!
+          <div className="l-pop-in l-panel l-game-card" style={{ "--tone": g.color } as React.CSSProperties}>
+            <span className="l-game-card__mark">
+              <GlyphRow s={g.emoji ?? ""} size={92} />
+            </span>
+            <p className="l-kicker">How to play</p>
+            <p className="text-balance font-display text-[24px] font-bold leading-snug text-[var(--l-ink)]">{band === "little" && g.howLittle ? g.howLittle : g.how}</p>
+            <Chunk tone="green" onClick={() => (sfx("pick"), void say(SAY.ready), setPhase("play"))} className="mt-1 flex h-[68px] w-64 items-center justify-center gap-2 rounded-full font-display text-[26px] font-extrabold">
+              <Play className="h-6 w-6 fill-current" strokeWidth={0} aria-hidden /> Play
             </Chunk>
           </div>
         )}
@@ -201,20 +211,26 @@ export function BrainGym({ band, bests, paidToday, reduced, onBack, onResult }: 
         {phase === "play" && g.id === "ninja" && <NoteNinja band={band} onEnd={finish} />}
         {phase === "play" && g.id === "pirates" && <PitchPirates band={band} onEnd={finish} />}
         {phase === "done" && (
-          <div className="l-pop-in flex max-w-lg flex-col items-center gap-4 rounded-[34px] bg-white p-8 text-center shadow-[0_10px_0_var(--l-line)]">
-            <p className="font-display text-xl font-extrabold uppercase tracking-wide text-[var(--l-ink-2)]">Your score</p>
-            <p className="font-display text-[80px] font-extrabold leading-none text-[var(--l-ink)]">{score}</p>
-            {score > (bests[g.id] ?? 0) ? <p className="l-pop-in rounded-full bg-[var(--l-gold)] px-5 py-2 font-display text-2xl font-extrabold text-[#5a3b00]"><Glyph e="🏆" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> New record!</p> : <p className="font-display text-lg font-bold text-[var(--l-ink-2)]">{bests[g.id] ? `Your best is ${bests[g.id]}. Try again to beat it!` : "Play again to get your first points!"}</p>}
+          <div className="l-pop-in l-panel l-game-card" style={{ "--tone": g.color } as React.CSSProperties}>
+            <p className="l-kicker">Your score</p>
+            <p className="font-display text-[88px] font-extrabold leading-none tabular-nums text-[var(--l-ink)]">{score}</p>
+            {score > (bests[g.id] ?? 0) ? (
+              <p className="l-pop-in flex items-center gap-2 rounded-full bg-[var(--l-gold)] px-5 py-2 font-display text-[22px] font-extrabold text-[#4a3200]">
+                <Medal className="h-6 w-6" strokeWidth={2.4} aria-hidden /> New record
+              </p>
+            ) : (
+              <p className="font-display text-[18px] font-semibold text-[var(--l-ink-2)]">{bests[g.id] ? `Your best is ${bests[g.id]}. Try again to beat it.` : "Play again to get your first points."}</p>
+            )}
             {paid > 0 && (
               <p className="flex items-center gap-2 font-display text-2xl font-extrabold text-[var(--l-ink)]">
                 <ShellIcon size={32} /> +{paid} shells
               </p>
             )}
             <div className="flex gap-3">
-              <Chunk tone="green" onClick={() => (sfx("pick"), setPhase("play"))} className="flex h-16 items-center px-8 font-display text-2xl font-extrabold">
-                Play again
+              <Chunk tone="green" onClick={() => (sfx("pick"), setPhase("play"))} className="flex h-16 items-center gap-2 rounded-full px-8 font-display text-[22px] font-extrabold">
+                <RotateCcw className="h-5 w-5" strokeWidth={2.6} aria-hidden /> Play again
               </Chunk>
-              <Chunk tone="white" onClick={() => (sfx("tap"), setGame(null))} className="flex h-16 items-center px-6 font-display text-xl font-bold text-[var(--l-ink)]">
+              <Chunk tone="glass" onClick={() => (sfx("tap"), setGame(null))} className="flex h-16 items-center rounded-full px-6 font-display text-[19px] font-bold">
                 Other games
               </Chunk>
             </div>
@@ -246,14 +262,6 @@ export function useClock(seconds: number, onEnd: () => void) {
   }, [seconds]);
   return left;
 }
-export function ClockBar({ left, total }: { left: number; total: number }) {
-  return (
-    <div className="h-4 w-full max-w-[720px] overflow-hidden rounded-full bg-white/25">
-      <div className={cn("h-full rounded-full transition-[width] duration-100", left < 8 ? "bg-[var(--l-coral)]" : "bg-[var(--l-gold)]")} style={{ width: `${(left / total) * 100}%` }} />
-    </div>
-  );
-}
-
 // ── Lighthouse Lights: copy a growing sequence ─────────────────────────────────────────────
 const LIGHTS = [
   { c: "#ff5d5d", n: "C" },
@@ -301,14 +309,17 @@ function Lights({ band, onEnd }: { band: Band; onEnd: (score: number) => void })
     } else setPos(pos + 1);
   };
   return (
-    <div className="flex flex-col items-center gap-6">
-      <p className="font-display text-3xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]"><WithGlyphs text={showing ? "👀 Watch…" : "👆 Your turn!"} size={44} /></p>
+    <div className="l-run gap-4">
+      <GameHud score={best}>
+        <GameTopic e={showing ? "👀" : "👆"}>{showing ? "Watch the lights" : "Your turn"}</GameTopic>
+      </GameHud>
+      <GameBoard>
       <div className="grid grid-cols-2 gap-5">
         {LIGHTS.map((l, k) => (
-          <button key={k} type="button" onClick={() => tap(k)} className="h-[170px] w-[170px] rounded-[40px] transition-all duration-150" style={{ background: l.c, opacity: lit === k ? 1 : 0.45, transform: lit === k ? "scale(1.06)" : "none", boxShadow: lit === k ? `0 0 40px 10px ${l.c}, 0 8px 0 rgba(0,0,0,0.2)` : "0 8px 0 rgba(0,0,0,0.2)" }} aria-label={`Light ${k + 1}`} />
+          <button key={k} type="button" onClick={() => tap(k)} className="h-[186px] w-[186px] rounded-[44px] transition-all duration-150" style={{ background: lit === k ? `radial-gradient(circle at 50% 38%, color-mix(in srgb, #ffffff 46%, ${l.c}), ${l.c} 72%)` : `linear-gradient(180deg, color-mix(in srgb, ${l.c} 48%, #0d1829), color-mix(in srgb, ${l.c} 34%, #0d1829))`, transform: lit === k ? "scale(1.05)" : "none", boxShadow: lit === k ? `0 0 60px 8px color-mix(in srgb, ${l.c} 70%, transparent)` : "0 8px 0 rgba(0,0,0,0.2)" }} aria-label={`Light ${k + 1}`} />
         ))}
       </div>
-      <p className="font-display text-2xl font-extrabold text-white">Score: {best}</p>
+      </GameBoard>
     </div>
   );
 }
@@ -358,9 +369,10 @@ function FishShark({ band, reduced, onEnd }: { band: Band; reduced: boolean; onE
     setFlash({ id: p.id, ok: !p.shark });
   };
   return (
-    <div className="flex h-full w-full max-w-[1000px] flex-col items-center gap-3">
-      <ClockBar left={left} total={total} />
-      <p className="font-display text-2xl font-extrabold text-white">Score: {score}</p>
+    <div className="flex h-full w-full max-w-[1040px] flex-col items-center gap-5">
+      <GameHud score={score} left={left} total={total} flash={flash ? { ok: flash.ok, k: flash.id } : null}>
+        <GameTopic e="🐟">Tap the fish, not the sharks</GameTopic>
+      </GameHud>
       <div className="reef-tank relative w-full flex-1 overflow-hidden rounded-[34px]">
         {pops.map((p) => (
           <button key={p.id} type="button" onClick={() => tap(p)} className={cn("absolute -translate-x-1/2 -translate-y-1/2", !reduced && "l-pop-in")} style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-label={p.shark ? "shark" : "fish"}>
@@ -417,13 +429,19 @@ function Switch({ band, onEnd }: { band: Band; onEnd: (score: number) => void })
     void say(rule === "color" ? SAY.gymByColor : SAY.gymByShape);
   }, [rule]);
   return (
-    <div className="flex w-full max-w-[1000px] flex-col items-center gap-5">
-      <ClockBar left={left} total={total} />
-      <p key={rule} className="l-pop-in rounded-full bg-white px-7 py-3 font-display text-3xl font-extrabold text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]"><WithGlyphs text={rule === "color" ? "🎨 Sort by COLOR" : "🔷 Sort by SHAPE"} size={42} /></p>
-      <div key={`${count}:${shake}`} className={cn("rounded-[30px] bg-white p-5 shadow-[0_8px_0_var(--l-line)]", shake ? "l-shake" : "l-pop-in")}>
+    <div className="l-run gap-4">
+      <GameHud score={score} left={left} total={total}>
+        <span key={rule} className="l-pop-in">
+          <GameTopic e={rule === "color" ? "🎨" : "🔷"} big>
+            Sort by {rule === "color" ? "color" : "shape"}
+          </GameTopic>
+        </span>
+      </GameHud>
+      <GameBoard>
+      <div key={`${count}:${shake}`} className={cn("l-paper rounded-[32px] p-5", shake ? "l-shake" : "l-pop-in")}>
         <Shape shape={card.shape} color={COLORS[card.color]} px={150} />
       </div>
-      <div className="grid w-full grid-cols-2 gap-5">
+      <div className="grid w-full max-w-[760px] grid-cols-2 gap-5">
         {(["left", "right"] as const).map((side) => (
           <Chunk key={side} tone="white" onClick={() => pick(side)} className="flex h-[150px] items-center justify-center gap-4">
             <Shape shape={side === "left" ? "heart" : "star"} color={side === "left" ? COLORS.red : COLORS.blue} px={90} />
@@ -431,7 +449,7 @@ function Switch({ band, onEnd }: { band: Band; onEnd: (score: number) => void })
           </Chunk>
         ))}
       </div>
-      <p className="font-display text-2xl font-extrabold text-white">Score: {score}</p>
+      </GameBoard>
     </div>
   );
 }
@@ -475,9 +493,12 @@ function QuickCount({ band, onEnd }: { band: Band; onEnd: (score: number) => voi
     }
   };
   return (
-    <div className="flex w-full max-w-[900px] flex-col items-center gap-5">
-      <ClockBar left={left} total={total} />
-      <div key={`${score}:${shake}`} className={cn("flex h-[230px] w-[360px] items-center justify-center rounded-[34px] bg-white shadow-[0_8px_0_var(--l-line)]", shake ? "l-shake" : "l-pop-in")}>
+    <div className="l-run gap-4">
+      <GameHud score={score} left={left} total={total}>
+        <GameTopic e="⚡">{q.show === "dots" ? "How many?" : "What's the answer?"}</GameTopic>
+      </GameHud>
+      <GameBoard>
+      <div key={`${score}:${shake}`} className={cn("flex h-[230px] w-[360px] items-center justify-center rounded-[34px] bg-white", shake ? "l-shake" : "l-pop-in")}>
         {q.show === "dots" ? (
           <div className="relative h-[190px] w-[300px]">
             {visible ? dots.map((d, i) => <span key={i} className="absolute h-12 w-12 rounded-full bg-[var(--l-coral)] shadow-[inset_0_-5px_0_rgba(0,0,0,0.15)]" style={{ left: `${d.x}%`, top: `${d.y}%` }} />) : <span className="flex h-full items-center justify-center font-display text-6xl font-extrabold text-[var(--l-ink)]/25">?</span>}
@@ -486,14 +507,14 @@ function QuickCount({ band, onEnd }: { band: Band; onEnd: (score: number) => voi
           <span className="font-display text-[72px] font-extrabold tabular-nums text-[var(--l-ink)]">{q.label}</span>
         )}
       </div>
-      <div className="grid w-full grid-cols-3 gap-4">
+      <div className="grid w-full max-w-[720px] grid-cols-3 gap-4">
         {opts.map((v) => (
           <Chunk key={v} tone="white" onClick={() => answer(v)} className="flex h-[110px] items-center justify-center font-display text-[52px] font-extrabold tabular-nums text-[var(--l-ink)]">
             {v}
           </Chunk>
         ))}
       </div>
-      <p className="font-display text-2xl font-extrabold text-white">Score: {score}</p>
+      </GameBoard>
     </div>
   );
 }
@@ -555,25 +576,32 @@ function StarGrid({ band, onEnd }: { band: Band; onEnd: (score: number) => void 
     }
   };
   return (
-    <div className="flex flex-col items-center gap-5">
-      <p className="font-display text-3xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">
-        <WithGlyphs text={showing ? "👀 Remember!" : "👆 Where were they?"} size={44} />{" "}
-        {Array.from({ length: lives }, (_, k) => (
-          <Glyph key={k} e="❤️" size={36} className="inline-block align-[-0.3em]" />
-        ))}
-      </p>
+    <div className="l-run gap-4">
+      <GameHud
+        score={best}
+        extra={
+          <span className="flex items-center gap-1" role="img" aria-label={`${lives} ${lives === 1 ? "try" : "tries"} left`}>
+            {Array.from({ length: lives }, (_, k) => (
+              <Glyph key={k} e="❤️" size={30} />
+            ))}
+          </span>
+        }
+      >
+        <GameTopic e={showing ? "👀" : "👆"}>{showing ? "Remember the stars" : "Where were they?"}</GameTopic>
+      </GameHud>
+      <GameBoard>
       <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
         {Array.from({ length: size * size }, (_, i) => {
           const isStar = stars.includes(i);
           const on = (showing && isStar) || picked.includes(i);
           return (
-            <button key={i} type="button" onClick={() => tap(i)} className={cn("flex h-[104px] w-[104px] items-center justify-center rounded-[24px] transition-colors", on ? "bg-[var(--l-gold)]" : "bg-white/85")} aria-label={`Spot ${i + 1}`}>
+            <button key={i} type="button" onClick={() => tap(i)} className={cn("flex h-[104px] w-[104px] items-center justify-center rounded-[26px] transition-colors duration-200", on ? "bg-[var(--l-gold)]" : "bg-[rgba(214,228,245,0.1)] shadow-[inset_0_0_0_1.5px_rgba(214,228,245,0.2)] active:bg-[rgba(214,228,245,0.2)]")} aria-label={`Spot ${i + 1}`}>
               {on ? <Glyph e="⭐" size={70} className="l-pop-in" /> : null}
             </button>
           );
         })}
       </div>
-      <p className="font-display text-2xl font-extrabold text-white">Score: {best}</p>
+      </GameBoard>
     </div>
   );
 }

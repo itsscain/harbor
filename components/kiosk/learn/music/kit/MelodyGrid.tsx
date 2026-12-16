@@ -1,13 +1,16 @@
 "use client";
 
-import { memo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { memo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { Home } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { inkOn, onColor } from "@/lib/kiosk/colors";
 import type { InstId } from "@/lib/learn/mus/types";
 import { NATURAL_PC, noteColor, noteName, pcOf, solfege } from "@/lib/learn/mus/theory";
 import { playNote } from "@/lib/learn/mus/synth";
 import { sfx } from "@/lib/learn/sfx";
 import { WithGlyphs } from "../../art/Glyph";
+import { pieceFace } from "../../kit";
+import { SOUNDING } from "./kit";
 
 // The Melody Maker: a piano roll for small fingers. One row per note (high at the top, each in its
 // own color, labeled do-re-mi or with letters — tap a label to hear it) and one column per slot of
@@ -107,13 +110,15 @@ export type MelodyGridProps = {
   size?: "md" | "lg";
   /** Row height (px) from a screen that knows how much room it has (default: by how many notes). */
   rowH?: number;
+  /** What sits on the row above the grid, to the left of the Hold switch (the Studio's scales). */
+  head?: ReactNode;
 };
 
 type Stroke = { id: number; mode: "draw" | "pending" | "stretch" | "hold"; s: number; p: number; h: number; before: MelodyNote[]; moved: boolean; long: boolean; timer?: number };
 
 const isBlackKey = (p: number) => !NATURAL_PC.includes(pcOf(p));
 
-export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, tonic, labels = "solfege", inst = "bells", playSlot = -1, holds = false, lyric, fits, bar = 4, marks, disabled = false, size = "md", rowH: rowHAsked }: MelodyGridProps) {
+export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, tonic, labels = "solfege", inst = "bells", playSlot = -1, holds = false, lyric, fits, bar = 4, marks, disabled = false, size = "md", rowH: rowHAsked, head }: MelodyGridProps) {
   const rows = pitches.length;
   const slots = notes.length;
   const lg = size === "lg";
@@ -271,24 +276,25 @@ export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, t
   };
 
   return (
-    <div className="flex w-full flex-col gap-2">
-      {holds && (
-        <div className="flex items-center justify-end">
-          <button
+    <div className={cn("flex w-full flex-col", head ? "gap-3" : "gap-2")}>
+      {(holds || head) && (
+        <div className="flex items-center gap-2">
+          {head}
+          {holds && <button
             type="button"
             aria-pressed={holdTool}
             onClick={() => {
               sfx("pick");
               setHoldTool((v) => !v);
             }}
-            className={cn("flex h-12 items-center gap-2 rounded-full px-4 font-display text-lg font-extrabold transition-colors", holdTool ? "bg-[var(--l-violet)] text-white shadow-[0_4px_0_var(--l-violet-edge)]" : "bg-white text-[var(--l-ink)] shadow-[0_4px_0_var(--l-line)]")}
+            className="l-opt ml-auto"
           >
             <svg viewBox="0 0 40 20" className="h-5 w-10" aria-hidden>
-              <rect x="2" y="4" width="36" height="12" rx="6" fill={holdTool ? "#fff" : "#8b6cff"} opacity={holdTool ? 0.95 : 0.85} />
-              <circle cx="9" cy="10" r="6" fill={holdTool ? "#c9b8ff" : "#6b4fe0"} />
+              <rect x="2" y="4" width="36" height="12" rx="6" fill="currentColor" opacity={0.38} />
+              <circle cx="9" cy="10" r="6" fill="currentColor" />
             </svg>
             Hold
-          </button>
+          </button>}
         </div>
       )}
       <div className="flex w-full gap-2">
@@ -314,11 +320,11 @@ export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, t
               >
                 <span
                   key={pinged ? ping?.n : 0}
-                  className={cn("relative flex h-full w-full items-center justify-center rounded-[14px] border-[3px] border-[#2a2f45]/70 font-display font-extrabold text-white transition-transform duration-100", pinged && "l-boing", sounding && "scale-110")}
-                  style={{ background: noteColor(p), boxShadow: sounding ? `0 0 0 3px #fff, 0 0 18px ${noteColor(p)}` : "inset 0 3px 0 rgba(255,255,255,0.4), 0 3px 0 rgba(0,40,80,0.2)", fontSize: rowH >= 60 ? 24 : rowH >= 48 ? 20 : 17, textShadow: "0 2px 0 rgba(0,0,0,0.28)" }}
+                  className={cn("relative flex h-full w-full items-center justify-center rounded-[14px] font-display font-extrabold transition-transform duration-100", pinged && "l-boing", sounding && "scale-110")}
+                  style={{ ...pieceFace(noteColor(p)), color: (rowH < 48 ? inkOn : onColor)(noteColor(p)), ...(sounding ? { boxShadow: SOUNDING } : null), fontSize: rowH >= 60 ? 23 : rowH >= 48 ? 20 : 17 }}
                 >
                   {text}
-                  {home && labels !== "none" && <Home className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full bg-white p-[3px] text-[#d9408f] shadow-[0_2px_0_rgba(0,40,80,0.2)]" strokeWidth={3} />}
+                  {home && labels !== "none" && <Home className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full bg-[#fffdf9] p-[3px] text-[#ad2d70] shadow-[0_2px_5px_-1px_rgba(19,35,58,0.5)]" strokeWidth={3} />}
                 </span>
               </button>
             );
@@ -330,7 +336,7 @@ export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, t
             ref={area}
             role="application"
             aria-label="Note grid: tap a square to put a note there"
-            className={cn("relative w-full touch-none select-none overflow-hidden rounded-[18px] bg-white shadow-[inset_0_0_0_2px_#dfe8f1]", disabled && "pointer-events-none")}
+            className={cn("relative w-full touch-none select-none overflow-hidden rounded-[18px] bg-[#fffdf9] shadow-[inset_0_0_0_1.5px_rgba(19,35,58,0.14)]", disabled && "pointer-events-none")}
             style={{ height: rows * rowH }}
             onPointerDown={down}
             onPointerMove={move}
@@ -340,7 +346,7 @@ export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, t
           >
             {/* Rows: the home row (do) blushes pink; sharps and flats sit a shade darker. */}
             {pitches.map((p, i) => (
-              <div key={p} className="absolute inset-x-0" style={{ top: rowTop(p), height: pct(1, rows), background: pcOf(p - tonic) === 0 ? "#fff1f8" : isBlackKey(p) ? "#eef2f8" : i % 2 ? "#f7fafd" : "#ffffff" }} />
+              <div key={p} className="absolute inset-x-0" style={{ top: rowTop(p), height: pct(1, rows), background: pcOf(p - tonic) === 0 ? "rgba(232,95,166,0.1)" : isBlackKey(p) ? "rgba(19,35,58,0.075)" : i % 2 ? "rgba(19,35,58,0.03)" : "transparent" }} />
             ))}
             {/* Notes that fit the chord here glow softly. */}
             {fits &&
@@ -353,19 +359,19 @@ export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, t
             {/* Slot lines (a stronger one between bars). */}
             {Array.from({ length: Math.max(0, slots - 1) }, (_, k) => {
               const strong = (k + 1) % Math.max(1, bar) === 0;
-              return <div key={`l${k}`} className="absolute inset-y-0" style={{ left: pct(k + 1, slots), width: strong ? 3 : 1, marginLeft: strong ? -1.5 : -0.5, background: strong ? "#b9c9da" : "#e3ebf3" }} />;
+              return <div key={`l${k}`} className="absolute inset-y-0" style={{ left: pct(k + 1, slots), width: strong ? 3 : 1, marginLeft: strong ? -1.5 : -0.5, background: strong ? "rgba(19,35,58,0.26)" : "rgba(19,35,58,0.1)" }} />;
             })}
             {/* The playhead. */}
             {playSlot >= 0 && playSlot < slots && (
-              <div className="pointer-events-none absolute inset-y-0 bg-[#ff6fb5]/[0.16]" style={{ left: pct(playSlot, slots), width: pct(1, slots) }}>
-                <span className="absolute inset-y-0 left-0 w-[3px] bg-[#ff6fb5]" />
+              <div className="pointer-events-none absolute inset-y-0 bg-[var(--l-pink)]/[0.16]" style={{ left: pct(playSlot, slots), width: pct(1, slots) }}>
+                <span className="absolute inset-y-0 left-0 w-[3px] bg-[var(--l-pink)]" />
               </div>
             )}
             {/* Hints. */}
             {marks?.map((s) => (
               <div key={`m${s}`} className="l-hint pointer-events-none absolute inset-y-[4px] rounded-[12px]" style={{ left: `calc(${pct(s, slots)} + 4px)`, width: `calc(${pct(1, slots)} - 8px)` }} />
             ))}
-            {nudge && nudge.s < slots && <div key={`n${nudge.n}`} className="l-shake pointer-events-none absolute inset-y-0 bg-[#ff7363]/15" style={{ left: pct(nudge.s, slots), width: pct(1, slots) }} />}
+            {nudge && nudge.s < slots && <div key={`n${nudge.n}`} className="l-shake pointer-events-none absolute inset-y-0 bg-[var(--l-coral)]/18" style={{ left: pct(nudge.s, slots), width: pct(1, slots) }} />}
             {/* The notes. */}
             {runs.map(({ head, end, p }) => {
               if (!pitches.includes(p)) return null;
@@ -375,11 +381,11 @@ export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, t
               return (
                 <div key={`${head}:${p}`} className="l-pop-in pointer-events-none absolute p-[3px]" style={{ left: pct(head, slots), width: pct(end - head + 1, slots), top: rowTop(p), height: pct(1, rows) }}>
                   <div
-                    className={cn("flex h-full w-full items-center overflow-hidden rounded-[12px] border-[3px] border-[#2a2f45]/75 transition-[transform,box-shadow,filter] duration-100", end > head ? "justify-start pl-2" : "justify-center")}
-                    style={{ background: `linear-gradient(180deg, ${c}, ${c} 60%, ${c}cc)`, boxShadow: on ? `0 0 0 3px #fff, 0 0 22px ${c}` : "inset 0 3px 0 rgba(255,255,255,0.45), 0 3px 0 rgba(0,40,80,0.2)", transform: on ? "scale(1.08)" : undefined, filter: on ? "brightness(1.12)" : undefined }}
+                    className={cn("flex h-full w-full items-center overflow-hidden rounded-[12px] transition-[transform,box-shadow,filter] duration-100", end > head ? "justify-start pl-2" : "justify-center")}
+                    style={{ ...pieceFace(c), ...(on ? { boxShadow: SOUNDING, transform: "scale(1.08)" } : null) }}
                   >
-                    {text && <span className={cn("font-display font-extrabold leading-none text-white", textCls)} style={{ textShadow: "0 2px 0 rgba(0,0,0,0.3)" }}>{text}</span>}
-                    {end > head && <span className="ml-1.5 h-[6px] flex-1 rounded-full bg-white/45" aria-hidden />}
+                    {text && <span className={cn("font-display font-extrabold leading-none", textCls)}>{text}</span>}
+                    {end > head && <span className="ml-1.5 h-[5px] flex-1 rounded-full bg-current opacity-35" aria-hidden />}
                   </div>
                 </div>
               );
@@ -388,7 +394,7 @@ export const MelodyGrid = memo(function MelodyGrid({ pitches, notes, onChange, t
           {lyric && lyric.some((x) => x?.trim()) && (
             <div className="mt-1.5 flex w-full">
               {Array.from({ length: slots }, (_, s) => (
-                <span key={s} className={cn("min-w-0 flex-1 truncate text-center font-reading font-bold leading-tight transition-[color,transform] duration-100", slots > 12 ? "text-base" : "text-xl", s === playSlot ? "scale-110 text-[#d9408f]" : "text-[var(--l-ink)]")}>
+                <span key={s} className={cn("min-w-0 flex-1 truncate text-center font-reading font-bold leading-tight transition-[color,transform] duration-100", slots > 12 ? "text-base" : "text-xl", s === playSlot ? "scale-110 text-[var(--l-pink-ink)]" : "text-[var(--l-ink)]")}>
                   <WithGlyphs text={lyric[s] ?? ""} />
                 </span>
               ))}

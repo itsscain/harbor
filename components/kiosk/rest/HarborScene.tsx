@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { mixHex, moonPhase, orbAt, paletteAt, type SkyWeather, type Sun } from "@/lib/kiosk/sky";
 import { Lighthouse } from "./Lighthouse";
 
@@ -54,6 +54,7 @@ export function HarborScene({
   boats,
   onBoat,
   lamp: lampSet,
+  children,
 }: {
   now: number;
   /** Minutes into the family's day. */
@@ -64,6 +65,8 @@ export function HarborScene({
   onBoat: (id: string) => void;
   /** Say whether the lighthouse is lit (0–1), whatever the hour (a wall's first run). */
   lamp?: number;
+  /** Something afloat up close, behind the two nearest swells (Learn's boat: learn/boat/AtSea.tsx). */
+  children?: ReactNode;
 }) {
   const clear = paletteAt(min, sun);
   const orb = orbAt(min, sun);
@@ -129,7 +132,7 @@ export function HarborScene({
         {orb.body === "sun" ? <span className="harbor__sun" /> : <Moon phase={moonPhase(now)} />}
       </div>
       {CLOUDS.slice(0, sky.clouds).map((c, i) => (
-        <span key={i} className="harbor__cloud" style={{ top: c.top, width: `${c.w}vmax`, animationDuration: `${c.secs}s`, animationDelay: `${c.secs * c.at}s` }}>
+        <span key={i} className="harbor__cloud" style={{ top: c.top, width: `${c.w}vmax`, animationDuration: `${c.secs}s`, animationDelay: `${c.secs * c.at}s`, "--at": -c.at } as CSSProperties}>
           <Cloud flip={i % 2 === 1} />
         </span>
       ))}
@@ -171,6 +174,7 @@ export function HarborScene({
           {b.name}
         </span>
       ))}
+      {children && <div className="harbor__near">{children}</div>}
       <Wave n={7} depth={0.64} a={sea(0.64)} b={sea(1)} secs={58} back={lanes % 2 === 0} />
       <Wave n={8} depth={0.86} a={sea(0.86)} b={p.sea[2]} secs={44} back={lanes % 2 === 1} />
       {weather === "rain" && (
@@ -191,6 +195,8 @@ export function HarborScene({
 /** One long swell and the water under it. In a lane (`depth` null) it sits on the lane's own line. */
 function Wave({ n, depth, a, b, secs, back = false }: { n: number; depth: number | null; a: string; b: string; secs: number; back?: boolean }) {
   const d = SWELLS[n % SWELLS.length];
+  // Its own id: a second harbor on the page (a boat in the Shipyard, under the resting wall) has other colors.
+  const id = `harbor-w${useId().replace(/\W/g, "")}`;
   return (
     <svg
       className="harbor__wave"
@@ -200,12 +206,12 @@ function Wave({ n, depth, a, b, secs, back = false }: { n: number; depth: number
       style={{ ...(depth === null ? null : { "--depth": depth }), animationDuration: `${secs}s`, animationDirection: back ? "reverse" : "normal" } as CSSProperties}
     >
       <defs>
-        <linearGradient id={`harbor-w${n}`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={a} />
           <stop offset="1" stopColor={b} />
         </linearGradient>
       </defs>
-      <path d={`${d}V240H0Z`} fill={`url(#harbor-w${n})`} />
+      <path d={`${d}V240H0Z`} fill={`url(#${id})`} />
       <path d={d} fill="none" stroke="#fff" strokeOpacity="0.17" strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   );
@@ -225,10 +231,11 @@ function Moon({ phase }: { phase: number }) {
   const k = Math.cos(2 * Math.PI * phase); // 1 new … -1 full
   const rx = Math.round(Math.abs(k) * r * 100) / 100;
   const lit = `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${rx} ${r} 0 0 ${k > 0 ? 0 : 1} 0 ${-r}Z`;
+  const id = `harbor-moon${useId().replace(/\W/g, "")}`;
   return (
     <svg className="harbor__moon" viewBox="-50 -50 100 100" aria-hidden>
       <defs>
-        <clipPath id="harbor-moon">
+        <clipPath id={id}>
           <path d={lit} />
         </clipPath>
       </defs>
@@ -236,7 +243,7 @@ function Moon({ phase }: { phase: number }) {
       <g transform={phase < 0.5 ? undefined : "scale(-1 1)"}>
         <circle r={r} fill="#dfe9ff" opacity="0.1" />
         <path d={lit} fill="#faf0d7" />
-        <g clipPath="url(#harbor-moon)" fill="#c9b894" opacity="0.3">
+        <g clipPath={`url(#${id})`} fill="#c9b894" opacity="0.3">
           <circle cx="14" cy="-14" r="10" />
           <circle cx="26" cy="10" r="7" />
           <circle cx="4" cy="18" r="8" />

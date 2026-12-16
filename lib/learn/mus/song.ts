@@ -12,11 +12,11 @@ export const SECTION_IDS = ["intro", "verse", "chorus", "bridge", "outro"] as co
 export type SectionId = (typeof SECTION_IDS)[number];
 /** Which parts play in each section (the arrangement lesson: build it up, strip it down). */
 export const SECTION_PARTS: Record<SectionId, { beat: boolean; bass: boolean; chords: boolean; melody: boolean; name: string; color: string }> = {
-  intro: { beat: false, bass: false, chords: true, melody: false, name: "Intro", color: "#8ad4ff" },
-  verse: { beat: true, bass: true, chords: true, melody: false, name: "Verse", color: "#3ccf6e" },
-  chorus: { beat: true, bass: true, chords: true, melody: true, name: "Chorus", color: "#ff7363" },
-  bridge: { beat: false, bass: true, chords: true, melody: true, name: "Bridge", color: "#8b6cff" },
-  outro: { beat: true, bass: false, chords: true, melody: false, name: "Outro", color: "#ffc83d" },
+  intro: { beat: false, bass: false, chords: true, melody: false, name: "Intro", color: "#8ccdf6" },
+  verse: { beat: true, bass: true, chords: true, melody: false, name: "Verse", color: "#3bcf8e" },
+  chorus: { beat: true, bass: true, chords: true, melody: true, name: "Chorus", color: "#f57a67" },
+  bridge: { beat: false, bass: true, chords: true, melody: true, name: "Bridge", color: "#9278f9" },
+  outro: { beat: true, bass: false, chords: true, melody: false, name: "Outro", color: "#f6c453" },
 };
 
 export type StudioSong = {
@@ -180,7 +180,22 @@ export function loopScore(s: StudioSong, parts = { beat: true, bass: true, chord
 /** The whole song: every section in order (or the loop twice if there are no sections). */
 export function songScoreOf(s: StudioSong): Score {
   if (!s.sections.length) return loopScore(s, undefined, 2);
-  return chain(s.sections.map((id) => loopScore(s, SECTION_PARTS[id], id === "chorus" ? 2 : 1)), 0);
+  return chain(s.sections.map((id) => loopScore(s, SECTION_PARTS[id], timesRound(id))), 0);
+}
+/** How many times a section goes round the loop (a chorus goes twice). */
+const timesRound = (id: SectionId) => (id === "chorus" ? 2 : 1);
+/** The whole song as it plays: each section, and how many bars it lasts (no sections = the loop twice). */
+export const songPlan = (s: StudioSong): { id: SectionId | null; bars: number }[] => (s.sections.length ? s.sections.map((id) => ({ id, bars: s.bars * timesRound(id) })) : [{ id: null, bars: s.bars * 2 }]);
+/** Where the whole song is at `beat`: which section, its place in the order, and the bar inside it. */
+export function sectionAtBeat(s: StudioSong, beat: number): { i: number; id: SectionId; barIn: number } | null {
+  const bar = Math.floor(beat / 4);
+  if (bar < 0) return null;
+  let b = 0;
+  for (const [i, { id, bars }] of songPlan(s).entries()) {
+    if (bar < b + bars) return id ? { i, id, barIn: bar - b } : null;
+    b += bars;
+  }
+  return null;
 }
 /** The chord a melody note sits under (for the "notes that fit" glow). */
 export function chordTonesAt(s: StudioSong, slot: number): number[] {

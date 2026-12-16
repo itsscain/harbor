@@ -570,7 +570,7 @@ const PROGRESSION_POINT: WorldDef = {
         { kind: "chords", mode: "build", prompt: "8 bars in G major: use vi and ii somewhere, and finish with V → I.", tonic: 55, scale: "major", palette: ["I", "ii", "iii", "IV", "V", "vi"], bars: 8, rules: [{ rule: "use", chords: ["vi", "ii"] }, { rule: "cadence", kind: "authentic" }], inst: "guitar", bpm: 100, skill: "u:progression:create" },
         listen({ prompt: "Country's favorite picker: which instrument is this?", sound: progression(["I", "IV", "V", "I"], 67, "major", { bpm: 116, per: 2, inst: "banjo", style: "arp" }), options: [instOpt("banjo"), instOpt("guitar"), instOpt("harp")], answer: "banjo", skill: "u:genre:country", why: "The banjo's bright, twangy plucking is the sound of bluegrass and country." }),
         { kind: "chords", mode: "build", prompt: "Write your own 12-bar blues: start on I7, use IV7 and V7, and end on V7 to turn around.", tonic: 55, scale: "major", palette: ["I7", "IV7", "V7"], bars: 12, rules: [{ rule: "start", chord: "I7" }, { rule: "use", chords: ["IV7", "V7"] }, { rule: "end", chord: "V7" }], inst: "organ", bpm: 112, beat: true, skill: "u:progression:create" },
-        { kind: "chords", mode: "build", prompt: "The wistful loop: write 4 bars that START on vi and end on V.", tonic: 62, scale: "major", palette: ["I", "ii", "IV", "V", "vi"], bars: 4, rules: [{ rule: "start", chord: "vi" }, { rule: "end", chord: "V" }], inst: "piano", bpm: 88, skill: "u:progression:create" },
+        { kind: "chords", mode: "build", prompt: "The wistful loop: write 4 bars that start on vi and end on V.", tonic: 62, scale: "major", palette: ["I", "ii", "IV", "V", "vi"], bars: 4, rules: [{ rule: "start", chord: "vi" }, { rule: "end", chord: "V" }], inst: "piano", bpm: 88, skill: "u:progression:create" },
         genreItem(r, ["country", "blues", "rock", "gospel"], "u:genre:progressions"),
       ],
     },
@@ -662,7 +662,7 @@ const rhymeKind = topic("g7-rhyme-kind", (r, d) => {
   }
   const [a, b] = pick(r, PERFECT);
   const slants = pickN(r, SLANT.filter(([x, y]) => x !== a && y !== b), 2).map(([, y]) => y);
-  return choose(r, { q: `Which word is a PERFECT rhyme for “${a}”?`, a: b, w: slants.filter((x) => x !== b), why: `“${a}” / “${b}” match the vowel and the ending sound exactly.` }, "u:lyrics:rhyme");
+  return choose(r, { q: `Which word is a perfect rhyme for “${a}”?`, a: b, w: slants.filter((x) => x !== b), why: `“${a}” / “${b}” match the vowel and the ending sound exactly.` }, "u:lyrics:rhyme");
 });
 const INTERNAL_YES = ["The night was bright beneath the moon", "We sail the gale until we find the shore", "My heart can start to sing again", "I took a look inside the book", "Cold, bold sailors know the way"];
 const INTERNAL_NO = ["The fishing nets are hung to dry", "We waited for the morning light", "The captain called across the deck", "Seagulls circle over the pier", "A lantern swings above the door"];
@@ -681,11 +681,11 @@ const HOOK_Q: Q[] = [
 ];
 const hookQ = qT("g7-hook", "u:lyrics:hook", HOOK_Q);
 const IMAGERY_Q: Q[] = [
-  { q: "Which line SHOWS a feeling instead of just naming it?", a: "My coffee's cold, your chair is empty", w: ["I feel so lonely without you", "I am very sad today"], why: "Concrete details — things you can see, hear and touch — let listeners feel it for themselves." },
+  { q: "Which line shows a feeling instead of just naming it?", a: "My coffee's cold, your chair is empty", w: ["I feel so lonely without you", "I am very sad today"], why: "Concrete details — things you can see, hear and touch — let listeners feel it for themselves." },
   { q: "Which line paints the strongest picture?", a: "Sunburned shoulders, salt in our hair", w: ["Summer was really fun", "We had a good time at the beach"], why: "Show, don't tell: specific images beat general words." },
-  { q: "Which line SHOWS the storm?", a: "Lightning cracks the sky in half", w: ["The storm was big and scary", "It was very bad weather"], why: "A strong verb (cracks) and a clear image do the work." },
+  { q: "Which line shows the storm?", a: "Lightning cracks the sky in half", w: ["The storm was big and scary", "It was very bad weather"], why: "A strong verb (cracks) and a clear image do the work." },
   { q: "Which line shows nerves without saying “nervous”?", a: "My hands are shaking on the microphone", w: ["I was really nervous", "I felt a lot of stress"], why: "Let the listener figure out the feeling from what they can picture." },
-  { q: "Which line makes you SEE the place?", a: "Peeling paint and a rusty bell on the old pier", w: ["It was a nice old place", "The harbor was pretty cool"], why: "Details (peeling paint, a rusty bell) put the listener right there." },
+  { q: "Which line makes you see the place?", a: "Peeling paint and a rusty bell on the old pier", w: ["It was a nice old place", "The harbor was pretty cool"], why: "Details (peeling paint, a rusty bell) put the listener right there." },
 ];
 const imageryQ = qT("g7-imagery", "u:lyrics:imagery", IMAGERY_Q);
 const VERSE_LINES = ["It was six a.m. when the ferry left the dock", "My grandpa built this boat in nineteen sixty-two", "The radio crackled with a storm report", "We packed the cooler, the maps and the rope", "Second day out, and the wind died down", "Mom waved from the window, then the house was gone"];
@@ -736,7 +736,7 @@ const LYRIC_LAGOON: WorldDef = {
   items: 8,
   theme: "kelp",
   blurb: "Hooks, rhymes, imagery — and words that sit right on the beat.",
-  talk: ["What's a song lyric that stuck in your head? What made it stick?", "Can you describe your day in one line that SHOWS a feeling instead of naming it?"],
+  talk: ["What's a song lyric that stuck in your head? What made it stick?", "Can you describe your day in one line that shows a feeling instead of naming it?"],
   challenge: "Write a four-line chorus about something you saw today. Use one rhyme and one detail someone could picture.",
   stages: [
     {
@@ -872,7 +872,7 @@ const FORM_Q: Q[] = [
   { q: "What does a bridge usually bring?", a: "Something new — different chords or a different feel", w: ["The exact same music as the chorus", "Silence"], why: "The bridge gives contrast, so the final chorus feels fresh again." },
   { q: "Which section usually repeats the same words every time?", a: "The chorus", w: ["The verse", "The bridge"], why: "Verses change words to move the story; the chorus stays the same." },
   { q: "AABA (A, A, bridge, A) is called…", a: "32-bar song form", w: ["Rondo", "12-bar blues"], why: "Four 8-bar sections = 32 bars. Many jazz standards use it." },
-  { q: "In a typical pop song, which section has the MOST going on?", a: "The final chorus", w: ["The intro", "The first verse"], why: "Arrangers save the biggest moment for the last chorus — every layer in." },
+  { q: "In a typical pop song, which section has the most going on?", a: "The final chorus", w: ["The intro", "The first verse"], why: "Arrangers save the biggest moment for the last chorus — every layer in." },
   { q: "ABACA, where A keeps returning, is called…", a: "Rondo form", w: ["Ternary form", "Strophic form"], why: "In a rondo the main theme comes back like a refrain between new episodes." },
   { q: "A song where every verse uses the same music (AAA…) is in…", a: "Strophic form", w: ["Binary form", "Rondo form"], why: "Strophic = same music, new words each verse — hymns and folk songs do it." },
 ];
@@ -909,11 +909,11 @@ const pair = (r: Rng, a: [string, Score], b: [string, Score]) => {
 const buildEar = topic("g7-build-ear", (r, d) => {
   const t = pick(r, [55, 57, 60]);
   const kind = pick(r, d < 0.35 ? [0, 1] : [0, 1, 2, 3]);
-  if (kind === 0) return listen({ prompt: "Which clip is a BUILD — rising energy that makes you lean forward?", options: pair(r, ["build", buildClip(t)], ["steady", steadyClip(t)]), answer: "build", skill: "u:production:build", why: "A build gets louder and busier — snare hits closer and closer together — so the next section feels like a release." });
-  if (kind === 1) return listen({ prompt: "Which clip is the BREAKDOWN — the beat stripped away so the music can breathe?", options: pair(r, ["breakdown", breakdownClip(t)], ["full", steadyClip(t)]), answer: "breakdown", skill: "u:production:build", why: "A breakdown pulls out the kick and bass, leaving pads and a light hat — the calm before the next big section." });
+  if (kind === 0) return listen({ prompt: "Which clip is a build — rising energy that makes you lean forward?", options: pair(r, ["build", buildClip(t)], ["steady", steadyClip(t)]), answer: "build", skill: "u:production:build", why: "A build gets louder and busier — snare hits closer and closer together — so the next section feels like a release." });
+  if (kind === 1) return listen({ prompt: "Which clip is the breakdown — the beat stripped away so the music can breathe?", options: pair(r, ["breakdown", breakdownClip(t)], ["full", steadyClip(t)]), answer: "breakdown", skill: "u:production:build", why: "A breakdown pulls out the kick and bass, leaving pads and a light hat — the calm before the next big section." });
   const end = pick(r, ["drop", "fade"]);
   if (kind === 2) return listen({ prompt: "Listen all the way through. What happens after the build?", sound: end === "drop" ? dropClip(t) : fadeClip(t), options: [opt("drop", "The drop — the full beat and bass slam in"), opt("fade", "It fades away into calm chords")], answer: end, skill: "u:production:drop", why: end === "drop" ? "The tension releases into the full groove: that's the drop." : "No drop here — the build melts away. Arrangers sometimes fake you out like this." });
-  return listen({ prompt: "Both clips build up. Which one has the DROP — the moment the full beat and bass slam in?", options: pair(r, ["drop", dropClip(t)], ["fade", fadeClip(t)]), answer: "drop", skill: "u:production:drop", why: "After a build, the drop brings everything in at once — kick, bass, full chords." });
+  return listen({ prompt: "Both clips build up. Which one has the drop — the moment the full beat and bass slam in?", options: pair(r, ["drop", dropClip(t)], ["fade", fadeClip(t)]), answer: "drop", skill: "u:production:drop", why: "After a build, the drop brings everything in at once — kick, bass, full chords." });
 });
 const layerOut = topic("g7-layer-out", (r) => {
   const t = pick(r, [57, 60, 62]);
@@ -921,10 +921,10 @@ const layerOut = topic("g7-layer-out", (r) => {
   const others = pickN(r, LAYER_INSTS, 2, (x) => x === inst);
   const base = progression(["I", "vi", "IV", "V", "I", "vi", "IV", "V"], t, "major", { bpm: 104, per: 2, inst: "piano", style: "block", bass: true, drums: "pop" });
   const mel = notesTrack(inst, line(Math.max(t, 60), "7/1 4/1 5/1 9/1 7/2 4/1 2/1"), 0.9);
-  return listen({ prompt: "One layer DROPS OUT halfway through. Which instrument left?", sound: { ...base, tracks: [...base.tracks, mel] }, options: shuffle(r, [inst, ...others]).map((x) => instOpt(x)), answer: inst, skill: "u:production:layers", why: "Taking a layer away is as powerful as adding one — it gives the next part room to arrive." });
+  return listen({ prompt: "One layer drops out halfway through. Which instrument left?", sound: { ...base, tracks: [...base.tracks, mel] }, options: shuffle(r, [inst, ...others]).map((x) => instOpt(x)), answer: inst, skill: "u:production:layers", why: "Taking a layer away is as powerful as adding one — it gives the next part room to arrive." });
 });
 const PROD_Q: Q[] = [
-  { q: "Why do producers often strip the drums out right before a drop?", a: "So the drop feels huge by contrast", w: ["To save electricity", "Because the drummer needs a break"], why: "Contrast creates impact: quiet → LOUD feels bigger than loud → loud." },
+  { q: "Why do producers often strip the drums out right before a drop?", a: "So the drop feels huge by contrast", w: ["To save electricity", "Because the drummer needs a break"], why: "Contrast creates impact: going from quiet to loud feels bigger than loud all the way." },
   { q: "What is a riser in a build?", a: "A sound that climbs in pitch or noise to raise tension", w: ["A drum that plays only on beat 1", "The quietest part of a song"], why: "Risers (sweeps, rising synths, snare rolls) tell the listener: something big is coming." },
   { q: "The last chorus of a song often adds…", a: "Extra layers — harmonies, more drums, a key change", w: ["Nothing — it's identical", "Silence"], why: "Arrangers save the biggest moment for last." },
   { q: "Why bring layers in one at a time in an intro?", a: "To build interest and let each part be heard", w: ["Because instruments arrive late to the studio", "To make the song shorter"], why: "Adding parts gradually creates a sense of growth and anticipation." },
@@ -1022,7 +1022,7 @@ const ARRANGEMENT_ARCHIPELAGO: WorldDef = {
         { kind: "beatlab", mode: "make", prompt: "Verse beat: keep it light. Hi-hat on every beat, kick on beat 1, and NO cymbal crashes yet.", rows: ["kick", "snare", "hat", "cymbals"], steps: 16, bpm: 108, rules: [{ rule: "on", row: "hat", steps: [0, 4, 8, 12] }, { rule: "on", row: "kick", steps: [0] }, { rule: "count", row: "cymbals", min: 0, max: 0 }, { rule: "total", min: 6, max: 12 }], skill: "u:beatmaking:verse" },
         { kind: "beatlab", mode: "make", prompt: "Chorus beat: everything in! A cymbal crash on beat 1, snare on 2 and 4, busy hats (8+), and at least 3 kicks.", rows: ["kick", "snare", "hat", "cymbals"], steps: 16, bpm: 108, rules: [{ rule: "on", row: "cymbals", steps: [0] }, { rule: "on", row: "snare", steps: [4, 12] }, { rule: "count", row: "hat", min: 8 }, { rule: "count", row: "kick", min: 3 }], skill: "u:beatmaking:chorus" },
         buildBeat.gen(r, 0),
-        { kind: "chords", mode: "build", prompt: "Write a 4-bar bridge: DON'T start on I (bridges bring contrast) — start on IV and end on V to launch the last chorus.", tonic: 60, scale: "major", palette: ["I", "ii", "iii", "IV", "V", "vi"], bars: 4, rules: [{ rule: "start", chord: "IV" }, { rule: "end", chord: "V" }, { rule: "use", chords: ["vi"] }], inst: "strings", bpm: 100, skill: "u:form:bridge" },
+        { kind: "chords", mode: "build", prompt: "Write a 4-bar bridge: don't start on I (bridges bring contrast) — start on IV and end on V to launch the last chorus.", tonic: 60, scale: "major", palette: ["I", "ii", "iii", "IV", "V", "vi"], bars: 4, rules: [{ rule: "start", chord: "IV" }, { rule: "end", chord: "V" }, { rule: "use", chords: ["vi"] }], inst: "strings", bpm: 100, skill: "u:form:bridge" },
         arrangeCompose.gen(r, 0.5),
         layerIn.gen(r, 0.5),
         formBuildItem(["intro", "verse", "pre-chorus", "chorus", "bridge", "chorus"]),
@@ -1521,10 +1521,10 @@ const odeT = topic("g8-ode", (r) => {
   const ph = pick(r, [1, 2] as const);
   if (r() < 0.5)
     return listen({ prompt: `Beethoven's Ode to Joy (1824), phrase ${ph}. How does it end?`, sound: odeScore(ph), options: [opt("half", "Half cadence — on V, unfinished"), opt("authentic", "Authentic cadence — V → I, finished")], answer: ph === 1 ? "half" : "authentic", skill: "u:cadence:real", why: ph === 1 ? "Phrase 1 stops on D over the V chord — a half cadence. It asks a question…" : "…and phrase 2 answers it: V → I, landing on C. Question and answer." });
-  return listen({ prompt: "Two phrases of Beethoven's Ode to Joy. Which one sounds FINISHED?", options: pair(r, ["two", odeScore(2)], ["one", odeScore(1)]), answer: "two", skill: "u:cadence:real", why: "Phrase 2 ends V → I (authentic). Phrase 1 ends on V (half cadence) — it needs an answer." });
+  return listen({ prompt: "Two phrases of Beethoven's Ode to Joy. Which one sounds finished?", options: pair(r, ["two", odeScore(2)], ["one", odeScore(1)]), answer: "two", skill: "u:cadence:real", why: "Phrase 2 ends V → I (authentic). Phrase 1 ends on V (half cadence) — it needs an answer." });
 });
 const CAD_Q: Q[] = [
-  { q: "In C major, which chord makes a half cadence?", a: "G (V)", w: ["C (I)", "F (IV)"], why: "A half cadence ends ON the dominant, V. In C major that's G." },
+  { q: "In C major, which chord makes a half cadence?", a: "G (V)", w: ["C (I)", "F (IV)"], why: "A half cadence ends on the dominant, V. In C major that's G." },
   { q: "Why does V → I sound so final?", a: "V holds ti, the leading tone, which rises a half step to do", w: ["V is always the loudest chord", "I is always played the longest"], why: "That half-step pull from ti to do (B → C in C major) is the strongest magnet in tonal music." },
   { q: "The “Amen” sung at the end of many hymns is which cadence?", a: "Plagal (IV → I)", w: ["Half", "Deceptive"], why: "A-men = IV → I. Gentle, settled, warm." },
   { q: "A phrase that ends on V is most like…", a: "A comma or a question mark", w: ["A period", "An exclamation point"], why: "It pauses, but it doesn't finish." },
@@ -1533,7 +1533,7 @@ const CAD_Q: Q[] = [
   { q: "Which cadence would you use to end a whole song?", a: "Authentic (V → I)", w: ["Half (ending on V)", "Deceptive (V → vi)"], why: "Only the authentic (or plagal) cadence truly comes home." },
 ];
 const CAD_MINOR_Q: Q[] = [
-  { q: "In a minor key, composers usually make the V chord MAJOR. Why?", a: "To get a leading tone a half step below the tonic", w: ["Minor chords can't end phrases", "Because it's easier to play"], why: "In A minor, E minor (E–G–B) becomes E major (E–G♯–B). That G♯ pulls straight up to A." },
+  { q: "In a minor key, composers usually make the V chord major. Why?", a: "To get a leading tone a half step below the tonic", w: ["Minor chords can't end phrases", "Because it's easier to play"], why: "In A minor, E minor (E–G–B) becomes E major (E–G♯–B). That G♯ pulls straight up to A." },
   { q: "The scale that raises the 7th of natural minor is called…", a: "Harmonic minor", w: ["Mixolydian", "The blues scale"], why: "A harmonic minor: A B C D E F G♯ A — the G♯ makes a strong V chord." },
   { q: "In A minor, the deceptive cadence goes E major → ?", a: "F major (VI)", w: ["A minor (i)", "D minor (iv)"], why: "V → VI: in A minor that's E → F." },
   { q: "Composers often pair phrases: the first ends with a half cadence, the second with an authentic one. That's called…", a: "Antecedent and consequent (question and answer)", w: ["Theme and variations", "A key change"], why: "Phrase 1 asks, phrase 2 answers. You'll hear it everywhere from Mozart to pop choruses." },
@@ -1577,7 +1577,7 @@ const HEAR_IDEA = idea("Hear the ending", [
 ], "u:cadence:idea");
 const MINOR_CAD_IDEA = idea("Minor endings, real music", [
   frame("In a minor key the natural v chord is minor — and it sounds weak at the end. Hear v → i…", chordsShow(["i", "iv", "v", "i"], 57, "minor"), cadSound(["i", "iv", "v", "i"], 57, "minor")),
-  frame("…now with a MAJOR V borrowed from harmonic minor: G♯ instead of G, a leading tone that pulls up to A.", chordsShow(["i", "iv", "V", "i"], 57, "minor"), cadSound(["i", "iv", "V", "i"], 57, "minor")),
+  frame("…now with a major V borrowed from harmonic minor: G♯ instead of G, a leading tone that pulls up to A.", chordsShow(["i", "iv", "V", "i"], 57, "minor"), cadSound(["i", "iv", "V", "i"], 57, "minor")),
   frame("Beethoven's Ode to Joy asks a question: phrase 1 ends on V, a half cadence…", { show: "pics", emoji: "🎼" }, odeScore(1)),
   frame("…and phrase 2 answers with V → I. Composers call the pair antecedent and consequent.", { show: "pics", emoji: "🎼" }, odeScore(2)),
 ], "u:cadence:idea");
@@ -1737,7 +1737,7 @@ function walkScore(t: number, walk: boolean): Score {
   const comp = progression(["ii7", "V7", "Imaj7", "Imaj7"], t, "major", { bpm: 132, per: 4, inst: "piano", style: "block" });
   return { ...comp, swing: 0.33, tracks: [...comp.tracks, notesTrack("doublebass", walk ? line(t - 24, "2 5 9 12 7 11 14 13 12 7 4 7 12 11 9 7") : line(t - 24, "2/4 7/4 0/8"), 0.95)] };
 }
-const walkBass = topic("g8-walk", (r) => listen({ prompt: "Which bass line is WALKING — a note on every beat, stepping through the chords?", options: pair(r, ["walk", walkScore(pick(r, [57, 60, 62, 65]), true)], ["held", walkScore(pick(r, [57, 60, 62, 65]), false)]), answer: "walk", skill: "u:genre:jazz", why: "A walking bass plays steady quarter notes that outline each chord and step toward the next — the engine of swing." }));
+const walkBass = topic("g8-walk", (r) => listen({ prompt: "Which bass line is walking — a note on every beat, stepping through the chords?", options: pair(r, ["walk", walkScore(pick(r, [57, 60, 62, 65]), true)], ["held", walkScore(pick(r, [57, 60, 62, 65]), false)]), answer: "walk", skill: "u:genre:jazz", why: "A walking bass plays steady quarter notes that outline each chord and step toward the next — the engine of swing." }));
 function twinkleHarm(jazz: boolean): Score {
   const s = song("twinkle");
   const mel: MNote[] = s.pitches.map((p, i) => ({ p: p === null ? null : p + 12, d: s.durs[i] }));
@@ -1916,7 +1916,7 @@ const leitmotifT = topic("g8-leitmotif", (r) => {
   const slowD = [2, 1, 2, 1, 3];
   const fastD = [0.5, 0.25, 0.25, 0.5, 1];
   const options = shuffle(r, [soundOpt("same", motif(toMinor(M), 48, "cello", slowD, 72)), soundOpt("other", motif(toMinor(O), 48, "cello", slowD, 72)), soundOpt("other2", motif(O, 60, "pizz", fastD, 120))]).map((o, i) => ({ ...o, text: ["First", "Second", "Third"][i] }));
-  return listen({ prompt: "Here's the hero's leitmotif. Which clip is the SAME theme, transformed for a sad scene?", sound: motif(M, 60, "horn", heroD, 108), options, answer: "same", skill: "u:film:leitmotif", why: "Same melody shape — now minor, slower and low on the cello. That's how a leitmotif follows a character through the story." });
+  return listen({ prompt: "Here's the hero's leitmotif. Which clip is the same theme, transformed for a sad scene?", sound: motif(M, 60, "horn", heroD, 108), options, answer: "same", skill: "u:film:leitmotif", why: "Same melody shape — now minor, slower and low on the cello. That's how a leitmotif follows a character through the story." });
 });
 const motifEcho = topic("g8-motif-echo", (r) => {
   const notes = pick(r, MOTIFS).map((s) => 60 + s);
@@ -1978,7 +1978,7 @@ const THEME_IDEA = idea("Compose a theme", [
 ], "u:film:idea");
 
 /** Be the conductor on a scoring stage: the chase (fast and loud) and the goodbye (slow and soft). */
-const CHASE: Activity = { kind: "conduct", prompt: "Score the chase: drive the orchestra faster (150+ beats per minute) and LOUD.", goal: { tempo: [150, 196], dyn: [0.7, 1] }, music: piece("exciting", { bpm: 120 }), word: "Presto", skill: "u:conduct:film" };
+const CHASE: Activity = { kind: "conduct", prompt: "Score the chase: drive the orchestra faster (150+ beats per minute) and loud.", goal: { tempo: [150, 196], dyn: [0.7, 1] }, music: piece("exciting", { bpm: 120 }), word: "Presto", skill: "u:conduct:film" };
 const GOODBYE: Activity = { kind: "conduct", prompt: "The goodbye scene: slow the orchestra to a crawl (under 72) and bring it down soft.", goal: { tempo: [48, 72], dyn: [0.1, 0.4] }, music: piece("sad", { bpm: 92 }), word: "Adagio", skill: "u:conduct:film" };
 
 const FILM_SCORE_FALLS: WorldDef = {
@@ -2256,7 +2256,7 @@ const eqEar = topic("g8-eq", (r, d) => {
   const muff = withScoreFx(base, { lowpass: d < 0.35 ? 0.9 : 0.72 });
   const k = pick(r, [0, 1, 2]);
   if (k === 0) return listen({ prompt: "Which version has a low-pass filter on it — highs cut, so it sounds muffled, like music through a wall?", options: pair(r, ["lp", muff], ["full", base]), answer: "lp", skill: "u:production:eq", why: "A low-pass filter lets lows through and cuts highs: the cymbals and sparkle vanish, like a party next door." });
-  if (k === 1) return listen({ prompt: "Which version sounds BRIGHTER — the one with its high frequencies left in?", options: pair(r, ["full", base], ["lp", muff]), answer: "full", skill: "u:production:eq", why: "High frequencies carry sparkle and detail: hi-hats, breath, the click of a pick." });
+  if (k === 1) return listen({ prompt: "Which version sounds brighter — the one with its high frequencies left in?", options: pair(r, ["full", base], ["lp", muff]), answer: "full", skill: "u:production:eq", why: "High frequencies carry sparkle and detail: hi-hats, breath, the click of a pick." });
   const filtered = r() < 0.5;
   return listen({ prompt: "Is this version filtered (muffled) or full-range?", sound: filtered ? muff : base, options: [opt("lp", "Filtered — muffled, highs cut"), opt("full", "Full-range — bright and clear")], answer: filtered ? "lp" : "full", skill: "u:production:eq", why: filtered ? "The hi-hats and brightness are gone: a low-pass filter." : "You can hear the crisp hi-hats and the bright flute: full-range." });
 });
@@ -2265,7 +2265,7 @@ const reverbEar = topic("g8-reverb", (r, d) => {
   const wet = withScoreFx(dry, { reverb: d < 0.35 ? 1 : 0.75 });
   const k = pick(r, [0, 1, 2]);
   if (k === 0) return listen({ prompt: "Which version sounds like it was recorded in a giant cathedral?", options: pair(r, ["wet", wet], ["dry", dry]), answer: "wet", skill: "u:production:reverb", why: "Reverb is the sound bouncing around a space. Big room = long, washy tail after every note." });
-  if (k === 1) return listen({ prompt: "Which version is DRY — a small, dead room with almost no echo?", options: pair(r, ["dry", dry], ["wet", wet]), answer: "dry", skill: "u:production:reverb", why: "Dry = the notes stop cleanly. Listen in the gaps between notes." });
+  if (k === 1) return listen({ prompt: "Which version is dry — a small, dead room with almost no echo?", options: pair(r, ["dry", dry], ["wet", wet]), answer: "dry", skill: "u:production:reverb", why: "Dry = the notes stop cleanly. Listen in the gaps between notes." });
   const isWet = r() < 0.5;
   return listen({ prompt: "Listen to the gaps between the notes. Lots of reverb, or dry?", sound: isWet ? wet : dry, options: [opt("wet", "Lots of reverb (a big space)"), opt("dry", "Dry (a small room)")], answer: isWet ? "wet" : "dry", skill: "u:production:reverb", why: isWet ? "Notes keep ringing into the silence — that tail is reverb." : "The notes stop cleanly — dry." });
 });
@@ -2277,13 +2277,13 @@ const PAN_Q: Q[] = [
 const panT = topic("g8-pan", (r) => {
   if (r() < 0.6) return choose(r, pick(r, PAN_Q), "u:production:pan");
   const left = r() < 0.5;
-  return listen({ prompt: "Headphones on! Is this marimba panned LEFT or RIGHT?", sound: withScoreFx({ bpm: 100, tracks: [notesTrack("marimba", line(60, "0 4 7 12 7 4 0/2"), 1)] }, { pan: left ? -0.9 : 0.9 }), options: [opt("left", "Left"), opt("right", "Right")], answer: left ? "left" : "right", skill: "u:production:pan", why: "Panning places a sound between the left and right speakers so each instrument gets its own spot." });
+  return listen({ prompt: "Headphones on! Is this marimba panned left or right?", sound: withScoreFx({ bpm: 100, tracks: [notesTrack("marimba", line(60, "0 4 7 12 7 4 0/2"), 1)] }, { pan: left ? -0.9 : 0.9 }), options: [opt("left", "Left"), opt("right", "Right")], answer: left ? "left" : "right", skill: "u:production:pan", why: "Panning places a sound between the left and right speakers so each instrument gets its own spot." });
 });
 const balanceEar = topic("g8-balance", (r, d) => {
   const t = pick(r, [57, 60, 62]);
   const k = pick(r, d < 0.35 ? [0, 1] : [0, 1, 2, 3]);
   if (k === 0) return listen({ prompt: "The flute is the “lead vocal” here. Which mix lets it sit clearly on top?", options: pair(r, ["good", mixLoop(t, { lead: 1, band: 0.5 })], ["buried", mixLoop(t, { lead: 0.22, band: 1 })]), answer: "good", skill: "u:production:balance", why: "Level balance comes first in every mix: the lead should be easy to follow, with the band supporting underneath." });
-  if (k === 1) return listen({ prompt: "Which mix has the drums turned up WAY too loud?", options: pair(r, ["loud", mixLoop(t, { drums: 1.8, lead: 0.6 })], ["ok", mixLoop(t)]), answer: "loud", skill: "u:production:balance", why: "When the drums swamp everything, the melody and chords get lost. Pull that fader down." });
+  if (k === 1) return listen({ prompt: "Which mix has the drums turned up way too loud?", options: pair(r, ["loud", mixLoop(t, { drums: 1.8, lead: 0.6 })], ["ok", mixLoop(t)]), answer: "loud", skill: "u:production:balance", why: "When the drums swamp everything, the melody and chords get lost. Pull that fader down." });
   if (k === 2) return listen({ prompt: "Which mix has more low end — a bigger, fuller bass?", options: pair(r, ["big", mixLoop(t, { bass: 1.8 })], ["thin", mixLoop(t, { bass: 0.25 })]), answer: "big", skill: "u:production:balance", why: "The bass guitar fills the lows. Too little and the mix sounds thin; too much and it gets muddy." });
   const quiet = r() < 0.5;
   return listen({ prompt: "Is the lead (the flute) balanced well, or buried under the band?", sound: quiet ? mixLoop(t, { lead: 0.22, band: 1 }) : mixLoop(t, { lead: 1, band: 0.5 }), options: [opt("good", "Balanced — easy to follow"), opt("buried", "Buried — hard to hear")], answer: quiet ? "buried" : "good", skill: "u:production:balance", why: quiet ? "The flute is drowning in the band — raise its fader." : "You can follow the flute easily: a good balance." });
@@ -2381,9 +2381,9 @@ const PRODUCERS_DESK: WorldDef = {
     },
   ],
 };
-const ROOM_BEAT: Activity = { kind: "beatlab", mode: "make", prompt: "Leave room for the bass: kick ONLY on beats 1 and 3 (steps 1 and 9), hi-hats on every eighth, snare on 2 and 4.", rows: ["kick", "snare", "hat"], steps: 16, bpm: 96, rules: [{ rule: "on", row: "kick", steps: [0, 8] }, { rule: "count", row: "kick", min: 2, max: 2 }, { rule: "on", row: "snare", steps: [4, 12] }, { rule: "count", row: "hat", min: 8 }], skill: "u:beatmaking:mix" };
+const ROOM_BEAT: Activity = { kind: "beatlab", mode: "make", prompt: "Leave room for the bass: kick only on beats 1 and 3 (steps 1 and 9), hi-hats on every eighth, snare on 2 and 4.", rows: ["kick", "snare", "hat"], steps: 16, bpm: 96, rules: [{ rule: "on", row: "kick", steps: [0, 8] }, { rule: "count", row: "kick", min: 2, max: 2 }, { rule: "on", row: "snare", steps: [4, 12] }, { rule: "count", row: "hat", min: 8 }], skill: "u:beatmaking:mix" };
 const RIDE_FADER: Activity[] = [
-  { kind: "conduct", prompt: "Ride the fader: the verse should sit LOW. Slide the level down to about a third and hold it there.", goal: { dyn: [0.15, 0.4] }, music: mixLoop(60), word: "Verse", skill: "u:conduct:mix" },
+  { kind: "conduct", prompt: "Ride the fader: the verse should sit low. Slide the level down to about a third and hold it there.", goal: { dyn: [0.15, 0.4] }, music: mixLoop(60), word: "Verse", skill: "u:conduct:mix" },
   { kind: "conduct", prompt: "Chorus! Push the fader up near the top and hold it there.", goal: { dyn: [0.8, 1] }, music: mixLoop(62), word: "Chorus", skill: "u:conduct:mix" },
 ];
 
@@ -2399,14 +2399,14 @@ const transposeEar = topic("g8-transpose-ear", (r) => {
   const t = pick(r, [57, 60, 62]);
   const shift = pick(r, [2, 5, 7, -3, 4]);
   const same = r() < 0.5;
-  return listen({ prompt: "Is the second clip the SAME tune transposed to a new key, or a different tune?", sound: then(tuneScore(tune, t), tuneScore(same ? tune : alterTune(r, tune), t + shift), 1), options: [opt("same", "Same tune, new key"), opt("diff", "A different tune")], answer: same ? "same" : "diff", skill: "u:melody:transpose", why: same ? "Every interval matches — it's the same tune moved up or down." : "One interval changed, so it isn't a true transposition." });
+  return listen({ prompt: "Is the second clip the same tune transposed to a new key, or a different tune?", sound: then(tuneScore(tune, t), tuneScore(same ? tune : alterTune(r, tune), t + shift), 1), options: [opt("same", "Same tune, new key"), opt("diff", "A different tune")], answer: same ? "same" : "diff", skill: "u:melody:transpose", why: same ? "Every interval matches — it's the same tune moved up or down." : "One interval changed, so it isn't a true transposition." });
 });
 const transposePick = topic("g8-transpose-pick", (r) => {
   const tune = pick(r, TUNES);
   const t = 60;
   const shift = pick(r, [2, 5, 7]);
   const opts = shuffle(r, [soundOpt("exact", tuneScore(tune, t + shift, "marimba")), soundOpt("wrong", tuneScore(alterTune(r, tune), t + shift, "marimba")), soundOpt("flip", tuneScore(tune.map((x) => -x + 7), t + shift, "marimba"))]).map((o, i) => ({ ...o, text: ["First", "Second", "Third"][i] }));
-  return listen({ prompt: "Here's a tune. Which clip is the SAME tune transposed into a new key?", sound: tuneScore(tune, t), options: opts, answer: "exact", skill: "u:melody:transpose", why: "Transposing keeps every interval: same shape, new starting note." });
+  return listen({ prompt: "Here's a tune. Which clip is the same tune transposed into a new key?", sound: tuneScore(tune, t), options: opts, answer: "exact", skill: "u:melody:transpose", why: "Transposing keeps every interval: same shape, new starting note." });
 });
 const SHIFT_WORD: Record<number, string> = { 2: "up a whole step", 5: "up a perfect 4th", 7: "up a perfect 5th", 9: "up a major 6th", [-2]: "down a whole step" };
 const transposeCalc = topic("g8-transpose-calc", (r, d) => {
@@ -2572,7 +2572,7 @@ const CROWN: Activity[] = [
   { kind: "chords", mode: "build", prompt: "The chorus chords: 8 bars that start on I, use IV and vi, and end with an authentic cadence (V → I).", tonic: 60, scale: "major", palette: ["I", "ii", "iii", "IV", "V", "vi"], bars: 8, rules: [{ rule: "start", chord: "I" }, { rule: "use", chords: ["IV", "vi"] }, { rule: "cadence", kind: "authentic" }], inst: "piano", bpm: 100, beat: true, skill: "u:compose:capstone" },
   { kind: "compose", prompt: "The chorus melody on “Carry all the music homeward”: reach high mi for the peak, make at least one leap, and land on do.", pitches: [60, 62, 64, 65, 67, 69, 71, 72, 74, 76], slots: 8, dur: 1, inst: "choir", bpm: 96, rules: [{ rule: "use", pitches: [76] }, { rule: "leap", min: 3 }, { rule: "end", p: 60 }, { rule: "notes", min: 7 }], tonic: 60, labels: "letters", backing: progression(["I", "vi", "V", "I"], 60, "major", { bpm: 96, per: 2, inst: "piano", style: "pulse", bass: true }), lyric: CROWN_LINE.syl, skill: "u:compose:capstone" },
   fitItem(CROWN_LINE),
-  { kind: "compose", prompt: "Counterpoint: the flute plays a melody — write a second line UNDER it on the cello. Steps only, ending on mi (E).", pitches: [48, 50, 52, 53, 55, 57, 59, 60], slots: 8, dur: 1, inst: "cello", bpm: 88, rules: [{ rule: "steps" }, { rule: "end", p: 52 }, { rule: "notes", min: 6 }], tonic: 48, labels: "letters", backing: { bpm: 88, tracks: [notesTrack("flute", line(72, "0 -1 -3 -5 -3 -1 0/2"), 0.9)] }, skill: "u:compose:counterpoint" },
+  { kind: "compose", prompt: "Counterpoint: the flute plays a melody — write a second line under it on the cello. Steps only, ending on mi (E).", pitches: [48, 50, 52, 53, 55, 57, 59, 60], slots: 8, dur: 1, inst: "cello", bpm: 88, rules: [{ rule: "steps" }, { rule: "end", p: 52 }, { rule: "notes", min: 6 }], tonic: 48, labels: "letters", backing: { bpm: 88, tracks: [notesTrack("flute", line(72, "0 -1 -3 -5 -3 -1 0/2"), 0.9)] }, skill: "u:compose:counterpoint" },
   { kind: "keys", task: "chord", prompt: "Smooth move: after C major (C – E – G), build F major with C on the bottom (C – F – A) so your hand barely moves.", answer: [60, 65, 69], given: [60], lo: 48, hi: 79, labels: true, skill: "u:chord:voice-leading", why: "F/C = C – F – A: keep C, step E up to F and G up to A." },
   { kind: "beatlab", mode: "make", prompt: "The groove: kick on 1, snare on 2 and 4, at least 8 hi-hats, and a cymbal crash on beat 1 to launch the chorus.", rows: ["kick", "snare", "hat", "cymbals"], steps: 16, bpm: 100, rules: [{ rule: "on", row: "kick", steps: [0] }, { rule: "on", row: "snare", steps: [4, 12] }, { rule: "count", row: "hat", min: 8 }, { rule: "on", row: "cymbals", steps: [0] }], skill: "u:beatmaking:capstone" },
   { kind: "chords", mode: "build", prompt: "A dramatic minor bridge in A minor: borrow harmonic minor's major V and end with V → i.", tonic: 57, scale: "minor", palette: ["i", "iv", "V", "VI", "VII"], bars: 4, rules: [{ rule: "start", chord: "i" }, { rule: "use", chords: ["VI"] }, { rule: "cadence", kind: "authentic" }], inst: "strings", bpm: 84, skill: "u:compose:capstone" },

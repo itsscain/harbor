@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import type { Block, CodeLevel } from "@/lib/learn/types";
 import { elseIndex, toPython } from "@/lib/learn/program";
+import { onColor } from "@/lib/kiosk/colors";
 
 // The block editor's model: what each block looks like (by age), and immutable edits on the
 // program tree. A "list path" points at a block list: [] is the program itself, and each step
@@ -66,14 +68,28 @@ export const pyLine = (b: Block) => toPython([{ ...b, body: [], else: [] }])[0]?
 
 // ── Looks ────────────────────────────────────────────────────────────────────────────────────
 export type BlockLook = { icon: string; word: string; color: string; edge: string; text?: string };
-const MOTION = { color: "#1cb0f6", edge: "#1491cf" };
-const TURN = { color: "#22c59b", edge: "#14a07c" };
-const DANCE = { color: "#8b6cff", edge: "#6b4fe0" };
-const PAINT = { color: "#ff7363", edge: "#df5444" };
+// (Every hue is dark enough for its white word: 3:1 or better.)
+const MOTION = { color: "#2f8fe0", edge: "#1f6db3" };
+const TURN = { color: "#1a9c7d", edge: "#117a60" };
+const DANCE = { color: "#8468f5", edge: "#6148cf" };
+const PAINT = { color: "#e9604f", edge: "#c24636" };
 const PEN = { color: "#64748b", edge: "#475569" };
+/** The loop's orange: Repeat blocks, and every picture of one. */
+export const LOOP = { color: "#d66617", edge: "#a84d0f" };
+const IF = { color: "#9d55ec", edge: "#7536c2" };
+const FUNC = { color: "#e2548b", edge: "#b83a6c" };
 export const NOTE_COLOR: Record<string, [string, string]> = {
-  C: ["#ef4444", "#b91c1c"], D: ["#f97316", "#c2410c"], E: ["#eab308", "#a16207"], F: ["#22c55e", "#15803d"], G: ["#3b82f6", "#1d4ed8"], A: ["#a855f7", "#7e22ce"],
+  C: ["#e5484d", "#b4262b"], D: ["#e8711f", "#b65212"], E: ["#c98a04", "#946403"], F: ["#1e9e54", "#14743c"], G: ["#3b82f6", "#1d4ed8"], A: ["#a052ee", "#7730c4"],
 };
+/** The ground a map is drawn on: open water (small wave marks) and Mars. */
+export const SEA = "radial-gradient(circle at 50% 120%, rgba(255,255,255,0.12) 0 30%, transparent 31%) 0 0/34px 20px, linear-gradient(165deg, #3aa6dc, #1c74b4)";
+export const MARS = "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.08) 0 2px, transparent 3px) 0 0/22px 22px, linear-gradient(165deg, #d9794c, #ac4d2a)";
+/** A block's surface: its color lit from above, a soft shade along the lower edge. No ledge. */
+export const blockFace = (color: string, edge: string): CSSProperties => ({
+  background: `linear-gradient(180deg, color-mix(in srgb, #ffffff 13%, ${color}), ${color} 58%)`,
+  boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -2px 0 ${edge}, 0 8px 14px -9px rgba(2, 8, 18, 0.75)`,
+  color: onColor(color),
+});
 export const PIXEL_COLOR: Record<string, string> = { r: "#ef4444", b: "#3b82f6", g: "#22c55e", y: "#facc15", o: "#fb923c", p: "#a855f7", n: "#92400e", k: "#1f2937", w: "#ffffff" };
 export const COLOR_NAME: Record<string, string> = { r: "red", b: "blue", g: "green", y: "yellow", o: "orange", p: "purple", n: "brown", k: "black", w: "white" };
 export const MOVE_EMOJI: Record<string, string> = { wave: "👋", spin: "🌀", jump: "⬆️", clap: "👏", kick: "🦵", bow: "🙇" };
@@ -98,14 +114,14 @@ export function lookOf(op: string): BlockLook {
     case "paint": return { icon: "🖌️", word: "Paint", ...PAINT };
     case "penup": return { icon: "✏️", word: "Pen up", ...PEN };
     case "pendown": return { icon: "🖊️", word: "Pen down", ...PEN };
-    case "catch": return { icon: "🎣", word: "Catch", color: "#14b8a6", edge: "#0d9488" };
-    case "wait": return { icon: "⏳", word: "Wait", color: "#94a3b8", edge: "#64748b" };
-    case "repeat": return { icon: "🔁", word: "Repeat", color: "#ff9149", edge: "#e26f27" };
-    case "until": return { icon: "🔁", word: "Repeat until", color: "#ff9149", edge: "#e26f27" };
-    case "if": return { icon: "❓", word: "If", color: "#a855f7", edge: "#7e22ce" };
-    case "ifelse": return { icon: "❓", word: "If", color: "#a855f7", edge: "#7e22ce" };
-    case "def": return { icon: "🧩", word: "Define", color: "#ff6aa2", edge: "#e0457f" };
-    case "call": return { icon: "🧩", word: "Call", color: "#ff6aa2", edge: "#e0457f" };
+    case "catch": return { icon: "🎣", word: "Catch", color: "#0f9c8d", edge: "#0b786c" };
+    case "wait": return { icon: "⏳", word: "Wait", color: "#718198", edge: "#556277" };
+    case "repeat": return { icon: "🔁", word: "Repeat", ...LOOP };
+    case "until": return { icon: "🔁", word: "Repeat until", ...LOOP };
+    case "if": return { icon: "❓", word: "If", ...IF };
+    case "ifelse": return { icon: "❓", word: "If", ...IF };
+    case "def": return { icon: "🧩", word: "Define", ...FUNC };
+    case "call": return { icon: "🧩", word: "Call", ...FUNC };
   }
   if (MOVE_EMOJI[op]) return { icon: MOVE_EMOJI[op], word: op[0].toUpperCase() + op.slice(1), ...DANCE };
   if (NOTE_COLOR[op]) return { icon: "🔔", word: op, color: NOTE_COLOR[op][0], edge: NOTE_COLOR[op][1], text: op };

@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { applyMachine, bitValues, gate, shiftLetter, toBits } from "@/lib/learn/codelab";
 import { SAY } from "@/lib/learn/script";
 import { say } from "@/lib/learn/audio";
 import { sfx } from "@/lib/learn/sfx";
-import { Chunk, useShuffled } from "../kit";
+import { Chunk, YesNo, useShuffled } from "../kit";
 import type { ActProps } from "../acts/common";
 import { ChoiceTile, PromptRow, tileState, useChoice, useLater, usePrompt } from "../acts/common";
 import { Glyph, GlyphRow, WithGlyphs } from "../art/Glyph";
@@ -53,23 +53,23 @@ export function BinaryAct({ act, fx, onDone }: ActProps<"binary">) {
   };
   return (
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-6">
-      <PromptRow parts={[make ? SAY.binaryMake : SAY.binaryRead]}>{make ? <>Make <b className="rounded-xl bg-[#fff3c4] px-3 text-[var(--l-ink)] shadow-[0_3px_0_#f2d27a]">{act.target}</b> with the lights</> : "What number do the lights show?"}</PromptRow>
-      <div className="flex flex-wrap justify-center gap-6 rounded-[32px] bg-gradient-to-b from-[#1e293b] to-[#0f172a] px-10 py-8 shadow-[0_10px_0_rgba(0,0,0,0.3)]">
+      <PromptRow parts={[make ? SAY.binaryMake : SAY.binaryRead]}>{make ? <>Make <b className="rounded-xl bg-[var(--l-gold)]/30 px-3 text-[var(--l-ink)]">{act.target}</b> with the lights</> : "What number do the lights show?"}</PromptRow>
+      <div className="l-panel flex flex-wrap justify-center gap-6 !rounded-[34px] px-10 py-7" data-flat>
         {vals.map((v, i) => (
           <button key={v} type="button" disabled={!make || done} onClick={() => flip(i)} className={cn("flex flex-col items-center gap-2 rounded-3xl px-3 py-3 transition-colors", make && !done && "hover:bg-white/5 active:bg-white/10")} aria-label={`light worth ${v}, ${on[i] ? "on" : "off"}`}>
             <Glyph e="💡" size={115} className={cn("transition-all duration-200", on[i] ? "drop-shadow-[0_0_34px_rgba(250,204,21,0.95)]" : "opacity-25 grayscale")} />
-            <span className={cn("font-mono text-4xl font-bold", on[i] ? "text-[#fde047]" : "text-[#64748b]")}>{on[i]}</span>
-            <span className="rounded-full bg-white/15 px-4 py-1 font-display text-2xl font-extrabold text-white">{v}</span>
+            <span className={cn("font-mono text-4xl font-bold", on[i] ? "text-[var(--l-gold)]" : "text-[#7f91ab]")}>{on[i]}</span>
+            <span className="rounded-full bg-[rgba(214,228,245,0.12)] px-4 py-1 font-display text-[22px] font-bold tabular-nums text-[var(--l-ink)]">{v}</span>
           </button>
         ))}
       </div>
       {make ? (
         <div className="flex items-center gap-4">
-          <span key={total} className={cn("l-pop-in rounded-full px-6 py-2 font-display text-3xl font-extrabold", done ? "bg-[#dcfce7] text-[#166534]" : "bg-white text-[var(--l-ink)]")}>
+          <span key={total} className={cn("l-pop-in rounded-full px-6 py-2 font-display text-3xl font-extrabold", done ? "bg-[var(--l-green)]/25 text-[var(--l-green-ink)]" : "bg-white text-[var(--l-ink)]")}>
             {vals.filter((_, i) => on[i]).join(" + ") || "0"} {on.some(Boolean) && `= ${total}`}
           </span>
-          <Chunk tone="green" disabled={done} onClick={(e) => check(e.currentTarget)} className="flex h-16 items-center px-8 font-display text-2xl font-extrabold">
-            ✓ Check
+          <Chunk tone="green" disabled={done} onClick={(e) => check(e.currentTarget)} className="flex h-16 items-center gap-2 rounded-full px-9 font-display text-[22px] font-extrabold">
+            <Check className="h-6 w-6" strokeWidth={3} aria-hidden /> Check
           </Chunk>
         </div>
       ) : (
@@ -122,26 +122,26 @@ export function SearchAct({ act, fx, onDone }: ActProps<"search">) {
   const last = guesses[guesses.length - 1];
   return (
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
-      <PromptRow parts={[SAY.searchIntro]}>I&apos;m thinking of a number from 1 to {act.max}. Find it!</PromptRow>
-      <div className="flex items-center gap-3 font-display text-xl font-extrabold text-white">
-        <span className="rounded-full bg-black/25 px-4 py-1.5">
-          Guesses: {guesses.length} <span className="opacity-70">/ {act.limit}</span>
+      <PromptRow parts={[SAY.searchIntro]}>I&apos;m thinking of a number from 1 to {act.max}. Find it</PromptRow>
+      <div className="flex items-center gap-3 font-display text-[19px] font-bold text-[var(--l-ink)]">
+        <span className="rounded-full bg-[rgba(214,228,245,0.1)] px-4 py-2 tabular-nums">
+          Guess {guesses.length} <span className="text-[var(--l-ink-2)]">of {act.limit}</span>
         </span>
-        {last && !found && <span key={guesses.length} className="l-pop-in rounded-full bg-[var(--l-gold)] px-4 py-1.5 text-[#5a3b00]">{last.n} → <WithGlyphs text={last.dir === "up" ? "Higher! ⬆️" : "Lower! ⬇️"} /></span>}
-        {found && <span className="l-pop-in rounded-full bg-[#dcfce7] px-4 py-1.5 text-[#166534]"><Glyph e="🎯" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {secret}! Found in {guesses.length}</span>}
+        {last && !found && <span key={guesses.length} className="l-pop-in inline-flex items-center gap-1.5 rounded-full bg-[var(--l-gold)] px-4 py-2 text-[#4a3200]">{last.dir === "up" ? <ArrowUp className="h-5 w-5" strokeWidth={3} aria-hidden /> : <ArrowDown className="h-5 w-5" strokeWidth={3} aria-hidden />} {last.dir === "up" ? "Higher" : "Lower"} than {last.n}</span>}
+        {found && <span className="l-pop-in rounded-full bg-[var(--l-green)]/25 px-4 py-1.5 text-[var(--l-green-ink)]"><Glyph e="🎯" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> {secret}. Found in {guesses.length}</span>}
       </div>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {Array.from({ length: act.max }, (_, i) => i + 1).map((n) => {
           const out = n < lo || n > hi;
           const hit = found && n === secret;
           return (
-            <button key={n} type="button" disabled={found || out} onClick={(e) => guess(n, e.currentTarget)} className={cn("flex h-14 w-14 items-center justify-center rounded-xl font-display text-xl font-extrabold transition-all duration-300", out ? "scale-90 bg-white/15 text-white/35" : "bg-white text-[var(--l-ink)] shadow-[0_4px_0_var(--l-line)] active:translate-y-1", hit && "l-boing bg-[var(--l-green)] text-white", act.coach && !found && !out && n === mid && "l-hint ring-4 ring-[var(--l-gold)]")}>
+            <button key={n} type="button" disabled={found || out} onClick={(e) => guess(n, e.currentTarget)} className={cn("flex h-14 w-14 items-center justify-center rounded-[16px] font-display text-xl font-extrabold transition-all duration-300", out ? "scale-90 bg-[rgba(214,228,245,0.06)] text-[rgba(214,228,245,0.34)]" : "l-chunk l-paper", hit && "l-boing bg-[var(--l-green)] text-white", act.coach && !found && !out && n === mid && "l-hint ring-4 ring-[var(--l-gold)]")}>
               {hit ? <Glyph e="🎯" size="1.3em" /> : n}
             </button>
           );
         })}
       </div>
-      {act.coach && !found && <span className="rounded-full bg-[#fff7d6] px-4 py-1.5 font-display text-lg font-extrabold text-[#7a5200]"><Glyph e="💡" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Try the glowing middle — it cuts the choices in half!</span>}
+      {act.coach && !found && <span className="rounded-full bg-[var(--l-gold)]/25 px-4 py-1.5 font-display text-lg font-extrabold text-[var(--l-gold-ink)]"><Glyph e="💡" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Try the glowing middle: it cuts the choices in half</span>}
     </div>
   );
 }
@@ -175,18 +175,18 @@ export function SwapSortAct({ act, fx, onDone }: ActProps<"swapsort">) {
   };
   return (
     <div className="flex w-full max-w-[1100px] flex-col items-center gap-5">
-      <PromptRow parts={[SAY.swapIntro]}>Swap neighbors to put them in order — smallest first</PromptRow>
+      <PromptRow parts={[SAY.swapIntro]}>Swap neighbors to put them in order, smallest first</PromptRow>
       <div className="flex items-end gap-1">
         {arr.map((v, i) => (
           <div key={`${v}-${i}`} className="flex items-end">
             <div className="flex flex-col items-center gap-1">
-              <span className={cn("flex w-[76px] items-start justify-center rounded-t-2xl pt-2 font-display text-3xl font-extrabold text-white shadow-[0_5px_0_rgba(0,40,80,0.2)] transition-all duration-300", done && "bg-[var(--l-green)]")} style={{ height: 50 + (v / max) * 170, background: done ? undefined : `hsl(${190 + (v / max) * 140} 75% 55%)` }}>
+              <span className={cn("flex w-[76px] items-start justify-center rounded-[20px] pt-2.5 font-display text-3xl font-extrabold transition-all duration-300", done ? "bg-[var(--l-green)] text-[#04301f]" : "text-white")} style={{ height: 54 + (v / max) * 180, background: done ? undefined : `linear-gradient(180deg, hsl(${206 + (v / max) * 60} 68% 58%), hsl(${206 + (v / max) * 60} 62% 42%))`, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 14px 24px -14px rgba(0,0,0,0.8)" }}>
                 {v}
               </span>
               {act.emoji && <GlyphRow s={act.emoji ?? ""} size={32} />}
             </div>
             {i < arr.length - 1 && (
-              <button type="button" disabled={done} onClick={(e) => swap(i, e.currentTarget)} className={cn("mx-1 mb-10 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[var(--l-ink)] shadow-[0_4px_0_var(--l-line)] active:translate-y-1", flash?.i === i && (flash.good ? "ring-4 ring-[var(--l-green)]" : "l-shake ring-4 ring-[var(--l-coral)]"))} aria-label={`swap ${v} and ${arr[i + 1]}`}>
+              <button type="button" disabled={done} onClick={(e) => swap(i, e.currentTarget)} className={cn("l-chunk l-paper mx-1 mb-10 flex h-12 w-12 items-center justify-center !rounded-full", flash?.i === i && (flash.good ? "ring-[3px] ring-[var(--l-green)]" : "l-shake ring-[3px] ring-[var(--l-coral)]"))} aria-label={`swap ${v} and ${arr[i + 1]}`}>
                 <ArrowLeftRight className="h-6 w-6" strokeWidth={2.8} />
               </button>
             )}
@@ -194,11 +194,11 @@ export function SwapSortAct({ act, fx, onDone }: ActProps<"swapsort">) {
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3 font-display text-xl font-extrabold">
-        <span className="rounded-full bg-white px-4 py-1.5 text-[var(--l-ink)]">Swaps: {swaps}</span>
-        {flash && !flash.good && !done && <span key={flash.k} className="l-pop-in rounded-full bg-[#fee2e2] px-4 py-1.5 text-[#b91c1c]"><Glyph e="👀" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Those two were already in order!</span>}
-        {done && <span className="l-pop-in rounded-full bg-[#dcfce7] px-4 py-1.5 text-[#166534]">Sorted! Fewest possible: {min}</span>}
+        <span className="rounded-full bg-[rgba(214,228,245,0.1)] px-4 py-1.5 tabular-nums text-[var(--l-ink)]">{swaps} {swaps === 1 ? "swap" : "swaps"}</span>
+        {flash && !flash.good && !done && <span key={flash.k} className="l-pop-in rounded-full bg-[var(--l-coral)]/25 px-4 py-1.5 text-[var(--l-coral-ink)]"><Glyph e="👀" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Those two were already in order</span>}
+        {done && <span className="l-pop-in rounded-full bg-[var(--l-green)]/25 px-4 py-1.5 text-[var(--l-green-ink)]">Sorted. The fewest possible is {min}</span>}
       </div>
-      <span className="rounded-full bg-black/20 px-4 py-1.5 font-display text-base font-bold text-white">Bubble sort: compare two neighbors — if the left one is bigger, swap!</span>
+      <span className="text-center font-display text-[17px] font-medium text-[var(--l-ink-2)]">This is a bubble sort: compare two neighbors. If the left one is bigger, swap them.</span>
     </div>
   );
 }
@@ -215,16 +215,16 @@ export function CipherAct({ act, fx, onDone }: ActProps<"cipher">) {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   return (
     <div className="flex w-full max-w-[1100px] flex-col items-center gap-5">
-      <PromptRow parts={[SAY.cipherIntro]}>Crack the code! Tap each letter to decode it.</PromptRow>
+      <PromptRow parts={[SAY.cipherIntro]}>Crack the code. Tap each letter to decode it.</PromptRow>
       {/* The key */}
-      <div className="max-w-full overflow-x-auto rounded-[22px] bg-white/95 p-3 shadow-[0_6px_0_rgba(0,40,80,0.14)]">
-        <span className="mb-1 block text-center font-display text-sm font-extrabold uppercase tracking-wide text-[var(--l-ink-2)]"><Glyph e="🔑" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> The key {act.mode === "shift" ? `— every letter moved ${act.shift} forward` : ""}</span>
+      <div className="l-panel max-w-full overflow-x-auto !rounded-[26px] px-4 py-3.5" data-flat>
+        <span className="mb-2 flex items-center justify-center gap-2 font-display text-[17px] font-bold text-[var(--l-ink-2)]"><Glyph e="🔑" size={22} /> The key{act.mode === "shift" ? `: every letter moved ${act.shift} forward` : ""}</span>
         {act.mode === "shift" ? (
           <div className="flex gap-1">
             {letters.map((l) => (
               <div key={l} className="flex flex-col items-center">
-                <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#ede9fe] font-mono text-lg font-bold text-[#6d28d9]">{shiftLetter(l, act.shift ?? 1)}</span>
-                <Glyph e="⬇" size={18} />
+                <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--l-violet)]/20 font-mono text-lg font-bold text-[var(--l-violet-ink)]">{shiftLetter(l, act.shift ?? 1)}</span>
+                <ChevronDown className="h-4 w-4 text-[var(--l-ink-3)]" strokeWidth={2.6} aria-hidden />
                 <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--l-card-2)] font-mono text-lg font-bold text-[var(--l-ink)]">{l}</span>
               </div>
             ))}
@@ -244,9 +244,9 @@ export function CipherAct({ act, fx, onDone }: ActProps<"cipher">) {
         {units.map((u, i) => {
           const isOpen = open.includes(i);
           return (
-            <button key={i} type="button" disabled={isOpen} onClick={() => (sfx("pick"), setOpen((o) => [...o, i]))} className={cn("flex h-20 w-[72px] flex-col items-center justify-center rounded-2xl font-mono text-3xl font-bold transition-all", isOpen ? "l-pop-in bg-[var(--l-green)] text-white shadow-[0_5px_0_var(--l-green-edge)]" : "bg-[#f3efff] text-[#4c1d95] shadow-[0_5px_0_#7c3aed] ring-[3px] ring-inset ring-[#c4b5fd]")}>
+            <button key={i} type="button" disabled={isOpen} onClick={() => (sfx("pick"), setOpen((o) => [...o, i]))} className={cn("flex h-20 w-[72px] flex-col items-center justify-center rounded-2xl font-mono text-3xl font-bold transition-all", isOpen ? "l-pop-in bg-[var(--l-green)] text-[#04301f]" : "l-chunk l-paper ring-[3px] ring-inset ring-[#c4b5fd]")}>
               {isOpen ? decode(u) : <WithGlyphs text={u} size={42} />}
-              {isOpen && <span className="font-mono text-xs opacity-80"><WithGlyphs text={u} size={18} /></span>}
+              {isOpen && <span className="font-mono text-sm opacity-80"><WithGlyphs text={u} size={18} /></span>}
             </button>
           );
         })}
@@ -281,7 +281,7 @@ export function LogicAct({ act, fx, onDone }: ActProps<"logic">) {
   const later = useLater();
   const out = gate(act.gate, a, b);
   const allWays = (one ? [[false, false], [true, false]] : [[false, false], [false, true], [true, false], [true, true]]).filter(([x, y]) => gate(act.gate, !!x, !!y)).length;
-  const c = useChoice(gate(act.gate, !!act.a, !!act.b) ? "yes" : "no", fx, onDone, { why: act.gate === "AND" ? "AND needs BOTH switches on." : act.gate === "OR" ? "OR needs at least ONE switch on." : "NOT flips it: ON becomes OFF, OFF becomes ON." });
+  const c = useChoice(gate(act.gate, !!act.a, !!act.b) ? "yes" : "no", fx, onDone, { why: act.gate === "AND" ? "AND needs both switches on." : act.gate === "OR" ? "OR needs at least one switch on." : "NOT flips it: on becomes off, and off becomes on." });
   const toggle = (which: "a" | "b") => {
     if (!light || ways.length >= allWays) return;
     sfx("tick");
@@ -303,23 +303,32 @@ export function LogicAct({ act, fx, onDone }: ActProps<"logic">) {
   return (
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-5">
       <PromptRow parts={[act.story]}>{act.story}</PromptRow>
-      <div className="flex flex-wrap items-center justify-center gap-5 rounded-[28px] bg-white/95 px-6 py-6 shadow-[0_8px_0_rgba(0,40,80,0.16)]">
+      <div className="l-panel flex flex-wrap items-center justify-center gap-5 !rounded-[32px] px-8 py-7" data-flat>
         <div className="flex flex-col gap-3">
           {[["A", act.labels?.[0], a, () => toggle("a")] as const, ...(one ? [] : [["B", act.labels?.[1], b, () => toggle("b")] as const])].map(([name, label, v, fn]) => (
-            <button key={name} type="button" disabled={!light} onClick={fn} className={cn("flex min-h-16 min-w-[180px] flex-col items-center justify-center rounded-2xl px-3 py-1.5 font-display font-extrabold shadow-[0_5px_0_rgba(0,0,0,0.2)] transition-colors", v ? "bg-[var(--l-green)] text-white" : "bg-slate-300 text-slate-600")}>
-              <span className="text-lg leading-tight"><WithGlyphs text={label || name} /></span>
-              <span className="text-2xl">{v ? "ON ✓" : "OFF"}</span>
+            <button key={name} type="button" disabled={!light} onClick={fn} aria-pressed={v} className="l-switchbox min-h-[72px] min-w-[190px] flex-col px-4 py-2">
+              <span className="text-[17px] font-medium leading-tight"><WithGlyphs text={label || name} /></span>
+              <span className="text-[22px] leading-tight">{v ? "On" : "Off"}</span>
             </button>
           ))}
         </div>
         <Glyph e="➡️" size={48} />
-        <span className="flex h-24 w-32 items-center justify-center rounded-[22px] bg-[#334155] font-display text-3xl font-extrabold text-white shadow-[0_6px_0_#1e293b]">{act.gate}</span>
+        <span className="l-machinebox h-24 w-32 text-3xl font-extrabold">{act.gate}</span>
         <Glyph e="➡️" size={48} />
         <Glyph e="💡" size={112} className={cn("transition-all duration-300", shown && out ? "drop-shadow-[0_0_30px_rgba(250,204,21,0.95)]" : "opacity-25 grayscale")} />
       </div>
       {light ? (
-        <span className="rounded-full bg-[#fff7d6] px-5 py-2 font-display text-xl font-extrabold text-[#7a5200]">
-          Find every way to light it: {ways.length} of {allWays} {ways.length > 0 && `· ${ways.map((w) => w.split("").map((d, i) => `${i ? "B" : "A"}${d === "1" ? "✓" : "✗"}`).join(" ")).join("  |  ")}`}
+        <span className="flex min-h-[52px] flex-wrap items-center justify-center gap-2.5 font-display text-[20px] font-bold text-[var(--l-ink)]">
+          Find every way to light it: {ways.length} of {allWays}
+          {ways.map((w) => (
+            <span key={w} className="l-pop-in inline-flex items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--l-gold)_22%,transparent)] px-4 py-2 text-[18px] leading-none text-[var(--l-gold-ink)]">
+              {w.split("").map((d, i) => (
+                <span key={i}>
+                  {i ? "B" : "A"} <YesNo yes={d === "1"} />
+                </span>
+              ))}
+            </span>
+          ))}
         </span>
       ) : (
         <div className="flex gap-4">
@@ -344,8 +353,8 @@ export function MachineAct({ act, fx, onDone }: ActProps<"machine">) {
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-5">
       <PromptRow parts={[out ? SAY.machineOut : SAY.machineRule]}>{out ? "What number will come out?" : "What rule is the machine using?"}</PromptRow>
       <div className="flex flex-wrap items-center justify-center gap-6">
-        <div className="rounded-[22px] bg-white/95 p-3 shadow-[0_6px_0_rgba(0,40,80,0.14)]">
-          <div className="grid grid-cols-2 gap-x-6 px-2 font-display text-sm font-extrabold uppercase text-[var(--l-ink-2)]">
+        <div className="l-paper min-w-[190px] rounded-[24px] p-4">
+          <div className="l-kicker grid grid-cols-2 gap-x-6 px-2 pb-1">
             <span>in</span>
             <span>out</span>
           </div>
@@ -356,19 +365,19 @@ export function MachineAct({ act, fx, onDone }: ActProps<"machine">) {
             </div>
           ))}
           {out && (
-            <div className="grid grid-cols-2 gap-x-6 rounded-lg bg-[#fff7d6] px-2 py-0.5 font-mono text-2xl font-bold text-[#7a5200]">
+            <div className="grid grid-cols-2 gap-x-6 rounded-lg bg-[var(--l-gold)]/25 px-2 py-0.5 font-mono text-2xl font-bold text-[var(--l-gold-ink)]">
               <span>{act.input}</span>
               <span>{c.found ? applyMachine(act.steps, act.input ?? 0) : "?"}</span>
             </div>
           )}
         </div>
         <div className="flex items-center gap-3">
-          <span key={c.found ?? "in"} className={cn("flex h-16 w-16 items-center justify-center rounded-full bg-[var(--l-blue)] font-display text-3xl font-extrabold text-white shadow-[0_4px_0_var(--l-blue-edge)]", c.found && "l-pop-in")}>{out ? act.input : "?"}</span>
-          <div className="flex h-32 w-40 flex-col items-center justify-center rounded-[24px] bg-[#64748b] font-display text-white shadow-[0_7px_0_#475569]">
+          <span key={c.found ?? "in"} className={cn("flex h-16 w-16 items-center justify-center rounded-full bg-[var(--l-blue)] font-display text-3xl font-extrabold text-[#06223d]", c.found && "l-pop-in")}>{out ? act.input : "?"}</span>
+          <div className="l-machinebox h-32 w-40">
             <Glyph e="⚙️" size={48} className={cn("", c.found && "l-spin")} />
-            <span className="text-2xl font-extrabold">{c.found ? (out ? "✓" : act.answer) : out ? "rule" : "?"}</span>
+            <span className="text-2xl font-extrabold">{c.found ? (out ? <Check className="h-7 w-7" strokeWidth={3} aria-hidden /> : act.answer) : out ? "Rule" : "?"}</span>
           </div>
-          <span className={cn("flex h-16 w-16 items-center justify-center rounded-full font-display text-3xl font-extrabold text-white shadow-[0_4px_0_var(--l-green-edge)]", c.found ? "l-pop-in bg-[var(--l-green)]" : "bg-slate-300")}>{out ? (c.found ? act.answer : "?") : "?"}</span>
+          <span className={cn("flex h-16 w-16 items-center justify-center rounded-full font-display text-3xl font-extrabold", c.found ? "l-pop-in bg-[var(--l-green)] text-[#04301f]" : "bg-[rgba(214,228,245,0.14)] text-[var(--l-ink-2)]")}>{out ? (c.found ? act.answer : "?") : "?"}</span>
         </div>
       </div>
       <div className="flex flex-wrap justify-center gap-3">
@@ -394,8 +403,8 @@ export function PlotAct({ act, fx, onDone }: ActProps<"plot">) {
   const C = Math.floor(Math.min(560 / (act.cols + 1), 380 / (act.rows + 1), 72));
   return (
     <div className="flex w-full max-w-[1000px] flex-col items-center gap-4">
-      <PromptRow parts={[place ? SAY.plotPlace : SAY.plotRead]}>{place ? <>Put the <GlyphRow s={act.emoji} size="1.3em" className="mx-1 align-[-0.3em]" /> at <b className="rounded-xl bg-[#fff3c4] px-2 font-mono text-[var(--l-ink)] shadow-[0_3px_0_#f2d27a]">{answer}</b></> : <>Where is the <GlyphRow s={act.emoji} size="1.3em" className="mx-1 align-[-0.3em]" />?</>}</PromptRow>
-      <div className="relative rounded-[22px] border-[5px] border-dashed border-[#b45309]/50 p-3 shadow-[0_8px_0_rgba(0,40,80,0.16)]" style={{ width: (act.cols + 1) * C + 24, height: (act.rows + 1) * C + 24, background: "radial-gradient(circle at 30% 20%, #fff8e1, #f6e2b3 70%, #ecd08f)" }}>
+      <PromptRow parts={[place ? SAY.plotPlace : SAY.plotRead]}>{place ? <>Put the <GlyphRow s={act.emoji} size="1.3em" className="mx-1 align-[-0.3em]" /> at <b className="rounded-xl bg-[var(--l-gold)]/30 px-2 font-mono text-[var(--l-ink)]">{answer}</b></> : <>Where is the <GlyphRow s={act.emoji} size="1.3em" className="mx-1 align-[-0.3em]" />?</>}</PromptRow>
+      <div className="l-light l-parchment relative p-3" style={{ width: (act.cols + 1) * C + 24, height: act.rows * C + 64 }}>
         <Glyph e="🧭" size={48} className="pointer-events-none absolute -right-4 -top-5" />
         {Array.from({ length: act.rows }, (_, r) =>
           Array.from({ length: act.cols }, (_, x) => {
@@ -411,7 +420,7 @@ export function PlotAct({ act, fx, onDone }: ActProps<"plot">) {
                   setTappedAt(k);
                   c.choose(k, e.currentTarget);
                 }}
-                className={cn("absolute flex items-center justify-center rounded-md border border-[#c8a96a] font-mono text-xs text-transparent", place && !c.found && "hover:bg-white/50", tappedAt === k && k !== answer && "bg-[#fee2e2] text-[#b91c1c]")}
+                className={cn("absolute flex items-center justify-center rounded-md border border-[#b8965a]/70 font-mono text-sm text-transparent", place && !c.found && "hover:bg-white/50", tappedAt === k && k !== answer && "bg-[var(--l-coral)]/25 text-[var(--l-coral-ink)]")}
                 style={{ left: 12 + C * 0.9 + x * C, top: 12 + r * C, width: C, height: C }}
                 aria-label={k}
               >
@@ -431,8 +440,8 @@ export function PlotAct({ act, fx, onDone }: ActProps<"plot">) {
             {r}
           </span>
         ))}
-        <span className="absolute font-display text-sm font-extrabold text-[var(--l-ink-2)]" style={{ right: 10, bottom: 2 }}>x →</span>
-        <span className="absolute font-display text-sm font-extrabold text-[var(--l-ink-2)]" style={{ left: 8, top: 2 }}>↑ y</span>
+        <span className="absolute flex items-center gap-1 font-display text-[16px] font-bold text-[var(--l-ink-2)]" style={{ left: 16, top: 12 + act.rows * C + 6 }}>x <ArrowRight className="h-4 w-4" strokeWidth={2.8} aria-hidden /></span>
+        <span className="absolute flex items-center gap-1 font-display text-[16px] font-bold text-[var(--l-ink-2)]" style={{ left: 14, top: 8 }}><ArrowUp className="h-4 w-4" strokeWidth={2.8} aria-hidden /> y</span>
       </div>
       {!place && (
         <div className="flex flex-wrap justify-center gap-3">

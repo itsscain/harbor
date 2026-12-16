@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { Check, Play } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { sfx } from "@/lib/learn/sfx";
 import { useShuffled } from "../kit";
@@ -68,13 +69,10 @@ export function CodeReadAct({ act, fx, onDone }: ActProps<"coderead">) {
     <div className="flex w-full max-w-[1100px] flex-col items-center gap-5">
       <PromptRow parts={[act.question]}>{act.question}</PromptRow>
       <div className="flex w-full flex-col items-stretch gap-4 lg:flex-row">
-        <div className="flex-1 overflow-hidden rounded-[24px] bg-[#0f172a] shadow-[0_8px_0_rgba(0,40,80,0.25)]">
-          <div className="flex items-center gap-2 bg-[#1e293b] px-4 py-2">
-            <span className="h-3 w-3 rounded-full bg-[#ef4444]" />
-            <span className="h-3 w-3 rounded-full bg-[#facc15]" />
-            <span className="h-3 w-3 rounded-full bg-[#22c55e]" />
-            <span className="ml-2 font-mono text-sm text-[#94a3b8]">{bug ? "buggy.py" : "voyage.py"}</span>
-            {bug && !c.found && <span className="ml-auto text-sm font-bold text-[#fca5a5]"><Glyph e="🐞" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> tap the line with the bug</span>}
+        <div className="l-screen flex-1">
+          <div className="l-screen__bar">
+            <span className="font-mono text-[15px] text-[#a6b6ca]">{bug ? "buggy.py" : "voyage.py"}</span>
+            {bug && !c.found && <span className="ml-auto flex items-center gap-1.5 font-display text-[16px] font-bold text-[var(--l-coral-ink)]"><Glyph e="🐞" size={22} /> Tap the line with the bug</span>}
           </div>
           <div className="overflow-x-auto p-3">
             {act.lines.map((ln, i) => {
@@ -84,15 +82,15 @@ export function CodeReadAct({ act, fx, onDone }: ActProps<"coderead">) {
               const hint = c.hint && label === act.answer;
               const row = (code: string, extra?: string) => (
                 <>
-                  <span className="w-6 shrink-0 text-right text-base text-[#475569]">{i + 1}</span>
+                  <span className="w-6 shrink-0 text-right text-base text-[#7f91ab]">{i + 1}</span>
                   <span className={cn("whitespace-pre text-[#e2e8f0]", extra)}>{colorize(code)}</span>
                 </>
               );
               if (c.found && i === fixedLine && bug)
                 return (
                   <div key={i}>
-                    <div className="flex items-baseline gap-4 rounded-lg bg-[#7f1d1d]/50 px-2 font-mono text-[24px] leading-[1.6] opacity-70">{row(ln, "line-through decoration-[#f87171] decoration-2")}</div>
-                    <div className="l-pop-in flex items-baseline gap-4 rounded-lg bg-[#14532d]/70 px-2 font-mono text-[24px] leading-[1.6] ring-2 ring-[#22c55e]" style={{ animationDelay: "250ms" }}>
+                    <div className="flex items-baseline gap-4 rounded-lg bg-[#7f1d1d]/50 px-2 py-[3px] font-mono text-[24px] leading-[1.6] opacity-70">{row(ln, "line-through decoration-[#f87171] decoration-2")}</div>
+                    <div className="l-pop-in flex items-baseline gap-4 rounded-lg bg-[#14532d]/70 px-2 py-[3px] font-mono text-[24px] leading-[1.6] ring-2 ring-[#22c55e]" style={{ animationDelay: "250ms" }}>
                       {row(bug.code)}
                     </div>
                   </div>
@@ -102,38 +100,39 @@ export function CodeReadAct({ act, fx, onDone }: ActProps<"coderead">) {
                   key={i}
                   type="button"
                   onClick={(e) => c.choose(label, e.currentTarget)}
-                  className={cn("flex w-full items-baseline gap-4 rounded-lg px-2 text-left font-mono text-[24px] leading-[1.6] transition-colors hover:bg-white/10 active:bg-white/15", tried && "bg-[#7f1d1d]/40", hint && "ring-2 ring-[var(--l-gold)]")}
+                  className={cn("flex w-full items-baseline gap-4 rounded-lg px-2 py-[3px] text-left font-mono text-[24px] leading-[1.6] transition-colors hover:bg-white/10 active:bg-white/15", tried && "bg-[#7f1d1d]/40", hint && "ring-2 ring-[var(--l-gold)]")}
                 >
                   {row(ln)}
                 </button>
               ) : (
-                <div key={i} className="flex items-baseline gap-4 px-2 font-mono text-[24px] leading-[1.6]">
+                <div key={i} className={cn("flex items-baseline gap-4 px-2 font-mono text-[24px] leading-[1.6]", bug && "py-[3px]")}>
                   {row(ln)}
                 </div>
               );
             })}
           </div>
         </div>
-        <div className={cn("flex min-h-[120px] w-full flex-col rounded-[24px] bg-black/85 p-4 font-mono shadow-[0_8px_0_rgba(0,0,0,0.3)] transition-opacity duration-300 lg:w-[34%]", c.found || bug ? "opacity-100" : "opacity-60")}>
-          <div className="mb-2 flex items-center justify-between gap-2 text-sm font-bold uppercase tracking-wide">
+        <div className="l-screen l-screen--out flex min-h-[120px] w-full flex-col font-mono lg:w-[34%]">
+          <div className="l-screen__bar justify-between font-display text-[16px] font-bold">
             {bug ? (
               c.found ? (
-                <span className="text-[#22c55e]">✓ Fixed — output</span>
+                <span className="flex items-center gap-2 text-[var(--l-green-ink)]"><Check className="h-5 w-5" strokeWidth={3.2} aria-hidden /> Fixed. It prints</span>
               ) : (
-                <span className="text-[#f87171]"><Glyph e="▶" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Output — not right!</span>
+                <span className="flex items-center gap-2 text-[var(--l-coral-ink)]"><Play className="h-4 w-4 fill-current" strokeWidth={0} aria-hidden /> What it does now</span>
               )
             ) : (
-              <span className="text-[#22c55e]"><Glyph e="▶" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /> Output</span>
+              <span className={cn("flex items-center gap-2", c.found ? "text-[var(--l-green-ink)]" : "text-[var(--l-ink-2)]")}><Play className="h-4 w-4 fill-current" strokeWidth={0} aria-hidden /> Output</span>
             )}
             {c.found && shown > 0 && (
-              <span key={shown} className="l-pop-in rounded-full bg-white/10 px-2 py-0.5 normal-case text-[#a7f3d0]">
+              <span key={shown} className="l-pop-in text-[15px] font-semibold tabular-nums text-[var(--l-ink-2)]">
                 {shown} {shown === 1 ? "line" : "lines"}
               </span>
             )}
           </div>
-          {!c.found && !bug && <span className="text-lg text-[#64748b]">Answer to run it…</span>}
+          <div className="flex flex-1 flex-col p-4">
+          {!c.found && !bug && <span className="text-lg text-[var(--l-ink-3)]">Answer to run it</span>}
           {/* Newest line at the bottom; older ones scroll off the top, like a real terminal. */}
-          <div className={cn("flex flex-col justify-end overflow-hidden", endless && !c.found ? "max-h-[200px]" : "max-h-[232px]")}>
+          <div className={cn("flex flex-col justify-end overflow-hidden", endless && !c.found ? "max-h-[200px] [mask-image:linear-gradient(180deg,transparent,#000_56px)]" : "max-h-[232px]")}>
             {terminal.map((o, i) => (
               <span key={endless && !c.found ? `n${o}` : `${c.found ? "f" : "b"}${i}`} className={cn("shrink-0 text-[22px] leading-snug", (c.found || (endless && tick > 0)) && "l-pop-in", isError(o) ? "whitespace-pre-wrap text-[#fca5a5]" : "whitespace-pre text-[#a7f3d0]")}>
                 {o}
@@ -141,6 +140,7 @@ export function CodeReadAct({ act, fx, onDone }: ActProps<"coderead">) {
             ))}
           </div>
           {endless && !c.found && <span className="mt-1 animate-pulse text-[20px] font-bold text-[#fca5a5]">{marker}</span>}
+          </div>
         </div>
       </div>
       <div className="flex flex-wrap justify-center gap-3">

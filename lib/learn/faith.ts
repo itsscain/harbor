@@ -100,7 +100,7 @@ const BIBLE_LITTLE: Pol[] = [
   { q: "How is the Bible like a flashlight?", e: "📖🔦", a: "It shows us the right way to go", w: ["It needs batteries", "It's shiny"], why: "Psalm 119:105 says God's Word is a lamp unto my feet!" },
   { q: "Who can learn from the Bible?", e: "🧒📖", a: "Everyone — even kids!", w: ["Only grown-ups", "Only teachers"], why: "God gave the Bible to everyone, even little kids." },
   { q: "Who gave us the words in the Bible?", e: "✍️📖", a: "God — He gave His words to people to write down", w: ["A robot", "A cartoon character"], why: "God used people to write down His words. That's why we call it God's Word!" },
-  { q: "What's the Bible's BIG story about?", e: "📖💖", a: "God loving and rescuing people through Jesus", w: ["Dinosaurs", "Superheroes"], why: "From the first page to the last, the Bible points to Jesus!" },
+  { q: "What's the Bible's big story about?", e: "📖💖", a: "God loving and rescuing people through Jesus", w: ["Dinosaurs", "Superheroes"], why: "From the first page to the last, the Bible points to Jesus!" },
   { q: "What should we do with God's Word?", e: "📖🤲", a: "Listen to it and do what it says", w: ["Use it as a doorstop", "Never open it"], why: "Jesus said wise people hear His words and do them." },
   { q: "Is everything in the Bible true?", e: "📖✅", a: "Yes — God's Word is true", w: ["Only the short parts", "No, it's pretend"], why: "Jesus said, “Thy word is truth.”" },
 ];
@@ -132,7 +132,7 @@ const CHRISTMAS: Pol[] = [
   { q: "Jesus is called “Emmanuel.” What does that mean?", e: "👶💖", a: "God with us", w: ["Happy birthday", "Good night"], why: "Jesus is God who came to be with us!" },
 ];
 const GIFT_JESUS: Reflect[] = [
-  { q: "The wise men brought gifts to Jesus. What gift can YOU give Jesus?", e: "🎁⭐", options: [["My love", "❤️", "Jesus loves that gift most of all!"], ["Kind words to others", "💬", "When you're kind to others, it's like being kind to Jesus!"], ["Obeying my parents", "👍", "Obeying with a happy heart pleases Jesus!"], ["Singing to Him", "🎶", "Jesus loves to hear you sing!"]] },
+  { q: "The wise men brought gifts to Jesus. What gift can you give Jesus?", e: "🎁⭐", options: [["My love", "❤️", "Jesus loves that gift most of all!"], ["Kind words to others", "💬", "When you're kind to others, it's like being kind to Jesus!"], ["Obeying my parents", "👍", "Obeying with a happy heart pleases Jesus!"], ["Singing to Him", "🎶", "Jesus loves to hear you sing!"]] },
 ];
 const JESUS_POWER: Pol[] = [
   { q: "What did the wind and waves do when Jesus spoke?", e: "🌊🤫", a: "They obeyed and got calm", w: ["They got bigger", "They ignored Him"], why: "Jesus is so powerful, even storms obey Him!" },
@@ -141,7 +141,7 @@ const JESUS_POWER: Pol[] = [
   { q: "When you feel scared like the disciples in the storm, who can you call on?", e: "⛵🙏", a: "Jesus", w: ["No one", "A cartoon"], why: "Jesus is with you in every storm." },
 ];
 const EASTER: Pol[] = [
-  { q: "What is the BEST news ever?", e: "🌅🎉", a: "Jesus is alive!", w: ["It's snack time", "It's raining"], why: "Jesus died for our sins and rose again — He's alive!" },
+  { q: "What is the best news ever?", e: "🌅🎉", a: "Jesus is alive!", w: ["It's snack time", "It's raining"], why: "Jesus died for our sins and rose again — He's alive!" },
   { q: "Jesus died on the cross because…", e: "✝️💖", a: "He loves us and took the punishment for our sins", w: ["He was weak", "He did something wrong"], why: "Jesus chose to die for us because He loves us so much." },
   { q: "What was inside the tomb on Sunday morning?", e: "🪨🕳️", a: "Nothing — it was empty!", w: ["Jesus, sleeping", "Treasure"], why: "The tomb was empty because Jesus rose from the dead!" },
   { q: "Who can you tell the good news to?", e: "📣😊", a: "My family and friends!", w: ["Nobody", "Only grown-ups"], why: "Good news is for sharing!" },
@@ -286,7 +286,7 @@ const SAVED_BIG: Reflect[] = [
   { q: "Where are you with Jesus right now?", e: "✝️💭", options: [["I've trusted Jesus as my Savior", "🙌", "Amazing! Keep growing — and tell your grown-up how God is working in you."], ["I want to trust Him — I'd like to talk with my grown-up", "🙋", "That's a wonderful step. Your grown-up would love to talk and pray with you."], ["I'm still figuring it out", "🤔", "That's okay. Keep reading, asking and learning — God welcomes honest questions."], ["I have big questions", "❓", "Great questions deserve great conversations. Bring them to your grown-up or pastor."]] },
 ];
 const ASSURANCE: Pol[] = [
-  { q: "Can a believer KNOW they have eternal life?", e: "✅", a: "Yes — 1 John 5:13 says “that ye may know”", w: ["No, nobody can know", "Only if you're perfect"], why: "God wants His children to be confident in His promise." },
+  { q: "Can a believer know they have eternal life?", e: "✅", a: "Yes — 1 John 5:13 says “that ye may know”", w: ["No, nobody can know", "Only if you're perfect"], why: "God wants His children to be confident in His promise." },
   { q: "If we're saved by grace, why do good works?", e: "🎁🤲", a: "To thank God and show His love — not to earn it", w: ["To earn heaven", "Good works don't matter"], why: "Good works are the fruit of salvation, not the root." },
   { q: "What does “grace” mean?", e: "🎁💛", a: "God's kindness we don't deserve and can't earn", w: ["Being graceful at dancing", "A reward for being good"], why: "Grace is a gift — that's what makes it amazing." },
 ];

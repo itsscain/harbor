@@ -8,11 +8,11 @@ import type { Score } from "@/lib/learn/mus/types";
 import { retime, scoreBeats, then } from "@/lib/learn/mus/score";
 import { SAY } from "@/lib/learn/script";
 import { buzz, sfx } from "@/lib/learn/sfx";
-import { Chunk, useDrag, useShuffled } from "../../kit";
+import { Chunk, pieceFace, useDrag, useShuffled } from "../../kit";
 import { ChoiceTile, Hearable, PromptRow, spoken, tileState, useChoice, useLater, type ActProps } from "../../acts/common";
 import { Glyph, WithGlyphs } from "../../art/Glyph";
 import { usePlayer } from "../kit/player";
-import { MiniPlay, PlayButton, SoundOffNote } from "../kit/kit";
+import { MiniPlay, PlayButton, Remark, SOUNDING, SoundOffNote, Tip, Tries } from "../kit/kit";
 import { FormBlocks, sectionColor } from "../kit/visual";
 import { useTapGuard } from "../kit/layout";
 import { useWhenQuiet } from "./MelodyAct";
@@ -211,7 +211,7 @@ function BuildForm({ act, fx, onDone }: ActProps<"form">) {
     setBad((b) => ({ idx: wrong, k: (b?.k ?? 0) + 1 }));
     setPhase("checking");
     fx.miss();
-    say(wrong.length === 1 ? `Listen to part ${wrong[0] + 1} again!` : `Listen to parts ${wrong.map((i) => i + 1).join(" and ")} again!`);
+    say(wrong.length === 1 ? `Listen to part ${wrong[0] + 1} again.` : `Listen to parts ${wrong.map((i) => i + 1).join(" and ")} again.`);
     later(() => {
       setBad(null);
       if (m >= TRIES) {
@@ -219,7 +219,7 @@ function BuildForm({ act, fx, onDone }: ActProps<"form">) {
         setLocked(act.order.map(() => true));
         setShown(wrong);
         setPhase("reveal");
-        say(`This song goes ${act.order.map(nice).join(" – ")}. Listen!`);
+        say(`This song goes ${act.order.map(nice).join(" – ")}. Listen.`);
         finish(m);
       } else {
         setSlots((s) => s.map((x, i) => (wrong.includes(i) ? null : x)));
@@ -237,7 +237,7 @@ function BuildForm({ act, fx, onDone }: ActProps<"form">) {
     <div className="relative flex w-full max-w-[1100px] flex-col items-center gap-3">
       <PromptRow parts={intro}>{act.prompt}</PromptRow>
       <SoundOffNote />
-      <div className="flex w-full max-w-full items-center gap-5 rounded-[30px] bg-white/95 px-5 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+      <div className="flex w-full max-w-full items-center gap-5 rounded-[30px] l-paper px-5 py-4">
         <PlayButton size={little ? 100 : 88} playing={fp.all} onClick={() => (wake(), fp.play({ kind: "all" }))} pulse={awake && !fp.player.playing} />
         <div className="flex min-w-0 flex-1 flex-wrap items-start justify-center gap-3">
           {act.order.map((_, i) => {
@@ -254,16 +254,14 @@ function BuildForm({ act, fx, onDone }: ActProps<"form">) {
                 >
                   <Block k={k} size={size} wordy={wordy} lit={fp.lit === i} frac={fp.lit === i ? fp.frac : 0} empty={!k} locked={locked[i]} bad={bad?.idx.includes(i) ? bad.k : 0} playing={fp.lit === i} />
                 </button>
-                <span className={cn("font-display text-base font-extrabold", fp.lit === i ? "text-[#d9408f]" : "text-[var(--l-ink-2)]")}>{i + 1}</span>
+                <span className={cn("font-display text-[15px] font-semibold", fp.lit === i ? "text-[var(--l-pink-ink)]" : "text-[var(--l-ink-2)]")}>{i + 1}</span>
               </div>
             );
           })}
         </div>
       </div>
       <div className={cn("flex w-full flex-col items-center gap-2 transition-opacity duration-300", !awake && phase !== "checking" && "opacity-60")}>
-        <span className="flex items-center gap-2 font-display text-lg font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">
-          <Glyph e="👂" size={28} /> {little ? "Which part is it?" : "Tap a block to hear that part — then tap the letter it matches."}
-        </span>
+        <Tip>{little ? "Which part is it?" : "Tap a block to hear that part, then tap the letter it matches."}</Tip>
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           {keys.map((k) => (
             <div key={k} className={cn("relative flex items-center gap-2", lifted === k && "z-[60]")}>
@@ -293,25 +291,23 @@ function BuildForm({ act, fx, onDone }: ActProps<"form">) {
       <div className="relative flex min-h-[72px] items-center justify-center">
         {phase === "reveal" ? (
           note && (
-            <span key={note} className="l-pop-in max-w-[560px] rounded-[20px] bg-[var(--l-violet)] px-5 py-2 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]">
+            <Remark key={note} tone="tip">
               <WithGlyphs text={note} />
-            </span>
+            </Remark>
           )
         ) : phase === "done" ? (
-          <span className="l-pop-in flex items-center gap-2 rounded-full bg-[var(--l-green)] px-5 py-2 font-display text-xl font-extrabold text-white shadow-[0_4px_0_var(--l-green-edge)]">
-            <Glyph e="🎉" size={30} /> {act.order.map(nice).join(" ")}!
-          </span>
+          <Remark tone="good">{act.order.map(nice).join(" ")}</Remark>
         ) : (
           <>
-            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "build"} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity", slots.every(Boolean) && awake ? "l-pulse" : "opacity-70")}>
+            <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={phase !== "build"} className={cn("flex h-[68px] items-center gap-2 px-8 font-display text-2xl font-extrabold transition-opacity rounded-full", slots.every(Boolean) && awake ? "l-pulse" : "opacity-70")}>
               <Check className="h-8 w-8" strokeWidth={3.5} /> Check
             </Chunk>
             {note && (
-              <span key={note} className="l-pop-in absolute right-full top-1/2 mr-4 w-max max-w-[380px] -translate-y-1/2 rounded-[20px] bg-[var(--l-orange)] px-5 py-2 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]">
+              <Remark key={note} tone="bad" beside>
                 <WithGlyphs text={note} />
-              </span>
+              </Remark>
             )}
-            {misses > 0 && phase === "build" && <span className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap font-display text-base font-bold text-white/85">Try {misses + 1} of {TRIES}</span>}
+            {misses > 0 && phase === "build" && <Tries at={misses + 1} of={TRIES} />}
           </>
         )}
       </div>
@@ -330,23 +326,23 @@ function Block({ k, size, wordy, lit, frac, empty, locked, bad, playing }: { k: 
   return (
     <span
       key={bad}
-      className={cn("relative flex items-center justify-center overflow-hidden rounded-[22px] border-[4px] font-display font-extrabold leading-none text-white", empty ? "border-dashed border-[#9aa9bd] bg-[#eef3f8]" : "border-[#2a2f45]", bad > 0 && "l-shake", !empty && !bad && "l-pop-in")}
-      style={{ width: w, height: h, background: empty ? undefined : c, boxShadow: lit ? "0 0 0 4px #fff, 0 0 26px rgba(255,77,141,0.75)" : locked ? "0 5px 0 var(--l-green-edge)" : "0 5px 0 rgba(0,40,80,0.18)", fontSize: fitFont(k ? nice(k) : "?", w, h) } as CSSProperties}
+      className={cn("relative flex items-center justify-center overflow-hidden rounded-[22px] font-display font-extrabold leading-none text-white", empty && "l-well", bad > 0 && "l-shake", !empty && !bad && "l-pop-in")}
+      style={{ ...(empty ? null : pieceFace(c)), width: w, height: h, ...(lit ? { boxShadow: SOUNDING } : locked ? { boxShadow: "0 0 0 3px var(--l-green), inset 0 1.5px 0 rgba(255,255,255,0.45)" } : null), fontSize: fitFont(k ? nice(k) : "?", w, h) } as CSSProperties}
     >
       {empty ? (
         playing ? (
           <span className="flex items-end gap-[6px]" style={{ height: h * 0.42 }} aria-hidden>
             {[0, 1, 2, 3].map((j) => (
-              <span key={j} className="m-eq w-[7px] rounded-full bg-[#ff6fb5]" style={{ height: "100%", animationDelay: `${j * 0.12}s` }} />
+              <span key={j} className="m-eq w-[7px] rounded-full bg-[var(--l-pink)]" style={{ height: "100%", animationDelay: `${j * 0.12}s` }} />
             ))}
           </span>
         ) : (
-          <span className="text-[#9aa9bd]" style={{ fontSize: h * 0.46 }}>?</span>
+          <span className="text-[#66758a]" style={{ fontSize: h * 0.46 }}>?</span>
         )
       ) : (
-        <span className="drop-shadow-[0_2px_0_rgba(0,0,0,0.25)]">{nice(k!)}</span>
+        <span>{nice(k!)}</span>
       )}
-      {lit && <span className={cn("absolute bottom-0 left-0 h-[10%]", empty ? "bg-[#ff6fb5]" : "bg-white/85")} style={{ width: `${frac * 100}%` }} aria-hidden />}
+      {lit && <span className={cn("absolute bottom-0 left-0 h-[10%]", empty ? "bg-[var(--l-pink)]" : "bg-white/85")} style={{ width: `${frac * 100}%` }} aria-hidden />}
       {locked && !bad && !empty && (
         <span className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-white">
           <Glyph e="✅" size={24} />
@@ -372,10 +368,10 @@ function PalBlock({ k, size, wordy, lit, disabled, onTap, onLift, onDrop }: { k:
       data-dragging={dragging}
       role="button"
       aria-label={`Part ${nice(k)}`}
-      className={cn("l-drag l-chunk relative flex items-center justify-center font-display font-extrabold leading-none text-white", disabled && "opacity-70")}
-      style={{ "--f": c, "--e": "rgba(0,40,80,0.3)", width: w, height: h, borderRadius: 24, border: "4px solid #2a2f45", fontSize: fitFont(nice(k), w, h), boxShadow: lit ? "0 6px 0 rgba(0,40,80,0.3), 0 0 0 5px #ff6fb5, 0 0 26px rgba(255,111,181,0.6)" : undefined } as CSSProperties}
+      className={cn("l-drag l-chunk relative flex items-center justify-center font-display font-extrabold leading-none", disabled && "opacity-70")}
+      style={{ ...pieceFace(c), width: w, height: h, borderRadius: 24, fontSize: fitFont(nice(k), w, h), ...(lit ? { boxShadow: SOUNDING } : null) }}
     >
-      <span className="drop-shadow-[0_2px_0_rgba(0,0,0,0.25)]">{nice(k)}</span>
+      <span>{nice(k)}</span>
     </div>
   );
 }
@@ -401,7 +397,7 @@ function LabelForm({ act, fx, onDone }: ActProps<"form">) {
     <div className="relative flex w-full max-w-[1100px] flex-col items-center gap-4">
       <PromptRow parts={intro}>{act.prompt}</PromptRow>
       <SoundOffNote />
-      <div className="flex w-full max-w-full items-center gap-5 rounded-[30px] bg-white/95 px-5 py-4 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+      <div className="flex w-full max-w-full items-center gap-5 rounded-[30px] l-paper px-5 py-4">
         <PlayButton size={little ? 100 : 88} playing={fp.all} onClick={() => (setAwake(true), fp.play({ kind: "all" }))} pulse={awake && !fp.player.playing} />
         <div className="flex min-w-0 flex-1 flex-wrap items-start justify-center gap-3">
           {act.order.map((k, i) => (
@@ -409,14 +405,12 @@ function LabelForm({ act, fx, onDone }: ActProps<"form">) {
               <button type="button" onClick={() => tapOk() && (setAwake(true), fp.play({ kind: "slot", i }))} aria-label={`Hear part ${i + 1}`} className={cn("rounded-[22px] transition-transform duration-150", fp.lit === i && "scale-110")}>
                 <Block k={solved ? k : null} size={size} wordy={wordy} lit={fp.lit === i} frac={fp.lit === i ? fp.frac : 0} empty={!solved} locked={solved} bad={0} playing={fp.lit === i} />
               </button>
-              <span className={cn("font-display text-base font-extrabold", fp.lit === i ? "text-[#d9408f]" : "text-[var(--l-ink-2)]")}>{i + 1}</span>
+              <span className={cn("font-display text-[15px] font-semibold", fp.lit === i ? "text-[var(--l-pink-ink)]" : "text-[var(--l-ink-2)]")}>{i + 1}</span>
             </div>
           ))}
         </div>
       </div>
-      <span className="flex items-center gap-2 font-display text-lg font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,40,80,0.25)]">
-        <Glyph e="👂" size={28} /> {little ? "Which shape is the song?" : "Same music = same letter. Which form is it?"}
-      </span>
+      <Tip>{little ? "Which shape is the song?" : "The same music gets the same letter. Which form is it?"}</Tip>
       <div className={cn("grid w-full max-w-[1000px] gap-4 transition-opacity duration-300", !awake && "pointer-events-none opacity-60")} style={{ gridTemplateColumns: `repeat(${Math.min(4, options.length)}, minmax(0, 1fr))` }}>
         {options.map((o, i) => {
           const tile = (

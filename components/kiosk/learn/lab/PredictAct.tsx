@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Block, CodeLevel, Dir } from "@/lib/learn/types";
 import { DEFAULT_LOOK } from "@/lib/learn/meta";
@@ -12,8 +12,8 @@ import { note, sfx } from "@/lib/learn/sfx";
 import { Chunk, useShuffled } from "../kit";
 import type { ActProps } from "../acts/common";
 import { PromptRow, useLater, usePrompt } from "../acts/common";
-import { BlockPill, Editor } from "../code/Editor";
-import { MOVE_EMOJI, NOTE_COLOR, stepTarget, type ListPath } from "../code/blocks";
+import { BlockPill, Editor, LoopBlock } from "../code/Editor";
+import { MARS, MOVE_EMOJI, NOTE_COLOR, SEA, stepTarget, type ListPath } from "../code/blocks";
 import { TopBoat } from "../KidBoat";
 import { Glyph } from "../art/Glyph";
 
@@ -192,24 +192,24 @@ export function PredictAct({ act, fx, onDone }: ActProps<"predict">) {
         <div className="flex flex-col items-center gap-3">
           {stage}
           {phase === "wrong" && (
-            <div className="l-card-in flex items-center gap-3 rounded-[20px] bg-white px-5 py-3 font-display text-xl font-bold text-[var(--l-ink)] shadow-[0_5px_0_var(--l-line)]">
-              {act.ask === "end" ? "It stopped on the gold square. Follow each block, one at a time!" : `It was ${count}. Count every step — loops repeat!`}
-              <Chunk tone="blue" onClick={() => (sfx("tap"), onDone(misses))} className="flex h-12 items-center gap-1 px-4 font-display text-lg font-extrabold">
+            <div className="l-card-in l-paper flex max-w-[560px] items-center gap-4 rounded-[24px] py-3 pl-6 pr-3 font-display text-[19px] font-bold leading-snug">
+              {act.ask === "end" ? "It stopped on the gold square. Follow each block, one at a time." : `It was ${count}. Count every step: a loop repeats.`}
+              <Chunk tone="blue" onClick={() => (sfx("tap"), onDone(misses))} className="flex h-12 shrink-0 items-center gap-1.5 rounded-full px-5 font-display text-[17px] font-bold">
                 Got it <ArrowRight className="h-5 w-5" strokeWidth={3} />
               </Chunk>
             </div>
           )}
         </div>
         {act.ask !== "pick" ? (
-          <div className="w-full max-w-[460px] rounded-[26px] bg-white/92 p-3 shadow-[0_8px_0_rgba(0,40,80,0.18)]">
-            <span className="px-1 font-display text-lg font-extrabold text-[var(--l-ink)]">The program</span>
-            <div className="mt-2 rounded-2xl bg-[var(--l-card-2)] p-2">
+          <div className="l-panel l-console w-full max-w-[480px]" data-flat>
+            <span className="px-1.5 font-display text-[19px] font-bold text-[var(--l-ink)]">The program</span>
+            <div className="l-console__zone">
               <Editor prog={shown} cursor={{ list: [], index: shown.length }} sel={null} band={fx.voice === "all" ? "little" : "middle"} mode="blocks" running active={active} grab={() => ({})} onCursor={noop} onDelete={noop} onCount={noop} onCond={noop} />
             </div>
             {act.ask === "count" && (
-              <div className="mt-3 flex justify-center gap-3">
+              <div className="flex justify-center gap-3 pb-1">
                 {countOptions.map((v) => (
-                  <Chunk key={v} tone={guess === String(v) ? (phase === "right" ? "green" : phase === "wrong" ? "coral" : "gold") : "white"} disabled={phase !== "ask"} onClick={(e) => tapCount(v, e.currentTarget)} className="flex h-20 w-24 items-center justify-center font-display text-4xl font-extrabold">
+                  <Chunk key={v} tone={guess === String(v) ? (phase === "right" ? "green" : phase === "wrong" ? "coral" : "gold") : "white"} disabled={phase !== "ask"} onClick={(e) => tapCount(v, e.currentTarget)} className="flex h-20 w-24 items-center justify-center rounded-[22px] font-display text-4xl font-extrabold">
                     {v}
                   </Chunk>
                 ))}
@@ -222,9 +222,9 @@ export function PredictAct({ act, fx, onDone }: ActProps<"predict">) {
               const prog = act.options![i];
               const bad = tried.includes(i);
               return (
-                <Chunk key={i} tone={bad ? "ghost" : "white"} disabled={bad || phase === "run" || phase === "right"} onClick={(e) => tapProgram(i, e.currentTarget)} className={cn("flex min-h-[72px] flex-wrap items-center gap-1.5 px-3 py-2 transition-transform", bad && "opacity-50", testing === i && "scale-[1.03] ring-[5px] ring-[var(--l-gold)]")}>
+                <Chunk key={i} tone="glass" disabled={bad || phase === "run" || phase === "right"} onClick={(e) => tapProgram(i, e.currentTarget)} className={cn("flex min-h-[76px] flex-wrap items-center gap-1.5 rounded-[22px] px-3.5 py-2.5 transition-transform", bad && "opacity-50", testing === i && "scale-[1.02] ring-[3px] ring-[var(--l-gold)]")}>
                   <ProgramStrip prog={prog} />
-                  {bad && <Glyph e="❌" size={40} className="ml-auto" />}
+                  {bad && <X className="ml-auto h-8 w-8 text-[var(--l-coral-ink)]" strokeWidth={3} aria-hidden />}
                 </Chunk>
               );
             })}
@@ -241,14 +241,11 @@ function ProgramStrip({ prog }: { prog: Block[] }) {
     <>
       {prog.map((b, k) =>
         b.op === "repeat" ? (
-          <span key={k} className="flex items-center gap-1 rounded-2xl bg-[#ff9149] py-1 pl-2 pr-1 shadow-[0_4px_0_#e26f27]">
-            <span className="font-display text-base font-extrabold text-white"><Glyph e="🔁" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" />×{b.n}</span>
-            <span className="flex gap-1 rounded-xl bg-white/80 p-1">
-              <ProgramStrip prog={b.body ?? []} />
-            </span>
-          </span>
+          <LoopBlock key={k} times={b.n ?? 2} size="sm">
+            <ProgramStrip prog={b.body ?? []} />
+          </LoopBlock>
         ) : (
-          <BlockPill key={k} op={b.op} block={b} band="middle" size="sm" />
+          <BlockPill key={k} op={b.op} block={b} size="sm" />
         ),
       )}
     </>
@@ -260,7 +257,7 @@ function MiniSea({ map, state, angle, trail, bump, look, mars, guess, truth, onT
   const cell = Math.floor(Math.min(520 / g.w, 400 / g.h, 96));
   const trailSet = new Set(trail);
   return (
-    <div className="relative overflow-hidden rounded-[22px] shadow-[0_8px_0_rgba(0,40,80,0.22)]" style={{ width: cell * g.w, height: cell * g.h, background: mars ? "linear-gradient(160deg, #f0905e, #d8653a)" : "linear-gradient(160deg, #48d0ef, #1aa6d6)" }}>
+    <div className="l-map relative overflow-hidden" style={{ width: cell * g.w, height: cell * g.h, background: mars ? MARS : SEA }}>
       {map.map((row, y) =>
         [...row].map((ch, x) => {
           const k = cellKey({ x, y });
@@ -281,8 +278,8 @@ function MiniSea({ map, state, angle, trail, bump, look, mars, guess, truth, onT
               {ch === "#" && <Glyph e={mars ? "⛰️" : "🪨"} size={cell * 0.86} />}
               {ch === "*" && !got && <span className="l-bob" style={{ fontSize: cell * 0.56, lineHeight: 1 }}><Glyph e="🐚" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>}
               {ch === "G" && <Glyph e={mars ? "🚩" : "🏝️"} size={cell * 0.82} />}
-              {isGuess && <span className="l-pop-in absolute inset-1 flex items-start justify-end rounded-xl ring-4 ring-[var(--l-violet)]"><Glyph e="📍" size={32} className="-mr-1 -mt-2" /></span>}
-              {isTruth && <span className="l-pop-in absolute inset-1 rounded-xl ring-[6px] ring-[var(--l-gold)]" />}
+              {isGuess && <span className="l-pop-in absolute inset-1 flex items-start justify-end rounded-xl ring-[4px] ring-white"><Glyph e="📍" size={32} className="-mr-1 -mt-2" /></span>}
+              {isTruth && <span className="l-pop-in absolute inset-1 rounded-xl ring-[5px] ring-[var(--l-gold)]" />}
             </button>
           );
         }),
@@ -300,11 +297,11 @@ function MiniSea({ map, state, angle, trail, bump, look, mars, guess, truth, onT
 
 function SeqStage({ sim, beat }: { sim: CodeLevel["sim"]; beat: { op: string; k: number; n: number } | null }) {
   return (
-    <div className="relative flex h-[300px] w-[440px] flex-col items-center justify-center gap-3 overflow-hidden rounded-[28px]" style={{ background: sim === "music" ? "linear-gradient(160deg,#7c4a1f,#5b3412)" : "repeating-conic-gradient(from 45deg, #4c1d95 0 25%, #6d28d9 0 50%) 0 0/64px 64px" }}>
+    <div className={cn("l-seqstage", sim === "music" ? "l-seqstage--bells" : "l-seqstage--floor")}>
       {sim === "music" ? (
         <div className="flex items-end gap-2">
           {["C", "D", "E", "F", "G", "A"].map((n, i) => (
-            <span key={`${n}${beat?.op === n ? beat.k : ""}`} className={cn("flex w-12 items-end justify-center rounded-xl pb-2 font-display text-xl font-extrabold text-white", beat?.op === n && "l-boing")} style={{ height: 170 - i * 16, background: NOTE_COLOR[n][0], boxShadow: beat?.op === n ? `0 0 0 5px #fff, 0 0 30px 8px ${NOTE_COLOR[n][0]}` : "0 5px 0 rgba(0,0,0,0.25)" }}>
+            <span key={`${n}${beat?.op === n ? beat.k : ""}`} className={cn("flex w-12 items-end justify-center rounded-xl pb-2 font-display text-xl font-extrabold text-white", beat?.op === n && "l-boing")} style={{ height: 170 - i * 16, background: NOTE_COLOR[n][0], boxShadow: beat?.op === n ? `0 0 0 4px #fff, 0 0 30px 8px ${NOTE_COLOR[n][0]}` : "inset 0 1px 0 rgba(255,255,255,0.4), 0 10px 18px -8px rgba(0,0,0,0.7)" }}>
               {n}
             </span>
           ))}
@@ -313,7 +310,7 @@ function SeqStage({ sim, beat }: { sim: CodeLevel["sim"]; beat: { op: string; k:
         <span key={beat?.k ?? -1} className={cn("text-8xl", beat && "l-hop")}><Glyph e="🤖" size="1.25em" className="mx-[0.1em] inline-block align-[-0.28em]" /></span>
       )}
       {beat && sim !== "music" && <Glyph key={`m${beat.k}`} e={MOVE_EMOJI[beat.op] ?? "✨"} size={76} className="l-pop-in absolute right-10 top-8" />}
-      <span key={beat?.n ?? 0} className="l-pop-in rounded-full bg-white px-5 py-1.5 font-display text-3xl font-extrabold text-[var(--l-ink)]">{beat?.n ?? 0}</span>
+      <span key={beat?.n ?? 0} className="l-pop-in l-paper min-w-[68px] rounded-full px-5 py-1.5 text-center font-display text-3xl font-extrabold tabular-nums">{beat?.n ?? 0}</span>
     </div>
   );
 }

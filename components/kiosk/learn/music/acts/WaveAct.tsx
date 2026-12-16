@@ -10,7 +10,7 @@ import { sfx } from "@/lib/learn/sfx";
 import { Chunk } from "../../kit";
 import { PromptRow, spoken, type ActProps } from "../../acts/common";
 import { Glyph } from "../../art/Glyph";
-import { SoundOffNote } from "../kit/kit";
+import { Remark, SoundOffNote, Tries } from "../kit/kit";
 import { useShortScreen, useTapGuard } from "../kit/layout";
 import { useWhenQuiet } from "./MelodyAct";
 
@@ -51,12 +51,12 @@ function answerOf(a: Wave): { hz: number; amp: number } {
   }
 }
 const WHY: Record<Mode, string> = {
-  higher: "Higher pitch = faster wiggles! The waves squeeze closer together.",
-  lower: "Lower pitch = slower wiggles. The waves stretch out wide.",
-  louder: "Louder = taller waves! The wiggles stay the same — only the height grows.",
-  softer: "Softer = smaller waves. Same wiggles, less height.",
-  octave: "One octave up = exactly twice as many wiggles!",
-  match: "Same wiggles and same height — the very same sound!",
+  higher: "A higher pitch is faster wiggles. The waves squeeze closer together.",
+  lower: "A lower pitch is slower wiggles. The waves stretch out wide.",
+  louder: "Louder is taller waves. The wiggles stay the same: only the height grows.",
+  softer: "Softer is smaller waves. The same wiggles, less height.",
+  octave: "One octave up is exactly twice as many wiggles.",
+  match: "The same wiggles and the same height: the very same sound.",
 };
 
 export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
@@ -220,19 +220,19 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
     const r = hz / act.hz;
     switch (mode) {
       case "higher":
-        return r >= 1.15 ? null : r < 0.97 ? "That's lower! Slide the other way — toward the bird." : "Higher still! Make the wiggles squeeze closer together.";
+        return r >= 1.15 ? null : r < 0.97 ? "That's lower. Slide the other way, toward the bird." : "Higher still. Make the wiggles squeeze closer together.";
       case "lower":
-        return r <= 0.85 ? null : r > 1.03 ? "That's higher! Slide the other way — toward the bear." : "Lower still! Stretch the wiggles out wider.";
+        return r <= 0.85 ? null : r > 1.03 ? "That's higher. Slide the other way, toward the bear." : "Lower still. Stretch the wiggles out wider.";
       case "octave":
-        return Math.abs(r / 2 - 1) <= 0.05 ? null : r < 2 ? "Not high enough yet. An octave up has TWICE as many wiggles." : "Too high! An octave up is twice as many wiggles — not more.";
+        return Math.abs(r / 2 - 1) <= 0.05 ? null : r < 2 ? "Not high enough yet. An octave up has twice as many wiggles." : "Too high. An octave up is twice as many wiggles, not more.";
       case "louder":
-        return amp >= act.amp + 0.25 ? null : amp < act.amp ? "That's softer! Make the wave taller." : "Louder still! Make the wave even taller.";
+        return amp >= act.amp + 0.25 ? null : amp < act.amp ? "That's softer. Make the wave taller." : "Louder still. Make the wave even taller.";
       case "softer":
-        return amp <= act.amp - 0.25 ? null : amp > act.amp ? "That's louder! Make the wave smaller." : "Softer still! Make the wave even smaller.";
+        return amp <= act.amp - 0.25 ? null : amp > act.amp ? "That's louder. Make the wave smaller." : "Softer still. Make the wave even smaller.";
       case "match": {
         if (!target) return null;
-        if (needPitch && Math.abs(hz - target.hz) / target.hz > 0.06) return hz < target.hz ? "Your sound is lower than the target. Slide higher — more wiggles!" : "Your sound is higher than the target. Slide lower — fewer wiggles!";
-        if (needAmp && Math.abs(amp - target.amp) > 0.12) return amp < target.amp ? "Same pitch! Now make it louder — a taller wave." : "Same pitch! Now make it softer — a smaller wave.";
+        if (needPitch && Math.abs(hz - target.hz) / target.hz > 0.06) return hz < target.hz ? "Your sound is lower than the target. Slide higher for more wiggles." : "Your sound is higher than the target. Slide lower for fewer wiggles.";
+        if (needAmp && Math.abs(amp - target.amp) > 0.12) return amp < target.amp ? "The same pitch. Now make it louder: a taller wave." : "The same pitch. Now make it softer: a smaller wave.";
         return null;
       }
     }
@@ -264,7 +264,7 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
     const p = problem();
     if (!p) {
       setPhase("won");
-      setMsg({ text: mode === "match" ? "A perfect match!" : "Yes! Just right!", good: true, k: 99 });
+      setMsg({ text: mode === "match" ? "A perfect match." : "Yes, just right.", good: true, k: 99 });
       fx.right(el);
       finishWith(misses);
       return;
@@ -285,7 +285,7 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
     }
     // Three tries: the wave slides to the answer by itself, and says why.
     setPhase("show");
-    say("Watch — here's where it goes!", true);
+    say("Watch. This is where it goes.", true);
     const a = answerOf(act);
     const from0 = { hz: b.hz, amp: b.amp };
     for (let k = 1; k <= 14; k++)
@@ -311,7 +311,7 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
     <div className={cn("relative flex w-full max-w-[1080px] flex-col items-center", short ? "gap-2" : "gap-3")}>
       <PromptRow parts={intro}>{act.prompt}</PromptRow>
       <SoundOffNote />
-      <div className={cn("flex w-full items-stretch justify-center gap-4 rounded-[30px] bg-white/95 shadow-[0_8px_0_rgba(0,40,80,0.14)]", short ? "p-3" : "p-3.5")}>
+      <div className={cn("flex w-full items-stretch justify-center gap-4 rounded-[30px] l-panel", short ? "p-3" : "p-3.5")}>
         <div className="relative min-w-0 max-w-[760px] flex-1 self-center">
           <Scope hz={hz} amp={amp} ghost={ghost} ghostKind={ghostKind} on={sounding || targetOn} targetOn={targetOn} reduced={fx.reduced} />
           {/* Readouts on the screen */}
@@ -331,9 +331,9 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
           )}
           {/* What Check found, right on the screen (so it never pushes the buttons around). */}
           {msg && (
-            <span key={msg.k} className={cn("l-pop-in pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[88%] -translate-x-1/2 rounded-[18px] px-4 py-1.5 text-center font-display text-lg font-extrabold leading-tight text-white shadow-[0_4px_0_rgba(0,0,0,0.25)]", msg.good ? "bg-[var(--l-green)]" : "bg-[var(--l-orange)]")}>
+            <Remark key={msg.k} tone={msg.good ? "good" : "bad"} className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[88%] -translate-x-1/2">
               {msg.text}
-            </span>
+            </Remark>
           )}
         </div>
         {needAmp && <AmpSlider amp={amp} onChange={setLoud} onGrab={grab} onRelease={release} onNudge={(k) => nudge(k, "amp")} disabled={busy} little={little} short={short} zone={zone ? zoneFor(act, "amp") : null} />}
@@ -341,19 +341,19 @@ export function WaveAct({ act, fx, onDone }: ActProps<"wave">) {
       {needPitch && <PitchSlider hz={hz} range={range} onChange={setPitch} onGrab={grab} onRelease={release} onNudge={(k) => nudge(k, "hz")} disabled={busy} little={little} zone={zone ? zoneFor(act, "hz") : null} />}
       {/* Fixed widths and a counter beside the row: the buttons never shift under a finger. */}
       <div className={cn("relative flex items-center justify-center gap-4", short ? "min-h-[68px]" : "min-h-[76px]")}>
-        <Chunk tone={hear ? "violet" : "blue"} onClick={toggleHear} disabled={busy} aria-pressed={hear} className="flex h-16 min-w-[176px] items-center justify-center gap-2 px-6 font-display text-xl font-extrabold">
+        <Chunk tone={hear ? "violet" : "blue"} onClick={toggleHear} disabled={busy} aria-pressed={hear} className="flex h-16 min-w-[176px] items-center justify-center gap-2 px-6 font-display text-xl font-extrabold rounded-full">
           <Volume2 className={cn("h-7 w-7", hear && "l-hear-wiggle")} strokeWidth={2.6} />
           {hear ? "Sound on" : "Hear it"}
         </Chunk>
         {mode === "match" && target && (
-          <Chunk tone="gold" onClick={hearTarget} disabled={busy} className={cn("flex h-16 items-center gap-2 px-6 font-display text-xl font-extrabold", targetOn && "l-pulse")}>
+          <Chunk tone="gold" onClick={hearTarget} disabled={busy} className={cn("flex h-16 items-center gap-2 px-6 font-display text-xl font-extrabold rounded-full", targetOn && "l-pulse")}>
             <Glyph e="🎯" size={34} /> Hear the target
           </Chunk>
         )}
-        <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={busy || unchanged} className={cn("flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold", busy ? "opacity-70" : unchanged && "opacity-50")}>
+        <Chunk tone="green" onClick={(e) => check(e.currentTarget)} disabled={busy || unchanged} className={cn("flex h-16 items-center gap-2 px-8 font-display text-2xl font-extrabold rounded-full", busy ? "opacity-70" : unchanged && "opacity-50")}>
           <Check className="h-8 w-8" strokeWidth={3.5} /> Check
         </Chunk>
-        {misses > 0 && phase === "try" && <span className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap font-display text-base font-bold text-white/85">Try {misses + 1} of {TRIES}</span>}
+        {misses > 0 && phase === "try" && <Tries at={misses + 1} of={TRIES} />}
       </div>
     </div>
   );
@@ -398,7 +398,7 @@ function Scope({ hz, amp, ghost, ghostKind, on, targetOn, reduced }: { hz: numbe
   const me = wavePath(hz, amp, true);
   const gh = ghost ? wavePath(ghost.hz, ghost.amp, false) : null;
   return (
-    <svg viewBox={`0 0 ${SW} ${SH}`} className="block w-full rounded-[22px] bg-[#0f1f3a] shadow-[inset_0_0_0_4px_#22355c]" role="img" aria-label={`A sound wave: ${Math.round(hz)} wiggles a second`}>
+    <svg viewBox={`0 0 ${SW} ${SH}`} className="block w-full rounded-[20px] bg-[#0a1526] shadow-[inset_0_0_0_1.5px_rgba(214,228,245,0.14)]" role="img" aria-label={`A sound wave: ${Math.round(hz)} wiggles a second`}>
       <defs>
         <clipPath id={`${uid}c`}>
           <rect x={0} y={0} width={SW} height={SH} rx={18} />
@@ -426,7 +426,7 @@ function Scope({ hz, amp, ghost, ghostKind, on, targetOn, reduced }: { hz: numbe
 // ── Sliders ────────────────────────────────────────────────────────────────────────────────────
 function Knob({ size, tall }: { size: number; tall?: boolean }) {
   return (
-    <span className="flex items-center justify-center rounded-full border-[4px] border-[#2a2f45] bg-white shadow-[0_5px_0_rgba(0,40,80,0.25)]" style={{ width: size, height: size }} aria-hidden>
+    <span className="l-fader__knob" style={{ width: size, height: size }} aria-hidden>
       <svg viewBox="0 0 40 40" style={{ width: size * 0.62, height: size * 0.62 }}>
         <path d={tall ? "M4 20 Q10 4 16 20 T28 20 T40 20" : "M2 20 Q5 12 8 20 T14 20 T20 20 T26 20 T32 20 T38 20"} stroke="#1cb0f6" strokeWidth={4.5} fill="none" strokeLinecap="round" />
       </svg>
@@ -449,13 +449,13 @@ function PitchSlider({ hz, range, onChange, onGrab, onRelease, onNudge, disabled
   };
   const knob = little ? 70 : 62;
   return (
-    <div className={cn("flex w-full items-center gap-3 rounded-[28px] bg-white/25 px-3 py-1.5", disabled && "opacity-60")}>
+    <div className={cn("l-panel flex w-full items-center gap-3 !rounded-[28px] px-3 py-2", disabled && "opacity-60")} data-flat>
       <Chunk tone="white" aria-label="A little lower" disabled={disabled} onClick={() => onNudge(1 / 1.015)} className="flex h-14 w-14 shrink-0 items-center justify-center text-[var(--l-ink)]">
         <Minus className="h-7 w-7" strokeWidth={3} />
       </Chunk>
       <span className="flex shrink-0 flex-col items-center">
         <Glyph e="🐻" size={little ? 50 : 42} />
-        <span className="font-display text-sm font-extrabold text-white">low</span>
+        <span className="l-under">low</span>
       </span>
       <div
         role="slider"
@@ -479,8 +479,8 @@ function PitchSlider({ hz, range, onChange, onGrab, onRelease, onNudge, disabled
         onPointerCancel={onRelease}
         className="relative h-[78px] min-w-0 flex-1 touch-none select-none"
       >
-        <div ref={track} className="absolute top-1/2 h-7 -translate-y-1/2 rounded-full shadow-[inset_0_3px_0_rgba(0,0,0,0.15),0_4px_0_rgba(0,40,80,0.18)]" style={{ left: knob / 2, right: knob / 2, background: "linear-gradient(90deg, #3346a8, #1cb0f6 50%, #7ef0d0)" }}>
-          {zone && <span className="absolute -inset-y-2.5 rounded-[14px] border-[3px] border-dashed border-white bg-[var(--l-green)]/60" style={{ left: `${posOf(zone[0], range) * 100}%`, width: `${(posOf(zone[1], range) - posOf(zone[0], range)) * 100}%` }} aria-hidden />}
+        <div ref={track} className="absolute top-1/2 h-7 -translate-y-1/2 rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]" style={{ left: knob / 2, right: knob / 2, background: "linear-gradient(90deg, #39509e, var(--l-blue) 52%, #86dfcb)" }}>
+          {zone && <span className="absolute -inset-y-2.5 rounded-[14px] border-[3px] border-dashed border-[#e9fff5] bg-[var(--l-green)]/55" style={{ left: `${posOf(zone[0], range) * 100}%`, width: `${(posOf(zone[1], range) - posOf(zone[0], range)) * 100}%` }} aria-hidden />}
           <span className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${posOf(hz, range) * 100}%` }}>
             <Knob size={knob} />
           </span>
@@ -488,7 +488,7 @@ function PitchSlider({ hz, range, onChange, onGrab, onRelease, onNudge, disabled
       </div>
       <span className="flex shrink-0 flex-col items-center">
         <Glyph e="🐦" size={little ? 50 : 42} />
-        <span className="font-display text-sm font-extrabold text-white">high</span>
+        <span className="l-under">high</span>
       </span>
       <Chunk tone="white" aria-label="A little higher" disabled={disabled} onClick={() => onNudge(1.015)} className="flex h-14 w-14 shrink-0 items-center justify-center text-[var(--l-ink)]">
         <Plus className="h-7 w-7" strokeWidth={3} />
@@ -537,11 +537,11 @@ function AmpSlider({ amp, onChange, onGrab, onRelease, onNudge, disabled, little
         }}
         onPointerUp={onRelease}
         onPointerCancel={onRelease}
-        className="relative w-[78px] flex-1 touch-none select-none rounded-[40px] shadow-[inset_0_4px_0_rgba(0,40,80,0.12),0_5px_0_rgba(0,40,80,0.18)]"
-        style={{ minHeight: short ? 132 : 150, background: "linear-gradient(0deg, #e6f6ff 0%, #8fd8ff 50%, #1cb0f6 100%)" }}
+        className="relative w-[78px] flex-1 touch-none select-none rounded-[40px] shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+        style={{ minHeight: short ? 132 : 150, background: "linear-gradient(0deg, #22385c 0%, #3377b4 52%, var(--l-blue) 100%)" }}
       >
         <div ref={area} className="absolute inset-x-0" style={{ top: knob / 2, bottom: knob / 2 }}>
-          {zone && <span className="absolute -inset-x-2 rounded-[16px] border-[3px] border-dashed border-white bg-[var(--l-green)]/60" style={{ bottom: `${pos(zone[0])}%`, height: `${pos(zone[1]) - pos(zone[0])}%` }} aria-hidden />}
+          {zone && <span className="absolute -inset-x-2 rounded-[16px] border-[3px] border-dashed border-[#e9fff5] bg-[var(--l-green)]/55" style={{ bottom: `${pos(zone[0])}%`, height: `${pos(zone[1]) - pos(zone[0])}%` }} aria-hidden />}
           <span className="absolute left-1/2 -translate-x-1/2 translate-y-1/2" style={{ bottom: `${pos(amp)}%` }}>
             <Knob size={knob} tall />
           </span>

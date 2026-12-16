@@ -202,7 +202,7 @@ const rosieBeat = topic("g2-rosie-beat", (r, d) => beatTap({ music: layer(songSc
 const smlUpDown = topic("g2-sml-updown", (r) => {
   const up = r() < 0.5;
   const ps = sp(pick(r, up ? ["mi so la", "mi mi so la", "so la la", "mi so so la"] : ["la so mi", "la la so mi", "so mi mi", "la so so mi"]));
-  return listen({ prompt: "Does the tune climb UP to la, or slide DOWN to mi?", sound: tuneOf(ps, held(ps.length), "bells", 92), options: [picOpt("up", "⬆️", "Up to la"), picOpt("down", "⬇️", "Down to mi")], answer: up ? "up" : "down", skill: "u:contour:so-mi-la", why: "Going up, each note is higher. La is the top of the ladder. Mi is the bottom." });
+  return listen({ prompt: "Does the tune climb up to la, or slide down to mi?", sound: tuneOf(ps, held(ps.length), "bells", 92), options: [picOpt("up", "⬆️", "Up to la"), picOpt("down", "⬇️", "Down to mi")], answer: up ? "up" : "down", skill: "u:contour:so-mi-la", why: "Going up, each note is higher. La is the top of the ladder. Mi is the bottom." });
 });
 
 const LA_IDEA = idea("Meet la", [
@@ -520,7 +520,7 @@ const pentaCompose = topic("g2-penta-compose", (r) => pentaSong(pick(r, PENTA_SO
 const DO_IDEA = idea("Do is home", [
   frame("Meet do! Do sits below mi, at the bottom of the ladder.", ladderShow(DO, [0, 4, 7, 9], [0]), tuneOf(sp("so mi do"), [1, 1, 2], "bells", 88)),
   frame("Do feels like home. So, mi, do. Ahh, home!", ladderShow(DO, [0, 4, 7, 9]), tuneOf(sp("so mi so mi do"), [1, 1, 1, 1, 2], "bells", 92)),
-  frame("Lots of songs end on do. Ring Around the Rosie does: we all fall DOWN!", ladderShow(DO, [0, 4, 7, 9]), songScore("rosie", { inst: "bells" })),
+  frame("Lots of songs end on do. Ring Around the Rosie does: we all fall down!", ladderShow(DO, [0, 4, 7, 9]), songScore("rosie", { inst: "bells" })),
   frame("Your turn! Play so, mi, do, and come home.", bellsShow(DMSL, [], "solfege", DO), undefined, "bells", DMSL),
 ], "u:solfege:do-idea");
 const RE_IDEA = idea("Re, the step between", [
@@ -534,7 +534,7 @@ const PENTA_IDEA = idea("Five-note magic", [
   frame("Put them all together: do, re, mi, so, la. That's the pentatonic scale!", ladderShow(DO, [0, 2, 4, 7, 9], [0, 2, 4, 7, 9]), tuneOf([...PENTA, C5, ...PENTA.slice().reverse()], [0.5, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 2], "bells", 96)),
   frame("Penta means five. Five notes! It skips over fa and ti.", ladderShow(DO, [0, 2, 4, 7, 9]), tuneOf(PENTA, [1, 1, 1, 1, 2], "marimba", 92)),
   frame("Amazing Grace uses only pentatonic notes. Listen!", picsShow("🎶"), songScore("grace", { inst: "piano", bpm: 92 })),
-  frame("Here's the magic: there are NO wrong notes. Play any bells you like!", bellsShow(PENTA, [], "solfege", DO), undefined, "bells", PENTA),
+  frame("Here's the magic: there are no wrong notes. Play any bells you like!", bellsShow(PENTA, [], "solfege", DO), undefined, "bells", PENTA),
 ], "u:scale:penta-idea");
 const PENTA_WRITE_IDEA = idea("Pentatonic songwriter", [
   frame("People sing pentatonic songs all over the world: in Africa, China, Scotland and America!", ladderShow(DO, [0, 2, 4, 7, 9]), tuneOf(sp("mi so la so mi re do re mi do"), [0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 2], "kalimba", 100)),
@@ -810,8 +810,8 @@ const HCB_B = tuneOf(sp("do do do do re re re re"), 0.5, "bells", 100);
 const SAME_IDEA_PARTS = PARTS[1]();
 const SAME_IDEA = idea("Same or different?", [
   frame("Songs are made of phrases: little musical sentences.", formShow(["A"]), SAME_IDEA_PARTS.A),
-  frame("Listen. These two phrases are the SAME.", formShow(["A", "A"]), then(SAME_IDEA_PARTS.A, SAME_IDEA_PARTS.A, 0.5)),
-  frame("Now listen. These two are DIFFERENT!", formShow(["A", "B"]), then(SAME_IDEA_PARTS.A, SAME_IDEA_PARTS.B, 0.5)),
+  frame("Listen. These two phrases are the same.", formShow(["A", "A"]), then(SAME_IDEA_PARTS.A, SAME_IDEA_PARTS.A, 0.5)),
+  frame("Now listen. These two are different!", formShow(["A", "B"]), then(SAME_IDEA_PARTS.A, SAME_IDEA_PARTS.B, 0.5)),
   frame("We name phrases with letters. The first one is A. A new one is B.", formShow(["A", "A", "B"]), then(then(SAME_IDEA_PARTS.A, SAME_IDEA_PARTS.A, 0.5), SAME_IDEA_PARTS.B, 0.5)),
 ], "u:form:same-idea");
 const ABA_IDEA_PARTS = PARTS[0]();
@@ -846,7 +846,7 @@ const realForm = topic("g2-real-form", (r) => pick(r, [
 const formQuiz = topic("g2-form-quiz", (r) => pick(r, [
   (): Activity => seeChoice({ prompt: "ABA form is like a sandwich. Which part is the bread on both ends?", visual: formShow(["A", "B", "A"]), options: textOpts(r, "A", ["B"]), answer: "A", skill: "u:form:label", why: "In ABA, the A part comes first AND last, with B in the middle." }),
   (): Activity => seeChoice({ prompt: "Which picture shows A, B, A?", options: shuffle(r, [["A", "B", "A"], ["A", "B"], ["A", "A", "B"]]).map((s) => ({ id: s.join(""), visual: musicVisual(formShow(s)) })), answer: "ABA", skill: "u:form:label" }),
-  (): Activity => seeChoice({ prompt: "A song goes A, B, A. How many DIFFERENT parts does it have?", visual: formShow(["A", "B", "A"]), options: textOpts(r, "2", ["1", "3"]), answer: "2", skill: "u:form:label", why: "There are two different parts, A and B. A just plays twice!" }),
+  (): Activity => seeChoice({ prompt: "A song goes A, B, A. How many different parts does it have?", visual: formShow(["A", "B", "A"]), options: textOpts(r, "2", ["1", "3"]), answer: "2", skill: "u:form:label", why: "There are two different parts, A and B. A just plays twice!" }),
 ])());
 const rhythmSame = topic("g2-rhythm-same", (r, d) => sameDifferent(r, d, { pool: d < 0.5 ? ["ta", "titi", "z"] : ["ta", "titi", "z", "taa"], skill: "u:form:same-different" }));
 const SAME_TOPICS = [phraseSame, formBuild2, realForm, rhythmSame, formLabel2, formQuiz];
@@ -971,8 +971,8 @@ const staffCompose2 = topic("g2-staff-compose", (r) => compose({
 const STAFF_IDEA = idea("The staff", [
   frame("This is the staff. It has 5 lines. Count them: 1, 2, 3, 4, 5!", staffShow(LINES.map((p) => ({ p, d: 1 }))), tuneOf(LINES, 1, "bells", 84)),
   frame("Between the lines are 4 spaces.", staffShow(SPACES.map((p) => ({ p, d: 1 }))), tuneOf(SPACES, 1, "bells", 84)),
-  frame("A note can sit ON a line, with the line through its middle.", staffShow([{ p: G4, d: 4, mark: true }]), note1(G4, "bells", 2, 72)),
-  frame("Or IN a space, between two lines.", staffShow([{ p: A4, d: 4, mark: true }]), note1(A4, "bells", 2, 72)),
+  frame("A note can sit on a line, with the line through its middle.", staffShow([{ p: G4, d: 4, mark: true }]), note1(G4, "bells", 2, 72)),
+  frame("Or in a space, between two lines.", staffShow([{ p: A4, d: 4, mark: true }]), note1(A4, "bells", 2, 72)),
   frame("Higher on the staff means a higher sound. Listen to the notes climb!", staffShow(IN_STAFF.map((p) => ({ p, d: 0.5 }))), tuneOf(IN_STAFF, 0.5, "bells", 96)),
 ], "u:staff:idea");
 const SOMI_STAFF_IDEA = idea("So, mi and la on the staff", [
@@ -1063,7 +1063,7 @@ const STUDIO_BEATS: (() => Activity)[] = [
   () => ({ kind: "beatlab", mode: "make", prompt: "Boom, clap! Kick on squares 1 and 5. Clap on squares 3 and 7. Add anything else you like.", rows: ["kick", "clap", "shaker"], steps: 8, bpm: 100, rules: [{ rule: "on", row: "kick", steps: [0, 4] }, { rule: "on", row: "clap", steps: [2, 6] }], skill: "u:beatmaking:create" }),
 ];
 const studioBeat = topic("g2-studio-beat", (r) => pick(r, STUDIO_BEATS)());
-const showBeat = (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Your new open hi-hat goes TSSS! Make a show beat: kick on beat 1, and use the open hi-hat.", rows: ["kick", "clap", "hat", "openhat"], steps: 8, bpm: 104, rules: [{ rule: "on", row: "kick", steps: [0] }, { rule: "count", row: "openhat", min: 1 }, { rule: "rows", min: 3 }], skill: "u:beatmaking:create" });
+const showBeat = (): Activity => ({ kind: "beatlab", mode: "make", prompt: "Your new open hi-hat goes tsss! Make a show beat: kick on beat 1, and use the open hi-hat.", rows: ["kick", "clap", "hat", "openhat"], steps: 8, bpm: 104, rules: [{ rule: "on", row: "kick", steps: [0] }, { rule: "count", row: "openhat", min: 1 }, { rule: "rows", min: 3 }], skill: "u:beatmaking:create" });
 const songAba = topic("g2-song-aba", (r) => {
   const A = pick(r, [sp("do re mi do"), sp("so mi re do"), sp("mi so mi do"), sp("do mi re do")]);
   return compose({ prompt: "Your song's A part is ready at both ends. Write the B part in the middle. Use la to make it different!", pitches: PENTA, slots: 12, inst: pick(r, ["marimba", "kalimba", "ukulele"] as InstId[]), start: [...A, null, null, null, null, ...A], rules: [{ rule: "notes", min: 12 }, { rule: "use", pitches: [A4] }], backing: band(12, 104, { drums: { kick: "x...x...", clap: "..x...x.", openhat: "......x." }, bass: [48, 55] }), skill: "u:compose:song" });
@@ -1359,14 +1359,14 @@ const SX_CREATE: (() => Activity)[] = [
 ];
 const sxCreate = topic("g3-sx-create", (r) => pick(r, SX_CREATE)());
 const SX_BEATS: (() => Activity)[] = [
-  () => ({ kind: "beatlab", mode: "make", prompt: "Start with a CRASH on square 1 (only one!). Kick on 1 and 9, snare on 5 and 13, and at least 8 hi-hats.", rows: ["kick", "snare", "hat", "crash"], steps: 16, bpm: 88, rules: [{ rule: "on", row: "crash", steps: [0] }, { rule: "count", row: "crash", min: 1, max: 1 }, { rule: "on", row: "kick", steps: [0, 8] }, { rule: "on", row: "snare", steps: [4, 12] }, { rule: "count", row: "hat", min: 8 }], skill: "u:beatmaking:create" }),
+  () => ({ kind: "beatlab", mode: "make", prompt: "Start with a crash on square 1 (only one!). Kick on 1 and 9, snare on 5 and 13, and at least 8 hi-hats.", rows: ["kick", "snare", "hat", "crash"], steps: 16, bpm: 88, rules: [{ rule: "on", row: "crash", steps: [0] }, { rule: "count", row: "crash", min: 1, max: 1 }, { rule: "on", row: "kick", steps: [0, 8] }, { rule: "on", row: "snare", steps: [4, 12] }, { rule: "count", row: "hat", min: 8 }], skill: "u:beatmaking:create" }),
   () => ({ kind: "beatlab", mode: "make", prompt: "Make your own surf beat! Use all 4 rows, at least 8 hi-hat sixteenths, and no more than 2 crashes.", rows: ["kick", "snare", "hat", "crash"], steps: 16, bpm: 88, rules: [{ rule: "rows", min: 4 }, { rule: "count", row: "hat", min: 8 }, { rule: "count", row: "crash", min: 1, max: 2 }], skill: "u:beatmaking:create" }),
 ];
 const sxBeat = topic("g3-sx-beat", (r) => pick(r, SX_BEATS)());
 
 const TIKA_IDEA = idea("Ti-ka-ti-ka", [
   frame("Ta is one beat. Ti-ti splits the beat into two.", rhythmShow(["ta", "ta", "titi", "titi"], "notes", true), withClicks(["ta", "ta", "titi", "titi"], 72)),
-  frame("Ti-ka-ti-ka splits it into FOUR! These are sixteenth notes.", rhythmShow(["tika", "tika", "ta", "ta"], "notes", true), withClicks(["tika", "tika", "ta", "ta"], 72)),
+  frame("Ti-ka-ti-ka splits it into four! These are sixteenth notes.", rhythmShow(["tika", "tika", "ta", "ta"], "notes", true), withClicks(["tika", "tika", "ta", "ta"], 72)),
   frame("Four sixteenths fit in the time of one ta. Like rain drumming on a roof!", rhythmShow(["ta", "titi", "tika", "ta"], "notes", true), withClicks(["ta", "titi", "tika", "ta"], 72, "conga")),
   frame("Try it: ti-ka-ti-ka, ta, ti-ka-ti-ka, ta. Keep the four taps even!", rhythmShow(["tika", "ta", "tika", "ta"], "sticks", true), rhythm(["tika", "ta", "tika", "ta"], { bpm: 66 }), "drum"),
 ], "u:rhythm:sixteenths-idea");
@@ -1382,7 +1382,7 @@ const SURF_IDEA = idea("Surf beats", [
   frame("With 8 squares, each square is an eighth note, a ti.", gridShow(["kick", "snare", "hat"], ["x...x...", "..x...x.", "x.x.x.x."]), beat({ kick: "x...x...", snare: "..x...x.", hat: "x.x.x.x." }, { bpm: 92, per: 2, times: 2 })),
 ], "u:beatmaking:sixteenths-idea");
 const SX_WRITE_IDEA = idea("Sixteenth composer", [
-  frame("Here's your new crash cymbal. CRASH! Drummers use it to start a big moment.", gridShow(["crash", "kick", "snare", "hat"], ["x...............", "x.......x.......", "....x.......x...", "x.x.x.x.x.x.x.x."]), beat({ crash: "x...............", kick: "x.......x.......", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." }, { bpm: 88, per: 4, times: 2 })),
+  frame("Here's your new crash cymbal. Crash! Drummers use it to start a big moment.", gridShow(["crash", "kick", "snare", "hat"], ["x...............", "x.......x.......", "....x.......x...", "x.x.x.x.x.x.x.x."]), beat({ crash: "x...............", kick: "x.......x.......", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x." }, { bpm: 88, per: 4, times: 2 })),
   frame("Sixteenths make a rhythm race. Mix in long notes so it can breathe.", rhythmShow(["tika", "titika", "taa", "tikati", "ta", "taa"], "notes", true, [4, 4]), rhythm(["tika", "titika", "taa", "tikati", "ta", "taa"], { bpm: 72, drum: "snare" })),
   frame("Now write rhythms and beats of your own. They go straight to your Studio!", rhythmShow(["titika", "tika", "ta", "tikati"], "notes", true, [4, 4]), withClicks(["titika", "tika", "ta", "tikati"], 72, "conga")),
 ], "u:rhythm:create-sixteenths-idea");
@@ -1450,11 +1450,11 @@ const musicAbc = topic("g3-music-abc", (r) => {
   const i = int(r, 0, 6);
   const up = r() < 0.6;
   const ans = LETTERS[(i + (up ? 1 : 6)) % 7];
-  return seeChoice({ prompt: up ? `Going UP the keyboard, which white key comes right after ${LETTERS[i]}?` : `Going DOWN the keyboard, which white key comes right before ${LETTERS[i]}?`, options: textOpts(r, ans, pickN(r, LETTERS.filter((x) => x !== ans && x !== LETTERS[i]), 2)), answer: ans, skill: "u:keys:white-keys", why: "The white keys go A, B, C, D, E, F, G, and then start over at A." });
+  return seeChoice({ prompt: up ? `Going up the keyboard, which white key comes right after ${LETTERS[i]}?` : `Going down the keyboard, which white key comes right before ${LETTERS[i]}?`, options: textOpts(r, ans, pickN(r, LETTERS.filter((x) => x !== ans && x !== LETTERS[i]), 2)), answer: ans, skill: "u:keys:white-keys", why: "The white keys go A, B, C, D, E, F, G, and then start over at A." });
 });
 const keyLowHigh = topic("g3-key-low-high", (r) => {
   const low = r() < 0.5;
-  return listen({ prompt: "Was this note played on the LEFT side of the piano, or the RIGHT side?", sound: note1(low ? pick(r, [36, 38, 40, 41, 43]) : pick(r, [79, 81, 83, 84, 86]), "piano", 1.5, 80), options: [picOpt("left", "⬅️", "Left side: low notes"), picOpt("right", "➡️", "Right side: high notes")], answer: low ? "left" : "right", skill: "u:keys:low-high", why: "On a piano, the notes get higher as you move to the right, and lower as you move to the left." });
+  return listen({ prompt: "Was this note played on the left side of the piano, or the right side?", sound: note1(low ? pick(r, [36, 38, 40, 41, 43]) : pick(r, [79, 81, 83, 84, 86]), "piano", 1.5, 80), options: [picOpt("left", "⬅️", "Left side: low notes"), picOpt("right", "➡️", "Right side: high notes")], answer: low ? "left" : "right", skill: "u:keys:low-high", why: "On a piano, the notes get higher as you move to the right, and lower as you move to the left." });
 });
 const stepSkip = topic("g3-step-skip", (r, d) => {
   const kind = pick(r, d < 0.4 ? ["step", "skip"] : ["step", "skip", "same"]);
@@ -1596,7 +1596,7 @@ const rondoFacts = topic("g3-rondo-facts", (r) => pick(r, [
   (): Activity => seeChoice({ prompt: "A rondo goes A B A C A. How many times do you hear the A section?", visual: formShow(["A", "B", "A", "C", "A"]), options: textOpts(r, "3", ["2", "5"]), answer: "3", skill: "u:form:rondo", why: "A comes back between the new sections: A, B, A, C, A. That's 3 times!" }),
   (): Activity => seeChoice({ prompt: "In a rondo, which section keeps coming back?", visual: formShow(["A", "B", "A", "C", "A"]), options: textOpts(r, "A", ["B", "C"]), answer: "A", skill: "u:form:rondo", why: "The A theme returns again and again, like a chorus." }),
   (): Activity => seeChoice({ prompt: "Which of these forms is a rondo?", options: textOpts(r, "A B A C A", ["A B C D E", "A A B B"]), answer: "A B A C A", skill: "u:form:rondo", why: "In a rondo the A section returns, with new sections in between." }),
-  (): Activity => seeChoice({ prompt: "In A B A form, which section brings the CONTRAST?", visual: formShow(["A", "B", "A"]), options: textOpts(r, "B", ["The first A", "The last A"]), answer: "B", skill: "u:form:contrast", why: "B is the new, different part. A repeats. Contrast + repetition = great form!" }),
+  (): Activity => seeChoice({ prompt: "In A B A form, which section brings the contrast?", visual: formShow(["A", "B", "A"]), options: textOpts(r, "B", ["The first A", "The last A"]), answer: "B", skill: "u:form:contrast", why: "B is the new, different part. A repeats. Contrast + repetition = great form!" }),
 ])());
 type Theme = { name: string; ps: number[]; ds: number[] };
 const THEMES: Theme[] = [
@@ -1773,7 +1773,7 @@ const CONDUCT: (() => Activity)[] = [
   () => ({ kind: "conduct", prompt: "The orchestra is playing too slowly! Tap the baton faster to bring them up to Allegro.", goal: { tempo: [120, 156] }, music: heroic(80), word: "Allegro", skill: "u:conduct:tempo" }),
   () => ({ kind: "conduct", prompt: "Slow the orchestra down to Adagio: calm and slow. Tap the baton gently.", goal: { tempo: [60, 80] }, music: piece("waltz", { bpm: 140 }), word: "Adagio", skill: "u:conduct:tempo" }),
   () => ({ kind: "conduct", prompt: "Make the orchestra play softly: piano! Lower your hand.", goal: { dyn: [0, 0.35] }, music: piece("calm"), word: "piano", skill: "u:conduct:dynamics" }),
-  () => ({ kind: "conduct", prompt: "Make it LOUD: forte! Raise your hand up high.", goal: { dyn: [0.75, 1] }, music: heroic(), word: "forte", skill: "u:conduct:dynamics" }),
+  () => ({ kind: "conduct", prompt: "Make it loud: forte! Raise your hand up high.", goal: { dyn: [0.75, 1] }, music: heroic(), word: "forte", skill: "u:conduct:dynamics" }),
   () => ({ kind: "conduct", prompt: "Big finish! Faster (Allegro) AND louder (forte). Tap quickly and raise your hand!", goal: { tempo: [120, 160], dyn: [0.7, 1] }, music: heroic(84), word: "Allegro, forte", skill: "u:conduct:tempo" }),
 ];
 const conductT = topic("g3-conduct", (r, d) => byD(r, d, CONDUCT)());
@@ -1963,7 +1963,7 @@ const composerMoodT = (key: string, set: string[]) => topic(key, (r) => {
 });
 const composerMood2 = composerMoodT("g3-composer-mood-2", SET2);
 const composerMood = composerMoodT("g3-composer-mood", SET3);
-const conductMountain = topic("g3-conduct-mountain", (): Activity => ({ kind: "conduct", prompt: "Be Grieg's conductor! The trolls want it FASTER. Tap the baton quickly to speed up the Mountain King to Presto!", goal: { tempo: [150, 200] }, music: songScore("mountainking", { inst: "bassoon", bpm: 96 }), word: "Presto", skill: "u:conduct:tempo" }));
+const conductMountain = topic("g3-conduct-mountain", (): Activity => ({ kind: "conduct", prompt: "Be Grieg's conductor! The trolls want it faster. Tap the baton quickly to speed up the Mountain King to Presto!", goal: { tempo: [150, 200] }, music: songScore("mountainking", { inst: "bassoon", bpm: 96 }), word: "Presto", skill: "u:conduct:tempo" }));
 const styleClassic = topic("g3-style-classic", (r) => styleEar(r, { pool: ["march", "ragtime", "minuet", "waltz", "chorale"], prompt: "What kind of music is this?", skill: "u:genre:classic" }));
 const marchBand = (bpm = 112): Score => layer(progression(["I", "IV", "V", "I"], C4, "major", { bpm, per: 2, inst: "piano", style: "oompah" }), groove("march", 4, bpm));
 const minuetBand = (bpm = 120): Score => progression(["I", "V7", "V7", "I"], C4, "major", { bpm, per: 3, inst: "piano", style: "waltz", meter: [3, 4] });
@@ -1982,7 +1982,7 @@ const OLD_MASTERS_IDEA = idea("Bach, Mozart and Beethoven", [
 ], "u:composer:idea");
 const STORIES_IDEA = idea("Stories in sound", [
   frame("Edvard Grieg, from Norway, wrote music for a play about trolls: In the Hall of the Mountain King.", picsShow("🏔️"), songScore("mountainking", { inst: "bassoon" })),
-  frame("It starts slow and quiet, then gets faster and LOUDER as the trolls get angrier. Run!", picsShow("⛰️"), mountainBuild()),
+  frame("It starts slow and quiet, then gets faster and louder as the trolls get angrier. Run!", picsShow("⛰️"), mountainBuild()),
   frame("Beethoven's Für Elise rocks back and forth between two notes. It's in a minor key, so it sounds thoughtful.", picsShow("🎹"), songScore("furelise", { inst: "piano" })),
 ], "u:composer:stories-idea");
 const AMERICA_IDEA = idea("American music makers", [

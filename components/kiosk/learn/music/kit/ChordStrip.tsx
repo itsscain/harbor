@@ -3,12 +3,14 @@
 import { memo, useId, useState } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { inkOn } from "@/lib/kiosk/colors";
 import type { InstId } from "@/lib/learn/mus/types";
 import { chordSymbol, noteColor, pcOf, romanChord } from "@/lib/learn/mus/theory";
 import { voiced } from "@/lib/learn/mus/score";
 import { playNote } from "@/lib/learn/mus/synth";
 import { sfx } from "@/lib/learn/sfx";
-import { useDrag } from "../../kit";
+import { pieceFace, useDrag } from "../../kit";
+import { SOUNDING } from "./kit";
 
 // Chord cards and a row of bars to put them in — the chord-progression builder. Each card is a
 // chord of the key, drawn like ChordBlocks (the roman numeral big, the chord's name small, colored
@@ -193,17 +195,17 @@ export const ChordStrip = memo(function ChordStrip({ palette, value, onChange, t
                   aria-label={`Bar ${i + 1}: empty`}
                   onClick={() => tapSlot(i)}
                   className={cn(
-                    "flex h-full w-full flex-col items-center justify-center rounded-[24px] border-[4px] border-dashed transition-colors",
-                    flagged ? "l-shake border-[var(--l-coral)] bg-[#ffe7e3]" : on ? "border-[#ff6fb5] bg-[#fff0f7]" : waiting ? "l-pulse border-[#ff6fb5] bg-white/70" : "border-[#c9d6e3] bg-white/55",
+                    "flex h-full w-full flex-col items-center justify-center rounded-[24px] border-[3px] border-dashed transition-colors",
+                    flagged ? "l-shake border-[var(--l-coral)] bg-[var(--l-coral)]/25" : on ? "border-[var(--l-pink)] bg-[var(--l-pink)]/12" : waiting ? "l-pulse border-[var(--l-pink)] bg-[rgba(19,35,58,0.03)]" : "border-[rgba(19,35,58,0.22)] bg-[rgba(19,35,58,0.03)]",
                   )}
-                  style={on ? { boxShadow: "0 0 0 4px #fff, 0 0 26px rgba(255,111,181,0.75)" } : undefined}
+                  style={on ? { boxShadow: SOUNDING } : undefined}
                 >
-                  <Plus className={cn(slotH < 70 ? "h-7 w-7" : "h-9 w-9", waiting ? "text-[#ff6fb5]" : "text-[#9fb2c6]")} strokeWidth={3} />
+                  <Plus className={cn(slotH < 70 ? "h-7 w-7" : "h-9 w-9", waiting ? "text-[var(--l-pink-ink)]" : "text-[rgba(19,35,58,0.36)]")} strokeWidth={3} />
                 </button>
               )}
-              <span className={cn("pointer-events-none absolute left-3 top-2 font-display text-base font-extrabold", r ? "text-white/85" : "text-[var(--l-ink-2)]/70")}>{i + 1}</span>
+              <span className="pointer-events-none absolute left-3 top-2 font-display text-[15px] font-bold" style={{ color: r ? inkOn(chordInfo(r, tonic, scale).color) : "#55657c" }}>{i + 1}</span>
               {flagged && (
-                <span key={`!${marks?.k}`} className="l-pop-in pointer-events-none absolute -right-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--l-coral)] font-display text-2xl font-black text-white shadow-[0_3px_0_var(--l-coral-edge)]" aria-hidden>
+                <span key={`!${marks?.k}`} className="l-pop-in pointer-events-none absolute -right-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--l-coral)] font-display text-[22px] font-extrabold text-[#3a0f06] shadow-[0_4px_9px_-3px_rgba(0,0,0,0.5)]" aria-hidden>
                   !
                 </span>
               )}
@@ -215,27 +217,27 @@ export const ChordStrip = memo(function ChordStrip({ palette, value, onChange, t
   );
 });
 
-function ChordFace({ roman, name, h, row = false }: { roman: string; name: string; h: number; row?: boolean }) {
+function ChordFace({ roman, name, h, ink, row = false }: { roman: string; name: string; h: number; /** White or ink, whichever reads on this chord's color. */ ink: string; row?: boolean }) {
   // A long numeral (IVmaj7, viiø7) shrinks to stay inside its card.
   const fit = Math.min(1, 4 / Math.max(4, roman.length));
   // A short, wide bar (a long progression's chart) puts the chord's name beside its numeral.
   if (row)
     return (
       <span className="flex items-baseline gap-2">
-        <span className="font-[Georgia,serif] font-black leading-none text-white" style={{ fontSize: Math.round(h * 0.44 * fit), textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
+        <span className="font-[Georgia,serif] font-black leading-none" style={{ fontSize: Math.round(h * 0.44 * fit), color: ink }}>
           {roman}
         </span>
-        <span className="font-display font-extrabold leading-none text-white/95" style={{ fontSize: Math.round(h * 0.27), textShadow: "0 1px 0 rgba(0,0,0,0.2)" }}>
+        <span className="font-display font-extrabold leading-none" style={{ fontSize: Math.round(h * 0.27), color: ink }}>
           {name}
         </span>
       </span>
     );
   return (
     <>
-      <span className="whitespace-nowrap font-[Georgia,serif] font-black leading-none text-white" style={{ fontSize: Math.round(h * 0.36 * fit), textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
+      <span className="whitespace-nowrap font-[Georgia,serif] font-black leading-none" style={{ fontSize: Math.round(h * 0.36 * fit), color: ink }}>
         {roman}
       </span>
-      <span className="mt-1 font-display font-extrabold leading-none text-white/95" style={{ fontSize: Math.round(h * 0.17), textShadow: "0 1px 0 rgba(0,0,0,0.2)" }}>
+      <span className="mt-1 font-display font-extrabold leading-none" style={{ fontSize: Math.max(14, Math.round(h * 0.17)), color: ink }}>
         {name}
       </span>
     </>
@@ -258,10 +260,10 @@ function ChordCard({ roman, info, w, h, selected, disabled, onTap, onLift, onDro
       role="button"
       aria-label={`${roman} chord, ${info.name}`}
       aria-pressed={selected}
-      className={cn("l-drag relative flex flex-col items-center justify-center rounded-[22px] border-[3px] border-[#2a2f45] transition-[box-shadow,translate] duration-150", selected && !dragging && "-translate-y-1.5")}
-      style={{ width: w, height: h, background: `linear-gradient(180deg, ${info.color}, ${info.color} 62%, ${info.color}d9)`, boxShadow: selected ? `0 0 0 5px var(--l-gold), 0 10px 0 rgba(0,40,80,0.2)` : "inset 0 4px 0 rgba(255,255,255,0.35), 0 6px 0 rgba(0,40,80,0.22)" }}
+      className={cn("l-drag relative flex flex-col items-center justify-center rounded-[22px] transition-[box-shadow,translate] duration-150", selected && !dragging && "-translate-y-1.5")}
+      style={{ ...pieceFace(info.color), width: w, height: h, ...(selected ? { boxShadow: "0 0 0 4px var(--l-gold), 0 14px 22px -12px rgba(19,35,58,0.6)" } : null) }}
     >
-      <ChordFace roman={roman} name={info.name} h={h} />
+      <ChordFace roman={roman} name={info.name} h={h} ink={inkOn(info.color)} />
     </div>
   );
 }
@@ -279,14 +281,10 @@ function SlotChord({ roman, info, h, on, flagged, disabled, onTap, onLift, onDro
       data-dragging={dragging}
       role="button"
       aria-label={`${roman} chord, ${info.name} — tap to take it out`}
-      className={cn("l-drag l-boing relative flex h-full w-full flex-col items-center justify-center rounded-[24px] border-[4px]", flagged ? "border-[var(--l-coral)]" : "border-[#2a2f45]")}
-      style={{
-        background: `linear-gradient(180deg, ${info.color}, ${info.color} 62%, ${info.color}d9)`,
-        boxShadow: on ? `0 0 0 4px #fff, 0 0 30px ${info.color}, 0 0 0 9px rgba(255,111,181,0.55)` : flagged ? "0 0 0 4px rgba(255,115,99,0.45), 0 6px 0 rgba(0,40,80,0.22)" : "inset 0 4px 0 rgba(255,255,255,0.35), 0 6px 0 rgba(0,40,80,0.22)",
-        filter: on ? "brightness(1.12)" : undefined,
-      }}
+      className={cn("l-drag l-boing relative flex h-full w-full flex-col items-center justify-center rounded-[24px]")}
+      style={{ ...pieceFace(info.color), ...(on ? { boxShadow: SOUNDING } : flagged ? { boxShadow: "0 0 0 2.5px var(--l-coral), 0 0 0 6px rgba(245,122,103,0.4)" } : null) }}
     >
-      <ChordFace roman={roman} name={info.name} h={Math.min(h, 120)} row={h < 90} />
+      <ChordFace roman={roman} name={info.name} h={Math.min(h, 120)} ink={inkOn(info.color)} row={h < 90} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { Volume2 } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { ArrowRight, Check, Volume2, X } from "lucide-react";
 import type { Activity } from "@/lib/learn/types";
 import type { VoiceLevel } from "@/lib/learn/script";
 import type { BoatLook } from "@/lib/learn/meta";
@@ -9,8 +9,8 @@ import type { StudioSong } from "@/lib/learn/mus/song";
 import { partsKey, say, speakingNow, subscribeVoice, type Part } from "@/lib/learn/audio";
 import { cn } from "@/lib/cn";
 import { sfx } from "@/lib/learn/sfx";
-import { Chunk, SpeakerButton, type Tone } from "../kit";
-import { Glyph, GlyphRow, WithGlyphs } from "../art/Glyph";
+import { Chunk, Grow, SpeakerButton, toneStyle, type Tone } from "../kit";
+import { GlyphRow, WithGlyphs } from "../art/Glyph";
 
 // What every activity gets from the lesson player, and the small pieces most of them share.
 
@@ -111,8 +111,8 @@ export function HearButton({ parts, size = 64, label = "Hear this answer", class
         sfx("tap");
         void say(parts);
       }}
-      className={cn("relative flex shrink-0 items-center justify-center rounded-full text-white transition-transform active:translate-y-1", on ? "bg-[var(--l-violet)] shadow-[0_5px_0_var(--l-violet-edge)]" : "bg-[var(--l-blue)] shadow-[0_5px_0_var(--l-blue-edge)]", className)}
-      style={{ width: size, height: size }}
+      className={cn("l-chunk relative flex shrink-0 items-center justify-center rounded-full", className)}
+      style={toneStyle(on ? "violet" : "blue", { width: size, height: size })}
     >
       {on && <span className="l-hear-ring pointer-events-none absolute inset-0 rounded-full" aria-hidden />}
       <Volume2 style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={2.6} className={cn(on && "l-hear-wiggle")} />
@@ -131,7 +131,7 @@ export function Hearable({ parts, side = "left", children, className }: { parts:
   return (
     <div className={cn("flex", side === "left" ? "flex-row items-center gap-3" : "flex-col items-center gap-2.5", className)}>
       {side === "left" && <HearButton parts={parts} size={size} />}
-      <div className={cn("relative w-full min-w-0 flex-1 rounded-[24px] transition-shadow duration-200", on && "shadow-[0_0_0_5px_var(--l-violet),0_0_28px_rgba(139,108,255,0.55)]")}>{children}</div>
+      <div className={cn("relative w-full min-w-0 flex-1 rounded-[24px] transition-shadow duration-200", on && "shadow-[0_0_0_3px_var(--l-violet),0_0_30px_-4px_rgba(146,120,249,0.6)]")}>{children}</div>
       {side === "below" && <HearButton parts={parts} size={size} />}
     </div>
   );
@@ -149,28 +149,155 @@ export function MiniSpeaker({ parts, className, light }: { parts: Part[]; classN
         sfx("tap");
         void say(parts);
       }}
-      className={cn("absolute z-[2] flex h-10 w-10 items-center justify-center rounded-full shadow-[0_3px_0_rgba(0,40,80,0.18)]", light ? "bg-white/90 text-[var(--l-blue)]" : "bg-[var(--l-blue)] text-white", className)}
+      className={cn("l-mini-hear absolute z-[2] flex h-11 w-11 items-center justify-center rounded-full", className)}
+      data-light={light || undefined}
     >
       <Volume2 className="h-5 w-5" strokeWidth={2.6} />
     </button>
   );
 }
 
+/** Words that wrap leave their box as wide as it could have been, with a gap after the last word.
+ *  This makes the box as wide as its longest line (measured again when the type arrives or the
+ *  screen turns). */
+function useHugLines() {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const hug = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.width = "";
+    const line = parseFloat(getComputedStyle(el).lineHeight) || 34;
+    if (!el.offsetWidth || el.offsetHeight < line * 1.7) return;
+    // (A stage that has been scaled, or an entrance, scales what's measured too.)
+    const k = el.getBoundingClientRect().width / el.offsetWidth || 1;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    let left = Infinity;
+    let right = -Infinity;
+    for (const r of range.getClientRects()) {
+      if (r.width < 1) continue;
+      left = Math.min(left, r.left);
+      right = Math.max(right, r.right);
+    }
+    if (right > left) el.style.width = `${Math.ceil((right - left) / k) + 2}px`;
+  }, []);
+  // After every render: the words change in place (a prompt that becomes "How many in all?").
+  useLayoutEffect(hug);
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) hug();
+    });
+    window.addEventListener("resize", hug);
+    return () => {
+      live = false;
+      window.removeEventListener("resize", hug);
+    };
+  }, [hug]);
+  return ref;
+}
+
 /** The question card: the replay button and the question, on white so it reads on any sea. */
 export function PromptRow({ parts, children, className }: { parts: Part[] | null; children: ReactNode; className?: string }) {
   // A child who can't read leans on this button the most: make it big.
   const voice = useContext(VoiceCtx);
+  const words = useHugLines();
   return (
-    <div className={cn("l-prompt-in flex max-w-[min(94vw,940px)] items-center gap-4 rounded-[32px] bg-white/95 py-2.5 pl-2.5 pr-7 shadow-[0_6px_0_rgba(0,40,80,0.14),0_16px_34px_rgba(0,40,80,0.14)]", className)}>
+    <div className={cn("l-prompt l-paper l-prompt-in", className)}>
       <SpeakerButton parts={parts} size={voice === "all" ? 70 : voice === "core" ? 62 : 56} />
-      <p className="min-w-0 text-balance font-display text-2xl font-extrabold leading-tight text-[var(--l-ink)] sm:text-[28px]">{typeof children === "string" ? <WithGlyphs text={children} /> : children}</p>
+      <p ref={words} className="l-prompt__words">{typeof children === "string" ? <WithGlyphs text={children} /> : children}</p>
+    </div>
+  );
+}
+
+/** Is the question the sum itself ("3 + 4 = ?")? Then it's written once (SumRow), not in a pill and
+ *  again on a card under it. */
+export const isSum = (prompt: string, v?: { type: string; text?: unknown }) => v?.type === "equation" && v.text === prompt;
+/** A question that IS a sum: one card, large, with the way to hear it beside it. What's being typed
+ *  (`entry`) goes where its "?" is. */
+export function SumRow({ parts, sum, entry }: { parts: Part[] | null; sum: string; entry?: ReactNode }) {
+  const voice = useContext(VoiceCtx);
+  return (
+    <div className="l-prompt l-prompt--sum l-paper l-prompt-in">
+      <SpeakerButton parts={parts} size={voice === "all" ? 70 : voice === "core" ? 62 : 56} />
+      <p className="l-sum">{entry ? sum.replace(/\s*\?\s*$/, "") : sum}</p>
+      {entry}
+    </div>
+  );
+}
+
+// ── Explainers: an idea told in a few frames (code concepts, music ideas, Boat School, stories) ──
+/** What this is about: a pill over the picture, lit by the subject's color. */
+export function Topic({ e, children }: { e?: string; children: ReactNode }) {
+  return (
+    <span className="l-topic l-pop-in">
+      {e && (
+        <span className="l-topic__pic" aria-hidden>
+          <GlyphRow s={e} size={[...e].length > 2 ? 18 : 25} />
+        </span>
+      )}
+      {children}
+    </span>
+  );
+}
+/** Where we are in it. */
+export function FrameDots({ at, of, label }: { at: number; of: number; label?: string }) {
+  return (
+    <span className="l-dots" role="img" aria-label={label ?? `Part ${at + 1} of ${of}`}>
+      {Array.from({ length: of }, (_, i) => (
+        <span key={i} data-at={i === at ? "now" : i < at ? "done" : undefined} />
+      ))}
+    </span>
+  );
+}
+/** The sentence being said, with a button to hear it again. */
+export function Caption({ parts, children }: { parts: Part[]; children: ReactNode }) {
+  return (
+    <div className="l-caption l-paper l-card-in">
+      <p className="l-caption__words">{typeof children === "string" ? <WithGlyphs text={children} /> : children}</p>
+      <HearButton parts={parts} size={56} label="Hear it again" />
+    </div>
+  );
+}
+/** On to the next frame, or done. */
+export function FrameNext({ last, pulse, onClick }: { last: boolean; pulse?: boolean; onClick: () => void }) {
+  return (
+    <Chunk tone={last ? "green" : "blue"} onClick={onClick} className={cn("flex h-16 items-center gap-2.5 rounded-full px-9 font-display text-[22px] font-extrabold", pulse && "l-pulse")}>
+      {last ? "Got it" : "Next"}
+      {last ? <Check className="h-6 w-6" strokeWidth={3} aria-hidden /> : <ArrowRight className="h-6 w-6" strokeWidth={2.8} aria-hidden />}
+    </Chunk>
+  );
+}
+
+/** An idea told in frames: its name, a picture that fills its card, the sentence, and the way on. From one
+ *  frame to the next only the picture and the words change: the card keeps its size (the picture is sized to
+ *  it), the sentence has room for two lines, and Next stays under the same finger. `corner` sits in the
+ *  card's top right (a play button). A kind that uses it belongs in LessonPlayer's FILL_KINDS. */
+export function FrameStage({ e, title, note, text, at, of, pulse, onNext, corner, fresh = false, children }: { e: string; title: ReactNode; note?: ReactNode; text: string; at: number; of: number; pulse?: boolean; onNext: () => void; corner?: ReactNode; /** Every frame is a picture of its own (else it's one picture going on). */ fresh?: boolean; children: ReactNode }) {
+  return (
+    <div className="l-frames">
+      <Topic e={e}>{title}</Topic>
+      {note}
+      <div className="l-frames__card l-paper l-mat" data-corner={corner ? "" : undefined}>
+        <Grow key={fresh ? at : 0} most={1.8} least={0.55} steady={!fresh}>
+          {children}
+        </Grow>
+        {corner && <div className="l-frames__corner">{corner}</div>}
+      </div>
+      <div className="l-frames__words" data-long={text.length > 112 || undefined}>
+        <Caption key={`t${at}`} parts={[text]}>{text}</Caption>
+      </div>
+      <div className="l-frames__on">
+        <FrameDots at={at} of={of} />
+        <FrameNext last={at >= of - 1} pulse={pulse} onClick={onNext} />
+      </div>
     </div>
   );
 }
 
 /** A sound shown inside a prompt line ("starts with  m"). */
 export function SoundChip({ text }: { text: string }) {
-  return <span className="font-reading mx-1 inline-block rounded-xl bg-[#fff3c4] px-3 py-0.5 align-middle text-[0.95em] font-bold text-[var(--l-ink)] shadow-[0_3px_0_#f2d27a]">{text.replace("_", "–")}</span>;
+  return <span className="l-sound font-reading">{text.replace("_", "–")}</span>;
 }
 
 /** Choice state for "tap the right one" activities: the found answer, misses, which tile to shake.
@@ -228,10 +355,13 @@ export function ChoiceTile({
   tone?: Tone;
   label?: string;
 }) {
-  const t: Tone = state === "right" ? "green" : tone;
+  // An answer that's out of play sits back as quiet glass (see "SITS BACK" in globals.css).
+  const out = state === "dim" || state === "wrong" || state === "tried";
+  const t: Tone = state === "right" ? "green" : out ? "glass" : tone;
   return (
     <Chunk
       tone={t}
+      data-out={out || undefined}
       aria-label={label}
       disabled={state === "dim"}
       onClick={(e) => onPick(e.currentTarget)}
@@ -239,8 +369,6 @@ export function ChoiceTile({
         "l-tile relative flex items-center justify-center transition-[opacity,filter] duration-200",
         state === "right" && "l-boing",
         state === "hint" && "l-hint",
-        state === "dim" && "opacity-40 saturate-50",
-        (state === "wrong" || state === "tried") && "opacity-55 saturate-[0.35]",
         className,
       )}
       style={style}
@@ -248,14 +376,15 @@ export function ChoiceTile({
       <span key={shakeKey} className={cn("flex h-full w-full items-center justify-center", state === "wrong" && !!shakeKey && "l-shake")}>
         {children}
       </span>
+      {/* Right: a check, in green. Not that one: a small quiet mark (never red, never loud). */}
       {state === "right" && (
-        <span className="l-pop-in absolute -right-3 -top-3 flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-[0_3px_0_var(--l-green-edge)]">
-          <Glyph e="✅" size={40} />
+        <span className="l-mark l-mark--right l-pop-in" aria-hidden>
+          <Check className="h-7 w-7" strokeWidth={3.4} />
         </span>
       )}
       {(state === "wrong" || state === "tried") && (
-        <span className="l-pop-in absolute -right-2.5 -top-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-[0_3px_0_var(--l-line)]">
-          <Glyph e="❌" size={26} />
+        <span className="l-mark l-mark--tried l-pop-in" aria-hidden>
+          <X className="h-5 w-5" strokeWidth={3} />
         </span>
       )}
     </Chunk>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { Ear } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { speakingNow, subscribeVoice, type Part } from "@/lib/learn/audio";
 import { SAY } from "@/lib/learn/script";
@@ -12,8 +11,9 @@ import { activeAt, melody, note1, timeline } from "@/lib/learn/mus/score";
 import { prefixMatch, samePitches } from "@/lib/learn/mus/judge";
 import { PromptRow, spoken, useLater, type ActProps } from "../../acts/common";
 import { Glyph } from "../../art/Glyph";
+import { pieceFace } from "../../kit";
 import { usePlayer } from "../kit/player";
-import { Bells, Keyboard, Ladder, MiniPlay, PlayButton, SoundOffNote } from "../kit/kit";
+import { Bells, Keyboard, Ladder, MiniPlay, PlayButton, Remark, SOUNDING, SoundOffNote, Turn, Under } from "../kit/kit";
 import { Staff } from "../kit/notation";
 
 // Melody on the bells (or a piano) — three ways to play:
@@ -282,7 +282,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
     gotRef.current = [];
     setGot([]);
     setPhase("together");
-    setMsg({ text: "Let's play it together!", tone: "info" });
+    setMsg({ text: "Let's play it together.", tone: "info" });
     whenQuiet(() => {
       if (!alive.current || runRef.current !== run) return;
       const go = () => {
@@ -297,7 +297,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
   const showIt = () => {
     const run = ++runRef.current;
     setPhase("together");
-    setMsg({ text: "Here it is!", tone: "info" });
+    setMsg({ text: "Here it is.", tone: "info" });
     whenQuiet(() => {
       if (!alive.current || runRef.current !== run) return;
       player.play(one, { onEnd: () => later(() => finish(failsRef.current), 700) });
@@ -307,11 +307,11 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
   const win = (played: number[]) => {
     const run = ++runRef.current;
     setPhase("won");
-    setMsg({ text: mode === "read" ? "You read it and played it!" : "You played it!", tone: "good" });
+    setMsg({ text: mode === "read" ? "You read it and played it." : "You played it.", tone: "good" });
     fx.right(stageRef.current);
     whenQuiet(() => {
       if (!alive.current || runRef.current !== run) return;
-      setMsg({ text: "Here's your tune!", tone: "good" });
+      setMsg({ text: "Here's your tune.", tone: "good" });
       player.play(melody(played, durs, inst, bpm), {
         onEnd: () => {
           if (!alive.current) return;
@@ -336,7 +336,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
     if (mode === "read") {
       // Reading: stay on this note and look again.
       fx.wrong(null);
-      setMsg({ text: "Not that one — look again!", tone: "oops" });
+      setMsg({ text: "Not that one. Look again.", tone: "oops" });
       setPhase("oops");
       later(() => {
         if (!alive.current || runRef.current !== run) return;
@@ -360,7 +360,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
       ++runRef.current;
       setPhase("won");
       const w = nameOf(target);
-      setMsg({ text: w ? `Yes — that's ${w}!` : "You found it!", tone: "good" });
+      setMsg({ text: w ? `Yes, that's ${w}.` : "You found it.", tone: "good" });
       fx.right(padsRef.current, w ? [noteWords(w)] : []);
       later(() => finish(failsRef.current), 1600);
       return;
@@ -378,7 +378,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
       return;
     }
     fx.wrong(null);
-    if (f >= 2) setMsg({ text: "Look — it's glowing!", tone: "info" });
+    if (f >= 2) setMsg({ text: "Look: it's glowing.", tone: "info" });
   };
   const press = (m: number) => {
     if (phase !== "turn") return; // (playing along "together" is welcome — nothing to judge)
@@ -424,7 +424,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
   if (mode === "find") {
     if (show === "staff") written = <StaffBox notes={[{ p: target, d: 4, mark: true }]} clef={clef} active={s.ps.length ? 0 : -1} colored={labels === "colors"} height={little ? 150 : 140} minWidth={170} />;
     else if (show !== "ladder" && nameOf(target))
-      written = <span className="flex h-24 min-w-24 items-center justify-center rounded-[26px] bg-[#fff0f7] px-7 font-display text-6xl font-black text-[#d9408f] shadow-[0_5px_0_#f5b8d6]">{nameOf(target)}</span>;
+      written = <span className="flex h-24 min-w-24 items-center justify-center rounded-[26px] bg-[var(--l-pink)]/12 px-7 font-display text-6xl font-extrabold text-[var(--l-pink-ink)]">{nameOf(target)}</span>;
     else if (show !== "ladder") written = <Glyph e={onKeys ? "🎹" : "🔔"} size={96} />;
   } else if (show === "staff") {
     const notes: StaffNote[] = a.notes.map((p, k) => ({ p, d: durs[k], mark: k === next }));
@@ -447,26 +447,24 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
   );
 
   const pill = msg ? (
-    <span key={msg.text + fails} className={cn("l-pop-in rounded-full px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_rgba(0,40,80,0.2)]", msg.tone === "good" ? "bg-[var(--l-green)]" : msg.tone === "oops" ? "bg-[var(--l-orange)]" : "bg-[var(--l-violet)]")}>
+    <Remark key={msg.text + fails} tone={msg.tone === "good" ? "good" : msg.tone === "oops" ? "bad" : "tip"}>
       {msg.text}
-    </span>
+    </Remark>
   ) : listening ? (
-    <span className="flex items-center gap-2 rounded-full bg-white/95 px-5 py-1.5 font-display text-xl font-extrabold text-[var(--l-ink)] shadow-[0_3px_0_rgba(0,40,80,0.15)]">
-      <Ear className="h-6 w-6" /> Listen…
-    </span>
+    <Turn>Listen…</Turn>
   ) : phase === "turn" ? (
-    <span key={`turn${fails}`} className="l-pop-in rounded-full bg-[#ff6fb5] px-5 py-1.5 font-display text-xl font-extrabold text-white shadow-[0_4px_0_#d9408f]">
-      {mode === "echo" ? "Your turn! Play it back" : mode === "read" ? "Play the notes you see" : `Find it on the ${onKeys ? "keys" : "bells"}!`}
-    </span>
+    <Turn key={`turn${fails}`} go>
+      {mode === "echo" ? "Your turn. Play it back" : mode === "read" ? "Play the notes you see" : `Find it on the ${onKeys ? "keys" : "bells"}`}
+    </Turn>
   ) : null;
 
   return (
     <div className="flex w-full max-w-[1100px] flex-col items-center gap-3">
       <PromptRow parts={intro}>{a.prompt}</PromptRow>
       <SoundOffNote />
-      <div ref={stageRef} className="relative flex w-fit min-w-[min(100%,560px)] max-w-full flex-col items-center gap-2 rounded-[30px] bg-white/95 px-8 py-3 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+      <div ref={stageRef} className="relative flex w-fit min-w-[min(100%,560px)] max-w-full flex-col items-center gap-2 l-paper rounded-[30px] px-8 py-3">
         {mode !== "find" && (
-          <span className="pointer-events-none absolute -bottom-8 right-5 font-display text-base font-bold text-white/90 drop-shadow-[0_1px_0_rgba(0,40,80,0.3)]">
+          <span className="pointer-events-none absolute -bottom-8 right-5 font-display text-base font-semibold text-[#a6b6ca]">
             Try {Math.min(TRIES, fails + 1)} of {TRIES}
           </span>
         )}
@@ -476,7 +474,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
           ) : (
             <span className={cn("flex shrink-0 flex-col items-center gap-1", phase !== "turn" && phase !== "hear" && "opacity-50")}>
               <MiniPlay playing={phase === "hear"} onClick={hearAgain} size={little ? 68 : 60} />
-              <span className="font-display text-base font-extrabold text-[var(--l-ink-2)]">Hear it</span>
+              <Under>Hear it</Under>
             </span>
           )}
           {written && <div className="flex min-w-0 items-center justify-center">{written}</div>}
@@ -487,7 +485,7 @@ export function MelodyAct({ act: a, fx, onDone }: ActProps<"melody">) {
       <div className="flex h-10 items-center justify-center">{pill}</div>
       <div className="flex w-full items-end justify-center gap-5">
         {show === "ladder" && (
-          <div className="w-[220px] shrink-0 rounded-[26px] bg-white/95 px-2 py-3 shadow-[0_8px_0_rgba(0,40,80,0.14)]">
+          <div className="w-[220px] shrink-0 l-paper rounded-[26px] px-2 py-3">
             <Ladder tonic={tonic} steps={ladderSteps} lit={mode === "read" ? [...new Set(a.notes.map((p) => p - tonic))] : []} active={ladderActive} height={padH} />
           </div>
         )}
@@ -520,8 +518,8 @@ function NoteDots({ notes, got, cur, won, oops, size }: { notes: number[]; got: 
         return (
           <span
             key={k}
-            className={cn("block rounded-full border-[4px] border-[#2a2f45] transition-transform duration-100", on && "scale-125", done && !won && "l-pop-in", won && on && "l-boing")}
-            style={{ width: size, height: size, background: done ? noteColor(got[k]) : on ? "#ff4d8d" : "#ffe3f0", boxShadow: on ? "0 0 18px rgba(255,77,141,0.7)" : undefined }}
+            className={cn("block rounded-full transition-transform duration-100", on && "scale-125", done && !won && "l-pop-in", won && on && "l-boing")}
+            style={{ ...(done || on ? pieceFace(done ? noteColor(got[k]) : "#e85fa6") : { background: "#ffffff", boxShadow: "inset 0 0 0 2px rgba(19,35,58,0.2)" }), width: size, height: size, ...(on ? { boxShadow: SOUNDING } : null) }}
           />
         );
       })}
@@ -536,8 +534,8 @@ function NoteChips({ notes, text, next, cur, done }: { notes: number[]; text: (m
       {notes.map((m, k) => (
         <span
           key={k}
-          className={cn("flex h-16 min-w-16 items-center justify-center rounded-[18px] border-[3px] border-[#2a2f45] px-3 font-display text-2xl font-extrabold text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.2)] transition-transform", (k === cur || (cur < 0 && k === next)) && "scale-110 shadow-[0_0_0_4px_#fff,0_0_22px_rgba(255,77,141,0.75)]", k < done && cur < 0 && "opacity-55")}
-          style={{ background: noteColor(m) }}
+          className={cn("flex h-16 min-w-16 items-center justify-center rounded-[18px] px-3 font-display text-2xl font-extrabold transition-transform", (k === cur || (cur < 0 && k === next)) && "scale-110", k < done && cur < 0 && "opacity-55")}
+          style={{ ...pieceFace(noteColor(m)), ...(k === cur || (cur < 0 && k === next) ? { boxShadow: SOUNDING } : null) }}
         >
           {text(m)}
         </span>
