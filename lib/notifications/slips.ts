@@ -13,6 +13,7 @@ import { buildTodayModel } from "@/lib/today";
 // 1. THE BIN. A thing whose time has come is marked back (the walls and phones already treat it
 //    so: binStatus), and whoever looks after the kid is told to hand it over. One made right
 //    early (bin_settle, in the database) is told the same way. Once per thing.
+//    A make-up job the family's plan gave is put away once its day is over.
 // 2. THE DAY'S SCORE (lib/grade.ts) is settled the same evening: half an hour before a kid's
 //    bedtime (7 PM without one). A small slip still left undone costs what the family's plan
 //    says (slips_left_undone), a day at or over the kid's own line gives its stars
@@ -66,6 +67,13 @@ export async function settleSlips(admin: Admin, now: Date): Promise<{ back: numb
       back += v.things.length;
     }
   }
+
+  // ── A make-up job is for its own day. Done or not, yesterday's are put away, so they don't
+  //    pile up on the family's list of chores. ──
+  const before = new Date(nowMs - 30 * 3_600_000).toISOString().slice(0, 10);
+  const { data: oldJobs } = await admin.from("consequences").select("ref_id").eq("kind", "job").lt("day", before).gte("created_at", new Date(nowMs - 10 * 86_400_000).toISOString()).not("ref_id", "is", null).limit(500);
+  const jobIds = [...new Set((oldJobs ?? []).map((r) => r.ref_id as string))];
+  if (jobIds.length) await admin.from("chores").update({ deleted_at: nowIso }).in("id", jobIds).is("deleted_at", null);
 
   // ── 2. The day's score ──
   const since = new Date(nowMs - SLIP_WINDOW_DAYS * 86_400_000).toISOString();

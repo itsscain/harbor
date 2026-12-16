@@ -307,6 +307,14 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     if (!doneByKid.has(l.child_id)) doneByKid.set(l.child_id, new Set());
     doneByKid.get(l.child_id)!.add(ref);
   }
+  // (A chore that earns no stars leaves no star record: a make-up job, say. Its completion does.)
+  if (kidIds.length) {
+    const { data: kidChoresDone } = await supabase.from("chore_completions").select("chore_id, member_id").eq("household_id", household.id).eq("day", todayKey).is("deleted_at", null).in("member_id", kidIds);
+    for (const m of kidChoresDone ?? []) {
+      if (!doneByKid.has(m.member_id)) doneByKid.set(m.member_id, new Set());
+      doneByKid.get(m.member_id)!.add(m.chore_id);
+    }
+  }
   const pointsBy = new Map((rewards ?? []).map((r) => [r.child_id, r.points_total]));
   const calmKids = new Set(
     (corners ?? [])

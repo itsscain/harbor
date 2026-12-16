@@ -138,7 +138,7 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
   const todayKey = dayKeyInTz(now, tz);
   const startOfDayIso = new Date(wallTimeToUtcMs(`${todayKey}T00:00`, tz)).toISOString();
 
-  const [{ routines, snap }, { data: log }, { data: chores }, { data: kids }, { data: corners }, { data: grounding }] = await Promise.all([
+  const [{ routines, snap }, { data: log }, { data: chores }, { data: kids }, { data: corners }, { data: grounding }, { data: choresDone }] = await Promise.all([
     loadRoutineContext(supabase, household.id),
     supabase.from("reward_log").select("step_id, chore_id").eq("child_id", childId).gte("created_at", startOfDayIso).is("deleted_at", null),
     supabase
@@ -159,8 +159,10 @@ export async function loadKidDay(supabase: Db, household: Household, childId: st
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // (A chore that earns no stars leaves no star record: a make-up job, say. Its completion does.)
+    supabase.from("chore_completions").select("chore_id").eq("member_id", childId).eq("day", todayKey).is("deleted_at", null),
   ]);
-  const done = new Set((log ?? []).map((l) => l.step_id ?? l.chore_id).filter(Boolean) as string[]);
+  const done = new Set([...(log ?? []).map((l) => l.step_id ?? l.chore_id), ...(choresDone ?? []).map((m) => m.chore_id)].filter(Boolean) as string[]);
   // Grounded now: the switch (no end date) or a timed grounding that hasn't run out.
   const groundedNow = !!grounding && groundingInForce(grounding, nowMs, todayKey);
   const funPaused = groundedNow && grounding!.pause_fun !== false;

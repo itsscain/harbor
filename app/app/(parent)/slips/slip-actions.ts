@@ -187,7 +187,10 @@ export async function restoreSlip(id: string): Promise<SlipResult> {
   const { data, error } = await supabase.from("slips").update({ deleted_at: null }).eq("id", id).eq("household_id", household.id).select("child_id").maybeSingle();
   if (error || !data) return { ok: false, error: "Couldn't bring it back." };
   touch(data.child_id);
-  return { ok: true, message: "Slip is back" };
+  // (Removing a slip took back everything it set off. Bringing the slip back brings back the
+  // record only: nothing is charged or given a second time.)
+  const { count } = await supabase.from("consequences").select("id", { count: "exact", head: true }).eq("slip_id", id).not("undone_at", "is", null);
+  return { ok: true, message: (count ?? 0) > 0 ? "Slip is back. What it set off stays taken back." : "Slip is back" };
 }
 
 /** A grown-up says it's made right, or looks at a kid's fix and says "not yet" (it goes back on
