@@ -268,6 +268,9 @@ export function planLines(plan: Plan, kid: PlanKid, who: "kid" | "grownup"): str
   return out;
 }
 
+/** The level one of those lines is about (so a screen can give it its color), or null. */
+export const planLineLevel = (line: string): 1 | 2 | 3 | null => (line.startsWith("A small slip") ? 1 : line.startsWith("A broken rule") ? 2 : line.startsWith("A serious slip") ? 3 : null);
+
 /** The step the plan names for this many slips today (the day's steps), or null. */
 export function rungAt(plan: Plan, countToday: number, kid: PlanKid): { at: number; step: Step } | null {
   if (!plan.on || plan.ladder === "off") return null;

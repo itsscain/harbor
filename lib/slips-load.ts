@@ -8,6 +8,7 @@ import { SLIP_WINDOW_DAYS, goodDayMinute, readSlipSettings, slipsAllowed, slipsO
 import { countDay, gradeDay, kidScore, lineFor, readScore, scoreOn, setLine, settled, type DayGradeRow, type KidScore, type ScoreSettings } from "@/lib/grade";
 import { ageOn, readPlan, typicalStep, type Consequence, type Plan } from "@/lib/discipline";
 import { loadKidDay } from "@/lib/kid";
+import { readChart, type ColorChart, type DayColor } from "@/lib/color-chart";
 
 type Db = SupabaseClient<Database>;
 type Household = import("@/lib/types").Household;
@@ -43,6 +44,10 @@ export type KidSlipsData = {
   history: DayGradeRow[];
   /** What their slips set off, two weeks. */
   consequences: Consequence[];
+  /** Their school color chart, and the colors recorded in the last three weeks. */
+  chart: ColorChart;
+  dayColors: DayColor[];
+  todayKey: string;
   /** The last two weeks (and a day), newest first. */
   slips: SlipRow[];
   /** In the bin, or back in the last two days. */
@@ -82,7 +87,7 @@ export async function loadKidSlips(supabase: Db, household: Household, kidId: st
   if (!kid) return null;
   const since = new Date(now - (SLIP_WINDOW_DAYS + 1) * 86_400_000).toISOString();
   const todayKey = dayKeyInTz(now, tz);
-  const [{ data: slips }, { data: bin }, rules, { data: routines }, { count: praise }, coach, { count: family14 }, { data: history }, { data: consequences }, { data: earned }, day] = await Promise.all([
+  const [{ data: slips }, { data: bin }, rules, { data: routines }, { count: praise }, coach, { count: family14 }, { data: history }, { data: consequences }, { data: earned }, day, { data: dayColors }] = await Promise.all([
     supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, level, note, happened_at, fixed_at, fixed_by, sent_back_at, via, deleted_at").eq("child_id", kid.id).is("deleted_at", null).gte("happened_at", since).order("happened_at", { ascending: false }),
     supabase
       .from("bin_items")
@@ -107,6 +112,7 @@ export async function loadKidSlips(supabase: Db, household: Household, kidId: st
     supabase.from("consequences").select(CONSEQUENCE_COLS).eq("child_id", kid.id).gte("created_at", since).order("created_at"),
     supabase.from("reward_log").select("delta, reason").eq("child_id", kid.id).in("reason", ["step", "chore"]).gt("delta", 0).is("deleted_at", null).gte("created_at", since).limit(1500),
     loadKidDay(supabase, household, kid.id),
+    supabase.from("day_colors").select("child_id, day, color").eq("child_id", kid.id).gte("day", dayKeyInTz(now - 22 * 86_400_000, tz)).order("day"),
   ]);
   // The day's score, from the same counts the kid's Today tab shows (lib/grade.ts).
   const usingSlips = (family14 ?? 0) > 0;
@@ -138,6 +144,9 @@ export async function loadKidSlips(supabase: Db, household: Household, kidId: st
     lineSet: setLine(kid.settings),
     history: kept,
     consequences: (consequences ?? []) as unknown as Consequence[],
+    chart: readChart(kid.settings),
+    dayColors: (dayColors ?? []) as DayColor[],
+    todayKey,
     slips: (slips ?? []) as SlipRow[],
     bin: (bin ?? []) as BinItem[],
     rules,

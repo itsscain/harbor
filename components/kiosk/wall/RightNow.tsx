@@ -28,6 +28,7 @@ import { focusOn, focusTimes } from "@/lib/kiosk/focus";
 import { answerClock, finishClock, markStarted, startKey, useFocusClocks, useStarted } from "@/lib/kiosk/focusClock";
 import { FOCUS_BACK, FOCUS_ONTIME, FOCUS_PLAN, FOCUS_STILL, pickLine } from "@/lib/kiosk/coach";
 import { FocusKeep, FocusStart } from "../focus/FocusStart";
+import { ColorWeek, kidColorWeek } from "../slips/ColorWeek";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -240,6 +241,9 @@ function KidCard({
   const fx = { sound: set.sound, haptics: set.haptics, intensity: set.intensity };
   const tone = grounded ? GROUNDED : childColor(child);
   const member = childToMember(child);
+  // Their week of school colors, beside how far they are (when the family shows it on Today).
+  const colors = kidColorWeek(state, child);
+  const colorWeek = colors?.chart.board ? colors : null;
   const allTicks = useSubTicks(today);
   // ADHD support (lib/kiosk/focus.ts): this kid's step is timed, and the bell calls them back.
   const focus = focusOn(child);
@@ -351,6 +355,7 @@ function KidCard({
               <span className="whitespace-nowrap tabular-nums">
                 {doneCount} of {total}
               </span>
+              {colorWeek && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={dense ? 11 : 13} letters={false} className="ml-1.5" />}
             </span>
           </span>
         </Pressable>

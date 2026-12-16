@@ -10,9 +10,10 @@ import { feedback, speak, speakAfter } from "@/lib/kiosk/feedback";
 import { kidDayScore, kidScoreWeek, scoring } from "@/lib/kiosk/dayScore";
 import { firstName } from "@/lib/members";
 import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
-import { SLIP_FIX_DEFAULT, goodDayMinute, kidSlips, readSlipSettings, slipLevel, slipWhen, todayWords, type KidSlips, type Slip } from "@/lib/slips";
+import { SLIP_FIX_DEFAULT, SLIP_LEVELS, goodDayMinute, kidSlips, readSlipSettings, slipLevel, slipWhen, todayWords, type KidSlips, type Slip } from "@/lib/slips";
+import { SIGNAL } from "@/lib/signal-colors";
 import { greatLine, scoreParts, scoreWords, type KidScore, type ScoreDay, type ScoreSettings } from "@/lib/grade";
-import { ageOn, consequenceWords, consequencesOf, minuteWords, oldEnough, planLines, readPlan, starWords, type PlanKid } from "@/lib/discipline";
+import { ageOn, consequenceWords, consequencesOf, minuteWords, oldEnough, planLineLevel, planLines, readPlan, starWords, type PlanKid } from "@/lib/discipline";
 import { cn } from "@/lib/cn";
 import { KidScreen } from "../child/KidScreen";
 import { HoldButton } from "../fx/HoldButton";
@@ -186,7 +187,9 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
               <h3 className="slips__h !px-0">What a slip brings</h3>
               <ul className="slip-brings">
                 {brings.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line} data-level={planLineLevel(line) ?? undefined}>
+                    {line}
+                  </li>
                 ))}
               </ul>
             </section>
@@ -239,13 +242,18 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
 function SlipCard({ slip, when, cost, tone, onHear, onFix }: { slip: Slip; when: string; cost: string | null; tone: string; onHear: () => void; onFix: () => void }) {
   const fixed = !!slip.fixed_at;
   return (
-    <article className="slip" data-fixed={fixed || undefined} style={{ "--tone": tone } as CSSProperties}>
+    <article className="slip" data-level={slipLevel(slip)} data-fixed={fixed || undefined} style={{ "--tone": tone } as CSSProperties}>
       <span className="slip__stub" aria-hidden>
         <StepPic e={slip.emoji ?? "📝"} className="h-[52px] w-[52px] text-[42px]" />
       </span>
       <div className="slip__body">
         <h4 className="slip__what">{slip.label}</h4>
         <p className="slip__when">
+          <span className="slip__level">
+            <i aria-hidden />
+            {fixed ? "Made right" : SLIP_LEVELS[slipLevel(slip) - 1].name}
+          </span>
+          {" · "}
           {when}
           {slip.sent_back_at && !fixed ? " · A grown-up looked: not yet" : ""}
         </p>
@@ -264,7 +272,7 @@ function SlipCard({ slip, when, cost, tone, onHear, onFix }: { slip: Slip; when:
             <DrawCheck className="h-7 w-7" strokeWidth={3.4} /> Made right
           </span>
         ) : (
-          <HoldButton onHold={onFix} className="slip__go font-display" style={solidFill(tone)} aria-label={`I made it right: ${slip.label}. Press and hold.`}>
+          <HoldButton onHold={onFix} className="slip__go font-display" style={solidFill(SIGNAL.green)} aria-label={`I made it right: ${slip.label}. Press and hold.`}>
             I made it right
           </HoldButton>
         )}
@@ -356,7 +364,7 @@ function DayCard({ k, tone }: { k: KidSlips; tone: string }) {
       {order.length > 0 && (
         <div className="slip-line" role="img" aria-label={`${k.today.fixed} of ${k.today.count} made right`}>
           {order.map((s) => (
-            <span key={s.id} className="slip-pip" data-state={s.fixed_at ? "fixed" : "open"}>
+            <span key={s.id} className="slip-pip" data-state={s.fixed_at ? "fixed" : "open"} data-level={slipLevel(s)}>
               {s.fixed_at ? <Check className="h-4 w-4" strokeWidth={3.4} aria-hidden /> : null}
             </span>
           ))}

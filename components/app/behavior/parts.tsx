@@ -2,7 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { SLIP_LEVELS, type SlipLevel } from "@/lib/slips";
+import { SLIP_COLOR, SLIP_LEVELS, type SlipLevel } from "@/lib/slips";
 import { consequenceWords, type Consequence } from "@/lib/discipline";
 
 /** The day's score as a ring: how full the day is, with the kid's own line marked on it. */
@@ -39,11 +39,19 @@ export function ScoreRing({ pct, line, size = 56, color }: { pct: number | null;
   );
 }
 
-/** "A rule" / "Serious" beside a slip (a small one needs no tag). */
+/** A slip's level beside it, in its color and in words: yellow "Small", orange "A rule", red
+ *  "Serious". (Never the color alone.) */
 export function LevelTag({ level, className }: { level: SlipLevel; className?: string }) {
-  if (level === 1) return null;
-  return <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", level === 3 ? "bg-beacon/15 text-beacon" : "bg-surface-2 text-fg-muted", className)}>{SLIP_LEVELS[level - 1].name}</span>;
+  return (
+    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pl-1.5 pr-2 text-xs font-semibold text-fg-muted", className)}>
+      <span className="h-2.5 w-2.5 rounded-full" style={{ background: SLIP_COLOR[level] }} aria-hidden />
+      {SLIP_LEVELS[level - 1].name}
+    </span>
+  );
 }
+
+/** The tile behind a slip's picture, tinted with its color (green once it's made right). */
+export const levelTint = (color: string): React.CSSProperties => ({ background: `color-mix(in srgb, ${color} 20%, transparent)`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${color} 55%, transparent)` });
 
 /** What slips set off, each with a way to take it back. */
 export function ConsequenceList({ items, pending, onTakeBack, className }: { items: Consequence[]; pending: boolean; onTakeBack: (c: Consequence) => void; className?: string }) {

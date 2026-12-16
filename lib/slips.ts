@@ -30,6 +30,7 @@
 // · None of this is a treatment, and the log is a family's notes, not a measurement.
 
 import { dayKeyInTz, formatInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
+import { sig } from "@/lib/signal-colors";
 
 export type Slip = {
   id: string;
@@ -101,6 +102,15 @@ export const SLIP_LEVELS: { level: SlipLevel; name: string; hint: string }[] = [
   { level: 3, name: "Serious", hint: "Hurt someone, broke something on purpose, didn't tell the truth" },
 ];
 export const slipLevel = (s: { level?: number | null }): SlipLevel => (s.level === 3 ? 3 : s.level === 2 ? 2 : 1);
+
+/** A slip wears its level's color, the way a classroom chart does: yellow for a small one,
+ *  orange for a broken rule, red for a serious one. Made right, it turns green. The same colors
+ *  on the wall and the phone (lib/signal-colors.ts), and never the only cue: the level is always
+ *  written too. */
+export const SLIP_COLOR: Record<SlipLevel, string> = { 1: sig("yellow"), 2: sig("orange"), 3: sig("red") };
+export const SLIP_RIGHT_COLOR = sig("green");
+/** The color a slip shows right now. */
+export const slipColor = (s: { level?: number | null; fixed_at?: string | null }): string => (s.fixed_at ? SLIP_RIGHT_COLOR : SLIP_COLOR[slipLevel(s)]);
 
 // ── Settings ─────────────────────────────────────────────────────────────────────────────────
 

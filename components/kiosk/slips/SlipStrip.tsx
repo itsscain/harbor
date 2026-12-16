@@ -6,7 +6,7 @@ import { Archive, ArchiveRestore, ChevronRight, Star, Ticket, TicketCheck } from
 import type { KioskState, KioskChild } from "@/lib/kiosk/types";
 import { SLIP_NEW } from "@/lib/kiosk/coach";
 import { play, speak } from "@/lib/kiosk/feedback";
-import { binWords, kidSlips } from "@/lib/slips";
+import { SLIP_COLOR, binWords, kidSlips, slipLevel } from "@/lib/slips";
 import { scoreWords } from "@/lib/grade";
 import { kidDayScore, scoring } from "@/lib/kiosk/dayScore";
 import { Pressable } from "../Pressable";
@@ -65,7 +65,8 @@ export function SlipStrip({ state, child, now, tz, tone, sound, readAloud, hapti
   if (k.open.length > 0) {
     look = {
       icon: Ticket,
-      color: "#e0a33b",
+      // (The band wears the color of the biggest thing still to make right.)
+      color: SLIP_COLOR[k.open.reduce<1 | 2 | 3>((most, s) => (slipLevel(s) > most ? slipLevel(s) : most), 1)],
       title: `${things(k.open.length)} to make right`,
       sub: held ? `${held.item.name} is in the bin${held.early ? ": back sooner when it's done" : ""}` : k.open.map((s) => s.label).join(" · "),
     };

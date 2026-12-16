@@ -30,6 +30,8 @@ import {
 } from "@/lib/slips";
 import { STEPS, STEP_NAME, ageOn, issuedWords, planJson, presetPlan, readPlan, rungAt, typicalStep, type Consequence, type Plan, type PresetKey, type Step } from "@/lib/discipline";
 import { LINE_MAX, LINE_MIN, SCORE_STARS_MOST, readScore } from "@/lib/grade";
+import { chartJson, colorLabel, colorName, colorStars, readChart } from "@/lib/color-chart";
+import { addDays } from "@/lib/slips";
 
 // Slips, and the bin: what a grown-up does from the phone. Every action RETURNS an honest
 // result; removing is soft, so the toast can offer Undo. The rules themselves (a good day, what
@@ -547,6 +549,67 @@ export async function saveSlipSettings(childId: string, patch: { line?: number |
     else if (patch.line !== undefined) s.scoreLine = Math.round(clampInt(patch.line, LINE_MIN, LINE_MAX, 70) / 5) * 5;
     return s;
   });
+}
+
+// ── The school color chart ───────────────────────────────────────────────────────────────────
+
+/** The color a kid came home from school on (lib/color-chart.ts). `color: null` clears the day.
+ *  A color can give stars at home; they're settled by the difference, so changing a color never
+ *  gives twice, and a hard color takes nothing that wasn't given for that same day. */
+export async function setDayColor(input: { childId: string; color: string | null; day?: string | null }): Promise<SlipResult> {
+  const c = await ctx();
+  const { profile, household, supabase, tz } = c;
+  const kid = await kidOf(c, input.childId);
+  if (!kid) return { ok: false, error: "That child isn't in your family." };
+  const chart = readChart(kid.settings);
+  const todayKey = dayKeyInTz(Date.now(), tz);
+  const day = input.day && /^\d{4}-\d{2}-\d{2}$/.test(input.day) ? input.day : todayKey;
+  if (day > todayKey) return { ok: false, error: "That day hasn't happened yet." };
+  if (day < addDays(todayKey, -21)) return { ok: false, error: "That's too far back to change." };
+  if (input.color != null && !chart.colors.some((x) => x.key === input.color)) return { ok: false, error: "That color isn't on their chart." };
+
+  const { data: was } = await supabase.from("day_colors").select("color, stars").eq("child_id", kid.id).eq("day", day).maybeSingle();
+  const stars = input.color ? colorStars(chart, input.color) : 0;
+  const delta = stars - (was?.stars ?? 0);
+  if (input.color) {
+    const { error } = await supabase.from("day_colors").upsert({ child_id: kid.id, day, household_id: household.id, color: input.color, stars, set_by: profile.id }, { onConflict: "child_id,day" });
+    if (error) return { ok: false, error: "Couldn't save that color. Try again." };
+  } else if (was) {
+    const { error } = await supabase.from("day_colors").delete().eq("child_id", kid.id).eq("day", day);
+    if (error) return { ok: false, error: "Couldn't clear that. Try again." };
+  }
+  const name = firstName(kid.name);
+  if (delta !== 0) {
+    await supabase.rpc("rpc_parent_adjust_points", { p_child: kid.id, p_delta: delta, p_reason: `adjust:School color: ${colorLabel(input.color ?? was?.color ?? "")}` });
+    // A good color that earns stars is said on their wall, like any other praise.
+    if (delta > 0 && input.color && day === todayKey) {
+      await supabase.from("wall_commands").insert({
+        household_id: household.id,
+        child_id: kid.id,
+        kind: "praise",
+        body: `${colorLabel(input.color)} at school today: ${colorName(chart, input.color)}`,
+        emoji: "⭐",
+        payload: { stars: delta } as never,
+        created_by: profile.id,
+        expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+      });
+    }
+  }
+  touch(kid.id);
+  if (!input.color) return { ok: true, message: was ? "Color cleared" : "Nothing to clear" };
+  return { ok: true, message: `${colorLabel(input.color)} for ${name}${day === todayKey ? " today" : ""}${delta > 0 ? ` · +${delta} ${delta === 1 ? "star" : "stars"}` : ""}` };
+}
+
+/** A kid's chart: on or off, which colors their school uses, what the school calls each, the
+ *  stars a color gives at home, and whether their week shows on the wall's Today. */
+export async function saveColorChart(childId: string, chart: unknown): Promise<SlipResult> {
+  const next = readChart({ colorChart: chart });
+  if (next.on && next.colors.length < 2) return { ok: false, error: "A chart needs at least two colors." };
+  const r = await patchSettings(await ctx(), childId, (s) => {
+    s.colorChart = chartJson(next);
+    return s;
+  });
+  return r.ok ? { ok: true, message: next.on ? "Chart saved" : "The color chart is off" } : r;
 }
 
 /** What this kid has that could go in the bin. Never a need. */

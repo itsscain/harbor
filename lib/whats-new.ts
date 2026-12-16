@@ -27,6 +27,23 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16b",
+    when: "December 16",
+    headline: "Colors for slips and school",
+    items: [
+      {
+        title: "Slips have colors",
+        body: "A slip now wears its level's color, on the wall and on your phone: yellow for a small one, orange for a broken rule, red for a serious one. Made right, it turns green. The level is always written beside the color.",
+        guide: "slips-levels",
+      },
+      {
+        title: "A school color chart",
+        body: "If a kid's school sends a color home each day, switch on a chart for them (Family, the kid, Slips). On Today it's one tap to record the day's color. They see their week as five dots on their own screen and under their name on the wall's Today. A color can give stars at home, and a hard color takes nothing.",
+        guide: "school-colors",
+      },
+    ],
+  },
+  {
     id: "2026-12-16",
     when: "December 16",
     headline: "Slips get a plan and a score",

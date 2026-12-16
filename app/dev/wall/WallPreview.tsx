@@ -421,7 +421,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false, plan = null, score = null }: { /** The family's plan ("steady" | "firm") and the day's score ("1" on, "hide" = no number for kids). */ plan?: string | null; score?: string | null; /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false, plan = null, score = null, colors = null }: { /** Milo's school color chart ("1" = this week so far, "2" = today's color is in too). */ colors?: string | null; /** The family's plan ("steady" | "firm") and the day's score ("1" on, "hide" = no number for kids). */ plan?: string | null; score?: string | null; /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -447,8 +447,9 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
       };
       // (With a plan on, the newest one is a broken rule, so there's a cost to see.)
       const RULE = SLIP_STARTERS.findIndex((t) => t.level === 2 && t.area === "listen");
+      const SERIOUS = SLIP_STARTERS.findIndex((t) => t.level === 3 && t.area === "honest");
       const list = [
-        ...Array.from({ length: Math.max(0, slips ?? 0) }, (_, i) => mk(plan && i === 0 ? RULE : i, 6 + i * 47, false)),
+        ...Array.from({ length: Math.max(0, slips ?? 0) }, (_, i) => mk(plan && i === 0 ? RULE : plan && i === 3 ? SERIOUS : i, 6 + i * 47, false)),
         ...Array.from({ length: Math.max(0, fixed ?? 0) }, (_, i) => mk(i + 4, 190 + i * 55, true)),
         ...(week ? [mk(2, 1440 + 200, true), mk(3, 2 * 1440 + 100, true), mk(1, 2 * 1440 + 300, false), mk(0, 2 * 1440 + 400, true), mk(5, 2 * 1440 + 500, true), mk(6, 4 * 1440 + 60, true), mk(1, 5 * 1440 + 60, true), mk(7, 5 * 1440 + 200, true)] : []),
         ...(week ? [mk(1, 3 * 1440 + 90, true, s.snapshot.children[0]?.id ?? MILO)] : []),
@@ -480,6 +481,25 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
           house_rules: [...(s.snapshot.house_rules ?? []), ...SLIP_STARTERS.slice(0, 6).map((t, i) => ({ id: `hs${i}`, kind: "slip" as const, title: t.title, detail: t.fix, emoji: t.emoji, level: t.level, sort_order: 10 + i }))],
           children: s.snapshot.children.map((c) => (c.id === MILO ? { ...c, settings: { ...(c.settings as Record<string, unknown>), slipFocus: ["hs0", "hs1", "hs2"], things: [{ id: "t1", name: "Tablet", pic: "📱" }] } } : c)),
           household: { ...s.snapshot.household, settings: house },
+        },
+      };
+    }
+    // ?colors=1|2 — Milo's school sends a color home each day: his chart and this week's colors.
+    if (colors) {
+      const today = dayKeyInTz(clock, "America/New_York");
+      const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
+      const monday = new Date(Date.parse(`${today}T12:00:00Z`) - (dow === 0 ? 6 : dow - 1) * 86_400_000);
+      const dayOf = (i: number) => new Date(monday.getTime() + i * 86_400_000).toISOString().slice(0, 10);
+      const picks = ["green", "blue", "yellow", "green", "orange"];
+      const rows = picks.map((color, i) => ({ child_id: MILO, day: dayOf(i), color })).filter((r) => r.day < today || (colors === "2" && r.day === today));
+      s = {
+        ...s,
+        snapshot: {
+          ...s.snapshot,
+          day_colors: rows,
+          children: s.snapshot.children.map((c) =>
+            c.id === MILO ? { ...c, settings: { ...(c.settings as Record<string, unknown>), colorChart: { on: true, board: true, colors: [{ key: "blue", name: "Great day" }, { key: "green", name: "Ready to learn" }, { key: "yellow", name: "Think about it" }, { key: "orange", name: "Teacher's choice" }, { key: "red", name: "Parent contact" }] } } } : c,
+          ),
         },
       };
     }

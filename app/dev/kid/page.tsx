@@ -13,6 +13,7 @@ import type { KidSlipsData } from "@/lib/slips-load";
 import { SLIP_STARTERS, readSlipSettings, slipsOn } from "@/lib/slips";
 import { gradeDay, kidScore, type DayGradeRow } from "@/lib/grade";
 import { presetPlan, type Consequence } from "@/lib/discipline";
+import { readChart } from "@/lib/color-chart";
 import { dayKeyInTz, minutesIntoDayInTz } from "@/lib/tz";
 
 // Development-only: the redesigned kid page + routine editor with mock data (404s in production).
@@ -198,6 +199,9 @@ function slipsMock(empty: boolean, coach: boolean, bin: boolean, planKey: string
     lineSet: null,
     history,
     consequences,
+    chart: readChart({ colorChart: { on: planKey !== "off", colors: [{ key: "blue", name: "Great day", stars: 2 }, { key: "green", name: "Ready to learn", stars: 1 }, { key: "yellow", name: "Think about it" }, { key: "orange", name: "Teacher's choice" }, { key: "red", name: "Parent contact" }] } }),
+    dayColors: empty ? [] : [["green", 8], ["green", 7], ["yellow", 6], ["blue", 5], ["green", 4], ["green", 1], ["orange", 0]].map(([color, n]) => ({ child_id: KID.id, day: dayBack(n as number), color: color as string })),
+    todayKey,
     settings: { ...readSlipSettings({}), things: [{ id: "t1", name: "Tablet", pic: "📱" }, { id: "t2", name: "Game console", pic: "🎮" }, { id: "t3", name: "Bike", pic: "🚲" }], focus: empty ? [] : ["hs1", "hs0"] },
     landsAt: 19 * 60 + 30,
     slips: leveled,

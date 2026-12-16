@@ -6,6 +6,7 @@ import type { LearnEvent, LearnSnapshot } from "@/lib/learn/progress";
 import type { BinItem, Slip } from "@/lib/slips";
 import type { Consequence } from "@/lib/discipline";
 import type { DayGradeRow } from "@/lib/grade";
+import type { DayColor } from "@/lib/color-chart";
 
 export type KioskChildProfile = {
   summary?: string;
@@ -479,6 +480,8 @@ export type KioskSnapshot = {
    *  Both are COMPLETE lists on every pull. */
   consequences?: Consequence[];
   day_grades?: DayGradeRow[];
+  /** The color each kid came home from school on, the last two weeks (0102). A COMPLETE list. */
+  day_colors?: DayColor[];
   /** Cross-device done-state: recent step/chore completions from ANY device, union-merged
    *  into local progress by the family-tz service day — so a completion on the Lantern checks
    *  off on the wall (and vice versa). `ref` is the step_id or chore_id. */

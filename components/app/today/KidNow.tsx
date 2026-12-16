@@ -12,6 +12,7 @@ import { QuickStars } from "@/components/app/kids/QuickStars";
 import { GroundSwitch } from "@/components/app/kids/KidTodayParts";
 import type { TodayKid } from "@/lib/today";
 import { SlipSheet } from "@/components/app/slips/SlipSheet";
+import { SchoolColorRow } from "@/components/app/slips/SchoolColor";
 import { slipChoices } from "@/lib/slips";
 import { firstName } from "@/lib/members";
 
@@ -148,6 +149,7 @@ function KidNow({ kid, slipKit, open, onToggle }: { kid: TodayKid; slipKit?: Sli
             )}
             <GroundSwitch kidId={kid.id} kidName={kid.name} grounded={kid.grounded} until={kid.groundedUntilLabel ?? null} compact />
           </div>
+          {kid.chart && <SchoolColorRow kidId={kid.id} kidName={firstName(kid.name)} chart={kid.chart} />}
           {kid.slips && (kid.slips.today > 0 || kid.slips.open > 0 || kid.slips.bin || kid.score?.pct != null) && (
             <Link href={`/app/children/${kid.id}?tab=slips`} className="tap flex min-h-11 items-center justify-between gap-3 rounded-xl bg-surface-2/60 px-3.5 py-2 text-[15px] font-semibold leading-snug text-fg transition hover:bg-surface-2">
               <span className="min-w-0">

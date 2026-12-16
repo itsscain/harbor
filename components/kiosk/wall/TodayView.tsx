@@ -32,6 +32,7 @@ import { childDayStatus, personDayStatus } from "@/lib/kiosk/childStatus";
 import { serviceDay, trustedNow, tzOf } from "@/lib/kiosk/time";
 import { openSlips, slipsOnBoard } from "@/lib/slips";
 import { kidDayScore, scoring } from "@/lib/kiosk/dayScore";
+import { ColorWeek, kidColorWeek } from "../slips/ColorWeek";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
 import { memberInk, memberTint } from "@/lib/kiosk/colors";
@@ -643,6 +644,10 @@ function MemberRow({
   // (The same switch puts their day's score here, when the family lets kids see the number.)
   const kid = onBoard && scoring(state).number ? state.snapshot.children.find((c) => c.id === member.id) : undefined;
   const dayPct = kid ? (kidDayScore(state, kid)?.grade.pct ?? null) : null;
+  // A kid with a school color chart: their week of colors, under their name (the family's choice).
+  const me = isKid ? state.snapshot.children.find((c) => c.id === member.id) : undefined;
+  const colors = me ? kidColorWeek(state, me) : null;
+  const colorWeek = colors?.chart.board ? colors : null;
   const StatusIcon: LucideIcon | null = line.tone === "good" ? Check : line.tone === "calm" ? Heart : line.tone === "warn" ? Sprout : null;
   return (
     <li className={cn("tide-in min-w-0", !tight && "max-h-[112px] min-h-[62px] flex-1")} style={{ "--i": i + 2 } as CSSProperties}>
@@ -689,7 +694,8 @@ function MemberRow({
             {StatusIcon && <StatusIcon className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.6} />}
             <span className={tight ? "line-clamp-2" : "truncate"}>{line.text}</span>
           </span>
-          {event && !tight && (
+          {colorWeek && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={tight ? 13 : 20} letters={!tight} className="mt-1.5" />}
+          {event && !tight && !colorWeek && (
             <span className="mt-0.5 block truncate text-[14px] leading-5 text-kmute">
               <span className="font-semibold tabular-nums" style={{ color: memberInk(member.color, 55) }}>
                 {formatTimeInTz(event.o.startMs, tzOf(state))}

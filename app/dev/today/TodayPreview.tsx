@@ -11,6 +11,7 @@ import type { TodayModel } from "@/lib/today";
 import { SLIP_STARTERS } from "@/lib/slips";
 import { gradeDay } from "@/lib/grade";
 import { presetPlan } from "@/lib/discipline";
+import { chartWeek } from "@/lib/color-chart";
 
 const KIDS = [
   { id: "00000000-0000-0000-0000-00000000000a", name: "Leo", avatar: "🦊", photo_url: null, color: "#36C6D6" },
@@ -32,7 +33,7 @@ const MODEL: TodayModel = {
     { kind: "reminder", key: "rem1", id: "rem1", title: "Return library books", overdue: true, dueLabel: "was due Oct 1" },
   ],
   kids: [
-    { ...KIDS[0], stars: 42, status: null, grounded: false, groundedDay: null, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false, slips: { today: 2, open: 1, bin: "Tablet in the bin, back at 7:00 PM", focus: ["hs1"], allowed: true, cost: { stars: 5, steps: [] } }, score: { pct: 74, line: 70, level: "good", doing: "9 of 11", grade: gradeDay({ done: 9, missed: 2, slips: [], nowMin: 1000, closing: false, tz: "America/New_York", behavior: true }), stars: 10, landed: false } },
+    { ...KIDS[0], stars: 42, status: null, grounded: false, groundedDay: null, routine: { id: "rt1", name: "Bedtime", emoji: "🌙", done: 4, total: 6, state: "now", hint: "until 8:30 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 2, total: 3 }, allDone: false, slips: { today: 2, open: 1, bin: "Tablet in the bin, back at 7:00 PM", focus: ["hs1"], allowed: true, cost: { stars: 5, steps: [] } }, score: { pct: 74, line: 70, level: "good", doing: "9 of 11", grade: gradeDay({ done: 9, missed: 2, slips: [], nowMin: 1000, closing: false, tz: "America/New_York", behavior: true }), stars: 10, landed: false }, chart: { colors: [{ key: "blue", name: "Great day" }, { key: "green", name: "Ready to learn" }, { key: "yellow", name: "Think about it" }, { key: "orange", name: "Teacher's choice" }, { key: "red", name: "Parent contact" }], today: null, week: chartWeek([{ child_id: KIDS[0].id, day: "2026-09-28", color: "green" }, { child_id: KIDS[0].id, day: "2026-09-29", color: "green" }, { child_id: KIDS[0].id, day: "2026-09-30", color: "yellow" }, { child_id: KIDS[0].id, day: "2026-10-01", color: "blue" }], KIDS[0].id, "2026-10-02") } },
     { ...KIDS[1], stars: 17, status: null, grounded: false, groundedDay: null, routine: null, routinesToday: 2, routinesDone: 2, chores: { done: 2, total: 2 }, allDone: true },
     { ...KIDS[2], stars: 8, status: "grounded", grounded: true, groundedDay: 3, groundedUntil: "2026-10-03T22:00:00.000Z", groundedUntilLabel: "tomorrow at 8:00 AM", routine: { id: "rt3", name: "Bedtime", emoji: "🌙", done: 1, total: 5, state: "now", hint: "until 8:00 PM" }, routinesToday: 2, routinesDone: 1, chores: { done: 0, total: 1 }, allDone: false },
   ],

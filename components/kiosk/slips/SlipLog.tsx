@@ -90,7 +90,10 @@ export function SlipLog({ kiosk, child, onClose }: { kiosk: Kiosk; child: KioskC
                           <span className="block font-display text-[17px] font-bold leading-tight text-ktext">{c.label}</span>
                           <span className="mt-0.5 block text-[14px] font-medium leading-snug text-kmute">{c.rule ? "A house rule" : c.fix}</span>
                         </span>
-                        {c.level > 1 && <span className="slip-pick__level" data-level={c.level}>{SLIP_LEVELS[c.level - 1].name}</span>}
+                        <span className="slip-pick__level" data-level={c.level}>
+                          <i aria-hidden />
+                          {SLIP_LEVELS[c.level - 1].name}
+                        </span>
                       </button>
                     </li>
                   ))}

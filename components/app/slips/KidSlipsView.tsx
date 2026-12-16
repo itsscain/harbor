@@ -14,6 +14,7 @@ import {
   openSlips,
   repeatSlips,
   slipChoices,
+  slipColor,
   slipDay,
   slipLevel,
   slipPatterns,
@@ -37,7 +38,8 @@ import { Pic } from "@/components/ui/Pic";
 import { useToast } from "@/components/ui/Toast";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { applyCue, giveBack, giveStep, removeSlip, restoreSlip, saveSlipNote, saveSlipSettings, setSlipFixed, setSlipFocus, takeBack, undoCue, undoGiveBack } from "@/app/app/(parent)/slips/slip-actions";
-import { ConsequenceList, LevelTag, ScoreRing } from "@/components/app/behavior/parts";
+import { ConsequenceList, LevelTag, ScoreRing, levelTint } from "@/components/app/behavior/parts";
+import { ColorChartCard } from "./SchoolColor";
 import { cn } from "@/lib/cn";
 import { SlipSheet } from "./SlipSheet";
 import { BinSheet } from "./BinSheet";
@@ -183,8 +185,8 @@ export function KidSlipsView({ data }: { data: KidSlipsData }) {
               return (
                 <li key={s.id} className="px-3.5 py-3">
                   <div className="flex items-start gap-3">
-                  <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", fixed ? "bg-good/12" : "bg-beacon/12")}>
-                    <Pic e={s.emoji} className="h-7 w-7" fallback={<Ticket className={cn("h-5 w-5", fixed ? "text-good" : "text-beacon")} aria-hidden />} />
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={levelTint(slipColor(s))}>
+                    <Pic e={s.emoji} className="h-7 w-7" fallback={<Ticket className="h-5 w-5 text-fg-muted" aria-hidden />} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -270,6 +272,10 @@ export function KidSlipsView({ data }: { data: KidSlipsData }) {
           ))}
         </ul>
       )}
+
+      {/* ── The school color chart ── */}
+      <Title>School color chart</Title>
+      <ColorChartCard kid={{ id: kid.id, name }} chart={data.chart} rows={data.dayColors} todayKey={data.todayKey} />
 
       {/* ── Keeps slipping: a cue, not another slip ── */}
       {repeats.length > 0 && data.routines.length > 0 && (

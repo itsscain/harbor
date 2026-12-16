@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Archive,
+  Palette,
   Gauge,
   Layers,
   SlidersHorizontal,
@@ -387,8 +388,23 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Under *Slips*, tap one and set *How big*: *Small* for something forgotten or left undone, *A rule* for a house rule broken, *Serious* for hurting someone, breaking something on purpose or not telling the truth.",
       "*From Harbor's list* has more to pick from, by area: picking up, routines, listening, kindness, screens, honesty and safety.",
     ],
-    note: "A small slip costs nothing when it's logged: making it right is the consequence. A kid works on a few slips at a time, so pick what matters now and leave the rest.",
+    note: "Each level has its color, on the wall and on your phone: yellow for small, orange for a rule, red for serious, and green once it's made right. A small slip costs nothing when it's logged: making it right is the consequence.",
     go: { href: "/app/rules", label: "Open House rules" },
+  },
+  {
+    id: "school-colors",
+    title: "Record the color they came home from school on",
+    group: "kids",
+    icon: Palette,
+    find: "school color chart clip chart green yellow red blue purple pink orange behavior chart teacher folder daily report came home week dots kindergarten",
+    steps: [
+      "Tap *Family*, pick the kid, then *Slips*. Switch on *Keep a school color chart*.",
+      "Tap *The colors on the chart*. Switch on the colors their school uses, name each the way the school does, then tap *Save the chart*.",
+      "Each school day: on *Today*, tap the kid, then tap the color under *School color today*. Tap it again to clear it.",
+      "To fix another day, tap it under *This week* or *Last week* on their Slips page.",
+    ],
+    note: "They see their week as five dots on their own screen, and under their name on the wall's Today unless you switch off *Show the week on the wall's Today*. The number beside a color is the stars it gives at home. A color only ever gives: nothing is taken for a hard day at school.",
+    go: { href: "/app", label: "Open Today" },
   },
   {
     id: "slips-write",

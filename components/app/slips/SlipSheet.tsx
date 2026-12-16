@@ -10,9 +10,9 @@ import { Pic } from "@/components/ui/Pic";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { calmBreath, giveStars } from "@/app/app/(parent)/quick-actions";
 import { caughtRight, giveStep, logSlip, nameSlip, removeSlip, type SlipAsk } from "@/app/app/(parent)/slips/slip-actions";
-import { SLIP_AREAS, SLIP_DAY_MOST, SLIP_HARD_DAY, SLIP_LEVELS, SLIP_YOUNGEST, type SlipChoice, type SlipLevel } from "@/lib/slips";
+import { SLIP_AREAS, SLIP_COLOR, SLIP_DAY_MOST, SLIP_HARD_DAY, SLIP_LEVELS, SLIP_YOUNGEST, type SlipChoice, type SlipLevel } from "@/lib/slips";
 import { STEP_NAME, nth, starWords, type Plan } from "@/lib/discipline";
-import { LevelTag } from "@/components/app/behavior/parts";
+import { LevelTag, levelTint } from "@/components/app/behavior/parts";
 import { cn } from "@/lib/cn";
 import { CoachBusy, CoachConcern, CoachNextList, CoachNote, CoachSaid, READING, useCoach, type CoachWriteUp } from "./Coach";
 
@@ -185,7 +185,7 @@ export function SlipSheet({
           <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {g.list.map((c) => (
               <li key={c.key} className="flex items-center gap-3 px-3 py-2.5">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={levelTint(SLIP_COLOR[c.level])}>
                   <Pic e={c.emoji} className="h-7 w-7" fallback={<Ticket className="h-5 w-5 text-accent" aria-hidden />} />
                 </span>
                 <span className="min-w-0 flex-1">

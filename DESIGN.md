@@ -58,6 +58,14 @@ reads as unfinished.
   so it reads in both themes.
 - **Status is calm.** Good = green, warn = amber, danger = a soft rose. Time running out warms to
   gold; it never turns red and never flashes. Grounded is amber, not red.
+- **Seven colors mean something** (`lib/signal-colors.ts`, `--sig-*`): pink, purple, blue, green,
+  yellow, orange, red, the way a classroom chart uses them. They carry MEANING only: a slip's level
+  (yellow small, orange a rule, red serious, green made right), how a part of the day went, the
+  color a kid came home from school on. So a yellow slip and a yellow school day are the same
+  yellow on the wall and the phone. They are never decoration, never who someone is (that's the
+  family palette), and never the only cue: the word is always there too. They show as fills (a
+  dot, a tint, a chip) with ink on top, never as colored text on paper. Red is allowed here and
+  only here, and it still never flashes.
 
 ## 3. Type
 
@@ -145,9 +153,10 @@ reads as unfinished.
   for a kid a clock makes anxious. Say about it only what `lib/kiosk/focus.ts` says the research
   supports: it's an organizer, never a treatment.
 - **Slips, and the bin:** a slip is drawn as a slip of paper (a stub with its picture, a
-  perforation, the words). One still to make right is warm amber; made right it takes the kid's
-  own color and a stamp. It is never red, never counts down and never names the kid across the
-  room: slips show on that kid's OWN screen, and the shared Today board shows nothing unless a
+  perforation, the words). One still to make right wears its LEVEL's color (yellow small,
+  orange a rule, red serious), with the level written beside the dot; made right it turns green
+  and takes a stamp, and the button that does it is green. It never flashes, never counts down
+  and never names the kid across the room: slips show on that kid's OWN screen, and the shared Today board shows nothing unless a
   family switches it on (then only how many are left to make right, and their score). The screen
   leads with what to DO, not a ledger, and the bin is a crate with a clock on what's in it. Words
   say what happened and what makes it right, never what the kid is. On the phone the star for
@@ -167,6 +176,12 @@ reads as unfinished.
   consequence is one line with *Take back* beside it, and the page says when to ease off before
   it says anything about adding. Say about all of it only what `lib/grade.ts` and
   `lib/discipline.ts` say is supported.
+- **A school color chart:** a kid's week is five dots, Monday to Friday, in the school's own
+  colors: today wears a ring, a day nobody has set is an empty ring, a day still to come is faint.
+  It sits under their name on Today (the family's choice) and as a band on their own screen that
+  says what today's color is called. Setting a day is one tap on a round button of that color.
+  A hard color is shown exactly like a good one: no warning, no words about it. Say about it only
+  what `lib/color-chart.ts` says is supported.
 - **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More. Today is
   short: the state of the house in two chips, the everyday tools one tap away, what needs you,
   then a row per person that opens its actions in place. Anything can be found from More's

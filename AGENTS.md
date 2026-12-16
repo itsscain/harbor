@@ -688,6 +688,30 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   the score's switches, and `easeSigns` = when a plan looks like too much for one kid — the page says
   ease off, never push harder). Previews: `/dev/wall?view=child&slips=3&fixed=1&week=1&plan=steady|firm&score=1|hide`,
   `/dev/settings?view=behavior&plan=off|steady|firm&score=0`, `/dev/kid?tab=slips&plan=firm`.
+- **Colors that mean something, and the school color chart (0102, 2026-12-16)** — `lib/signal-colors.ts`
+  is the ONE list of seven (`SIGNAL`: pink, purple, blue, green, yellow, orange, red; `sig(key)` = the
+  `--sig-*` stylesheet variable with the hex as a fallback; check-behavior holds the stylesheet and the
+  list together). They carry meaning only, never decoration or identity, and never alone: the word is
+  always there (DESIGN.md §2). **Slips wear their level's color** (`SLIP_COLOR`, `slipColor` in
+  lib/slips.ts: yellow small · orange a rule · red serious · green made right): the wall's slip card
+  (`.slip[data-level]`, the level written in `.slip__level`, a green "I made it right"), the kid's band
+  (the biggest thing still open), the parts-of-the-day chips, the plan's lines (`planLineLevel`), the
+  wall's picker and the phone's `LevelTag` / `levelTint` (`components/app/behavior/parts.tsx`).
+  **A school color chart** (`lib/color-chart.ts`, pure; its header says what the research supports: a
+  report from school with a reward AT HOME is the daily report card, the best-supported thing here; the
+  classroom clip chart itself is not tested — so a color can GIVE stars and never takes any, and Harbor
+  adds no consequence for a hard color): a kid's own setting `children.settings.colorChart {on, board,
+  colors [{key, name, stars}]}` (`readChart`; the school's own names; `board` = show the week under
+  their name on the wall's Today, on unless switched off) + **`day_colors`** (one row per kid and day:
+  `color` key, `stars` already given for that day; RLS: the family reads and writes). The phone sets it:
+  Today → the kid's row → *School color today* (`SchoolColorRow`: one tap, tap again to clear) or any
+  school day on the kid's Slips tab (`ColorChartCard`, which also has the chart's setup);
+  `setDayColor` settles stars by the DIFFERENCE through `rpc_parent_adjust_points` (so changing a color
+  never gives twice) and says a star-earning color on the wall like any praise. The wall only shows it:
+  the snapshot carries `day_colors` (15 days, COMPLETE list), `chartWeek` = Monday to Friday (the week
+  just ended, at the weekend), drawn by `slips/ColorWeek.tsx` (`ColorWeek` under the kid's row in
+  TodayView and on their Right-now card when `board`; `ColorStrip` = the band on their own screen).
+  Previews: `/dev/wall?view=child|today&colors=1|2`, `/dev/kid?tab=slips`, `/dev/today`.
 - **The Harbor voice heals itself (2026-12-14)** — `lib/kiosk/voice.ts`: a spoken line tries the tablet's
   saved copy (IndexedDB `harbor-voice`), then the shared library (`/voice-manifest.json` → `/voice/*.wav`,
   Kokoro "Bella", recorded by `scripts/gen-voice-kokoro.mjs`), then the tablet's own voice. Every tier must

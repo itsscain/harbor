@@ -999,6 +999,54 @@ export type Database = {
           },
         ]
       }
+      day_colors: {
+        Row: {
+          child_id: string
+          color: string
+          created_at: string
+          day: string
+          household_id: string
+          set_by: string | null
+          stars: number
+          updated_at: string
+        }
+        Insert: {
+          child_id: string
+          color: string
+          created_at?: string
+          day: string
+          household_id: string
+          set_by?: string | null
+          stars?: number
+          updated_at?: string
+        }
+        Update: {
+          child_id?: string
+          color?: string
+          created_at?: string
+          day?: string
+          household_id?: string
+          set_by?: string | null
+          stars?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_colors_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_colors_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       day_grades: {
         Row: {
           behavior: number | null

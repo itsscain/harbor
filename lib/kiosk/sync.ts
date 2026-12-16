@@ -279,6 +279,7 @@ export function applyPull(state: KioskState, snap: KioskSnapshot, replace = fals
       bin_items: Array.isArray(snap.bin_items) ? snap.bin_items : (state.snapshot.bin_items ?? []),
       consequences: Array.isArray(snap.consequences) ? snap.consequences : (state.snapshot.consequences ?? []),
       day_grades: Array.isArray(snap.day_grades) ? snap.day_grades : (state.snapshot.day_grades ?? []),
+      day_colors: Array.isArray(snap.day_colors) ? snap.day_colors : (state.snapshot.day_colors ?? []),
       server_time: snap.server_time,
     },
     lastSync: snap.server_time,

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Checks the day's score (lib/grade.ts) and what a slip sets off (lib/discipline.ts): what comes
-// due, how a day is scored, a kid's own line, what the day is called, the family's plan made
-// safe, the three starting plans, and every sentence a kid or a grown-up is shown.
+// Checks the day's score (lib/grade.ts), what a slip sets off (lib/discipline.ts) and a kid's
+// school color chart (lib/color-chart.ts): what comes due, how a day is scored, a kid's own line,
+// what the day is called, the family's plan made safe, the three starting plans, every sentence
+// a kid or a grown-up is shown, the colors that mean something, and a week of school colors.
 //   node scripts/check-behavior.mjs
 // (The issuing itself is in the database, 0101; it is tested there with rolled-back blocks.)
 
 import { createJiti } from "jiti";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -15,6 +17,8 @@ const G = await jiti.import(pathToFileURL(ROOT + "/lib/grade.ts").href);
 const D = await jiti.import(pathToFileURL(ROOT + "/lib/discipline.ts").href);
 const S = await jiti.import(pathToFileURL(ROOT + "/lib/slips.ts").href);
 const A = await jiti.import(pathToFileURL(ROOT + "/components/kiosk/learn/art/index.ts").href);
+const K = await jiti.import(pathToFileURL(ROOT + "/lib/color-chart.ts").href);
+const SIG = await jiti.import(pathToFileURL(ROOT + "/lib/signal-colors.ts").href);
 
 let fails = 0;
 let passes = 0;
@@ -214,5 +218,38 @@ eq("ages", [D.ageOn("2017-12-15", Date.parse(at("12:00"))), D.ageOn("2017-12-16"
   ok("the signs say to ease off, never to push harder", D.easeSigns({ ...base, slips7: 9, grades: [row(5, 40), row(4, 40), row(3, 40), row(2, 40), row(1, 40)], consequences: [top(1), top(2)] }).every((s) => !/harder|stricter|longer|more consequences/i.test(s.text) && !/\p{Extended_Pictographic}/u.test(s.text)));
 }
 
-console.log(fails ? `\n${fails} failed, ${passes} passed` : `All good: ${passes} checks on the day's score and what a slip sets off.`);
+// ── 9. The colors that mean something ───────────────────────────────────────────────────────
+{
+  const css = readFileSync(ROOT + "/app/globals.css", "utf8");
+  for (const key of SIG.SIGNAL_KEYS) ok(`the stylesheet has the same ${key}`, css.includes(`--sig-${key}: ${SIG.SIGNAL[key]};`));
+  eq("seven colors, each its own", [SIG.SIGNAL_KEYS.length, new Set(Object.values(SIG.SIGNAL)).size], [7, 7]);
+  eq("a slip wears its level's color: yellow, orange, red; made right, green", [S.SLIP_COLOR[1], S.SLIP_COLOR[2], S.SLIP_COLOR[3], S.SLIP_RIGHT_COLOR].map((c) => /--sig-(\w+)/.exec(c)[1]), ["yellow", "orange", "red", "green"]);
+  eq("the color a slip shows right now", [S.slipColor({ level: 3 }), S.slipColor({ level: 3, fixed_at: "2026-12-15T10:00:00Z" }), S.slipColor({})].map((c) => /--sig-(\w+)/.exec(c)[1]), ["red", "green", "yellow"]);
+  eq("the plan's lines know which level they are about", ["A small slip: make it right.", "A broken rule costs 5 stars.", "A serious slip brings a calm-down break.", "Never more than 15 stars in a day."].map(D.planLineLevel), [1, 2, 3, null]);
+  ok("every line the plan says about a level is found", D.planLines(D.presetPlan("firm", 5), { age: 9, hasThings: true, checkAt: 1140 }, "kid").filter((l) => D.planLineLevel(l)).length === 3);
+}
+
+// ── 10. A kid's school color chart ──────────────────────────────────────────────────────────
+{
+  const none = K.readChart(null);
+  eq("no chart: off, all seven colors by their usual names, no stars", [none.on, none.board, none.colors.map((c) => c.key).join(" "), none.colors.every((c) => c.stars === 0), none.colors[3].name], [false, true, "pink purple blue green yellow orange red", true, "Ready to learn"]);
+  const mine = K.readChart({ colorChart: { on: true, board: false, colors: [{ key: "red", name: "  Parent call  " }, { key: "green", name: "", stars: 2 }, { key: "blue", name: "Super", stars: 99 }, { key: "green", name: "twice" }, { key: "teal", name: "not a color" }, { key: "yellow", stars: -4 }] } });
+  eq("a family's chart: its own colors, best first, named their way, junk held", mine, { on: true, colors: [{ key: "blue", name: "Super", stars: 10 }, { key: "green", name: "Ready to learn", stars: 2 }, { key: "yellow", name: "Think about it", stars: 0 }, { key: "red", name: "Parent call", stars: 0 }], board: false });
+  eq("what's stored reads back the same", K.readChart({ colorChart: K.chartJson(mine) }), mine);
+  eq("a color gives at home, never takes", [K.colorStars(mine, "green"), K.colorStars(mine, "red"), K.colorStars(mine, "pink"), K.colorStars(mine, null), mine.colors.every((c) => c.stars >= 0)], [2, 0, 0, 0, true]);
+  eq("what the school calls it", [K.colorName(mine, "blue"), K.colorName(mine, "pink"), K.colorName(mine, null), K.colorLabel("yellow"), K.colorHex("green"), K.colorHex("teal")], ["Super", "Pink", null, "Yellow", SIG.SIGNAL.green, null]);
+  // Tuesday 2026-12-15.
+  const rows = [{ child_id: "a", day: "2026-12-14", color: "green" }, { child_id: "a", day: "2026-12-15", color: "yellow" }, { child_id: "a", day: "2026-12-11", color: "blue" }, { child_id: "b", day: "2026-12-15", color: "red" }, { child_id: "a", day: "2026-12-16", color: "teal" }];
+  const week = K.chartWeek(rows, "a", "2026-12-15");
+  eq("the school week: Monday to Friday, today ringed, the rest still to come", week.map((d) => [d.letter, d.key.slice(8), d.color, d.today, d.ahead]), [["M", "14", "green", false, false], ["T", "15", "yellow", true, false], ["W", "16", null, false, true], ["T", "17", null, false, true], ["F", "18", null, false, true]]);
+  eq("at the weekend it's the week that just ended", [K.chartWeek(rows, "a", "2026-12-19").map((d) => d.key.slice(8)).join(" "), K.chartWeek(rows, "a", "2026-12-20").map((d) => d.key.slice(8)).join(" "), K.chartWeek(rows, "a", "2026-12-21").map((d) => d.key.slice(8)).join(" ")], ["14 15 16 17 18", "14 15 16 17 18", "21 22 23 24 25"]);
+  eq("a week that crosses a month", K.chartWeek([], "a", "2027-01-01").map((d) => d.key), ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"]);
+  eq("two weeks for the phone, oldest first", K.chartWeeks(rows, "a", "2026-12-15", 2).map((w) => w.map((d) => d.color ?? "-").join(" ")), ["- - - - blue", "green yellow - - -"]);
+  eq("last week has no today and nothing still to come", K.chartWeeks(rows, "a", "2026-12-15", 2)[0].some((d) => d.today || d.ahead), false);
+  eq("today's color", [K.colorToday(rows, "a", "2026-12-15"), K.colorToday(rows, "a", "2026-12-17"), K.colorToday(rows, "b", "2026-12-15"), K.colorToday(rows, "a", "2026-12-16")], ["yellow", null, "red", null]);
+  eq("the week in words", [K.weekWords(week, K.readChart(null)), K.weekWords(K.chartWeek([], "a", "2026-12-15"), none)], ["This week: Monday green, today yellow. Today: Think about it", "No colors yet this week"]);
+  ok("the usual names fit a phone, and none is an emoji", K.CHART_PALETTE.every((p) => p.name.length <= 24 && p.label.length <= 8 && !/\p{Extended_Pictographic}/u.test(p.name + p.label)));
+}
+
+console.log(fails ? `\n${fails} failed, ${passes} passed` : `All good: ${passes} checks on the day's score, what a slip sets off, and the school color chart.`);
 process.exit(fails ? 1 : 0);

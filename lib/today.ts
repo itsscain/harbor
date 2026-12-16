@@ -23,6 +23,8 @@ import { groundingInForce, untilWords } from "@/lib/kiosk/grounding";
 import { SLIP_OPEN_DAYS, SLIP_WINDOW_DAYS, binOf, binWordsShort, goodDayMinute, openSlips, readSlipSettings, slipsAllowed, slipsOn, tallyDay, type BinItem, type Slip } from "@/lib/slips";
 import { countDay, gradeDay, kidScore, lineFor, readScore, scoreOn, type DayGradeRow, type DayLevel, type DayRow, type Grade, type ScoreSettings } from "@/lib/grade";
 import { dayCost, readPlan, type Consequence, type Plan } from "@/lib/discipline";
+import { chartWeek, colorToday, readChart, type ChartDay, type DayColor } from "@/lib/color-chart";
+import type { SignalKey } from "@/lib/signal-colors";
 import { coachOn, loadSlipRules } from "@/lib/slips-load";
 
 // The Today screen's view model — "what needs me, how are the kids doing, what's tonight" —
@@ -67,6 +69,8 @@ export type TodayKid = {
   /** The day's score (lib/grade.ts), when the family has it on: the number as it stands, their
    *  own line, and what the day is called. `grade`/`stars`/`landed` are for the evening job. */
   score?: { pct: number | null; line: number; level: DayLevel | null; doing: string | null; grade: Grade; stars: number; landed: boolean } | null;
+  /** Their school color chart, when a grown-up keeps one: the colors, today's, and the week. */
+  chart?: { colors: { key: SignalKey; name: string }[]; today: SignalKey | null; week: ChartDay[] } | null;
 };
 
 export type NeedItem =
@@ -200,7 +204,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
   const kidIds = kids.map((k) => k.id);
   // Slips (0100): the last few days (today's count, what's still to make right), what's in the
   // bin, and the list a grown-up logs from. Counted by lib/slips.ts, as the wall does.
-  const [{ data: slipRows }, { data: binRows }, slipRules, slipCoach, { count: slips14 }, { data: gradeRows }, { data: consRows }] = await Promise.all([
+  const [{ data: slipRows }, { data: binRows }, slipRules, slipCoach, { count: slips14 }, { data: gradeRows }, { data: consRows }, { data: colorRows }] = await Promise.all([
     supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, level, happened_at, fixed_at, deleted_at").eq("household_id", household.id).is("deleted_at", null).gte("happened_at", new Date(nowMs - (SLIP_OPEN_DAYS + 1) * 86_400_000).toISOString()),
     supabase.from("bin_items").select("id, child_id, name, emoji, reason, ends_at, early_on_fix, started_at, returned_at, returned_how, deleted_at").eq("household_id", household.id).is("deleted_at", null).is("returned_at", null),
     loadSlipRules(supabase, household.id),
@@ -208,7 +212,9 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     supabase.from("slips").select("id", { count: "exact", head: true }).eq("household_id", household.id).is("deleted_at", null).gte("happened_at", new Date(nowMs - SLIP_WINDOW_DAYS * 86_400_000).toISOString()),
     supabase.from("day_grades").select("child_id, day, pct, doing, behavior, done, due, clean, parts, slips, fixed, line, level, stars, final").eq("household_id", household.id).gte("day", dayKeyInTz(new Date(nowMs - 16 * 86_400_000), tz)).order("day"),
     supabase.from("consequences").select("id, child_id, slip_id, kind, stars, back, label, ref_id, rung, day, created_at, undone_at").eq("household_id", household.id).eq("day", todayKey),
+    supabase.from("day_colors").select("child_id, day, color").eq("household_id", household.id).gte("day", dayKeyInTz(new Date(nowMs - 8 * 86_400_000), tz)),
   ]);
+  const dayColors = (colorRows ?? []) as DayColor[];
   // The day's score: a grown-up's switch, or on by itself while the family is using slips.
   const usingSlips = (slips14 ?? 0) > 0;
   const scoring = readScore(settings);
@@ -500,6 +506,10 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
         };
       })(),
       score,
+      chart: (() => {
+        const chart = readChart(k.settings);
+        return chart.on ? { colors: chart.colors.map((x) => ({ key: x.key, name: x.name })), today: colorToday(dayColors, k.id, todayKey), week: chartWeek(dayColors, k.id, todayKey) } : null;
+      })(),
       routine,
       routinesToday: mine.length,
       routinesDone: mine.length - unfinished.length,

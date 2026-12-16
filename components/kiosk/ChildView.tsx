@@ -52,6 +52,7 @@ import { sensoryOf, intensityOf, scaleCount } from "@/lib/kiosk/motion";
 import { firstName } from "@/lib/members";
 import { StoreView } from "./StoreView";
 import { SlipStrip } from "./slips/SlipStrip";
+import { ColorStrip } from "./slips/ColorWeek";
 import { SlipsView } from "./slips/SlipsView";
 import { TransitionTimer } from "./TransitionTimer";
 import { ChildAvatar } from "./ChildAvatar";
@@ -1099,6 +1100,8 @@ export function ChildView({
 
             {/* Their slips, in one line: what to make right, what's in the bin, a good day. */}
             <SlipStrip state={state} child={child} now={now} tz={tz} tone={tone} sound={settings.sound} readAloud={settings.readAloud} haptics={settings.haptics} onOpen={() => setSlipsOpen(true)} />
+            {/* Their week of school colors, when a grown-up keeps their chart. */}
+            <ColorStrip state={state} child={child} />
 
             {/* Medicine time (§4.3) — calm + separate from steps. No points, ever. */}
             {due.map(({ med, time }) => (
