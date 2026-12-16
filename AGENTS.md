@@ -733,14 +733,17 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   when there's room. **The rows that are drawn are the rows that fit**: KidSpot measures itself
   (`useBox`) and counts with `SIZES` (dense · normal · roomy), which mirror `.spot[data-size]` in
   globals.css: change them together. A tap on the head opens their screen.
-  **Between routines** (`Schedule` in TodayView, `.today`): the day on the left (`shares(kids)` sets
-  the split; under ~470px it's `slim`: titles wrap, no faces on the right; what's over folds into
-  "Earlier today", and tomorrow gets the room today doesn't need), the spots in a grid (1–3 across,
-  four as 2×2, then 3 or 4 across in two rows), under them the family's day as ONE meter
-  (`TeamCell`, `crewTotals`; with `crewStreak` = the days every kid's run shares) and a row per
-  grown-up, then the house tiles. A home with no kids keeps the old two cards.
+  **Between routines** (`Schedule` in TodayView, `.today`). **Three or four kids each get a full
+  column of the wall** (`STACK_FROM`/`STACK_TO`, `.today[data-stack]`: the owner found spots squeezed
+  beside the schedule "feel off", 2026-12-15): the spots across the whole width, and under them ONE
+  band (`.today__band`, `--band` tall) holding the day as one line each (`BandLine`/`BandRoutine`:
+  what's on now, next, then tomorrow), the family's day as ONE meter with a row per grown-up
+  (`.crew-side`; `TeamCell`, `crewTotals`, `crewStreak`) and the house tiles two by two
+  (`HouseTiles quad`). One or two kids keep the day at the side (`shares(kids)`; under ~470px it's
+  `slim`), five or more are two rows beside it. A home with no kids keeps the old two cards.
   **While a routine is open** (`RightNow`): everyone in order, in one row up to four kids and two rows
-  up to eight (`.now-rows` / `.now-grid`; a spot is `SPOT_SHARE` of a card's width; nine or more: the
+  up to eight (`.now-rows` / `.now-grid`). **Every column is the same width, a card or a spot**: a
+  kid's place on the wall never changes size when their routine opens or ends (nine or more: the
   resting kids are `.now-rest` rows). A card measures its own stage and shows one part of a step at a
   time when it's side by side but small. A kid who's finished sees "Still yours today": their chores on
   their card (`Finished`). Once everyone's ready the header says the crew's run.
@@ -757,6 +760,60 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   `&finish=N` (the first N have finished: chores on their card) `&approve=1` (a chore that needs the
   PIN) `&kids=1|2|4` `&eight=1` `&grounded=1` `&bday=1` `&empty=1`; the wall's mock keeps real time, so
   check the daytime schedule with the scratch driver's clock shift.
+- **The voyage: a kid's rank, and the store's pace (0103, 2026-12-15)** — the progression system.
+  **ONE set of rules: `lib/voyage.ts`** (pure; its header says what it's built on and how sure that
+  is, and what it leaves out ON PURPOSE: no ranking of siblings, nothing that can be lost, no prizes
+  by chance, no "Harbor is watching". **Say no more than it does anywhere**: never "proven", never
+  "addictive", never that it treats anything). `node scripts/check-voyage.mjs` checks it.
+  **Miles**: everything a kid finishes is worth sea miles (`MILES`: a step 1, a chore 2, a lesson 1,
+  a grown-up's praise 3, a good day 5, a full week 10). They are COUNTED from the star records that
+  already exist: the database's `reward_miles()` / `kid_miles()` / `kid_star_pace()` (the check
+  holds the migration's CASE against `MILES`; change both together). Stars are spent and a slip can
+  cost some; miles are never spent and nothing takes them away (un-ticking a step takes its own
+  mile back). **Ranks**: twelve (`RANKS`, Deckhand to Keeper of the Light, the first two within a
+  week), `standing(miles)`. **Wall**: the snapshot's `rewards` rows carry `miles` and `per_day`;
+  `applyPull` keeps them in `state.miles` / `state.pace` (the stored snapshot's `rewards` list is
+  never merged: don't read it), and `lib/kiosk/voyage.ts` adds the ticks not sent yet
+  (`kidStanding`, `kidWeek`, `kidPace`), so the meter moves the moment a step is ticked and it
+  works offline. Drawn by `voyage/RankMark.tsx` (`RankLine` on every kid's spot and routine card,
+  a rank = a line icon + its name in the kid's own color; gold stays for stars), the rank pill in a
+  kid's top row → `voyage/VoyageView.tsx` (*My voyage*: the stretch they're on with their own boat,
+  what moves the boat, this week, the whole ladder with what each rank brings), and
+  `voyage/RankUp.tsx` (a new rank said ONCE per wall: `lib/kiosk/rankSeen.ts` in localStorage, the
+  first look only notes; one card, one sound, one recorded line, no confetti; it waits while the
+  wall rests or someone is calming down, and is seen and not heard in quiet hours). Rank lines are
+  `VOYAGE_LINES` in coach.ts (`check-coach --write`, then `gen-voice-kokoro`).
+  **The family's choices**: `households.settings.voyage {on, perks {<rank>: text}, week {on, days,
+  stars}}` (`readVoyage`; phone: Rewards → *Ranks*, `components/app/store/Ranks.tsx`,
+  `saveVoyage`). **The week** (a goal with slack): good days Monday to Sunday from `day_grades`
+  (so it needs the day's score), `weekStanding`; the pulse (`lib/notifications/voyage.ts`
+  `settleVoyage`, after the score is settled) gives `voyage_week_bonus` once per kid and week
+  (default five steps' worth: `stepWorth` over the routine steps, the same on the wall and the
+  server) and tells the grown-ups of a new rank once (`notification_dispatch_log` kind `rank`; the
+  first look only notes). **The store's pace**: a price is said in days of that kid's usual stars
+  (`daysFor` / `paceWords` / `rewardSize` / `priceFor`): on the phone's reward rows and form
+  (*Quick · Small · Medium · Big · Long haul* set a price) and on the wall's shelf ("120 more ·
+  about 3 days"). Previews: `/dev/wall?view=today|child&miles=129` (one chore from a new rank)
+  `&perks=1` `&ranks=0` (a server from before ranks) `&ranks=off`, `/dev/settings?view=rewards`.
+- **Notifications, refined (0104, 2026-12-15)** — `lib/notifications/*`. A push is only delivered
+  while it's still news (`CATEGORY_TTL`: "stuck on a step" 25 minutes, an ask 3 hours, a new rank
+  12), wakes the phone only as hard as it should (`urgencyOf`), and replaces one still WAITING for
+  an offline phone (`topicOf`, the push `topic`). The morning is ONE message (the briefing names
+  what's on; the calendar's line goes only to someone with the briefing off: `notify({onlyIf})`).
+  **Good news can wait**: `prefs.summary {enabled, at}` holds `SUMMARY_KINDS` (moments, learning)
+  for one evening push (`sendEveningSummaries`, run by the pulse; the records land at once) and
+  nothing that needs a grown-up ever waits (the check says so). **They put themselves away**:
+  `notify({ref: "request:<id>"})` + the `requests_resolve_notifications` trigger mark what was said
+  about an ask read for every grown-up once anyone answers it, anywhere; `notifications_age_out()`
+  (hourly) stops news-only kinds older than two days counting as unread.
+- **The AI helper's self-test** — `/api/cron/ai-check` (the pulse's bearer) runs the coach's own
+  request with the key the server holds, on a made-up note, and says what the API answered at each
+  step (`?deep=1` adds the two-weeks ask). Run it from the database so no key is ever pasted
+  anywhere: `select net.http_post(url := '…/api/cron/ai-check', headers := jsonb_build_object(
+  'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name =
+  'harbor_pulse_secret')), body := '{}'::jsonb, timeout_milliseconds := 58000)`, then read
+  `net._http_response`. A failed ask is logged as `[coach] ask failed {status, type, message}` and
+  the phone's words name the real cause (no credit, key refused, model not reachable).
 - **The Harbor voice heals itself (2026-12-14)** — `lib/kiosk/voice.ts`: a spoken line tries the tablet's
   saved copy (IndexedDB `harbor-voice`), then the shared library (`/voice-manifest.json` → `/voice/*.wav`,
   Kokoro "Bella", recorded by `scripts/gen-voice-kokoro.mjs`), then the tablet's own voice. Every tier must

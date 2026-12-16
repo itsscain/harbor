@@ -7,6 +7,8 @@ import { claimOnce as claim } from "@/lib/notifications/cron";
 import { sendLateRoutineAlerts } from "@/lib/notifications/late";
 import { purgeRemovedPhotos } from "@/lib/photos/purge";
 import { settleSlips } from "@/lib/notifications/slips";
+import { settleVoyage } from "@/lib/notifications/voyage";
+import { sendEveningSummaries } from "@/lib/notifications/summary";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -143,10 +145,32 @@ async function handle(req: Request) {
     console.error(e instanceof Error ? e.message : e);
   }
 
+  // The voyage (lib/voyage.ts): a kid's new rank is told once, and a full week gives its stars.
+  // After the score, so tonight's good day counts tonight.
+  let voyage: { ranks: number; weeks: number } | undefined;
+  try {
+    voyage = await settleVoyage(admin, now);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+  }
+
   // Housekeeping on the :00 pulse (hourly): the files of photos removed 30+ days ago and of
   // uploads that never finished. Never allowed to get in the way of the reminders above.
   let photos: { files: number; rows: number } | undefined;
+  // The evening summary for anyone who chose one push in place of several (prefs.summary).
+  let summaries = 0;
+  try {
+    summaries = await sendEveningSummaries(admin, now);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+  }
   if (now.getUTCMinutes() < 15) {
+    // Old news stops counting as unread (0104): the bell is for what still needs someone.
+    try {
+      await admin.rpc("notifications_age_out");
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : e);
+    }
     try {
       photos = await purgeRemovedPhotos(admin);
     } catch (e) {
@@ -154,7 +178,7 @@ async function handle(req: Request) {
     }
   }
 
-  return Response.json({ ok: true, households: (households ?? []).length, events, reminders, meds, ...(late ? { late: late.late, lateDone: late.done } : {}), ...(slips ? { binBack: slips.back, goodDays: slips.goodDays } : {}), ...(photos ? { photos } : {}) });
+  return Response.json({ ok: true, households: (households ?? []).length, events, reminders, meds, ...(late ? { late: late.late, lateDone: late.done } : {}), ...(slips ? { binBack: slips.back, goodDays: slips.goodDays } : {}), ...(voyage ? { ranks: voyage.ranks, weeks: voyage.weeks } : {}), ...(summaries ? { summaries } : {}), ...(photos ? { photos } : {}) });
 }
 
 // Supabase pg_cron calls this via net.http_post (POST); a manual/browser check uses GET.

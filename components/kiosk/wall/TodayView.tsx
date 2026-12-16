@@ -266,8 +266,14 @@ export function TodayView({
  *  order); a still bigger family's resting kids are short rows under the cards. */
 const SPOTS_ON_BOARD = 8;
 
+/** Three or four kids each get a full column of the wall, with the day in a band underneath (a
+ *  spot squeezed beside the schedule was too narrow to read: asked for 2026-12-15). One or two
+ *  kids have room beside the day; five or more need two rows, so the day stays at the side. */
+const STACK_FROM = 3;
+const STACK_TO = 4;
+
 /** How Today is shared out between the day (left) and the kids' spots (right), by how many kids:
- *  [the day's share, the spots' share, spots across]. */
+ *  [the day's share, the spots' share, spots across]. (Three and four kids don't use it: above.) */
 function shares(kids: number): [number, number, number] {
   if (kids <= 1) return [56, 44, 1];
   if (kids === 2) return [43, 57, 2];
@@ -378,11 +384,117 @@ function Schedule({
   const crew = kids.length > 0;
   const adults = crew ? members.filter((m) => m.kind !== "child") : [];
   const [dayShare, crewShare, across] = shares(kids.length);
+  // Three or four kids: every kid gets a full column across the whole wall (the same place and
+  // the same width as their card on the routine board), and the day sits in a band under them.
+  const stack = kids.length >= STACK_FROM && kids.length <= STACK_TO;
   // (A narrow day: the faces on the right give way, and a long title wraps instead of being cut.)
-  const slim = crew && (dayBox ? dayBox.w < 470 : kids.length >= 3);
+  const slim = crew && !stack && (dayBox ? dayBox.w < 470 : kids.length >= 3);
   // (One meter for the whole family's day, once there's a family and something to do.)
   const totals = crew && kids.length > 1 ? crewTotals(state) : null;
   const team = totals && totals.total > 0 ? totals : null;
+
+  const chips = (allDay.length > 0 || offNote || birthdays.length > 0) && (
+    <>
+      {birthdays.map((b) => (
+        <span key={b.id} className="tide-fade inline-flex max-w-full items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3.5 text-[15px] font-semibold text-ktext" style={{ background: memberTint(b.color, 18), boxShadow: `inset 0 0 0 1px ${memberTint(b.color, 44)}` }}>
+          <Cake className="h-4 w-4 shrink-0" strokeWidth={2.4} style={{ color: memberInk(b.color) }} />
+          <span className="truncate">
+            Happy birthday, {b.name}!{b.turning ? ` ${b.turning} today` : ""}
+          </span>
+        </span>
+      ))}
+      {offNote && (
+        <span className="tide-fade inline-flex max-w-full items-center gap-2 rounded-full bg-kbeacon/14 py-1.5 pl-2.5 pr-3.5 text-[15px] font-semibold text-ktext" style={{ boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--k-beacon) 34%, transparent)" }}>
+          <Sun className="h-4 w-4 shrink-0 text-kbeacon" strokeWidth={2.4} />
+          <span className="truncate">{offNote}</span>
+        </span>
+      )}
+      {allDay.map((it) => (
+        <AllDayChip key={it.o.key} item={it} slim={slim} />
+      ))}
+    </>
+  );
+
+  if (stack) {
+    const clock = (min: number) => formatClock(`${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`);
+    const side = adults.length + (team ? 1 : 0);
+    return (
+      <div className="today" data-stack>
+        <div className="crew-grid" style={{ "--cols": kids.length } as CSSProperties}>
+          {kids.map((m, i) => spot(m, i))}
+        </div>
+        <div className="today__band" data-side={side > 0 || undefined}>
+          {/* ── The day, one line each: what's on now, what's next, then tomorrow ── */}
+          <KCard className="tide-in flex min-h-0 min-w-0 flex-col rounded-[24px]" style={{ "--i": kids.length } as CSSProperties}>
+            <div className="flex min-h-11 items-center gap-2 pl-4 pr-2 pt-1.5">
+              <CalendarDays className="h-[18px] w-[18px] shrink-0 text-kwater" strokeWidth={2.2} />
+              <h2 className="truncate font-display text-[18px] font-bold text-ktext">{filtered ? `${firstName(filtered.name)}'s day` : "Today"}</h2>
+              <span className="ml-auto flex shrink-0 items-center">
+                {toggle ?? (
+                  <Pressable haptics onClick={onOpenCalendar} className="kiosk-tap flex items-center gap-1 rounded-xl px-3 text-sm font-semibold text-kwater hover:bg-kraise/70">
+                    Calendar <ChevronRight className="h-4 w-4" />
+                  </Pressable>
+                )}
+              </span>
+            </div>
+            <div key={filter ?? "everyone"} className="soft-scroll tide-fade min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+              {chips && <div className="flex flex-wrap gap-2 px-2 pb-1.5">{chips}</div>}
+              {ahead.length === 0 && tomorrowAll.length === 0 ? (
+                <p className="px-2 py-2 text-[16px] font-medium text-kmute">{rows.length === 0 && allDay.length === 0 ? (filtered ? `A clear day for ${firstName(filtered.name)}.` : "A clear day.") : "That's everything for today."}</p>
+              ) : (
+                <ol>
+                  {ahead.map((r, i) =>
+                    r.kind === "event" ? (
+                      <BandLine
+                        key={r.key}
+                        phase={r.phase}
+                        time={formatTimeInTz(r.item.o.startMs, tz)}
+                        color={colorOf(r.item)}
+                        title={wallTitle(r.item.e)}
+                        // (Who it's for gives way to "in 20 min": there's one line.)
+                        sub={r.phase === "now" || (r.phase === "next" && r.start - nowMin <= 180) ? null : r.item.who.length ? r.item.who.map((m) => firstName(m.name)).join(", ") : r.item.e.person_label || null}
+                        pill={<NextPill phase={r.phase} start={r.start} nowMin={nowMin} />}
+                        i={i}
+                      />
+                    ) : (
+                      <BandRoutine key={r.key} block={r.block} phase={r.phase} time={clock(r.start)} byId={byId} nowMin={nowMin} i={i} onNow={onNow} onOpenMember={onOpenMember} />
+                    ),
+                  )}
+                  {ahead.length === 0 && <li className="px-2 py-1.5 text-[15px] font-medium text-kmute">That&apos;s everything for today.</li>}
+                  {tomorrowAll.slice(0, ahead.length <= 1 ? 4 : 2).map((it, i) => (
+                    <BandLine
+                      key={`t:${it.o.key}`}
+                      phase="later"
+                      time={it.span ? formatTimeInTz(it.o.startMs, tz) : "All day"}
+                      day={i === 0 ? "Tomorrow" : null}
+                      color={colorOf(it)}
+                      title={wallTitle(it.e)}
+                      sub={null}
+                      pill={null}
+                      quiet
+                      i={ahead.length + i}
+                    />
+                  ))}
+                </ol>
+              )}
+            </div>
+          </KCard>
+
+          {/* ── The family's day together, and the grown-ups ── */}
+          {side > 0 && (
+            <ul className="now-rest crew-side" data-many={side > 3 || undefined}>
+              {team && <TeamCell done={team.done} total={team.total} run={run} i={kids.length} />}
+              {adults.map((m, i) => (
+                <MemberRow key={m.id} member={m} state={state} next={null} tight dim={!!filter && filter !== m.id} focus={filter === m.id} i={kids.length + i} onOpen={() => onOpenMember(m)} />
+              ))}
+            </ul>
+          )}
+
+          <HouseTiles state={state} today={today} tz={tz} now={now} onOpenLists={onOpenLists} onOpenMeals={onOpenMeals} quad />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -410,27 +522,7 @@ function Schedule({
           <div className="mt-4">
             <DayBar nowMin={nowMin} spans={spans} />
           </div>
-          {(allDay.length > 0 || offNote || birthdays.length > 0) && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {birthdays.map((b) => (
-                <span key={b.id} className="tide-fade inline-flex max-w-full items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3.5 text-[15px] font-semibold text-ktext" style={{ background: memberTint(b.color, 18), boxShadow: `inset 0 0 0 1px ${memberTint(b.color, 44)}` }}>
-                  <Cake className="h-4 w-4 shrink-0" strokeWidth={2.4} style={{ color: memberInk(b.color) }} />
-                  <span className="truncate">
-                    Happy birthday, {b.name}!{b.turning ? ` ${b.turning} today` : ""}
-                  </span>
-                </span>
-              ))}
-              {offNote && (
-                <span className="tide-fade inline-flex max-w-full items-center gap-2 rounded-full bg-kbeacon/14 py-1.5 pl-2.5 pr-3.5 text-[15px] font-semibold text-ktext" style={{ boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--k-beacon) 34%, transparent)" }}>
-                  <Sun className="h-4 w-4 shrink-0 text-kbeacon" strokeWidth={2.4} />
-                  <span className="truncate">{offNote}</span>
-                </span>
-              )}
-              {allDay.map((it) => (
-                <AllDayChip key={it.o.key} item={it} slim={slim} />
-              ))}
-            </div>
-          )}
+          {chips && <div className="mt-3 flex flex-wrap gap-2">{chips}</div>}
         </div>
 
         {/* (Keyed by who's being shown: the day drifts in again when you pick a person.) */}
@@ -614,6 +706,85 @@ function NextPill({ phase, start, nowMin }: { phase: Phase; start: number; nowMi
   if (phase === "next" && start - nowMin <= 180)
     return <span className="shrink-0 rounded-full bg-kwater/14 px-2.5 py-0.5 text-[14px] font-bold tabular-nums text-ktext">{untilLabel(start - nowMin)}</span>;
   return null;
+}
+
+/** The day in the band under the kids: one line each (time · color · what · who). */
+function BandLine({
+  phase,
+  time,
+  day = null,
+  color,
+  title,
+  sub,
+  pill,
+  quiet = false,
+  onClick,
+  i,
+}: {
+  phase: Phase;
+  time: string;
+  /** A word over the time ("Tomorrow"), on the first line of another day. */
+  day?: string | null;
+  color: string;
+  title: string;
+  sub: string | null;
+  pill: ReactNode;
+  /** Not today's: said more quietly. */
+  quiet?: boolean;
+  onClick?: (() => void) | null;
+  i: number;
+}) {
+  const body = (
+    <>
+      <span className="w-[78px] shrink-0 text-right leading-none">
+        {day && <span className="mb-1 block text-[13px] font-bold uppercase tracking-wide text-kmute">{day}</span>}
+        <span className={cn("block text-[16px] font-bold tabular-nums", quiet ? "text-kmute" : "text-ktext")}>{time}</span>
+      </span>
+      <span className="h-6 w-1.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        <span className={cn("line-clamp-2 min-w-0 font-display font-bold leading-[1.15]", quiet ? "text-[16px] text-ktext/80" : "text-[18px] text-ktext")}>{title}</span>
+        {sub && <span className="min-w-0 shrink-[99] truncate text-[15px] font-medium text-kmute">{sub}</span>}
+      </span>
+      {pill}
+    </>
+  );
+  // (A line that can be tapped is a full 44px target; one that only tells is a little shorter.)
+  const cls = cn("flex w-full items-center gap-3 rounded-2xl px-2 py-1 text-left", onClick ? "min-h-11" : "min-h-10");
+  const style: CSSProperties | undefined = phase === "now" ? { background: memberTint(color, 13), boxShadow: `inset 0 0 0 1.5px ${memberTint(color, 30)}` } : undefined;
+  return (
+    <li className="tide-in" style={{ "--i": i + 1 } as CSSProperties}>
+      {onClick ? (
+        <Pressable haptics fx="navigate-in" onClick={onClick} className={cls} style={style}>
+          {body}
+        </Pressable>
+      ) : (
+        <div className={cls} style={style}>
+          {body}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** A routine's time, as one line of the band. */
+function BandRoutine({ block, phase, time, byId, nowMin, i, onNow, onOpenMember }: { block: RoutineBlock; phase: Phase; time: string; byId: Map<string, Member>; nowMin: number; i: number; onNow: (() => void) | null; onOpenMember: (m: Member) => void }) {
+  const kids = block.kids.map((k) => ({ ...k, m: byId.get(k.childId) })).filter((k) => !!k.m);
+  const ready = kids.filter((k) => k.finished).length;
+  const all = kids.length > 0 && ready === kids.length;
+  const names = kids.map((k) => firstName(k.m!.name)).join(", ");
+  const grownUp = kids.length > 0 && kids.every((k) => k.grownUp) ? kids[0].m! : null;
+  return (
+    <BandLine
+      phase={phase}
+      time={time}
+      color="var(--k-water)"
+      title={block.name}
+      sub={all ? (kids.length === 1 ? `${names} is done` : "Everyone's done") : ready > 0 ? `${ready} of ${kids.length} ready` : names}
+      pill={all ? <Check className="h-5 w-5 shrink-0 text-kgood" strokeWidth={3} aria-label="Everyone's done" /> : <NextPill phase={phase} start={block.start} nowMin={nowMin} />}
+      onClick={grownUp ? () => onOpenMember(grownUp) : phase === "now" ? onNow : null}
+      i={i}
+    />
+  );
 }
 
 /** One line of the day. Everything in it lines up: time · color · what · who. */
@@ -901,6 +1072,7 @@ export function HouseTiles({
   now,
   onOpenLists,
   onOpenMeals,
+  quad = false,
 }: {
   state: KioskState;
   today: string;
@@ -908,6 +1080,8 @@ export function HouseTiles({
   now: number;
   onOpenLists: () => void;
   onOpenMeals?: () => void;
+  /** Two by two, in the band under the kids (instead of a row of four across the wall). */
+  quad?: boolean;
 }) {
   const snap = state.snapshot;
   const meals = (snap.meals ?? []).filter((m) => m.date === today);
@@ -939,7 +1113,7 @@ export function HouseTiles({
   const goalNow = snap.children.reduce((sum, c) => sum + (state.points[c.id] ?? 0), 0);
 
   return (
-    <div className="col-span-2 grid grid-cols-4 gap-4 portrait:col-span-1 portrait:grid-cols-2">
+    <div className={quad ? "house-quad" : "col-span-2 grid grid-cols-4 gap-4 portrait:col-span-1 portrait:grid-cols-2"}>
       <Tile icon={UtensilsCrossed} pic={dinner?.emoji} label="Dinner tonight" onClick={onOpenMeals} i={0}>
         {dinner ? (
           <p className="line-clamp-2 font-display text-[19px] font-bold leading-snug text-ktext">{dinner.title}</p>
@@ -963,7 +1137,7 @@ export function HouseTiles({
 
       {countdown ? (
         <Tile icon={Gift} label={countdown.title} tone="beacon" i={2}>
-          <p className="flex items-baseline gap-1.5 truncate text-[16px] font-medium text-ktext">
+          <p className={cn("flex items-baseline gap-x-1.5 text-[16px] font-medium text-ktext", quad ? "flex-wrap leading-tight" : "truncate")}>
             {countdown.days === 0 ? (
               <span className="font-display text-[24px] font-bold leading-none text-kbeacon">Today!</span>
             ) : (
@@ -1043,7 +1217,7 @@ function Tile({
   const wash = tone === "beacon" ? "bg-kbeacon/12" : tone === "warn" ? "bg-kwarn/12" : "bg-kwater/12";
   const body = (
     <>
-      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl", wash, ink)}>
+      <span className={cn("house-tile__mark flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl", wash, ink)}>
         {pic ? <StepPic e={pic} className="h-8 w-8" /> : <Icon className="h-[22px] w-[22px]" strokeWidth={2.1} />}
       </span>
       <span className="min-w-0 flex-1">
@@ -1055,7 +1229,7 @@ function Tile({
       </span>
     </>
   );
-  const cls = "mat-obsidian tide-in flex min-h-[96px] min-w-0 items-center gap-3.5 rounded-[24px] px-4 py-3 text-left";
+  const cls = "house-tile mat-obsidian tide-in flex min-h-[96px] min-w-0 items-center gap-3.5 rounded-[24px] px-4 py-3 text-left";
   const style = { "--i": i + 3 } as CSSProperties;
   return onClick ? (
     <Pressable haptics fx="navigate-in" onClick={onClick} className={cls} style={style}>

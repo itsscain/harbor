@@ -52,6 +52,9 @@ import { sensoryOf, intensityOf, scaleCount } from "@/lib/kiosk/motion";
 import { firstName } from "@/lib/members";
 import { StoreView } from "./StoreView";
 import { SlipStrip } from "./slips/SlipStrip";
+import { RANK_ICON } from "./voyage/RankMark";
+import { VoyageView } from "./voyage/VoyageView";
+import { kidStanding } from "@/lib/kiosk/voyage";
 import { ColorStrip } from "./slips/ColorWeek";
 import { SlipsView } from "./slips/SlipsView";
 import { TransitionTimer } from "./TransitionTimer";
@@ -306,6 +309,7 @@ export function ChildView({
   const [storeOpen, setStoreOpen] = useState(resume?.k === "reward");
   // Their slips: a band on this screen (only theirs, only here) that opens a page of its own.
   const [slipsOpen, setSlipsOpen] = useState(false);
+  const [voyageOpen, setVoyageOpen] = useState(false);
   // Their timer keeps going when its page is closed (the Timer button counts down), and the
   // page comes back by itself when it's over.
   const [timerOpen, setTimerOpen] = useState(false);
@@ -487,6 +491,9 @@ export function ChildView({
   const intensity = softenedToday ? Math.min(0.6, baseIntensity) : baseIntensity;
   const fx = { sound: settings.sound, haptics: settings.haptics, intensity };
   const streak = activeStreak(state.streaks, child.id);
+  // Their rank on the voyage (lib/voyage.ts): a pill in the top row that opens their own page.
+  const stand = kidStanding(state, child.id);
+  const RankMark = stand ? RANK_ICON[stand.rank.key] : null;
   // Personalized encouragement from the child's profile (offline; rotates daily).
   const encLines = child.ai_profile?.encouragement ?? [];
   const encouragement = encLines.length ? encLines[Number(today.slice(-2)) % encLines.length] : null;
@@ -1002,6 +1009,12 @@ export function ChildView({
               </span>
             )}
             <AskGrownup kiosk={kiosk} childId={child.id} childName={name} haptics={settings.haptics} sound={settings.sound} />
+            {stand && RankMark && (
+              <button type="button" onClick={() => setVoyageOpen(true)} className="kid-pill kid-rank kiosk-tap" data-tour="kid-rank" aria-label={`Your rank: ${stand.rank.name}. Open your voyage.`}>
+                <RankMark className="h-5 w-5 shrink-0" strokeWidth={2.3} aria-hidden />
+                <span className="kid-rank__name">{stand.rank.name}</span>
+              </button>
+            )}
             <StreakBadge count={streak} compact className="kid-pill kid-streak !bg-beacon/15 !text-beacon" />
             <span className="kid-pill relative" data-tour="kid-stars" aria-label={`${points} stars`}>
               <Star className="h-5 w-5 fill-current text-kbeacon" />
@@ -1374,6 +1387,7 @@ export function ChildView({
 
       {storeOpen && <StoreView kiosk={kiosk} childId={child.id} tone={tone} settings={settings} resting={playResting || houseMode.pausesRewards ? houseMode.label : null} resumeItemId={resume?.k === "reward" ? resume.itemId : null} onClose={() => setStoreOpen(false)} />}
       {slipsOpen && <SlipsView kiosk={kiosk} child={child} tone={childColor(child)} settings={settings} band={band} onClose={() => setSlipsOpen(false)} />}
+      {voyageOpen && <VoyageView kiosk={kiosk} child={child} tone={childColor(child)} readAloud={settings.readAloud} onClose={() => setVoyageOpen(false)} />}
       {(timerOpen || timerOver) && (
         <TransitionTimer
           kid={child.id}

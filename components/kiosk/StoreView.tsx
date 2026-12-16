@@ -8,6 +8,8 @@ import { activeGroundingFor, untilWords } from "@/lib/kiosk/grounding";
 import { trustedNow, tzOf } from "@/lib/kiosk/time";
 import { feedback, haptic, speak, play, HAPTIC } from "@/lib/kiosk/feedback";
 import { cn } from "@/lib/cn";
+import { kidPace } from "@/lib/kiosk/voyage";
+import { daysFor, paceWords } from "@/lib/voyage";
 import { Confetti } from "./Confetti";
 import { Pressable } from "./Pressable";
 import { StepPic } from "./StepPic";
@@ -180,7 +182,7 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, resu
       ) : (
         <div className="store-grid">
           {items.map((item, i) => (
-            <Reward key={item.id} item={item} points={points} i={i} haptics={settings.haptics} onTap={() => tap(item)} />
+            <Reward key={item.id} item={item} pace={state ? kidPace(state, childId) : 0} points={points} i={i} haptics={settings.haptics} onTap={() => tap(item)} />
           ))}
         </div>
       )}
@@ -274,13 +276,15 @@ export function StoreView({ kiosk, childId, tone, settings, resting = null, resu
   );
 }
 
-function Reward({ item, points, i, haptics, onTap }: { item: KioskStoreItem; points: number; i: number; haptics: boolean; onTap: () => void }) {
+function Reward({ item, points, pace, i, haptics, onTap }: { item: KioskStoreItem; points: number; /** Their usual day of stars (0 = not known yet). */ pace: number; i: number; haptics: boolean; onTap: () => void }) {
   const need = Math.max(0, item.cost_points - points);
+  // What's left, said the way a kid can picture it: "about 3 days" of their usual stars.
+  const away = need > 0 ? paceWords(daysFor(need, pace)) : null;
   const ready = need === 0;
   const pct = item.cost_points ? Math.min(1, points / item.cost_points) : 1;
   const goal = item.kind === "goal";
   return (
-    <Pressable haptics={haptics} onClick={onTap} className="store-card tide-in" data-ready={ready || undefined} style={{ "--i": i + 1 } as CSSProperties} aria-label={`${item.label}, ${stars(item.cost_points)}${ready ? "" : `, ${need} more to go`}`}>
+    <Pressable haptics={haptics} onClick={onTap} className="store-card tide-in" data-ready={ready || undefined} style={{ "--i": i + 1 } as CSSProperties} aria-label={`${item.label}, ${stars(item.cost_points)}${ready ? "" : `, ${need} more to go${away ? `, ${away}` : ""}`}`}>
       <span className="store-pic">
         {goal ? (
           <Ring value={pct} size={112} stroke={7} color="#f3c064" track="rgba(255,255,255,.1)" className="store-pic__ring">
@@ -303,7 +307,7 @@ function Reward({ item, points, i, haptics, onTap }: { item: KioskStoreItem; poi
       ) : (
         <span className="relative flex min-h-[54px] w-full items-center justify-center overflow-hidden rounded-[18px] bg-kraise text-[16px] font-bold text-ktext">
           <span className="fill-tide absolute inset-0 origin-left bg-beacon/25" style={{ transform: `scaleX(${pct})` }} aria-hidden />
-          <span className="relative">{need} more to go</span>
+          <span className="relative">{away ? `${need} more · ${away}` : `${need} more to go`}</span>
         </span>
       )}
     </Pressable>

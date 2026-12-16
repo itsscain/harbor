@@ -264,6 +264,21 @@
     "Broke something on purpose": "/voice/a26ee333a90700815af7c7f9185ec526422e2656.wav",
     "Help fix it, or clean it up.": "/voice/2d14a1c7213734497d263a45fac2705c3caa2797.wav",
     "Left without telling": "/voice/201ae4f1a836e04ea0de86dcce234ed82d4a85ac.wav",
-    "Tell a grown-up where you were.": "/voice/042d2fdcbe04416a4d82b14a54deebecbb9423eb.wav"
+    "Tell a grown-up where you were.": "/voice/042d2fdcbe04416a4d82b14a54deebecbb9423eb.wav",
+    "This is your voyage. Every step you finish is a mile.": "/voice/c0c3faf2c41f2ea724291ec7d2344da275b36339.wav",
+    "A new rank.": "/voice/2efe7fc34a409c5c2465c743efaa033a89cdf41b.wav",
+    "A full week. You kept going.": "/voice/f684ef5daebcf50487e010449422dc2262069909.wav",
+    "Welcome aboard. Every step you finish is a mile.": "/voice/195f2904fab56b0f5e3c4ddd33129114afb71efd.wav",
+    "Twenty miles. You're a Sailor now.": "/voice/6a7c205197ca601471e8e85550d6fbe39854db44.wav",
+    "Sixty miles. You kept showing up. You're a Lookout now.": "/voice/fcb68dae51fbc75763392eb74e613ebc2dd838b9.wav",
+    "You found your way through a lot of days. You're a Navigator now.": "/voice/10cb6cabc8e1138f19eff0258fbb76168a8e96f0.wav",
+    "You did the work when it wasn't fun. You're a Bosun now.": "/voice/b05ce4bd660b90e7ed13ec7ddcae51a5ed8f926b.wav",
+    "People can count on you. You're First Mate now.": "/voice/946236e699e32d8c27816d61b7a39e5f731bf8fb.wav",
+    "You run your own day. You're a Skipper now.": "/voice/9e70aad05fab6695bc56779318a04a9ff04a36ba.wav",
+    "Eight hundred miles, one step at a time. You're a Captain now.": "/voice/84ee3796893e46c8d742e7006856012931684e6c.wav",
+    "You kept going for months. You're a Commodore now.": "/voice/3acfaf8a1f4803f68880c0bda2ce052a7ffe950b.wav",
+    "Fifteen hundred miles. You're an Admiral now.": "/voice/3021259272f2d2eef4a5636c71fa46f92d7357dc.wav",
+    "Two thousand miles. You're the Harbor Master now.": "/voice/dce30505d007f83372a7d74ff0d262b0bb65b6c2.wav",
+    "You made it all the way. You keep the light now.": "/voice/cc4b18e4da57db52697f52e27fa61f63673061f8.wav"
   }
 }

@@ -327,6 +327,20 @@ export function applyPull(state: KioskState, snap: KioskSnapshot, replace = fals
   for (const rw of snap.rewards ?? []) points[rw.child_id] = rw.points_total;
   for (const id of childDeletions) delete points[id];
   next.points = points;
+  // Their sea miles and usual day come with the same rows (a server from before 0103 sends
+  // neither, and what the wall already knew stays).
+  const miles = { ...(next.miles ?? {}) };
+  const pace = { ...(next.pace ?? {}) };
+  for (const rw of snap.rewards ?? []) {
+    if (typeof rw.miles === "number") miles[rw.child_id] = rw.miles;
+    if (typeof rw.per_day === "number") pace[rw.child_id] = rw.per_day;
+  }
+  for (const id of childDeletions) {
+    delete miles[id];
+    delete pace[id];
+  }
+  next.miles = miles;
+  next.pace = pace;
 
   // Cross-device done-state (Lantern ↔ wall realtime): union today's step/chore completions
   // from ANY device into local progress, bucketed by the FAMILY-tz service day. Additive only

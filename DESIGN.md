@@ -181,12 +181,21 @@ reads as unfinished.
   to do (each line is one button with the one checkbox), their stars, their week, what's next and
   their own boat at its berth. A kid never has to open a screen to do what's theirs. While a
   routine's time is open the kids in it get the big card and the others keep their spot beside it.
-  The day's schedule is beside the kids, never in front of them. **Nobody is ranked:** a boat on
+  With three or four kids every spot is a full column of the wall and the day sits in a band
+  under them; a card and a spot are always the same width, so a kid's place never changes size.
+  The day's schedule is beside or under the kids, never in front of them. **Nobody is ranked:** a boat on
   the lane is as far along as that kid's OWN list, boats that are level sit together, there is no
   first place and no scoreboard, and what the wall celebrates is everyone being in (the light
   comes on, the family's one meter fills, the crew's run of days). The water on the lane is the
   time that's left; it never turns red and a boat behind it is only a boat on dry sand. Gold stays
   for stars. Say about it only what `lib/kiosk/crew.ts` says is supported.
+- **A kid's rank (the voyage):** a line icon and the rank's name in the kid's OWN color, with a
+  thin meter for the stretch they're on and what's left in words ("77 to Bosun"). Never gold
+  (gold is stars), never a number alone, never beside a sibling's as a comparison. A new rank is
+  one card at the top of the wall, one soft sound, one spoken line that names what they did, and
+  one slow pass of light: no confetti, nothing to answer, gone in eleven seconds. Nothing about a
+  rank can be lost, so nothing about it is ever shown in red or as a warning. Say about it only
+  what `lib/voyage.ts` says is supported.
 - **A school color chart:** a kid's week is five dots, Monday to Friday, in the school's own
   colors: today wears a ring, a day nobody has set is an empty ring, a day still to come is faint.
   It sits under their name on Today (on for every kid once the family keeps a chart for one) and
@@ -211,7 +220,7 @@ reads as unfinished.
 3. Motion follows Tide; Movement "gentle" and "still" still make sense.
 4. Words follow section 6.
 5. `npx tsc --noEmit`, `npx eslint`, `npm run build`, `node scripts/check-pictures.mjs`,
-   `node scripts/check-today.mjs` (after touching Today's board),
+   `node scripts/check-today.mjs` (after touching Today's board), `node scripts/check-voyage.mjs` (ranks, miles, the store's pace, notification rules),
    `node scripts/check-help.mjs` (a renamed button must not leave a guide pointing at nothing).
 6. If it changes what the wall does for a family without being asked, it has an entry in
    `lib/whats-new.ts` that says where to switch it.

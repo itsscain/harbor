@@ -25,7 +25,8 @@ function authorized(req: Request): boolean {
 
 async function handle(req: Request) {
   if (!authorized(req)) return new Response("Unauthorized", { status: 401 });
-  const result = await checkCoach(process.env.ANTHROPIC_API_KEY ?? "");
+  // (?deep=1 also runs the longer "two weeks" ask.)
+  const result = await checkCoach(process.env.ANTHROPIC_API_KEY ?? "", new URL(req.url).searchParams.get("deep") === "1");
   return NextResponse.json(result, { headers: { "cache-control": "no-store" } });
 }
 

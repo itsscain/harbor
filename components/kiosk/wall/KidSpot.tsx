@@ -11,6 +11,8 @@ import { childColor, onColor } from "@/lib/kiosk/colors";
 import { kidDayScore, scoring } from "@/lib/kiosk/dayScore";
 import { stepPlan } from "@/lib/kiosk/routineDay";
 import { trustedNow } from "@/lib/kiosk/time";
+import { kidMiles, voyageOf } from "@/lib/kiosk/voyage";
+import { MILES, standing } from "@/lib/voyage";
 import { openSlips, slipsOnBoard } from "@/lib/slips";
 import { doneToday } from "@/lib/lantern/day";
 import { Confetti } from "../Confetti";
@@ -21,6 +23,7 @@ import { CheckDot } from "../fx/CheckDot";
 import { Rolling } from "../fx/Rolling";
 import { useBox } from "../fx/useBox";
 import { ColorWeek, kidColorWeek } from "../slips/ColorWeek";
+import { RankLine } from "../voyage/RankMark";
 import type { ChoreMarks } from "./useChoreMarks";
 import type { KidBoats } from "./kidBoats";
 
@@ -33,9 +36,9 @@ type Row = { k: "live"; label: string; icon: string | null } | { k: "routine"; n
 /** What a spot's parts measure at each size (the stylesheet's `.spot[data-size]` uses the same
  *  numbers), so the rows that are drawn are the rows that fit. */
 const SIZES = {
-  dense: { pad: 10, gap: 6, face: 44, head: 46, line: 20, row: 48, week: 13, fact: 0, boat: 0 },
-  normal: { pad: 14, gap: 10, face: 56, head: 58, line: 20, row: 56, week: 20, fact: 24, boat: 78 },
-  roomy: { pad: 18, gap: 12, face: 68, head: 70, line: 22, row: 62, week: 22, fact: 26, boat: 100 },
+  dense: { pad: 10, gap: 6, face: 44, head: 46, line: 20, rank: 18, row: 48, week: 13, fact: 0, boat: 0 },
+  normal: { pad: 14, gap: 10, face: 56, head: 58, line: 20, rank: 20, row: 56, week: 20, fact: 24, boat: 78 },
+  roomy: { pad: 18, gap: 12, face: 68, head: 70, line: 22, rank: 22, row: 62, week: 22, fact: 26, boat: 100 },
 } as const;
 /** The slips line's height, and the room between two rows. */
 const CHIPS = 22;
@@ -111,6 +114,9 @@ export function KidSpot({
   const colorWeek = colors?.chart.board ? colors : null;
   const birthday = nextBirthday(child.birthday)?.daysUntil === 0;
   const calm = status.state === "anchor";
+  // Their rank on the voyage (lib/voyage.ts). A chore just ticked here counts at once.
+  const known = voyageOf(state).on ? kidMiles(state, id) : null;
+  const stand = known == null ? null : standing(known + waiting.length * MILES.chore);
 
   // ── What fits ────────────────────────────────────────────────────────────
   const w = box?.w ?? 240;
@@ -136,7 +142,7 @@ export function KidSpot({
       ];
   // The spot is a column with one gap between its parts (the same numbers the stylesheet uses):
   // the head, the line under it when it's narrow, the slips line, the week, then the body.
-  const above = [S.head, narrow ? S.line : 0, chips ? CHIPS : 0, colorWeek ? S.week + (size === "dense" ? 0 : 18) : 0].filter((x) => x > 0);
+  const above = [S.head, narrow ? S.line : 0, stand ? S.rank : 0, chips ? CHIPS : 0, colorWeek ? S.week + (size === "dense" ? 0 : 18) : 0].filter((x) => x > 0);
   const bodyH = Math.max(0, h - S.pad * 2 - above.reduce((a, b) => a + b, 0) - above.length * S.gap);
   const rowsH = (n: number) => (n ? n * (S.row + ROW_GAP) - ROW_GAP : 0);
   const factsH = (n: number) => (n ? n * S.fact : 0);
@@ -184,6 +190,7 @@ export function KidSpot({
         {!narrow && <Tally points={points} streak={streak} stacked />}
       </Pressable>
       {narrow && <StatusLine line={line} />}
+      {stand && <RankLine stand={stand} words={w < 196 ? "none" : narrow ? "name" : "full"} />}
 
       {chips && (
         <p className="spot__chips">

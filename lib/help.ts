@@ -286,7 +286,22 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Give it a name, a picture and what it costs.",
       "With *A grown-up OKs each reward* on, the wall asks for your PIN before stars are spent, so nobody spends a sibling's.",
     ],
-    note: "A *Family goal* is a reward everyone's stars fill together.",
+    note: "A *Family goal* is a reward everyone's stars fill together. Under the price, Harbor says how long it takes each kid to earn at their own pace, and *Quick*, *Small*, *Medium*, *Big* and *Long haul* set a price for you.",
+    go: { href: "/app/store", label: "Open Rewards" },
+  },
+  {
+    id: "ranks",
+    title: "Ranks: what they are, and what a rank brings",
+    group: "kids",
+    icon: Compass,
+    find: "rank ranks level levels xp miles sea miles voyage progress deckhand sailor navigator captain keeper motivation week goal full week perk privilege",
+    steps: [
+      "Every step a kid finishes is a sea mile, a chore is two, and a star you give for something done right is three. Miles add up to a rank, from Deckhand to Keeper of the Light. Stars get spent; miles don't, and nothing takes them away.",
+      "Each kid's rank is on their spot on the wall's Today, with how far the next one is. On their own screen, a tap on their rank opens their voyage.",
+      "To choose what a rank brings in your house, tap *More*, then *Rewards*, then *Ranks*, and open *What a rank brings*.",
+      "*A goal for the week* counts good days from Monday to Sunday and gives stars when it's made. It has rest days in it on purpose.",
+    ],
+    note: "Nobody is ranked against a brother or sister: a rank is only how far that kid has come. Your phone is told when someone makes a new rank, because your word about it is worth more than the wall's. To leave ranks off the wall, switch off *Show ranks on the wall*.",
     go: { href: "/app/store", label: "Open Rewards" },
   },
   {
@@ -486,7 +501,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     icon: Sailboat,
     find: "today board home screen kids cards spot chores tick check boats race lane tide lighthouse streak days in a row competitive compete everyone schedule right now",
     steps: [
-      "Every kid has their own spot on the wall's *Today*, always in the same place. They tick their chores right on it: nobody has to open their own screen first. A tap on their name still opens it.",
+      "Every kid has their own spot on the wall's *Today*, always in the same place and the same width. They tick their chores right on it: nobody has to open their own screen first. A tap on their name still opens it.",
       "While a routine's time is open, the kids in it get the big card with one step and one button. The others keep their spot beside them. *Schedule* shows the day, *Right now* goes back.",
       "The boats along the top are the kids' own. To leave them out, tap *Settings* on the wall, type your PIN, and set *Boats on Today* to *Off*.",
     ],
@@ -794,8 +809,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       "Tap *More*, then *Settings*, then *Notifications*.",
       "Switch each kind on or off: what kids ask for, routines running late, reminders and more.",
+      "*Good news in one evening summary* holds a new rank, a full week or a lesson done for one push in the evening. Anything that needs you still comes at once.",
     ],
-    note: "On an iPhone, add Harbor to your Home Screen first. iPhones only send notifications to an app that's on the Home Screen.",
+    note: "On an iPhone, add Harbor to your Home Screen first. iPhones only send notifications to an app that's on the Home Screen. Something a kid asked for marks itself read on every phone once anyone answers it.",
     go: { href: "/app/settings", label: "Open Settings" },
   },
   {

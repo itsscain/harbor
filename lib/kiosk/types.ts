@@ -450,7 +450,9 @@ export type KioskSnapshot = {
   medication_logs?: KioskMedLog[];
   /** Skill Levels (§4.4) — earned independence per step. */
   skill_progress?: KioskSkillProgress[];
-  rewards: { child_id: string; points_total: number }[];
+  /** A kid's stars. Since 0103 a row also says their sea miles so far and their usual day of
+   *  stars (lib/voyage.ts); an older server leaves those out. */
+  rewards: { child_id: string; points_total: number; miles?: number; per_day?: number }[];
   calm_tools: KioskCalmTool[];
   house_rules?: KioskHouseRule[];
   events: KioskEvent[];
@@ -575,6 +577,11 @@ export type KioskState = {
   lastSync: string | null;
   /** Points per child (offline-authoritative for display). */
   points: Record<string, number>;
+  /** Sea miles per kid as the server last counted them (lib/kiosk/voyage.ts adds the ticks that
+   *  haven't been sent yet). Missing until a server that counts miles has answered. */
+  miles?: Record<string, number>;
+  /** Each kid's usual day of stars, from the server (0 = not enough days yet). */
+  pace?: Record<string, number>;
   /** Per-child completion for the current day; resets when the date rolls over. */
   progress: Record<string, DayProgress>;
   /** Per-child trusted-ms of the last local "reset today's checkmarks" — cross-device

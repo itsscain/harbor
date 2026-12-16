@@ -238,7 +238,22 @@
     "Broke something on purpose",
     "Help fix it, or clean it up.",
     "Left without telling",
-    "Tell a grown-up where you were."
+    "Tell a grown-up where you were.",
+    "This is your voyage. Every step you finish is a mile.",
+    "A new rank.",
+    "A full week. You kept going.",
+    "Welcome aboard. Every step you finish is a mile.",
+    "Twenty miles. You're a Sailor now.",
+    "Sixty miles. You kept showing up. You're a Lookout now.",
+    "You found your way through a lot of days. You're a Navigator now.",
+    "You did the work when it wasn't fun. You're a Bosun now.",
+    "People can count on you. You're First Mate now.",
+    "You run your own day. You're a Skipper now.",
+    "Eight hundred miles, one step at a time. You're a Captain now.",
+    "You kept going for months. You're a Commodore now.",
+    "Fifteen hundred miles. You're an Admiral now.",
+    "Two thousand miles. You're the Harbor Master now.",
+    "You made it all the way. You keep the light now."
   ],
   "routine": [
     "Bath or shower",

@@ -278,6 +278,9 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
     lastSync: now,
     trustedAt: Date.now(),
     points: { [AVA]: 34, [MILO]: 21, [LEO]: 9 },
+    // Their sea miles (lib/voyage.ts): a Lookout close to Navigator, a Sailor, a Deckhand.
+    miles: { [AVA]: 122, [MILO]: 43, [LEO]: 14 },
+    pace: { [AVA]: 12, [MILO]: 9, [LEO]: 6 },
     progress: empty
       ? {}
       : {
@@ -421,7 +424,10 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, openCount = null, finishCount = 0, approve = false, names = null, choreTitle = null, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false, plan = null, score = null, colors = null }: { /** Milo's school color chart ("1" = this week so far, "2" = today's color is in too). */ colors?: string | null; /** The family's plan ("steady" | "firm") and the day's score ("1" on, "hide" = no number for kids). */ plan?: string | null; score?: string | null; /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; openCount?: number | null; /** &finish=N: the first N kids have finished the routine (their chores are still theirs). */ finishCount?: number; approve?: boolean; names?: string | null; choreTitle?: string | null; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+/** What a real server counts once a tick lands: the kid's miles go up (when the mock has any). */
+const sailed = (miles: Record<string, number> | undefined, id: string, n: number) => (miles && typeof miles[id] === "number" ? { ...miles, [id]: miles[id] + n } : miles);
+
+export function WallPreview({ view, theme, photos, empty, milesFirst = null, ranks = null, perks = false, grounded = false, nowOpen = false, openCount = null, finishCount = 0, approve = false, names = null, choreTitle = null, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false, plan = null, score = null, colors = null }: { milesFirst?: number | null; ranks?: string | null; perks?: boolean; /** Milo's school color chart ("1" = this week so far, "2" = today's color is in too). */ colors?: string | null; /** The family's plan ("steady" | "firm") and the day's score ("1" on, "hide" = no number for kids). */ plan?: string | null; score?: string | null; /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; openCount?: number | null; /** &finish=N: the first N kids have finished the routine (their chores are still theirs). */ finishCount?: number; approve?: boolean; names?: string | null; choreTitle?: string | null; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -442,6 +448,12 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     }
     // ?chore=Recycling — give "Take out the trash" another name (how long words sit on a line).
     if (choreTitle) s = { ...s, snapshot: { ...s.snapshot, chores: (s.snapshot.chores ?? []).map((c) => (c.id === "ch9" ? { ...c, title: choreTitle } : c)) } };
+    // ?miles=128 — the first kid's sea miles (one tick from a new rank at 129) · ?ranks=0 — a
+    // server from before ranks (no miles at all) · ?ranks=off — the family switched ranks off.
+    if (milesFirst != null && s.snapshot.children[0]) s = { ...s, miles: { ...(s.miles ?? {}), [s.snapshot.children[0].id]: milesFirst } };
+    if (ranks === "0") s = { ...s, miles: undefined, pace: undefined };
+    if (ranks === "off") s = { ...s, snapshot: { ...s.snapshot, household: { ...s.snapshot.household, settings: { ...((s.snapshot.household.settings ?? {}) as Record<string, unknown>), voyage: { on: false } } } } };
+    if (perks) s = { ...s, snapshot: { ...s.snapshot, household: { ...s.snapshot.household, settings: { ...((s.snapshot.household.settings ?? {}) as Record<string, unknown>), voyage: { perks: { navigator: "Pick Friday's movie", bosun: "Stay up 15 minutes later on Saturdays", mate: "Choose a dinner" } } } } } };
     // ?approve=1 — "Make bed" needs a grown-up's OK (the PIN, with what it's for).
     if (approve) s = { ...s, snapshot: { ...s.snapshot, chores: (s.snapshot.chores ?? []).map((c) => (c.id === "ch3" ? { ...c, requires_approval: true } : c)) } };
     // ?focus=1 — ADHD support is on for every kid · ?zero=1 — nobody has begun ("Let's go").
@@ -633,6 +645,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
             ...s,
             progress: { ...s.progress, [memberId]: { date: dayKey(0), completed: [...day, chore.id] } },
             points: { ...s.points, [memberId]: (s.points[memberId] ?? 0) + chore.points },
+            miles: sailed(s.miles, memberId, 2),
           };
         }),
       completeChore: (childId: string, chore: { id: string; points: number }) =>
@@ -642,6 +655,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
             ...s,
             progress: { ...s.progress, [childId]: { date: dayKey(0), completed: [...day, chore.id] } },
             points: { ...s.points, [childId]: (s.points[childId] ?? 0) + chore.points },
+            miles: sailed(s.miles, childId, 2),
           };
         }),
       completeStep: (childId: string, st: { id: string; reward_points: number }) =>
@@ -651,6 +665,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
             ...s,
             progress: { ...s.progress, [childId]: { date: dayKey(0), completed: [...day, st.id] } },
             points: { ...s.points, [childId]: (s.points[childId] ?? 0) + st.reward_points },
+            miles: sailed(s.miles, childId, 1),
           };
         }),
       completePersonStep: (personId: string, st: { id: string }) =>

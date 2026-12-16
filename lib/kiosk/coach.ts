@@ -12,6 +12,7 @@
 // "coach"), so it is always the warm Harbor voice. `node scripts/check-coach.mjs` checks that.
 
 import { SLIP_FIX_DEFAULT, SLIP_STARTERS } from "@/lib/slips";
+import { RANKS } from "@/lib/voyage";
 
 export type AgeBand = "little" | "middle" | "big";
 
@@ -167,6 +168,15 @@ export const BIN_SOONER = "Make everything right and it comes back sooner.";
 export const BIN_BACK = "It is back.";
 export const SLIP_LINES: string[] = [SLIP_NEW, SLIP_OPEN, ...SLIP_FIXED, SLIP_ALL_FIXED, SLIP_NOT_YET, SLIP_HOLD, SLIP_GOOD_DAY, BIN_IN, BIN_SOONER, BIN_BACK];
 
+// ── The voyage (lib/voyage.ts): a kid's rank. What's said names what they DID. ──────────────
+/** Their voyage page opens. */
+export const VOYAGE_OPEN = "This is your voyage. Every step you finish is a mile.";
+/** A new rank, before the rank's own line. */
+export const RANK_UP = "A new rank.";
+/** A full week: the family's goal of good days is made. */
+export const WEEK_MADE = "A full week. You kept going.";
+export const VOYAGE_LINES: string[] = [VOYAGE_OPEN, RANK_UP, WEEK_MADE, ...RANKS.map((r) => r.said)];
+
 export const COACH_LINES: string[] = [
   ...new Set([
   ...Object.values(KID_INTRO_LINES),
@@ -187,6 +197,7 @@ export const COACH_LINES: string[] = [
   // (The starter slips and what makes each right: a family that keeps them hears Harbor's voice.)
   ...SLIP_STARTERS.flatMap((x) => [x.title, x.fix]),
   SLIP_FIX_DEFAULT,
+  ...VOYAGE_LINES,
   ]),
 ];
 

@@ -157,6 +157,9 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
             timeOff={{ on: true, stars: 50, kind: "minutes", amount: 60 }}
             kids={KIDS}
             familyStars={64}
+            step={2}
+            voyage={{ on: true, perks: { navigator: "Pick Friday's movie", bosun: "Stay up 15 minutes later on Saturdays" }, week: { on: true, days: 5, stars: null } }}
+            kidsVoyage={Object.fromEntries(KIDS.map((k, i) => [k.id, { miles: [122, 43, 14][i] ?? 0, perDay: [12, 9, 6][i] ?? 0 }]))}
             goal={{ label: "Family movie night", emoji: "🍕", target: 150, reward: "Pizza and a movie", active: true }}
             rewards={[
               { id: "r1", label: "20 minutes of screen time", emoji: "📺", cost: 15, kind: "screen_time", childId: null, enabled: true },

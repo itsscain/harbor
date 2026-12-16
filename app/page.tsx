@@ -212,7 +212,7 @@ export default function Landing() {
               height={1251}
               priority
               sizes="(min-width: 1024px) 700px, 92vw"
-              alt="The Harbor wall's Today screen: the day's plans down the side, a spot for each kid with their chores to tick and their own boat, tonight's dinner and the grocery list."
+              alt="The Harbor wall's Today screen: a spot for each kid across the wall, with their chores to tick, their rank and their own boat. Under them, the day's plans, tonight's dinner and the grocery list."
             />
             <PhoneShot src="phone-today" alt="The Harbor app on a phone, listing what needs a grown-up right now." className="absolute -bottom-12 -right-2 w-[24%] sm:-right-3" />
           </div>

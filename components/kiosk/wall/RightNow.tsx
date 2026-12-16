@@ -30,6 +30,9 @@ import { answerClock, finishClock, markStarted, startKey, useFocusClocks, useSta
 import { FOCUS_BACK, FOCUS_ONTIME, FOCUS_PLAN, FOCUS_STILL, pickLine } from "@/lib/kiosk/coach";
 import { FocusKeep, FocusStart } from "../focus/FocusStart";
 import { ColorWeek, kidColorWeek } from "../slips/ColorWeek";
+import { RankLine } from "../voyage/RankMark";
+import { kidMiles, voyageOf } from "@/lib/kiosk/voyage";
+import { MILES, standing } from "@/lib/voyage";
 import { lanePlaces, markKey, spotDay, tideGone, type SpotTodo } from "@/lib/kiosk/crew";
 import type { KidBoats } from "./kidBoats";
 import { ChoreLine } from "./KidSpot";
@@ -155,16 +158,16 @@ export function RightNow({
       {mixed ? (
         <div className="now-rows" data-many={lines.length > 1 || undefined}>
           {lines.map((ids, li) => {
-            // How wide the cards in this row are, counted in cards (a spot is about three fifths of
-            // one; beside three cards it gets a little more, or it's too narrow to read).
+            // Everyone's column is the same width, a card or a spot: a kid's place on the wall
+            // never changes size when their routine opens or ends (a narrower spot beside the cards
+            // read as squeezed: asked for 2026-12-15).
             const cards = ids.filter(onBoard).length;
-            const share = cards >= 3 ? SPOT_SHARE_TIGHT : SPOT_SHARE;
-            const across = cards + (ids.length - cards) * share;
+            const across = ids.length;
             return (
               <div
                 key={ids[0]}
                 className="now-grid"
-                style={{ "--cols": ids.map((id) => `minmax(0, ${onBoard(id) ? 1 : share}fr)`).join(" "), flexGrow: cards > 0 ? 1 : ROW_OF_SPOTS } as CSSProperties}
+                style={{ "--cols": ids.map(() => "minmax(0, 1fr)").join(" "), flexGrow: cards > 0 ? 1 : ROW_OF_SPOTS } as CSSProperties}
               >
                 {ids.map((id, k) => {
                   const i = li * perRow + k;
@@ -200,10 +203,7 @@ export function RightNow({
   );
 }
 
-/** A spot beside the cards is this much of a card's width; a row of nothing but spots is this
- *  much of a row of cards' height. */
-const SPOT_SHARE = 0.62;
-const SPOT_SHARE_TIGHT = 0.74;
+/** A row of nothing but spots (a big family's second row) is this much of a row of cards' height. */
 const ROW_OF_SPOTS = 0.7;
 
 /* ── Time you can see ─────────────────────────────────────────────────────── */
@@ -358,6 +358,9 @@ function KidCard({
   const colorWeek = colors?.chart.board ? colors : null;
   // (Four cards across: no room for the week beside the name, so it takes the line under it.)
   const weekBelow = narrow && !dense;
+  // Their rank on the voyage (lib/voyage.ts). A step just ticked counts at once.
+  const known = voyageOf(state).on ? kidMiles(state, child.id) : null;
+  const stand = known == null ? null : standing(known + (pending && !saved.includes(pending.id) ? MILES.step : 0));
   const allTicks = useSubTicks(today);
   // ADHD support (lib/kiosk/focus.ts): this kid's step is timed, and the bell calls them back.
   const focus = focusOn(child);
@@ -488,6 +491,8 @@ function KidCard({
         </span>
       </div>
       {colorWeek && weekBelow && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={16} letters={false} className="-mt-1.5 shrink-0 self-start pl-[72px]" />}
+      {/* their rank: every step ticked here is a mile, so the meter moves as they go */}
+      {stand && <RankLine stand={stand} words={dense ? "name" : "full"} className={cn("-my-1.5 px-0.5", dense && "now-rank--dense")} />}
 
       {/* the one thing */}
       <div ref={stageRef} className="now-stage relative min-h-0 flex-1">

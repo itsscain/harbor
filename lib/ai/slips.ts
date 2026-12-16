@@ -243,9 +243,9 @@ Read these as a whole and say what to try.`;
 // note about nobody. Each step says what the API answered, so "the helper doesn't work" becomes
 // "the key was refused" or "the account has no credit" without anyone pasting a key anywhere.
 
-export type CoachCheckStep = { step: "key" | "model" | "hello" | "coach"; ok: boolean; ms: number; note: string; detail?: CoachDetail };
+export type CoachCheckStep = { step: "key" | "model" | "hello" | "coach" | "weeks"; ok: boolean; ms: number; note: string; detail?: CoachDetail };
 
-export async function checkCoach(rawKey: string): Promise<{ ok: boolean; model: string; steps: CoachCheckStep[] }> {
+export async function checkCoach(rawKey: string, deep = false): Promise<{ ok: boolean; model: string; steps: CoachCheckStep[] }> {
   const steps: CoachCheckStep[] = [];
   const key = tidyKey(rawKey);
   const shape = [`${key.length} characters`, key.startsWith("sk-ant-") ? "starts as a Claude key does" : "does NOT start like a Claude API key (sk-ant-…)", rawKey !== key ? "had spaces, a line break or quotes around it (tidied)" : "no stray characters", /\s/.test(key) ? "has a space or line break INSIDE it" : ""].filter(Boolean).join(" · ");
@@ -256,7 +256,8 @@ export async function checkCoach(rawKey: string): Promise<{ ok: boolean; model: 
   const timed = async (step: CoachCheckStep["step"], run: () => Promise<string>) => {
     const t = Date.now();
     try {
-      steps.push({ step, ok: true, ms: Date.now() - t, note: await run() });
+      const note = await run();
+      steps.push({ step, ok: true, ms: Date.now() - t, note });
       return true;
     } catch (e) {
       steps.push({ step, ok: false, ms: Date.now() - t, note: "failed", detail: detailOf(e) });
@@ -285,6 +286,22 @@ export async function checkCoach(rawKey: string): Promise<{ ok: boolean; model: 
     });
     if (r.ok) steps.push({ step: "coach", ok: true, ms: Date.now() - t, note: `label "${r.data.label}" · fix "${r.data.fix}" · ${r.data.level} · ${r.data.next.length} next step(s)` });
     else steps.push({ step: "coach", ok: false, ms: Date.now() - t, note: r.error, detail: r.detail });
+  }
+  // 4. (deep) The longer ask: two made-up weeks read as a whole.
+  if (hello && deep) {
+    const t = Date.now();
+    const slip = (when: string, part: string, label: string, fixed: boolean): CoachSlip => ({ label, level: "small", when, part, fixed, note: null });
+    const r = await planFromSlips(key, {
+      kid: { age: 8, todayCount: 0, plan: [] },
+      routines: [{ name: "School morning", when: "6:45 AM to 7:30 AM", steps: [{ label: "Get dressed", minutes: null }, { label: "Pack backpack", minutes: null }, { label: "Shoes on", minutes: null }] }],
+      days: 14,
+      goodDays: 8,
+      countedDays: 12,
+      bin: [],
+      slips: [slip("Mon, Dec 7 7:20 AM", "morning", "Backpack left unpacked", true), slip("Wed, Dec 9 7:25 AM", "morning", "Backpack left unpacked", false), slip("Thu, Dec 10 7:22 AM", "morning", "Shoes not on at leaving time", true), slip("Mon, Dec 14 7:24 AM", "morning", "Backpack left unpacked", true)],
+    });
+    if (r.ok) steps.push({ step: "weeks", ok: true, ms: Date.now() - t, note: `${r.data.patterns.length} pattern(s) · ${r.data.next.length} next step(s) · summary "${r.data.summary.slice(0, 120)}"` });
+    else steps.push({ step: "weeks", ok: false, ms: Date.now() - t, note: r.error, detail: r.detail });
   }
   return { ok: steps.every((s) => s.ok), model: COACH_MODEL, steps };
 }

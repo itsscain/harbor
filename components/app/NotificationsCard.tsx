@@ -212,6 +212,22 @@ export function NotificationsCard({
 
         <div className="mt-4 rounded-xl border border-line px-3.5">
           <Toggle
+            checked={prefs.summary.enabled}
+            onChange={(v) => change({ ...prefs, summary: { ...prefs.summary, enabled: v } })}
+            label="Good news in one evening summary"
+            hint="A new rank, a full week, a lesson done: one push in the evening that names them, in place of one for each. They show in Notifications as they happen. Anything that needs you still comes at once."
+            className="py-1"
+          />
+          {prefs.summary.enabled && (
+            <label className="block pb-3 text-sm text-fg-muted">
+              Send it at
+              <Input type="time" value={prefs.summary.at} onChange={(e) => change({ ...prefs, summary: { ...prefs.summary, at: e.target.value } })} className="mt-1 max-w-[9.5rem]" />
+            </label>
+          )}
+        </div>
+
+        <div className="mt-4 rounded-xl border border-line px-3.5">
+          <Toggle
             checked={prefs.quietHours.enabled}
             onChange={(v) => change({ ...prefs, quietHours: { ...prefs.quietHours, enabled: v } })}
             label="Quiet overnight"

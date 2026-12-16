@@ -27,6 +27,39 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16e",
+    when: "December 16",
+    headline: "Ranks, and more room for each kid",
+    items: [
+      {
+        title: "Every kid has a rank that only goes up",
+        body: "Every step a kid finishes is a sea mile, a chore is two, and a star you give for something done right is three. Miles add up to a rank, from Deckhand to Keeper of the Light. Stars still get spent in the store; miles don't, and nothing takes them away. Each kid's rank is on their spot on the wall with how far the next one is, and the wall says so once when someone makes a new one. Your kids start with the miles they've already earned.",
+        guide: "ranks",
+      },
+      {
+        title: "You choose what a rank brings",
+        body: "A later bedtime on Fridays, picking the movie, a job they're now trusted with. It's optional. There's also a goal for the week: five good days, Monday to Sunday, with rest days built in. To change either, or to leave ranks off the wall, open Rewards, then Ranks.",
+        href: "/app/store",
+        hrefLabel: "Open Rewards",
+      },
+      {
+        title: "A price now says how long it takes",
+        body: "Rewards shows what each price means in days of that kid's usual stars, on your phone and on the wall's store shelf (\"120 more · about 3 days\"). When you add a reward, Quick, Small, Medium, Big and Long haul set a fair price for you.",
+        guide: "reward",
+      },
+      {
+        title: "Three kids get the whole width of Today",
+        body: "With three or four kids, each one's spot is now a full column of the wall, the same width as their card during a routine, and the day's schedule sits in a band underneath. A kid whose routine isn't open no longer gets a narrower spot.",
+        guide: "today-board",
+      },
+      {
+        title: "Calmer notifications",
+        body: "The morning is one message, not two. A push that's no longer news (a kid stuck on a step four hours ago) isn't delivered late. Something a kid asked for marks itself read on every phone once anyone answers. And you can have good news held for one evening summary: Settings, then Notifications.",
+        guide: "alerts",
+      },
+    ],
+  },
+  {
     id: "2026-12-16d",
     when: "December 16",
     headline: "Today is the kids' board",

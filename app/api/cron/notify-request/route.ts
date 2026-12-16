@@ -57,6 +57,8 @@ async function handle(req: Request) {
       title: `${name} is stuck on a step`,
       body: `${name} has been on ${summary}. The wall has rung three times.`,
       route: "/app#needs-you",
+      // (Answered on anyone's phone or at the wall, it's marked read for everyone: 0104.)
+      ref: `request:${r.id}`,
     });
     return Response.json({ ok: true, notified: true });
   }
@@ -72,6 +74,7 @@ async function handle(req: Request) {
       ? `${name} got through the whole day while grounded. Lift the grounding?`
       : `${name} would like ${summary}. Tap to approve or say not now.`,
     route: "/app#needs-you",
+    ref: `request:${r.id}`,
   });
 
   return Response.json({ ok: true, notified: true });

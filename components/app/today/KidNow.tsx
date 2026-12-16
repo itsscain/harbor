@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useOptimistic, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Check, ChevronDown, ChevronRight, MessageSquare, Star, Ticket, Wind } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Compass, MessageSquare, Star, Ticket, Wind } from "lucide-react";
 import { MiniAvatar } from "@/components/ui/Chips";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { useQuickAdd } from "@/components/app/quick/QuickAdd";
@@ -129,6 +129,14 @@ function KidNow({ kid, slipKit, open, onToggle }: { kid: TodayKid; slipKit?: Sli
 
       {open && (
         <div className="row-settle max-w-xl space-y-2 px-4 pb-4 pt-0.5">
+          {kid.rank && (
+            <p className="flex items-center gap-1.5 px-0.5 text-sm text-fg-muted">
+              <Compass className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+              <span className="truncate">
+                <span className="font-semibold text-fg">{kid.rank.name}</span> · {kid.rank.next}
+              </span>
+            </p>
+          )}
           <QuickStars kidId={kid.id} kidName={kid.name} optimistic={addStars} />
           <div className={cn("grid gap-2", slipKit ? "grid-cols-4" : "grid-cols-3")}>
             <QuickButton icon={MessageSquare} onClick={() => quick.open("note", kid.id)} label={`Send ${kid.name} a note`}>

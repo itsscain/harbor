@@ -24,7 +24,39 @@ export type NotifPrefs = {
   categories: Record<NotifCategory, boolean>;
   quietHours: { enabled: boolean; start: string; end: string; allowCritical: boolean };
   detailLevel: DetailLevel;
+  /** One summary in the evening in place of a push for each of the good-news kinds
+   *  (SUMMARY_KINDS): they still land in the app at once, and the phone is told once, at `at`. */
+  summary: { enabled: boolean; at: string };
 };
+
+/** The kinds that can wait for the evening summary: good news nobody has to act on. Anything
+ *  that needs a grown-up (an ask, a slip, a dose, a late routine, an event coming up) never waits. */
+export const SUMMARY_KINDS: NotifCategory[] = ["moments", "learning"];
+export const SUMMARY_AT_DEFAULT = "19:30";
+
+/** How long a push is still news, in seconds. Past that the push service drops it: a phone that
+ *  was off for the afternoon doesn't wake up to "stuck on a step" from four hours ago. (The
+ *  record in the app is kept either way.) */
+export const CATEGORY_TTL: Record<NotifCategory, number> = {
+  distress: 60 * 60,
+  approvals: 3 * 60 * 60,
+  grownups: 2 * 60 * 60,
+  slips: 6 * 60 * 60,
+  routines: 25 * 60,
+  moments: 12 * 60 * 60,
+  learning: 12 * 60 * 60,
+  medication: 60 * 60,
+  messages: 12 * 60 * 60,
+  events: 2 * 60 * 60,
+  briefing: 5 * 60 * 60,
+  digest: 24 * 60 * 60,
+};
+
+/** How hard the push service should try to wake the phone: at once for a child who needs you,
+ *  with the phone's next wake-up for the summaries. */
+export function urgencyOf(tier: number): "high" | "normal" | "low" {
+  return tier <= 1 ? "high" : tier <= 3 ? "normal" : "low";
+}
 
 /** Urgency tier per category (lower = more urgent). Tier 1 = "your child needs you". */
 export const CATEGORY_TIER: Record<NotifCategory, number> = {
@@ -64,12 +96,12 @@ export const CATEGORY_DESC: Record<NotifCategory, string> = {
   grownups: "Someone you look after is past a routine's time with steps left. Also when they finish it.",
   slips: "A slip is logged by someone else, a kid makes one right, a thing is due back from the bin, or it was a good day.",
   routines: "A child finishes their day, a window closes unfinished, or (with ADHD support) they're stuck on a step.",
-  moments: "Streaks, big wins, and points milestones.",
+  moments: "A new rank, a full week of good days, and other wins.",
   learning: "A lesson you assigned is done, the daily goal is hit, or a unit is finished.",
   medication: "A dose is coming up, or was missed.",
   messages: "A note posted to the wall for you.",
-  events: "A heads-up before a calendar event.",
-  briefing: "A short morning rundown of everyone's day.",
+  events: "A heads-up before a calendar event. (With the morning summary off, also what's on today.)",
+  briefing: "One message in the morning: what's on today and the routines waiting.",
   digest: "A gentle weekly recap of patterns and wins.",
 };
 
@@ -118,13 +150,14 @@ export const DEFAULT_PREFS: NotifPrefs = {
   },
   quietHours: { enabled: false, start: "21:00", end: "07:00", allowCritical: true },
   detailLevel: "full",
+  summary: { enabled: false, at: SUMMARY_AT_DEFAULT },
 };
 
 const CATS: NotifCategory[] = CATEGORY_ORDER;
 
 /** Merge stored prefs over the defaults, tolerating partial/legacy shapes. */
 export function mergePrefs(raw: unknown): NotifPrefs {
-  const r = (raw ?? {}) as Partial<NotifPrefs> & { categories?: Partial<Record<NotifCategory, boolean>>; quietHours?: Partial<NotifPrefs["quietHours"]> };
+  const r = (raw ?? {}) as Partial<NotifPrefs> & { categories?: Partial<Record<NotifCategory, boolean>>; quietHours?: Partial<NotifPrefs["quietHours"]>; summary?: Partial<NotifPrefs["summary"]> };
   const categories = { ...DEFAULT_PREFS.categories };
   // A kind of notification added after someone saved their choices is on by default — unless they
   // had switched everything else off ("Only when a child needs you"): they asked for quiet.
@@ -137,9 +170,11 @@ export function mergePrefs(raw: unknown): NotifPrefs {
   }
   const qh: Partial<NotifPrefs["quietHours"]> = r.quietHours ?? {};
   const detail: DetailLevel = r.detailLevel === "names" || r.detailLevel === "discreet" ? r.detailLevel : "full";
+  const sum: Partial<NotifPrefs["summary"]> = r.summary ?? {};
   return {
     categories,
     detailLevel: detail,
+    summary: { enabled: sum.enabled === true, at: typeof sum.at === "string" && /^\d{2}:\d{2}$/.test(sum.at) ? sum.at : SUMMARY_AT_DEFAULT },
     quietHours: {
       enabled: qh.enabled === true,
       start: typeof qh.start === "string" && /^\d{2}:\d{2}$/.test(qh.start) ? qh.start : DEFAULT_PREFS.quietHours.start,
@@ -192,6 +227,8 @@ export function decide(prefs: NotifPrefs, category: NotifCategory, tz: string): 
   }
   if (prefs.categories[category] === false) return "skip";
   if (withinQuietHours(prefs.quietHours, tz)) return "record"; // hold the push; keep the record + badge
+  // Good news waits for the evening summary when that's what they chose (the record is kept now).
+  if (prefs.summary.enabled && SUMMARY_KINDS.includes(category)) return "record";
   return "push";
 }
 

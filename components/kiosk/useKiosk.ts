@@ -302,7 +302,13 @@ export function useKiosk() {
   // parent-initiated code path (pair) and the Lantern's device-initiated claim (adopt).
   const applyPairResult = useCallback(async (res: PairResult) => {
     const points: Record<string, number> = {};
-    for (const rw of res.snapshot.rewards) points[rw.child_id] = rw.points_total;
+    const miles: Record<string, number> = {};
+    const pace: Record<string, number> = {};
+    for (const rw of res.snapshot.rewards) {
+      points[rw.child_id] = rw.points_total;
+      if (typeof rw.miles === "number") miles[rw.child_id] = rw.miles;
+      if (typeof rw.per_day === "number") pace[rw.child_id] = rw.per_day;
+    }
     const fresh: KioskState = {
       deviceSecret: res.device_secret,
       householdId: res.household_id,
@@ -314,6 +320,8 @@ export function useKiosk() {
       pinHash: res.snapshot.household.parent_pin_hash ?? null,
       lastSync: res.snapshot.server_time ?? null,
       points,
+      miles,
+      pace,
       progress: {},
       outbox: [],
     };

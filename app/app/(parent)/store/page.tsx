@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { RewardsView, type Reward, type FamilyGoal } from "@/components/app/store/RewardsView";
 import { rewardsNeedOk } from "@/lib/rewards";
 import { readTimeOff } from "@/lib/kiosk/grounding";
+import { readVoyage } from "@/lib/voyage";
+import { loadKidsVoyage, loadStepWorth } from "@/lib/voyage-load";
 
 export const metadata = { title: "Rewards" };
 export const dynamic = "force-dynamic";
@@ -18,6 +20,9 @@ export default async function StorePage() {
     supabase.from("children").select("id, name, avatar, photo_url, color").eq("household_id", household.id).is("deleted_at", null).order("sort_order"),
   ]);
   const kidIds = (kids ?? []).map((k) => k.id);
+  // Each kid's rank and their usual day of stars (what a price means in days), and what a
+  // finished step earns in this house.
+  const [voy, step] = await Promise.all([loadKidsVoyage(supabase, household.id), loadStepWorth(supabase, household.id)]);
   const { data: balances } = kidIds.length ? await supabase.from("rewards").select("points_total").in("child_id", kidIds) : { data: [] as { points_total: number }[] };
 
   const g = ((household.settings ?? {}) as Record<string, unknown>).family_goal as
@@ -47,6 +52,9 @@ export default async function StorePage() {
         familyStars={(balances ?? []).reduce((n, b) => n + (b.points_total ?? 0), 0)}
         needOk={rewardsNeedOk(household.settings, (kids ?? []).length)}
         timeOff={readTimeOff(household.settings)}
+        voyage={readVoyage(household.settings)}
+        kidsVoyage={voy}
+        step={step}
       />
     </>
   );

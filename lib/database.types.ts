@@ -2361,6 +2361,7 @@ export type Database = {
           household_id: string
           id: string
           parent_id: string
+          ref: string | null
           route: string | null
           status: string
           tier: number
@@ -2375,6 +2376,7 @@ export type Database = {
           household_id: string
           id?: string
           parent_id: string
+          ref?: string | null
           route?: string | null
           status?: string
           tier?: number
@@ -2389,6 +2391,7 @@ export type Database = {
           household_id?: string
           id?: string
           parent_id?: string
+          ref?: string | null
           route?: string | null
           status?: string
           tier?: number
@@ -4087,6 +4090,30 @@ export type Database = {
       }
       slip_good_day: {
         Args: { p_child: string; p_day: string; p_stars: number }
+        Returns: boolean
+      }
+      notifications_age_out: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      kid_miles: {
+        Args: { p_child: string }
+        Returns: number
+      }
+      kid_star_pace: {
+        Args: { p_child: string }
+        Returns: number
+      }
+      reward_miles: {
+        Args: { p_delta: number; p_step: string; p_chore: string; p_store: string; p_reason: string }
+        Returns: number
+      }
+      rpc_kids_voyage: {
+        Args: { p_household: string }
+        Returns: { child_id: string; miles: number; per_day: number }[]
+      }
+      voyage_week_bonus: {
+        Args: { p_child: string; p_monday: string; p_stars: number }
         Returns: boolean
       }
       slips_left_undone: {

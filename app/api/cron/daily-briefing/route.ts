@@ -42,20 +42,17 @@ export async function GET(req: Request) {
 
     // 1) The morning summary ("briefing" category).
     if (!(await sentWithin(admin, hh.id, "briefing", 18))) {
-      const evPhrase =
-        todays.length === 0
-          ? "Nothing on the calendar today"
-          : `${todays.length} ${todays.length === 1 ? "event" : "events"} today`;
-      const first = timed[0];
-      const firstPhrase = first
-        ? ` — first up, ${first.title} at ${formatTimeInTz(new Date(first.starts_at), tz)}`
-        : "";
-      const routinePhrase = (routineCount ?? 0) > 0 ? `. ${routineCount} routines are ready on the wall.` : ".";
+      // One message for the morning: what's on today, by name and time, then the routines.
+      // (It used to be two pushes a second apart: this one and the calendar's.)
+      const named = [...todays.filter((e) => e.all_day), ...timed].slice(0, 3).map((e) => (e.all_day ? e.title : `${e.title} at ${formatTimeInTz(new Date(e.starts_at), tz)}`));
+      const more = todays.length > named.length ? `, and ${todays.length - named.length} more` : "";
+      const evPhrase = todays.length === 0 ? "Nothing on the calendar today." : `Today: ${named.join(", ")}${more}.`;
+      const routinePhrase = (routineCount ?? 0) > 0 ? ` ${routineCount} ${routineCount === 1 ? "routine is" : "routines are"} ready on the wall.` : "";
       await notify({
         householdId: hh.id,
         category: "briefing",
         title: "Good morning from Harbor",
-        body: `${evPhrase}${firstPhrase}${routinePhrase}`,
+        body: `${evPhrase}${routinePhrase}`,
         route: "/app",
       });
       briefings++;
@@ -74,6 +71,8 @@ export async function GET(req: Request) {
         title: `Today: ${todays.length} on the calendar`,
         body: `${list}${more}`,
         route: "/app/calendar",
+        // The morning summary already says what's on: this one is for someone who has it off.
+        onlyIf: (prefs) => prefs.categories.briefing === false,
       });
       eventPings++;
     }

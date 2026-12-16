@@ -17,6 +17,9 @@ import { spanWords, TIME_OFF_DEFAULT, type TimeOffSetting } from "@/lib/kiosk/gr
 import { cn } from "@/lib/cn";
 import { Pic } from "@/components/ui/Pic";
 import { EmptyMark } from "@/components/ui/EmptyState";
+import { RanksCard } from "./Ranks";
+import { SIZE_HINT, SIZE_NAME, daysFor, paceWords, priceFor, readVoyage, rewardSize, type RewardSize, type VoyageSettings } from "@/lib/voyage";
+import type { KidVoyage } from "@/lib/voyage-load";
 
 export type Reward = { id: string; label: string; emoji: string | null; cost: number; kind: string; childId: string | null; enabled: boolean };
 export type FamilyGoal = { label: string; emoji: string | null; target: number; reward: string | null; active: boolean } | null;
@@ -30,6 +33,9 @@ export function RewardsView({
   familyStars,
   needOk = false,
   timeOff = TIME_OFF_DEFAULT,
+  voyage = readVoyage(null),
+  kidsVoyage = {},
+  step = 1,
 }: {
   rewards: Reward[];
   kids: ChipChild[];
@@ -39,6 +45,11 @@ export function RewardsView({
   needOk?: boolean;
   /** Stars for time off a grounding. */
   timeOff?: TimeOffSetting;
+  /** Ranks: the family's choices, and where each kid stands (their miles, their usual day of stars). */
+  voyage?: VoyageSettings;
+  kidsVoyage?: Record<string, KidVoyage>;
+  /** What a finished step earns in this house. */
+  step?: number;
 }) {
   const { run, pending } = useQuickAction();
   const [ok, setOk] = useState(needOk);
@@ -50,6 +61,10 @@ export function RewardsView({
   const shown = rewards.filter((r) => !gone.includes(r.id));
   const nameOf = (id: string | null) => (id ? (kids.find((k) => k.id === id)?.name ?? "One kid") : "All kids");
   const pct = goal ? Math.min(100, Math.round((familyStars / Math.max(1, goal.target)) * 100)) : 0;
+  // What a price means in days: each kid's usual day of stars, and the family's middle one.
+  const paces = kids.map((k) => ({ id: k.id, name: k.name.split(" ")[0], perDay: kidsVoyage[k.id]?.perDay ?? 0 })).filter((p) => p.perDay > 0);
+  const familyPace = paces.length ? [...paces].sort((a, b) => a.perDay - b.perDay)[Math.floor((paces.length - 1) / 2)].perDay : 0;
+  const paceOf = (r: Reward) => paceWords(daysFor(r.cost, r.childId ? (kidsVoyage[r.childId]?.perDay ?? 0) : familyPace));
 
   return (
     <>
@@ -77,6 +92,11 @@ export function RewardsView({
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
         </button>
+      </section>
+
+      <section className="mb-7">
+        <h2 className="mb-2 text-title text-fg">Ranks</h2>
+        <RanksCard kids={kids.map((k) => ({ id: k.id, name: k.name, miles: kidsVoyage[k.id]?.miles ?? null }))} voyage={voyage} step={step} />
       </section>
 
       <section className="mb-3">
@@ -141,6 +161,7 @@ export function RewardsView({
                     <span className="block truncate text-sm text-fg-muted">
                       {nameOf(r.childId)}
                       {r.kind !== "reward" && ` · ${KIND_LABEL[r.kind] ?? r.kind}`}
+                      {paceOf(r) && ` · ${paceOf(r)}`}
                     </span>
                   </span>
                   <span className="shrink-0 text-sm font-bold text-beacon">★ {r.cost}</span>
@@ -153,7 +174,7 @@ export function RewardsView({
       </section>
 
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? "Add a reward" : "Edit reward"}>
-        {editing && <RewardForm key={editing === "new" ? "new" : editing.id} reward={editing === "new" ? null : editing} kids={kids} onDelete={hide} />}
+        {editing && <RewardForm key={editing === "new" ? "new" : editing.id} reward={editing === "new" ? null : editing} kids={kids} paces={paces} familyPace={familyPace} onDelete={hide} />}
       </Sheet>
       <Sheet open={goalOpen} onClose={() => setGoalOpen(false)} title="Family goal" description="A shared reward — everyone's stars fill it together, on the wall's home screen.">
         <GoalForm goal={goal} />
@@ -165,11 +186,18 @@ export function RewardsView({
   );
 }
 
-function RewardForm({ reward, kids, onDelete }: { reward: Reward | null; kids: ChipChild[]; onDelete: (id: string) => void }) {
+/** Sizes a store is usually built from, as days of a kid's usual stars. */
+const SIZE_DAYS: Record<RewardSize, number> = { quick: 1, small: 3, medium: 9, big: 25, long: 75 };
+const SIZES: RewardSize[] = ["quick", "small", "medium", "big", "long"];
+
+function RewardForm({ reward, kids, paces, familyPace, onDelete }: { reward: Reward | null; kids: ChipChild[]; paces: { id: string; name: string; perDay: number }[]; familyPace: number; onDelete: (id: string) => void }) {
   const close = useSheetClose();
   const { run, pending } = useQuickAction();
   const [enabled, setEnabled] = useState(reward?.enabled ?? true);
   const [kind, setKind] = useState(reward?.kind ?? "reward");
+  // A new reward starts at about three of their days (a price means little until it's said in days).
+  const [cost, setCost] = useState(reward?.cost ?? (familyPace > 0 ? priceFor(SIZE_DAYS.small, familyPace) : 20));
+  const size = rewardSize(daysFor(cost, familyPace));
   return (
     <ActionForm action={saveReward.bind(null, reward?.id ?? null)} className="space-y-5">
       <div className="flex items-end gap-3">
@@ -179,7 +207,22 @@ function RewardForm({ reward, kids, onDelete }: { reward: Reward | null; kids: C
         </Field>
       </div>
       <Field label={kind === "goal" ? "Stars to save up" : "Costs"}>
-        <Stepper name="cost_points" defaultValue={reward?.cost ?? 20} max={10000} presets={[10, 20, 50, 100]} suffix="★" label="Stars" />
+        <Stepper name="cost_points" value={cost} onChange={setCost} max={10000} presets={familyPace > 0 ? undefined : [10, 20, 50, 100]} suffix="★" label="Stars" />
+        {familyPace > 0 && (
+          <div className="mt-3 space-y-2.5">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Set the price by how long it should take">
+              {SIZES.map((s) => (
+                <button key={s} type="button" aria-pressed={size === s} onClick={() => setCost(priceFor(SIZE_DAYS[s], familyPace))} className={cn("inline-flex min-h-11 items-center rounded-full border px-4 text-[15px] font-semibold transition active:scale-[0.97]", size === s ? "border-accent bg-accent/15 text-fg" : "border-line-strong bg-surface text-fg-muted hover:border-accent/50 hover:text-fg")}>
+                  {SIZE_NAME[s]}
+                </button>
+              ))}
+            </div>
+            <p className="text-sm leading-relaxed text-fg-muted" aria-live="polite">
+              {paces.map((p) => `${p.name}: ${paceWords(daysFor(cost, p.perDay))}`).join(" · ")}
+              {size ? `. ${SIZE_HINT[size]}` : ""}
+            </p>
+          </div>
+        )}
       </Field>
       {kids.length > 0 && (
         <Field label="For">

@@ -2016,6 +2016,22 @@ html[data-motion] .tour__tap::after { animation: none; }
 .spot__name { display: flex; min-width: 0; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 21px; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; color: var(--k-text); }
 .spot[data-size="dense"] .spot__name { font-size: 18px; }
 .spot[data-size="roomy"] .spot__name { font-size: 25px; }
+/* A kid's rank on one line: its mark, its name, a meter for this stretch, what's left
+   (components/kiosk/voyage/RankMark.tsx). It wears the color of what it sits on. */
+.rank-line { display: flex; height: 20px; min-width: 0; flex: none; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; line-height: 20px; white-space: nowrap; color: var(--tone-ink, var(--k-text)); }
+.rank-line__mark { width: 17px; height: 17px; flex: none; }
+.rank-line__name { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.rank-line__bar { display: block; height: 7px; min-width: 26px; flex: 1 1 0; overflow: hidden; border-radius: 9999px; background: color-mix(in srgb, var(--tone, var(--k-water)) 16%, var(--k-tide-track)); }
+.rank-line__bar > span { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: inherit; background: color-mix(in srgb, var(--tone, var(--k-water)) 78%, var(--k-text)); }
+.rank-line__left { flex: none; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k-mute); }
+.spot[data-size="dense"] .rank-line { height: 18px; gap: 5px; font-size: 14px; line-height: 18px; }
+.spot[data-size="dense"] .rank-line__mark { width: 15px; height: 15px; }
+.spot[data-size="roomy"] .rank-line { height: 22px; font-size: 16px; line-height: 22px; }
+.spot[data-size="roomy"] .rank-line__mark { width: 18px; height: 18px; }
+.spot[data-size="roomy"] .rank-line__left { font-size: 15px; }
+.now-card > .rank-line { flex: none; }
+.now-rank--dense { height: 18px; font-size: 14px; }
+.rank-chip { display: inline-flex; min-width: 0; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; line-height: 1; color: var(--tone-ink, var(--k-text)); }
 .spot__line { display: flex; height: 20px; min-width: 0; flex: none; gap: 5px; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 20px; white-space: nowrap; color: var(--k-mute); }
 .spot[data-size="roomy"] .spot__line { height: 22px; font-size: 16px; line-height: 22px; }
 .spot__line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -2075,6 +2091,23 @@ html[data-motion] .tour__tap::after { animation: none; }
 /* TODAY between routines: the day down the side, every kid's spot beside it, the house underneath. */
 .today { display: grid; height: 100%; min-height: 0; gap: 16px; padding: 12px 20px 20px; grid-template-columns: minmax(0, var(--agenda, 36fr)) minmax(0, var(--crew, 64fr)); grid-template-rows: minmax(0, 1fr) auto; }
 .today__crew { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 14px; }
+/* Three or four kids: every kid gets a full column of the wall, and the day, the family and the
+   house sit in one band under them (TodayView: STACK_FROM / STACK_TO). */
+.today[data-stack] { --band: 236px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--band); }
+.today[data-stack] > .crew-grid { gap: 16px; }
+.today__band { display: grid; min-width: 0; min-height: 0; gap: 16px; grid-template-columns: minmax(0, 54fr) minmax(0, 46fr); grid-template-rows: minmax(0, 1fr); }
+.today__band[data-side] { grid-template-columns: minmax(0, 43fr) minmax(0, 21fr) minmax(0, 36fr); }
+.today__band > .crew-side { display: flex; min-height: 0; flex-direction: column; gap: 10px; }
+.today__band > .crew-side > li { display: flex; min-height: 0; flex: 1 1 0; }
+.today__band > .crew-side > li > * { min-height: 0; }
+.today__band > .crew-side > li.crew-team { flex-direction: column; }
+.today__band > .crew-side .line-clamp-2 { -webkit-line-clamp: 1; }
+.today__band > .crew-side[data-many] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+.house-quad { display: grid; min-width: 0; min-height: 0; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.house-quad > .house-tile { min-height: 0; padding: 8px 10px; gap: 9px; border-radius: 22px; }
+.house-quad .house-tile__mark { width: 36px; height: 36px; border-radius: 13px; }
+@media (max-height: 760px) { .today[data-stack] { --band: 196px; } }
+@media (min-height: 960px) { .today[data-stack] { --band: 248px; } }
 .today__crew > .now-rest { gap: 14px; }
 .crew-grid { display: grid; min-height: 0; flex: 1 1 0; gap: 14px; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
 .crew-adults > li { min-height: 62px; }
@@ -2089,6 +2122,10 @@ html[data-motion] .tour__tap::after { animation: none; }
 .crew-team__count > i { font-style: normal; color: var(--k-mute); }
 @media (orientation: portrait) {
   .today { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.25fr) auto; }
+  .today[data-stack] { grid-template-rows: minmax(0, 1fr) auto; }
+  .today__band, .today__band[data-side] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 212px auto; }
+  .today__band > .crew-side { grid-column: 1 / -1; grid-row: 2; flex-direction: row; }
+  .today__band > .crew-side > li { min-height: 62px; }
   .crew-grid { grid-template-columns: repeat(min(var(--cols, 3), 3), minmax(0, 1fr)); }
 }
 /* The board while a routine is open: every kid in the family's order. The ones whose routine is
@@ -2992,3 +3029,76 @@ html[data-motion="still"] .confetti-bit { display: none; }
   .confetti-bit, .touch-water, .step-out { display: none; }
   .calm-sea__tide { transform: translate3d(0, 66%, 0); }
 }
+
+/* ── The voyage: a kid's rank page (components/kiosk/voyage/VoyageView.tsx) ─────────────────────
+   Everything on it is something the kid did. It wears their color (--tone, set by KidScreen). */
+.voyage { display: grid; width: 100%; max-width: 1140px; align-items: start; gap: 18px; margin: auto; grid-template-columns: minmax(0, 1fr); }
+.voyage__col { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+@media (min-width: 940px) and (orientation: landscape) {
+  .voyage { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; }
+}
+.voyage-card, .voyage-now { display: flex; min-width: 0; flex-direction: column; gap: 12px; border-radius: 26px; background: var(--k-panel); padding: 18px 20px; box-shadow: inset 0 0 0 1px var(--k-line-soft), var(--k-shadow); }
+.voyage-card__h { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--k-text); }
+.voyage-now { gap: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 17%, var(--k-panel)), var(--k-panel) 72%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 30%, var(--k-line-soft)), var(--k-shadow); }
+.voyage-now__top { display: flex; min-width: 0; align-items: center; gap: 16px; }
+.voyage-now__mark { display: grid; width: 76px; height: 76px; flex: none; place-items: center; border-radius: 9999px; background: color-mix(in srgb, var(--tone) 22%, var(--k-panel)); color: color-mix(in srgb, var(--tone) 78%, var(--k-text)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 40%, transparent); }
+.voyage-now__brings { border-radius: 16px; background: color-mix(in srgb, var(--tone) 10%, var(--k-raise)); padding: 10px 14px; text-align: center; font-size: 17px; font-weight: 500; line-height: 1.3; color: var(--k-text); }
+.voyage-now__brings b { font-weight: 700; }
+/* The stretch they're on: this rank's mark, the water between, the next rank's mark, and their
+   own boat as far along as they are. */
+.voyage-leg { display: flex; align-items: flex-end; gap: 10px; padding-top: 50px; }
+.voyage-leg__end { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 9999px; background: color-mix(in srgb, var(--tone) 22%, var(--k-panel)); color: color-mix(in srgb, var(--tone) 78%, var(--k-text)); }
+.voyage-leg__end[data-next] { background: var(--k-raise); color: var(--k-mute); box-shadow: inset 0 0 0 1.5px var(--k-line); }
+.voyage-leg__sea { position: relative; display: block; height: 14px; min-width: 0; flex: 1 1 0; margin-bottom: 12px; border-radius: 9999px; background: var(--k-tide-track); }
+.voyage-leg__done { position: absolute; inset: 0; display: block; transform-origin: left; border-radius: inherit; background: color-mix(in srgb, var(--tone) 80%, var(--k-text)); }
+.voyage-leg__boat { position: absolute; bottom: 3px; transform: translateX(-50%); pointer-events: none; transition: left 900ms var(--ease-tide); }
+/* What moves the boat. */
+.voyage-earn { display: grid; margin: 0; padding: 0; list-style: none; gap: 2px 22px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .voyage-earn { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.voyage-earn > li { display: flex; min-height: 38px; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; line-height: 1.25; color: var(--k-text); }
+.voyage-earn > li > svg { color: color-mix(in srgb, var(--tone) 72%, var(--k-text)); }
+.voyage-earn > li > b { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--k-mute); }
+/* This week's good days: a filled dot is a good day, a ring is today, the rest are just days. */
+.voyage-week { display: grid; margin: 0; padding: 0; list-style: none; gap: 8px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.voyage-week > li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.voyage-week > li > span { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 9999px; background: var(--k-raise); color: var(--k-panel); box-shadow: inset 0 0 0 1.5px var(--k-line); }
+.voyage-week > li[data-state="good"] > span { background: var(--k-good); box-shadow: none; }
+.voyage-week > li[data-state="today"] > span { box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--tone) 72%, var(--k-text)); }
+.voyage-week > li[data-state="ahead"] > span, .voyage-week > li[data-state="none"] > span { background: transparent; }
+.voyage-week > li > small { font-size: 14px; font-weight: 700; color: var(--k-mute); }
+/* The whole ladder: a route of ranks, the ones reached in their color. */
+.voyage-chart { min-height: 0; }
+.voyage-ranks { display: flex; margin: 0; padding: 0; list-style: none; flex-direction: column; }
+.voyage-ranks > li { position: relative; display: flex; min-height: 50px; align-items: center; gap: 14px; border-radius: 16px; padding: 5px 10px 5px 6px; color: var(--k-mute); }
+.voyage-ranks > li + li::before { content: ""; position: absolute; left: 24px; top: -6px; width: 2px; height: 12px; border-radius: 2px; background: var(--k-line); }
+.voyage-ranks > li[data-reached] + li[data-reached]::before { background: color-mix(in srgb, var(--tone) 62%, var(--k-line)); }
+.voyage-ranks__node { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 9999px; background: var(--k-raise); color: var(--k-mute); box-shadow: inset 0 0 0 1.5px var(--k-line); }
+.voyage-ranks > li[data-reached] .voyage-ranks__node { background: color-mix(in srgb, var(--tone) 24%, var(--k-panel)); color: color-mix(in srgb, var(--tone) 80%, var(--k-text)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 44%, transparent); }
+.voyage-ranks > li[data-here] { background: color-mix(in srgb, var(--tone) 13%, var(--k-raise)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 34%, transparent); }
+.voyage-ranks > li[data-here] .voyage-ranks__node { background: color-mix(in srgb, var(--tone) 84%, var(--k-text)); color: var(--k-bg); box-shadow: none; }
+.voyage-ranks__name { display: flex; min-width: 0; align-items: baseline; gap: 8px; font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.2; }
+.voyage-ranks > li[data-reached] .voyage-ranks__name { color: var(--k-text); }
+.voyage-ranks__name em { flex: none; font-family: var(--font-sans); font-size: 14px; font-style: normal; font-weight: 700; color: color-mix(in srgb, var(--tone) 72%, var(--k-text)); }
+.voyage-ranks__perk { display: block; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; color: var(--k-mute); }
+.voyage-ranks__at { flex: none; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The rank pill in a kid's top row: the mark always, the name when there's room. */
+.kid-rank { color: color-mix(in srgb, var(--tone, var(--k-water)) 70%, var(--k-text)); }
+.kid-rank__name { font-family: var(--font-display); font-size: 17px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 1100px) { .kid-rank__name { display: none; } .kid-rank { width: 48px; justify-content: center; padding-inline: 0 !important; } }
+
+/* ── A new rank, said once (components/kiosk/voyage/RankUp.tsx) ──────────────────────────────────
+   A card that rises at the top of the wall and leaves by itself. One slow pass of light across
+   it (the lighthouse), once; nothing flashes, and with Movement turned down there's no light. */
+@keyframes rank-up-beam { from { opacity: 0; transform: translateX(-70%); } 25% { opacity: 1; } to { opacity: 0; transform: translateX(70%); } }
+.rank-up { position: fixed; inset-inline: 0; top: max(18px, env(safe-area-inset-top)); z-index: 60; display: flex; justify-content: center; padding: 0 20px; pointer-events: none; }
+.rank-up__card { position: relative; display: flex; max-width: min(92vw, 660px); align-items: center; gap: 20px; overflow: hidden; border-radius: 30px; background: var(--k-panel); padding: 16px 28px 16px 18px; color: var(--k-text); pointer-events: auto; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 52%, transparent), 0 34px 70px -30px color-mix(in srgb, var(--tone) 70%, #000), var(--k-shadow); animation: wall-pop-in 700ms var(--spring-soft) backwards; }
+.rank-up__card::before { content: ""; position: absolute; inset: -40% -10%; pointer-events: none; background: linear-gradient(100deg, transparent 38%, color-mix(in srgb, var(--k-beacon) 24%, transparent) 50%, transparent 62%); opacity: 0; animation: rank-up-beam 2800ms var(--ease-tide) 600ms 1 both; }
+html[data-motion="gentle"] .rank-up__card::before, html[data-motion="still"] .rank-up__card::before { animation: none; }
+.rank-up__face { position: relative; flex: none; border-radius: 9999px; box-shadow: 0 0 0 3px var(--tone); }
+.rank-up__mark { position: absolute; right: -10px; bottom: -8px; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 9999px; background: var(--k-panel); color: color-mix(in srgb, var(--tone) 78%, var(--k-text)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 55%, transparent); }
+.rank-up__kicker { display: block; font-size: 14px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--tone) 72%, var(--k-text)); }
+.rank-up__title { display: block; font-family: var(--font-display); font-size: 27px; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+.rank-up__said { display: block; margin-top: 3px; font-size: 17px; font-weight: 500; line-height: 1.3; }
+.rank-up__next { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; color: var(--k-mute); }
+.rank-up__next:empty { display: none; }

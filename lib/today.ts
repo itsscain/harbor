@@ -26,6 +26,8 @@ import { dayCost, readPlan, type Consequence, type Plan } from "@/lib/discipline
 import { chartWeek, colorToday, familyUsesColors, readChart, type ChartDay, type DayColor } from "@/lib/color-chart";
 import type { SignalKey } from "@/lib/signal-colors";
 import { coachOn, loadSlipRules } from "@/lib/slips-load";
+import { loadKidsVoyage } from "@/lib/voyage-load";
+import { readVoyage, standing, toNextWords } from "@/lib/voyage";
 
 // The Today screen's view model — "what needs me, how are the kids doing, what's tonight" —
 // computed server-side in the FAMILY time zone (not the server's UTC day, which used to reset
@@ -41,6 +43,9 @@ export type TodayKid = {
   photo_url: string | null;
   color: string | null;
   stars: number;
+  /** Their rank on the voyage (lib/voyage.ts), when the family shows ranks: "Navigator", and
+   *  "77 miles to Bosun". */
+  rank?: { name: string; next: string } | null;
   status: "calm" | "grounded" | null;
   /** Grounded right now (the status shows "calm" first when both apply). */
   grounded: boolean;
@@ -204,7 +209,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
   const kidIds = kids.map((k) => k.id);
   // Slips (0100): the last few days (today's count, what's still to make right), what's in the
   // bin, and the list a grown-up logs from. Counted by lib/slips.ts, as the wall does.
-  const [{ data: slipRows }, { data: binRows }, slipRules, slipCoach, { count: slips14 }, { data: gradeRows }, { data: consRows }, { data: colorRows }] = await Promise.all([
+  const [{ data: slipRows }, { data: binRows }, slipRules, slipCoach, { count: slips14 }, { data: gradeRows }, { data: consRows }, { data: colorRows }, sailed] = await Promise.all([
     supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, level, happened_at, fixed_at, deleted_at").eq("household_id", household.id).is("deleted_at", null).gte("happened_at", new Date(nowMs - (SLIP_OPEN_DAYS + 1) * 86_400_000).toISOString()),
     supabase.from("bin_items").select("id, child_id, name, emoji, reason, ends_at, early_on_fix, started_at, returned_at, returned_how, deleted_at").eq("household_id", household.id).is("deleted_at", null).is("returned_at", null),
     loadSlipRules(supabase, household.id),
@@ -213,6 +218,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     supabase.from("day_grades").select("child_id, day, pct, doing, behavior, done, due, clean, parts, slips, fixed, line, level, stars, final").eq("household_id", household.id).gte("day", dayKeyInTz(new Date(nowMs - 16 * 86_400_000), tz)).order("day"),
     supabase.from("consequences").select("id, child_id, slip_id, kind, stars, back, label, ref_id, rung, day, created_at, undone_at").eq("household_id", household.id).eq("day", todayKey),
     supabase.from("day_colors").select("child_id, day, color").eq("household_id", household.id).gte("day", dayKeyInTz(new Date(nowMs - 8 * 86_400_000), tz)),
+    readVoyage(household.settings).on ? loadKidsVoyage(supabase, household.id) : Promise.resolve({} as Awaited<ReturnType<typeof loadKidsVoyage>>),
   ]);
   const dayColors = (colorRows ?? []) as DayColor[];
   const usesColors = familyUsesColors(kids);
@@ -487,6 +493,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       photo_url: k.photo_url,
       color: k.color,
       stars: pointsBy.get(k.id) ?? 0,
+      rank: sailed[k.id] ? ((s) => ({ name: s.rank.name, next: toNextWords(s) }))(standing(sailed[k.id].miles)) : null,
       status: calmKids.has(k.id) ? "calm" : groundedKids.has(k.id) ? "grounded" : null,
       grounded: groundedKids.has(k.id),
       groundedUntil: groundedUntil.get(k.id) ?? null,

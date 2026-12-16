@@ -52,6 +52,7 @@ import { WallTour, wallTourSteps } from "./tour/WallTour";
 import { wallTourDone, wallTourWaiting } from "@/lib/kiosk/tour";
 import { ASK_HOLDS_MS, askPadOpen, dropWaiting, SETTINGS_ASK, type PinResume, type WaitingAsk } from "@/lib/kiosk/pinAsk";
 import { WaitingAsks } from "./wall/WaitingAsks";
+import { RankUpLayer } from "./voyage/RankUp";
 import { useFocusWatch } from "./focus/useFocusWatch";
 import { useVoiceHealthReport } from "@/lib/kiosk/voiceHealth";
 
@@ -405,6 +406,8 @@ export function KioskShell({
       {/* Parent Power — House Modes + live command pops from the phone. */}
       <HouseModeLayer settings={settings} ribbon={false} />
       <WallCommandLayer kiosk={kiosk} onStartCalm={() => setCalmOpen(true)} onPop={wakeForPop} />
+      {/* A kid's new rank, said once (it waits while the wall rests or someone is calming down). */}
+      <RankUpLayer kiosk={kiosk} hold={!!rest.shown || anchorActive || calmOpen} quiet={quietNow} />
 
       <div className="relative z-10">
         {/* Clock-suspect flag (§1.2) — calm, parent-facing, never alarming. */}

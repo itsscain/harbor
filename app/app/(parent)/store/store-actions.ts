@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
 import { getMyHousehold } from "@/lib/household";
 import type { Json } from "@/lib/database.types";
+import { PERK_MAX, RANKS, WEEK_DAYS_DEFAULT, readVoyage } from "@/lib/voyage";
 
 // Rewards (what kids spend stars on) + the family goal. Every action RETURNS an honest result;
 // removing a reward is soft (Undo), and switching the family goal off keeps it for next time.
@@ -50,6 +51,34 @@ export async function saveTimeOff(formData: FormData): Promise<StoreResult> {
   if (error) return { ok: false, error: "Couldn't save that. Try again." };
   touch();
   return { ok: true, message: groundedTimeOff.on ? "Saved. It shows on a grounded kid's screen" : "Switched off" };
+}
+
+/** Ranks (lib/voyage.ts): whether the wall shows them, what each rank brings in this family, and
+ *  the week's goal. Kept in households.settings.voyage, which the wall reads from its snapshot. */
+export async function saveVoyage(formData: FormData): Promise<StoreResult> {
+  const { household, supabase } = await ctx();
+  const perks: Record<string, string> = {};
+  for (const r of RANKS) {
+    const p = clip(formData.get(`perk_${r.key}`), PERK_MAX);
+    if (p) perks[r.key] = p;
+  }
+  const weekOn = formData.get("week_on") === "on";
+  const was = readVoyage(household.settings);
+  const voyage = {
+    on: formData.get("on") === "on",
+    perks,
+    week: {
+      on: weekOn,
+      // (Switched off, the fields aren't on the form: what was chosen before is kept.)
+      days: weekOn ? clampInt(formData.get("week_days"), 3, 7, WEEK_DAYS_DEFAULT) : was.week.days,
+      stars: weekOn ? clampInt(formData.get("week_stars"), 0, 500, 0) : was.week.stars,
+    },
+  };
+  const next = { ...((household.settings ?? {}) as Record<string, unknown>), voyage };
+  const { error } = await supabase.from("households").update({ settings: next as Json }).eq("id", household.id);
+  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  touch();
+  return { ok: true, message: voyage.on ? "Ranks saved. The wall shows them" : "Ranks are off on the wall" };
 }
 
 /** "A grown-up OKs each reward": the wall asks for the PIN before stars are spent (lib/rewards.ts). */
