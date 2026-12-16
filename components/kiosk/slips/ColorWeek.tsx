@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { CalendarCheck } from "lucide-react";
 import type { KioskChild, KioskState } from "@/lib/kiosk/types";
 import { serviceDay } from "@/lib/kiosk/time";
-import { chartWeek, colorLabel, colorName, readChart, weekWords, type ChartDay, type ColorChart } from "@/lib/color-chart";
+import { chartWeek, colorLabel, colorName, familyUsesColors, readChart, weekWords, type ChartDay, type ColorChart } from "@/lib/color-chart";
 import { sig } from "@/lib/signal-colors";
 import { cn } from "@/lib/cn";
 
@@ -25,7 +25,7 @@ export function ColorWeek({ week, chart, size = 18, letters = true, className }:
 
 /** A kid's chart and week from the wall's own state, or null when they have no chart. */
 export function kidColorWeek(state: KioskState, child: KioskChild): { chart: ColorChart; week: ChartDay[] } | null {
-  const chart = readChart(child.settings);
+  const chart = readChart(child.settings, familyUsesColors(state.snapshot.children));
   if (!chart.on) return null;
   return { chart, week: chartWeek(state.snapshot.day_colors, child.id, serviceDay(state)) };
 }
@@ -43,7 +43,7 @@ export function ColorStrip({ state, child, i = 2 }: { state: KioskState; child: 
         <CalendarCheck className="h-6 w-6" strokeWidth={2.2} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[16px] font-bold leading-snug text-ktext">My week at school</span>
+        <span className="block truncate text-[16px] font-bold leading-snug text-ktext">My week</span>
         <span className="block truncate text-[14px] font-medium text-kmute">
           {shown?.color ? `Today: ${colorLabel(shown.color)}. ${colorName(mine.chart, shown.color)}` : last?.color ? "Today's color isn't in yet." : "Your colors show here."}
         </span>

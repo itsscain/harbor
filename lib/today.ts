@@ -23,7 +23,7 @@ import { groundingInForce, untilWords } from "@/lib/kiosk/grounding";
 import { SLIP_OPEN_DAYS, SLIP_WINDOW_DAYS, binOf, binWordsShort, goodDayMinute, openSlips, readSlipSettings, slipsAllowed, slipsOn, tallyDay, type BinItem, type Slip } from "@/lib/slips";
 import { countDay, gradeDay, kidScore, lineFor, readScore, scoreOn, type DayGradeRow, type DayLevel, type DayRow, type Grade, type ScoreSettings } from "@/lib/grade";
 import { dayCost, readPlan, type Consequence, type Plan } from "@/lib/discipline";
-import { chartWeek, colorToday, readChart, type ChartDay, type DayColor } from "@/lib/color-chart";
+import { chartWeek, colorToday, familyUsesColors, readChart, type ChartDay, type DayColor } from "@/lib/color-chart";
 import type { SignalKey } from "@/lib/signal-colors";
 import { coachOn, loadSlipRules } from "@/lib/slips-load";
 
@@ -215,6 +215,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     supabase.from("day_colors").select("child_id, day, color").eq("household_id", household.id).gte("day", dayKeyInTz(new Date(nowMs - 8 * 86_400_000), tz)),
   ]);
   const dayColors = (colorRows ?? []) as DayColor[];
+  const usesColors = familyUsesColors(kids);
   // The day's score: a grown-up's switch, or on by itself while the family is using slips.
   const usingSlips = (slips14 ?? 0) > 0;
   const scoring = readScore(settings);
@@ -507,7 +508,7 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       })(),
       score,
       chart: (() => {
-        const chart = readChart(k.settings);
+        const chart = readChart(k.settings, usesColors);
         return chart.on ? { colors: chart.colors.map((x) => ({ key: x.key, name: x.name })), today: colorToday(dayColors, k.id, todayKey), week: chartWeek(dayColors, k.id, todayKey) } : null;
       })(),
       routine,

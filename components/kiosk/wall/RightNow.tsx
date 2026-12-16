@@ -53,6 +53,7 @@ export function RightNow({
   board,
   filter,
   right,
+  rest,
   onOpenChild,
 }: {
   kiosk: Kiosk;
@@ -61,6 +62,9 @@ export function RightNow({
   filter: string | null;
   /** The "Right now | Schedule" switch. */
   right?: ReactNode;
+  /** The kids with nothing open this minute, as short rows under the cards: every kid is always
+   *  on Today, whether or not it's their routine's time. */
+  rest?: ReactNode;
   onOpenChild: (childId: string) => void;
 }) {
   const state = kiosk.state as KioskState;
@@ -122,6 +126,7 @@ export function RightNow({
             dense={n > 4}
             narrow={n >= 4}
             solo={n === 1}
+            roomy={n <= 2}
             kiosk={kiosk}
             today={today}
             row={r}
@@ -132,6 +137,7 @@ export function RightNow({
           />
         ))}
       </div>
+      {rest && <div className="shrink-0">{rest}</div>}
     </section>
   );
 }
@@ -211,6 +217,7 @@ function KidCard({
   dense,
   narrow,
   solo,
+  roomy,
   kiosk,
   today,
   row,
@@ -224,6 +231,8 @@ function KidCard({
   /** Four kids or more: no room for every little part at once. */
   narrow: boolean;
   solo: boolean;
+  /** One or two cards: room for the week of colors beside the name, with the days' letters. */
+  roomy: boolean;
   kiosk: Kiosk;
   today: string;
   row: Row;
@@ -355,10 +364,11 @@ function KidCard({
               <span className="whitespace-nowrap tabular-nums">
                 {doneCount} of {total}
               </span>
-              {colorWeek && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={dense ? 11 : 13} letters={false} className="ml-1.5" />}
+              {colorWeek && !roomy && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={dense ? 12 : 17} letters={false} className="ml-1.5" />}
             </span>
           </span>
         </Pressable>
+        {colorWeek && roomy && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={22} className="mr-2 shrink-0" />}
         <span className="flex shrink-0 items-center gap-1.5 text-kbeacon">
           <Star className={cn("fill-current", dense ? "h-4 w-4" : "h-5 w-5")} />
           <Rolling value={points} className={cn("font-display font-bold", dense ? "text-[17px]" : "text-[20px]")} />

@@ -701,16 +701,21 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   report from school with a reward AT HOME is the daily report card, the best-supported thing here; the
   classroom clip chart itself is not tested — so a color can GIVE stars and never takes any, and Harbor
   adds no consequence for a hard color): a kid's own setting `children.settings.colorChart {on, board,
-  colors [{key, name, stars}]}` (`readChart`; the school's own names; `board` = show the week under
-  their name on the wall's Today, on unless switched off) + **`day_colors`** (one row per kid and day:
+  colors [{key, name, stars}]}` (`readChart(settings, familyUses)`; the school's own names; `board` =
+  show the week under their name on the wall's Today, on unless switched off). **Once ONE kid's chart is
+  switched on, every kid has one by default** (`familyUsesColors`: pass it to `readChart` everywhere),
+  until it's switched off for a kid; it works as a family's own "color of the day" as well as a school's + **`day_colors`** (one row per kid and day:
   `color` key, `stars` already given for that day; RLS: the family reads and writes). The phone sets it:
-  Today → the kid's row → *School color today* (`SchoolColorRow`: one tap, tap again to clear) or any
+  Today → the kid's row → *Color today* (`SchoolColorRow`: one tap, tap again to clear) or any
   school day on the kid's Slips tab (`ColorChartCard`, which also has the chart's setup);
   `setDayColor` settles stars by the DIFFERENCE through `rpc_parent_adjust_points` (so changing a color
   never gives twice) and says a star-earning color on the wall like any praise. The wall only shows it:
   the snapshot carries `day_colors` (15 days, COMPLETE list), `chartWeek` = Monday to Friday (the week
   just ended, at the weekend), drawn by `slips/ColorWeek.tsx` (`ColorWeek` under the kid's row in
   TodayView and on their Right-now card when `board`; `ColorStrip` = the band on their own screen).
+  **Every kid is always on Today**: `nowBoard` only holds the kids whose routine is open this minute,
+  so TodayView hands `RightNow` the rest as `rest` (`.now-rest`: a `MemberRow` each under the cards).
+  Never let a kid drop off the Today screen because their routine's time has passed.
   Previews: `/dev/wall?view=child|today&colors=1|2`, `/dev/kid?tab=slips`, `/dev/today`.
 - **The Harbor voice heals itself (2026-12-14)** — `lib/kiosk/voice.ts`: a spoken line tries the tablet's
   saved copy (IndexedDB `harbor-voice`), then the shared library (`/voice-manifest.json` → `/voice/*.wav`,

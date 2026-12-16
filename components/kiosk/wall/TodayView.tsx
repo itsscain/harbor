@@ -152,12 +152,24 @@ export function TodayView({
     />
   ) : null;
   if (board && mode === "now") {
+    // Every kid is on Today. The ones whose routine is open get the big card; the rest are a
+    // short row each underneath (their day so far, their stars, their week of colors).
+    const resting = members.filter((m) => m.kind === "child" && !board.kids.some((k) => k.child.id === m.id));
     return (
       <RightNow
         kiosk={kiosk}
         board={board}
         filter={filter}
         right={toggle}
+        rest={
+          resting.length > 0 && kiosk.state ? (
+            <ul className="now-rest" style={{ "--n": Math.min(4, resting.length) } as CSSProperties}>
+              {resting.map((m, i) => (
+                <MemberRow key={m.id} member={m} state={kiosk.state!} next={null} tight={resting.length > 3} dim={!!filter && filter !== m.id} focus={false} i={i} onOpen={() => onOpenMember(m)} />
+              ))}
+            </ul>
+          ) : null
+        }
         onOpenChild={(id) => {
           const m = byId.get(id);
           if (m) onOpenMember(m);

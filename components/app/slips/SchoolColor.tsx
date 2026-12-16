@@ -70,11 +70,11 @@ export function SchoolColorRow({ kidId, kidName, chart }: { kidId: string; kidNa
   return (
     <div className="rounded-xl bg-surface-2/60 px-3.5 py-3">
       <div className="mb-2.5 flex items-center justify-between gap-3">
-        <p className="text-[15px] font-semibold text-fg">School color today</p>
+        <p className="text-[15px] font-semibold text-fg">Color today</p>
         <WeekDots week={chart.week.map((d) => (d.today ? { ...d, color: today } : d))} />
       </div>
       <ColorButtons colors={chart.colors} value={today} disabled={pending} onPick={pick} />
-      <p className="mt-2 text-[13px] leading-snug text-fg-muted">{said ? `${colorLabel(said.key)}: ${said.name}. Tap it again to clear.` : `Tap the color ${kidName} came home on.`}</p>
+      <p className="mt-2 text-[13px] leading-snug text-fg-muted">{said ? `${colorLabel(said.key)}: ${said.name}. Tap it again to clear.` : `Tap the color ${kidName} came home on, or the one you give their day.`}</p>
     </div>
   );
 }
@@ -91,7 +91,7 @@ export function ColorChartCard({ kid, chart, rows, todayKey }: { kid: { id: stri
   return (
     <section className="divide-y divide-line rounded-2xl border border-line bg-surface">
       <div className="p-4">
-        <Toggle checked={chart.on} onChange={(on) => save({ on }, { on: !on })} label="Keep a school color chart" hint={`For a school that sends a color home each day. Record it in one tap on Today, and ${kid.name} sees their week on the wall.`} />
+        <Toggle checked={chart.on} onChange={(on) => save({ on }, { on: !on })} label="Keep a color chart" hint={`For a school that sends a color home each day, or a color you give their day yourself. One tap on Today, and ${kid.name} sees their week on the wall.`} />
       </div>
       {chart.on && (
         <>
@@ -128,7 +128,7 @@ export function ColorChartCard({ kid, chart, rows, todayKey }: { kid: { id: stri
         </>
       )}
       {day && (
-        <Sheet open onClose={() => setDay(null)} title={`${day.name}'s color`} description={`The color ${kid.name} came home on.`}>
+        <Sheet open onClose={() => setDay(null)} title={`${day.name}'s color`} description={`The color ${kid.name} came home on, or the one you give that day.`}>
           <div className="space-y-4">
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
               {chart.colors.map((c) => (
@@ -174,7 +174,7 @@ function ChartSetup({ kid, chart, onClose }: { kid: { id: string; name: string }
   const set = (key: SignalKey, patch: Partial<(typeof draft)[number]>) => setDraft((d) => d.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const used = draft.filter((d) => d.on);
   return (
-    <Sheet open onClose={onClose} title={`${kid.name}'s color chart`} description="Switch on the colors the school uses, best first, and name each the way the school does.">
+    <Sheet open onClose={onClose} title={`${kid.name}'s color chart`} description="Switch on the colors you use, best first, and name each the way the school does.">
       <div className="space-y-4">
         <ul className="space-y-2.5">
           {draft.map((d) => (

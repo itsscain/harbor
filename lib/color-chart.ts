@@ -46,9 +46,17 @@ export type ColorChart = {
   board: boolean;
 };
 
+/** A family is using color charts once a grown-up has switched one on for any kid. From then on
+ *  EVERY kid has a week of colors by default (so the whole family reads the same way on Today),
+ *  until it's switched off for one who doesn't need it. */
+export function familyUsesColors(children: { settings?: unknown }[] | undefined): boolean {
+  return (children ?? []).some((c) => ((((c.settings ?? {}) as Record<string, unknown>).colorChart ?? {}) as Record<string, unknown>).on === true);
+}
+
 /** children.settings → the chart, made safe. A chart nobody has set up yet has all seven colors
- *  with their usual names, and gives no stars. */
-export function readChart(childSettings: unknown): ColorChart {
+ *  with their usual names, and gives no stars. `familyUses`: the family keeps charts
+ *  (familyUsesColors), so a kid nobody has decided about has one too. */
+export function readChart(childSettings: unknown, familyUses = false): ColorChart {
   const c = (((childSettings ?? {}) as Record<string, unknown>).colorChart ?? {}) as Record<string, unknown>;
   const byKey = new Map<SignalKey, ChartColor>();
   if (Array.isArray(c.colors)) {
@@ -61,7 +69,7 @@ export function readChart(childSettings: unknown): ColorChart {
     }
   }
   const colors = byKey.size ? CHART_PALETTE.filter((p) => byKey.has(p.key)).map((p) => byKey.get(p.key)!) : CHART_PALETTE.map((p) => ({ key: p.key, name: p.name, stars: 0 }));
-  return { on: c.on === true, colors, board: c.board !== false };
+  return { on: c.on === true || (c.on !== false && familyUses), colors, board: c.board !== false };
 }
 
 /** What's stored. */

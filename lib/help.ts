@@ -393,17 +393,17 @@ export const HELP_TOPICS: HelpTopic[] = [
   },
   {
     id: "school-colors",
-    title: "Record the color they came home from school on",
+    title: "Give each day a color (a school chart, or your own)",
     group: "kids",
     icon: Palette,
     find: "school color chart clip chart green yellow red blue purple pink orange behavior chart teacher folder daily report came home week dots kindergarten",
     steps: [
-      "Tap *Family*, pick the kid, then *Slips*. Switch on *Keep a school color chart*.",
+      "Tap *Family*, pick the kid, then *Slips*. Switch on *Keep a color chart*.",
       "Tap *The colors on the chart*. Switch on the colors their school uses, name each the way the school does, then tap *Save the chart*.",
-      "Each school day: on *Today*, tap the kid, then tap the color under *School color today*. Tap it again to clear it.",
+      "Each day: on *Today*, tap the kid, then tap the color under *Color today*. Tap it again to clear it.",
       "To fix another day, tap it under *This week* or *Last week* on their Slips page.",
     ],
-    note: "They see their week as five dots on their own screen, and under their name on the wall's Today unless you switch off *Show the week on the wall's Today*. The number beside a color is the stars it gives at home. A color only ever gives: nothing is taken for a hard day at school.",
+    note: "Once one kid has a chart, every kid has one, so the whole family reads the same way: switch it off for a kid who doesn't need it. Each kid's week is five dots under their name on the wall's Today, and on their own screen. The number beside a color is the stars it gives at home. A color only ever gives: nothing is taken for a hard day.",
     go: { href: "/app", label: "Open Today" },
   },
   {

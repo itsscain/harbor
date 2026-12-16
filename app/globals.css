@@ -1975,6 +1975,11 @@ html[data-motion] .tour__tap::after { animation: none; }
 .now-card--dense .now-timer { position: absolute; bottom: -8px; left: 50%; margin: 0; min-height: 34px; padding: 0 12px; font-size: 14px; transform: translateX(-50%); }
 .now-card--dense .now-timer::after { content: ""; position: absolute; inset: -8px; }
 .now-card--dense .now-choice { min-height: 58px; font-size: 15px; }
+/* The kids with nothing open this minute: a short row each under the cards, so every kid is
+   always on Today. */
+.now-rest { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 12px; }
+.now-rest > li { max-height: none; border-radius: 22px; padding: 6px 8px; background: var(--k-panel); box-shadow: inset 0 0 0 1px var(--k-line-soft); }
+@media (orientation: portrait) { .now-rest { grid-template-columns: repeat(min(var(--n, 1), 2), minmax(0, 1fr)); } }
 /* Everything on the stage is sized from the stage, so one kid or eight both fit. */
 .now-stage { container: now-stage / size; }
 .now-step { display: flex; height: 100%; flex-direction: column; gap: 2.5cqh; }

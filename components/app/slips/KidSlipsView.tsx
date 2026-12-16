@@ -274,7 +274,7 @@ export function KidSlipsView({ data }: { data: KidSlipsData }) {
       )}
 
       {/* ── The school color chart ── */}
-      <Title>School color chart</Title>
+      <Title>Color chart</Title>
       <ColorChartCard kid={{ id: kid.id, name }} chart={data.chart} rows={data.dayColors} todayKey={data.todayKey} />
 
       {/* ── Keeps slipping: a cue, not another slip ── */}

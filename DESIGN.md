@@ -178,8 +178,8 @@ reads as unfinished.
   `lib/discipline.ts` say is supported.
 - **A school color chart:** a kid's week is five dots, Monday to Friday, in the school's own
   colors: today wears a ring, a day nobody has set is an empty ring, a day still to come is faint.
-  It sits under their name on Today (the family's choice) and as a band on their own screen that
-  says what today's color is called. Setting a day is one tap on a round button of that color.
+  It sits under their name on Today (on for every kid once the family keeps a chart for one) and
+  as a band on their own screen that says what today's color is called. Setting a day is one tap on a round button of that color.
   A hard color is shown exactly like a good one: no warning, no words about it. Say about it only
   what `lib/color-chart.ts` says is supported.
 - **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More. Today is

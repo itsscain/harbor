@@ -27,6 +27,22 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16c",
+    when: "December 16",
+    headline: "Every kid on Today, with their week",
+    items: [
+      {
+        title: "Every kid is always on Today",
+        body: "While a routine's time is open, the wall's Today showed only the kids in it, so a kid whose bedtime routine had ended dropped off the screen. Now those kids stay, as a short row under the cards: their day so far, their stars and their week of colors.",
+      },
+      {
+        title: "A week of colors under every kid",
+        body: "Once one kid has a color chart, every kid has one by default, and each kid's week shows under their name on the wall's Today. Switch it off for a kid who doesn't need it on their Slips page.",
+        guide: "school-colors",
+      },
+    ],
+  },
+  {
     id: "2026-12-16b",
     when: "December 16",
     headline: "Colors for slips and school",
@@ -38,7 +54,7 @@ export const RELEASES: Release[] = [
       },
       {
         title: "A school color chart",
-        body: "If a kid's school sends a color home each day, switch on a chart for them (Family, the kid, Slips). On Today it's one tap to record the day's color. They see their week as five dots on their own screen and under their name on the wall's Today. A color can give stars at home, and a hard color takes nothing.",
+        body: "If a kid's school sends a color home each day, or you'd like to give each day a color yourself, switch on a chart for them (Family, the kid, Slips). On Today it's one tap to record the day's color. They see their week as five dots on their own screen and under their name on the wall's Today. A color can give stars at home, and a hard color takes nothing.",
         guide: "school-colors",
       },
     ],
