@@ -490,7 +490,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "While a routine's time is open, the kids in it get the big card with one step and one button. The others keep their spot beside them. *Schedule* shows the day, *Right now* goes back.",
       "The boats along the top are the kids' own. To leave them out, tap *Settings* on the wall, type your PIN, and set *Boats on Today* to *Off*.",
     ],
-    note: "Nobody is ranked. A boat is as far along as that kid's own list, so a short list and a long one sail the same water; boats that are level sit together; and the light comes on when everyone is in. The water is the time that's left. A chore ticked by mistake can be taken back for a few seconds: tap it again.",
+    note: "Nobody is ranked. A boat is as far along as that kid's own list, so a short list and a long one sail the same water; boats that are level sit together; and the light comes on when everyone is in. The water is the time that's left. A chore ticked by mistake can be taken back for a few seconds: tap it again. The small flame beside a kid's stars is how many days in a row they've finished a routine; the bar beside a picture is how close they are to the reward they're saving for.",
   },
   {
     id: "slips-wall",

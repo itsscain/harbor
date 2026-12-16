@@ -176,7 +176,7 @@ export function KidSpot({
         <span className="spot__who">
           <span className="spot__name">
             <span className="truncate">{name}</span>
-            {birthday && <Cake className="h-[18px] w-[18px] shrink-0 text-kbeacon" strokeWidth={2.3} aria-label="Birthday today" />}
+            {birthday && <Cake className="h-[18px] w-[18px] shrink-0" strokeWidth={2.3} style={{ color: "var(--tone-ink)" }} aria-label="Birthday today" />}
           </span>
           {!narrow && <StatusLine line={line} />}
           {narrow && <Tally points={points} streak={streak} />}
