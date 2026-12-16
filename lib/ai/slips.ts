@@ -142,25 +142,49 @@ const kidLine = (k: CoachKid) =>
 
 ${k.plan.length ? `The family's plan for this child (what a slip sets off, the same every time):\n${k.plan.map((l) => `- ${l}`).join("\n")}` : "This family has no plan switched on: a slip is written down and made right, and nothing else happens by itself."}`;
 
-export type CoachFailure = { ok: false; error: string };
+export type CoachFailure = { ok: false; error: string; detail?: CoachDetail };
 
-/** Friendly words for what went wrong. Most specific first. */
+/** What the API (or the code around it) actually said. For the server's log and the self-test
+ *  (/api/cron/ai-check); never shown to a family as is. It never holds the key. */
+export type CoachDetail = { status: number | null; type: string | null; message: string; requestId: string | null };
+
+export function detailOf(e: unknown): CoachDetail {
+  if (e instanceof Anthropic.APIError) return { status: e.status ?? null, type: e.type ?? e.name ?? null, message: String(e.message ?? "").slice(0, 400), requestId: e.requestID ?? null };
+  if (e instanceof Error) return { status: null, type: e.name, message: e.message.slice(0, 400), requestId: null };
+  return { status: null, type: null, message: String(e).slice(0, 400), requestId: null };
+}
+
+/** The key as the server holds it, tidied: a pasted key often brings a space, a line break or
+ *  its quotes along, and any of those is a refused key. */
+export const tidyKey = (raw: string | null | undefined) => (raw ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+
+/** Plain words for what went wrong, most specific first. They name the real cause, because
+ *  "check the key" sends a parent looking in the wrong place when the key is fine. */
 function failure(e: unknown): CoachFailure {
-  if (e instanceof Anthropic.AuthenticationError) return { ok: false, error: "The Claude API key was rejected. Check ANTHROPIC_API_KEY." };
-  if (e instanceof Anthropic.PermissionDeniedError) return { ok: false, error: "That Claude API key isn't allowed to use this model." };
-  if (e instanceof Anthropic.NotFoundError) return { ok: false, error: "That Claude API key can't reach the model Harbor asks for." };
-  if (e instanceof Anthropic.APIConnectionTimeoutError) return { ok: false, error: "Claude took too long to answer. Try again." };
-  if (e instanceof Anthropic.RateLimitError) return { ok: false, error: "Claude is busy right now. Try again in a minute." };
-  if (e instanceof Anthropic.BadRequestError) return { ok: false, error: "Harbor couldn't put that to Claude. Try saying it more simply." };
-  if (e instanceof Anthropic.APIConnectionError) return { ok: false, error: "Couldn't reach Claude. Check the connection and try again." };
-  if (e instanceof Anthropic.APIError) return { ok: false, error: "Claude couldn't finish that just now. Try again." };
-  return { ok: false, error: "That didn't work. Try again." };
+  const detail = detailOf(e);
+  // (The server's log keeps the real answer: Vercel → Logs, "[coach]".)
+  console.error("[coach] ask failed", JSON.stringify(detail));
+  const said = detail.message.toLowerCase();
+  const words = (() => {
+    if (said.includes("credit balance")) return "The Claude account behind Harbor's key has no credit. Add credit in the Claude Console (Billing), then try again.";
+    if (e instanceof Anthropic.AuthenticationError) return "Claude refused the key on Harbor's server (ANTHROPIC_API_KEY). Make a new key in the Claude Console and set it again.";
+    if (e instanceof Anthropic.PermissionDeniedError) return "The key on Harbor's server isn't allowed to use this Claude model.";
+    if (e instanceof Anthropic.NotFoundError) return "The key on Harbor's server can't reach the Claude model Harbor asks for.";
+    if (e instanceof Anthropic.APIConnectionTimeoutError) return "Claude took too long to answer. Try again.";
+    if (e instanceof Anthropic.RateLimitError) return "Claude is busy right now. Try again in a minute.";
+    if (e instanceof Anthropic.BadRequestError) return "Claude didn't accept what Harbor sent. This one is Harbor's to fix, not yours.";
+    if (e instanceof Anthropic.APIConnectionError) return "Couldn't reach Claude. Check the connection and try again.";
+    if (detail.status === 529 || said.includes("overloaded")) return "Claude is overloaded right now. Try again in a minute.";
+    if (e instanceof Anthropic.APIError) return "Claude couldn't finish that just now. Try again.";
+    return "That didn't work. Try again.";
+  })();
+  return { ok: false, error: words, detail };
 }
 
 async function ask<T extends z.ZodType>(key: string, schema: T, prompt: string, effort: "low" | "medium"): Promise<{ ok: true; data: z.infer<T> } | CoachFailure> {
   try {
     // One try inside the route's 60 seconds: a slow answer fails plainly and the parent asks again.
-    const client = new Anthropic({ apiKey: key, timeout: 50_000, maxRetries: 0 });
+    const client = new Anthropic({ apiKey: tidyKey(key), timeout: 50_000, maxRetries: 0 });
     const res = await client.beta.messages.parse({
       model: COACH_MODEL,
       max_tokens: 16000,
@@ -212,4 +236,55 @@ ${lines.join("\n") || "(none logged)"}
 
 Read these as a whole and say what to try.`;
   return ask(key, Plan, prompt, "medium");
+}
+
+// ── The self-test ───────────────────────────────────────────────────────────────────────────
+// What /api/cron/ai-check runs: the same key, model and request the coach uses, on a made-up
+// note about nobody. Each step says what the API answered, so "the helper doesn't work" becomes
+// "the key was refused" or "the account has no credit" without anyone pasting a key anywhere.
+
+export type CoachCheckStep = { step: "key" | "model" | "hello" | "coach"; ok: boolean; ms: number; note: string; detail?: CoachDetail };
+
+export async function checkCoach(rawKey: string): Promise<{ ok: boolean; model: string; steps: CoachCheckStep[] }> {
+  const steps: CoachCheckStep[] = [];
+  const key = tidyKey(rawKey);
+  const shape = [`${key.length} characters`, key.startsWith("sk-ant-") ? "starts as a Claude key does" : "does NOT start like a Claude API key (sk-ant-…)", rawKey !== key ? "had spaces, a line break or quotes around it (tidied)" : "no stray characters", /\s/.test(key) ? "has a space or line break INSIDE it" : ""].filter(Boolean).join(" · ");
+  steps.push({ step: "key", ok: key.length > 20 && !/\s/.test(key), ms: 0, note: key ? shape : "no key on this server" });
+  if (!key) return { ok: false, model: COACH_MODEL, steps };
+
+  const client = new Anthropic({ apiKey: key, timeout: 25_000, maxRetries: 0 });
+  const timed = async (step: CoachCheckStep["step"], run: () => Promise<string>) => {
+    const t = Date.now();
+    try {
+      steps.push({ step, ok: true, ms: Date.now() - t, note: await run() });
+      return true;
+    } catch (e) {
+      steps.push({ step, ok: false, ms: Date.now() - t, note: "failed", detail: detailOf(e) });
+      return false;
+    }
+  };
+
+  // 1. Does the key open the door, and can it see the model?
+  await timed("model", async () => {
+    const m = await client.models.retrieve(COACH_MODEL);
+    return `${m.id} (${m.display_name})`;
+  });
+  // 2. Will the account answer at all (credit, limits)?
+  const hello = await timed("hello", async () => {
+    const r = await client.messages.create({ model: COACH_MODEL, max_tokens: 64, output_config: { effort: "low" }, messages: [{ role: "user", content: "Reply with the one word: ready" }] });
+    const text = r.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim().slice(0, 40);
+    return `answered "${text}" · ${r.usage.input_tokens} in, ${r.usage.output_tokens} out`;
+  });
+  // 3. The coach's own request, start to finish.
+  if (hello) {
+    const t = Date.now();
+    const r = await writeUpSlip(key, {
+      kid: { age: 8, todayCount: 1, plan: [] },
+      routines: [{ name: "Bedtime", when: "7:30 PM to 8:15 PM", steps: [{ label: "Shower", minutes: null }, { label: "Brush teeth", minutes: 2 }, { label: "Pajamas", minutes: null }] }],
+      text: "Took a 25 minute shower and didn't wash. Played with the bath toys the whole time.",
+    });
+    if (r.ok) steps.push({ step: "coach", ok: true, ms: Date.now() - t, note: `label "${r.data.label}" · fix "${r.data.fix}" · ${r.data.level} · ${r.data.next.length} next step(s)` });
+    else steps.push({ step: "coach", ok: false, ms: Date.now() - t, note: r.error, detail: r.detail });
+  }
+  return { ok: steps.every((s) => s.ok), model: COACH_MODEL, steps };
 }

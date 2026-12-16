@@ -54,7 +54,8 @@ export const serverEnv = {
   // The Claude API key behind the slips coach (lib/ai/slips.ts), for every family on this
   // server unless one has set its own. Server-only: it never reaches a browser or a wall.
   get anthropicApiKey() {
-    return process.env.ANTHROPIC_API_KEY ?? "";
+    // (Tidied: a pasted key often brings a space, a line break or its quotes with it.)
+    return (process.env.ANTHROPIC_API_KEY ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
   },
 };
 
