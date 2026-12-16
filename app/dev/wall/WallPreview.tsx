@@ -340,7 +340,7 @@ function asSolo(s: KioskState): KioskState {
   };
 }
 
-function withOpenRoutine(s: KioskState): KioskState {
+function withOpenRoutine(s: KioskState, only: number | null = null, finished = 0): KioskState {
   const clock = (min: number) => {
     const v = utcMsToWallInTz(Date.now() + min * 60_000, TZ).slice(11, 16);
     return v;
@@ -356,12 +356,12 @@ function withOpenRoutine(s: KioskState): KioskState {
     { label: "Shoes on & backpack", icon: "🎒" },
     { label: "Free time!", icon: "🎮", is_fun: true },
   ];
-  const kids = s.snapshot.children;
+  const kids = only ? s.snapshot.children.slice(0, only) : s.snapshot.children;
   const today = dayKey(0);
   const routines = kids.map((c, i) => ({ id: `now-${c.id}`, child_id: c.id, name: "School morning", type: "schedule" as const, active: true, sort_order: 0, start_time: clock(-38), end_time: clock(i === 1 ? 34 : 52), days_of_week: [0, 1, 2, 3, 4, 5, 6] }));
   const steps = kids.flatMap((c) => LIST.map((x, j) => ({ ...base, id: `${c.id}-${j}`, routine_id: `now-${c.id}`, order_index: j, label: x.label, icon: x.icon, hint: x.hint ?? null, kind: x.kind ?? "standard", choice_options: x.choice_options ?? null, substeps: x.substeps ?? null, is_fun: x.is_fun ?? false })));
-  const progress = Object.fromEntries(kids.map((c, i) => [c.id, { date: today, completed: steps.filter((x) => x.routine_id === `now-${c.id}`).slice(0, [3, 5, 1, 7, 4, 2][i % 6]).map((x) => x.id) }]));
-  return { ...s, progress, snapshot: { ...s.snapshot, routines: [...s.snapshot.routines, ...routines] as KioskState["snapshot"]["routines"], steps: [...s.snapshot.steps, ...steps] as KioskState["snapshot"]["steps"] } };
+  const progress = Object.fromEntries(kids.map((c, i) => [c.id, { date: today, completed: steps.filter((x) => x.routine_id === `now-${c.id}`).slice(0, i < finished ? 99 : [3, 5, 1, 7, 4, 2][i % 6]).map((x) => x.id) }]));
+  return { ...s, progress: { ...(only ? s.progress : {}), ...progress }, snapshot: { ...s.snapshot, routines: [...s.snapshot.routines, ...routines] as KioskState["snapshot"]["routines"], steps: [...s.snapshot.steps, ...steps] as KioskState["snapshot"]["steps"] } };
 }
 
 /** ?eight=1 — three more kids. */
@@ -421,7 +421,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false, plan = null, score = null, colors = null }: { /** Milo's school color chart ("1" = this week so far, "2" = today's color is in too). */ colors?: string | null; /** The family's plan ("steady" | "firm") and the day's score ("1" on, "hide" = no number for kids). */ plan?: string | null; score?: string | null; /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, openCount = null, finishCount = 0, approve = false, names = null, choreTitle = null, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false, plan = null, score = null, colors = null }: { /** Milo's school color chart ("1" = this week so far, "2" = today's color is in too). */ colors?: string | null; /** The family's plan ("steady" | "firm") and the day's score ("1" on, "hide" = no number for kids). */ plan?: string | null; score?: string | null; /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; openCount?: number | null; /** &finish=N: the first N kids have finished the routine (their chores are still theirs). */ finishCount?: number; approve?: boolean; names?: string | null; choreTitle?: string | null; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -434,7 +434,16 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (photos) s = { ...s, deviceSecret: s.deviceSecret || "dev", snapshot: { ...s.snapshot, photos: album() } };
     if (eight || (kidCount ?? 0) > 3) s = withEight(s);
     if (kidCount) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.slice(0, kidCount) } };
-    if (nowOpen) s = withOpenRoutine(s);
+    if (nowOpen) s = withOpenRoutine(s, openCount, finishCount);
+    // ?names=Josephine,Maximilian — rename the kids in order (how long names sit in every layout).
+    if (names) {
+      const list = names.split(",").map((x) => x.trim()).filter(Boolean);
+      s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.map((c, i) => (list[i] ? { ...c, name: list[i] } : c)) } };
+    }
+    // ?chore=Recycling — give "Take out the trash" another name (how long words sit on a line).
+    if (choreTitle) s = { ...s, snapshot: { ...s.snapshot, chores: (s.snapshot.chores ?? []).map((c) => (c.id === "ch9" ? { ...c, title: choreTitle } : c)) } };
+    // ?approve=1 — "Make bed" needs a grown-up's OK (the PIN, with what it's for).
+    if (approve) s = { ...s, snapshot: { ...s.snapshot, chores: (s.snapshot.chores ?? []).map((c) => (c.id === "ch3" ? { ...c, requires_approval: true } : c)) } };
     // ?focus=1 — ADHD support is on for every kid · ?zero=1 — nobody has begun ("Let's go").
     if (focus) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.map((c) => ({ ...c, settings: { ...(c.settings as Record<string, unknown>), focus: true } })) } };
     if (zero) s = { ...s, progress: {} };

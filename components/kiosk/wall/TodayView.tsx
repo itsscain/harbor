@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Flame,
   Gift,
   Heart,
   ListChecks,
@@ -29,7 +30,10 @@ import type { Member } from "@/lib/members";
 import { eventInvolves, eventMembers, firstName } from "@/lib/members";
 import { eventsInRange, spanOnDay, type Occurrence } from "@/lib/calendar/expand";
 import { childDayStatus, personDayStatus } from "@/lib/kiosk/childStatus";
-import { serviceDay, trustedNow, tzOf } from "@/lib/kiosk/time";
+import { dayKeyOf, serviceDay, trustedNow, tzOf } from "@/lib/kiosk/time";
+import { crewStreak, crewTotals } from "@/lib/kiosk/crew";
+import { activeStreak } from "@/lib/kiosk/streak";
+import { useWallPrefs } from "@/lib/kiosk/wallPrefs";
 import { openSlips, slipsOnBoard } from "@/lib/slips";
 import { kidDayScore, scoring } from "@/lib/kiosk/dayScore";
 import { ColorWeek, kidColorWeek } from "../slips/ColorWeek";
@@ -42,9 +46,13 @@ import { dayOffOn, daysOffFrom } from "@/lib/kiosk/dayOff";
 import { MemberAvatar, MemberStack } from "../Member";
 import { Pressable } from "../Pressable";
 import { Rolling } from "../fx/Rolling";
+import { useBox } from "../fx/useBox";
 import { KCard, KEmpty, KSectionHeader, KSegmented } from "../ui";
 import { DayBar, type DaySpan } from "./DayBar";
 import { RightNow } from "./RightNow";
+import { KidSpot } from "./KidSpot";
+import { useChoreMarks } from "./useChoreMarks";
+import { useKidBoats } from "./kidBoats";
 import { cn } from "@/lib/cn";
 import { StepPic } from "../StepPic";
 
@@ -140,6 +148,26 @@ export function TodayView({
   onOpenLists: () => void;
   onOpenMeals?: () => void;
 }) {
+  const state = kiosk.state as KioskState;
+  const snap = state.snapshot;
+  const tz = tzOf(state);
+  const nowMin = minutesIntoDayInTz(now, tz);
+  // The calendar's "today" is the family's date now (the economy's service day can freeze on a
+  // suspect clock; events shouldn't).
+  const todayKey = dayKeyInTz(now, tz);
+  const tomorrowKey = dayKeyInTz(now + 86_400_000 + 3_600_000, tz); // +25h clears DST days
+  const agenda = useMemo(() => buildAgenda(snap.events ?? [], todayKey, tz, nowMin, members, byId), [snap.events, todayKey, tz, nowMin, members, byId]);
+  const tomorrow = useMemo(() => buildAgenda(snap.events ?? [], tomorrowKey, tz, null, members, byId), [snap.events, tomorrowKey, tz, members, byId]);
+  // Checking a chore off works the same wherever a kid's spot is (and a check just made lives
+  // through a flip between the board and the schedule).
+  const marks = useChoreMarks(kiosk);
+  const drawBoat = useKidBoats(kiosk);
+  const boats = useWallPrefs().boats ? drawBoat : null;
+  const kidById = useMemo(() => new Map(snap.children.map((c) => [c.id, c])), [snap.children]);
+  const kids = members.filter((m) => m.kind === "child" && kidById.has(m.id));
+  // How many days in a row every kid has finished a routine (two kids or more make a crew).
+  const run = crewStreak(state.streaks, kids.map((k) => k.id), dayKeyOf(now));
+
   const toggle = board ? (
     <KSegmented<TodayMode>
       label="Today"
@@ -151,47 +179,102 @@ export function TodayView({
       ]}
     />
   ) : null;
-  if (board && mode === "now") {
-    // Every kid is on Today. The ones whose routine is open get the big card; the rest are a
-    // short row each underneath (their day so far, their stars, their week of colors).
-    const resting = members.filter((m) => m.kind === "child" && !board.kids.some((k) => k.child.id === m.id));
+
+  /** A kid's spot: the same one between routines and beside the board. */
+  const spot = (m: Member, i: number) => {
+    const next = agenda.timed.find((it) => it.phase !== "past" && it.phase !== "now" && it.who.some((w) => w.id === m.id));
     return (
-      <RightNow
-        kiosk={kiosk}
-        board={board}
-        filter={filter}
-        right={toggle}
-        rest={
-          resting.length > 0 && kiosk.state ? (
-            <ul className="now-rest" style={{ "--n": Math.min(4, resting.length) } as CSSProperties}>
-              {resting.map((m, i) => (
-                <MemberRow key={m.id} member={m} state={kiosk.state!} next={null} tight={resting.length > 3} dim={!!filter && filter !== m.id} focus={false} i={i} onOpen={() => onOpenMember(m)} />
-              ))}
-            </ul>
-          ) : null
-        }
-        onOpenChild={(id) => {
-          const m = byId.get(id);
-          if (m) onOpenMember(m);
-        }}
+      <KidSpot
+        key={m.id}
+        state={state}
+        child={kidById.get(m.id)!}
+        member={m}
+        marks={marks}
+        boat={boats}
+        streak={activeStreak(state.streaks, m.id)}
+        event={next ? { time: formatTimeInTz(next.o.startMs, tz), title: wallTitle(next.e) } : null}
+        dim={!!filter && filter !== m.id}
+        focus={filter === m.id}
+        index={i}
+        onOpen={() => onOpenMember(m)}
+        onNow={board && mode !== "now" ? () => onMode?.("now") : null}
       />
+    );
+  };
+
+  if (board && mode === "now") {
+    // Every kid is on Today, in the family's order. The ones whose routine is open get the big
+    // card; the others keep their spot beside it (a big family: a short row each underneath).
+    const resting = kids.filter((m) => !board.kids.some((k) => k.child.id === m.id));
+    const beside = kids.length <= SPOTS_ON_BOARD;
+    return (
+      <>
+        <RightNow
+          kiosk={kiosk}
+          board={board}
+          filter={filter}
+          right={toggle}
+          boats={boats}
+          marks={marks}
+          run={run}
+          order={kids.map((m) => m.id)}
+          spot={beside ? (id, i) => spot(byId.get(id)!, i) : null}
+          rest={
+            !beside && resting.length > 0 ? (
+              <ul className="now-rest" style={{ "--n": Math.min(4, resting.length) } as CSSProperties}>
+                {resting.map((m, i) => (
+                  <MemberRow key={m.id} member={m} state={state} next={null} tight={resting.length > 3} dim={!!filter && filter !== m.id} focus={false} i={i} onOpen={() => onOpenMember(m)} />
+                ))}
+              </ul>
+            ) : null
+          }
+          onOpenChild={(id) => {
+            const m = byId.get(id);
+            if (m) onOpenMember(m);
+          }}
+        />
+        {marks.gate}
+      </>
     );
   }
   return (
-    <Schedule
-      kiosk={kiosk}
-      now={now}
-      members={members}
-      byId={byId}
-      filter={filter}
-      toggle={toggle}
-      onNow={board ? () => onMode?.("now") : null}
-      onOpenMember={onOpenMember}
-      onOpenCalendar={onOpenCalendar}
-      onOpenLists={onOpenLists}
-      onOpenMeals={onOpenMeals}
-    />
+    <>
+      <Schedule
+        kiosk={kiosk}
+        now={now}
+        members={members}
+        byId={byId}
+        filter={filter}
+        toggle={toggle}
+        agenda={agenda}
+        tomorrow={tomorrow}
+        kids={kids}
+        run={run}
+        spot={spot}
+        onNow={board ? () => onMode?.("now") : null}
+        onOpenMember={onOpenMember}
+        onOpenCalendar={onOpenCalendar}
+        onOpenLists={onOpenLists}
+        onOpenMeals={onOpenMeals}
+      />
+      {marks.gate}
+    </>
   );
+}
+
+/** Up to this many kids all keep their place on the board (a card or their spot, in the family's
+ *  order); a still bigger family's resting kids are short rows under the cards. */
+const SPOTS_ON_BOARD = 8;
+
+/** How Today is shared out between the day (left) and the kids' spots (right), by how many kids:
+ *  [the day's share, the spots' share, spots across]. */
+function shares(kids: number): [number, number, number] {
+  if (kids <= 1) return [56, 44, 1];
+  if (kids === 2) return [43, 57, 2];
+  if (kids === 3) return [35, 65, 3];
+  if (kids === 4) return [40, 60, 2];
+  if (kids <= 6) return [33, 67, 3];
+  return [27, 73, 4];
 }
 
 /** One line of the day: an event, or a routine's time. */
@@ -206,6 +289,11 @@ function Schedule({
   byId,
   filter,
   toggle,
+  agenda,
+  tomorrow,
+  kids,
+  run,
+  spot,
   onNow,
   onOpenMember,
   onOpenCalendar,
@@ -218,6 +306,13 @@ function Schedule({
   byId: Map<string, Member>;
   filter: string | null;
   toggle: ReactNode;
+  /** Today's events and tomorrow's (worked out once, by TodayView). */
+  agenda: ReturnType<typeof buildAgenda>;
+  tomorrow: ReturnType<typeof buildAgenda>;
+  kids: Member[];
+  /** Days in a row every kid has finished a routine. */
+  run: number;
+  spot: (m: Member, i: number) => ReactNode;
   /** Open the routine board (only while a routine is open). */
   onNow: (() => void) | null;
   onOpenMember: (m: Member) => void;
@@ -226,29 +321,18 @@ function Schedule({
   onOpenMeals?: () => void;
 }) {
   const [earlier, setEarlier] = useState(false);
+  const [dayRef, dayBox] = useBox<HTMLDivElement>();
   const state = kiosk.state as KioskState;
   const snap = state.snapshot;
   const tz = tzOf(state);
   const today = serviceDay(state);
   const nowMin = minutesIntoDayInTz(now, tz);
-  // The calendar's "today" is the family's date now (the economy's service day can freeze on a
-  // suspect clock; events shouldn't).
   const todayKey = dayKeyInTz(now, tz);
-  const tomorrowKey = dayKeyInTz(now + 86_400_000 + 3_600_000, tz); // +25h clears DST days
-
-  const agenda = useMemo(
-    () => buildAgenda(snap.events ?? [], todayKey, tz, nowMin, members, byId),
-    [snap.events, todayKey, tz, nowMin, members, byId],
-  );
-  const tomorrow = useMemo(
-    () => buildAgenda(snap.events ?? [], tomorrowKey, tz, null, members, byId),
-    [snap.events, tomorrowKey, tz, members, byId],
-  );
 
   const keep = (it: AgendaItem) => !filter || eventInvolves(it.e, it.who, filter);
   const allDay = agenda.allDay.filter(keep);
   const timed = agenda.timed.filter(keep);
-  const tomorrowItems = [...tomorrow.allDay, ...tomorrow.timed].filter(keep).slice(0, 3);
+  const tomorrowAll = [...tomorrow.allDay, ...tomorrow.timed].filter(keep);
   const filtered = filter ? byId.get(filter) ?? null : null;
   // A birthday is the first thing on the day.
   const birthdays = snap.children.flatMap((c) => {
@@ -279,18 +363,35 @@ function Schedule({
   for (const r of rows) if (r.phase === "next" || r === nextRow) r.phase = r === nextRow ? "next" : "later";
   const past = rows.filter((r) => r.phase === "past");
   const ahead = rows.filter((r) => r.phase !== "past");
-  const folded = past.length > 1 && ahead.length > 0 && !earlier;
+  // What's over folds into one line (a tap opens it), so the day ahead leads — and once the
+  // day is over, tomorrow does.
+  const folded = past.length > 1 && !earlier;
+  const tomorrowItems = tomorrowAll.slice(0, ahead.length <= 1 ? 6 : ahead.length <= 3 ? 4 : 3);
   const spans: DaySpan[] = rows.map((r) =>
     r.kind === "event"
       ? { key: r.key, start: r.start, end: r.end, color: colorOf(r.item) }
       : { key: r.key, start: r.start, end: r.end, color: "var(--k-water)", soft: true },
   );
 
+  // With kids, their spots lead and the day sits beside them; a home of grown-ups keeps the
+  // day wide and a row each.
+  const crew = kids.length > 0;
+  const adults = crew ? members.filter((m) => m.kind !== "child") : [];
+  const [dayShare, crewShare, across] = shares(kids.length);
+  // (A narrow day: the faces on the right give way, and a long title wraps instead of being cut.)
+  const slim = crew && (dayBox ? dayBox.w < 470 : kids.length >= 3);
+  // (One meter for the whole family's day, once there's a family and something to do.)
+  const totals = crew && kids.length > 1 ? crewTotals(state) : null;
+  const team = totals && totals.total > 0 ? totals : null;
+
   return (
-    <div className="grid h-full min-h-0 grid-cols-[minmax(0,57fr)_minmax(0,43fr)] grid-rows-[minmax(0,1fr)_auto] gap-4 px-5 pb-5 pt-3 portrait:grid-cols-1 portrait:grid-rows-[minmax(0,1.25fr)_minmax(0,1fr)_auto]">
+    <div
+      className={crew ? "today" : "grid h-full min-h-0 grid-cols-[minmax(0,57fr)_minmax(0,43fr)] grid-rows-[minmax(0,1fr)_auto] gap-4 px-5 pb-5 pt-3 portrait:grid-cols-1 portrait:grid-rows-[minmax(0,1.25fr)_minmax(0,1fr)_auto]"}
+      style={crew ? ({ "--agenda": `${dayShare}fr`, "--crew": `${crewShare}fr` } as CSSProperties) : undefined}
+    >
       {/* ── The day's schedule ─────────────────────────────────────────────── */}
       <KCard className="tide-in flex min-h-0 flex-col rounded-[24px]">
-        <div className="px-5 pb-2 pt-4 [&>:first-child]:min-h-11">
+        <div ref={dayRef} className={cn("pb-2 pt-4 [&>:first-child]:min-h-11", slim ? "px-4" : "px-5")}>
           <KSectionHeader
             title={filtered ? `${firstName(filtered.name)}'s day` : "Today"}
             icon={CalendarDays}
@@ -326,14 +427,14 @@ function Schedule({
                 </span>
               )}
               {allDay.map((it) => (
-                <AllDayChip key={it.o.key} item={it} />
+                <AllDayChip key={it.o.key} item={it} slim={slim} />
               ))}
             </div>
           )}
         </div>
 
         {/* (Keyed by who's being shown: the day drifts in again when you pick a person.) */}
-        <div key={filter ?? "everyone"} className="soft-scroll tide-fade min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        <div key={filter ?? "everyone"} className={cn("soft-scroll tide-fade min-h-0 flex-1 overflow-y-auto pb-3", slim ? "px-2" : "px-3")}>
           {rows.length === 0 && allDay.length === 0 ? (
             <KEmpty
               icon={CalendarDays}
@@ -344,13 +445,13 @@ function Schedule({
             <p className="px-3 py-4 text-[15px] text-kmute">No set times today.</p>
           ) : (
             <ol className="space-y-1">
-              {past.length > 1 && ahead.length > 0 && (
+              {past.length > 1 && (
                 <li>
                   <button
                     type="button"
                     onClick={() => setEarlier((v) => !v)}
                     aria-expanded={earlier}
-                    className="kiosk-tap flex w-full items-center gap-2 rounded-2xl px-4 text-left text-[15px] font-semibold text-kmute"
+                    className={cn("kiosk-tap flex w-full items-center gap-2 rounded-2xl text-left text-[15px] font-semibold text-kmute", slim ? "px-3" : "px-4")}
                   >
                     <Check className="h-4 w-4" strokeWidth={2.6} />
                     Earlier today · {past.length}
@@ -360,18 +461,18 @@ function Schedule({
               )}
               {(folded ? ahead : rows).map((r, i) =>
                 r.kind === "event" ? (
-                  <AgendaRow key={r.key} item={r.item} phase={r.phase} tz={tz} nowMin={nowMin} i={i} />
+                  <AgendaRow key={r.key} item={r.item} phase={r.phase} tz={tz} nowMin={nowMin} i={i} slim={slim} />
                 ) : (
-                  <RoutineRow key={r.key} block={r.block} phase={r.phase} byId={byId} nowMin={nowMin} i={i} onNow={onNow} onOpenMember={onOpenMember} />
+                  <RoutineRow key={r.key} block={r.block} phase={r.phase} byId={byId} nowMin={nowMin} i={i} slim={slim} onNow={onNow} onOpenMember={onOpenMember} />
                 ),
               )}
               {ahead.length === 0 && (
-                <li className="px-4 py-3 text-[16px] font-medium text-kmute">That&apos;s everything for today.</li>
+                <li className={cn("py-3 text-[16px] font-medium text-kmute", slim ? "px-3" : "px-4")}>That&apos;s everything for today.</li>
               )}
             </ol>
           )}
 
-          <div className="mx-2 mt-3 border-t border-kline/50 pt-3">
+          <div className={cn("mt-3 border-t border-kline/50 pt-3", slim ? "mx-1" : "mx-2")}>
             <p className="px-2 text-[15px] font-bold text-kmute">Tomorrow</p>
             {tomorrowItems.length === 0 ? (
               <p className="px-2 py-2 text-[15px] text-kmute">Nothing planned yet.</p>
@@ -379,12 +480,12 @@ function Schedule({
               <ul className="mt-1.5 space-y-1">
                 {tomorrowItems.map((it) => (
                   <li key={it.o.key} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
-                    <span className="w-[76px] shrink-0 text-[15px] font-semibold tabular-nums text-kmute">
+                    <span className={cn("shrink-0 text-[15px] font-semibold tabular-nums text-kmute", slim ? "w-[68px]" : "w-[76px]")}>
                       {it.span ? formatTimeInTz(it.o.startMs, tz) : "All day"}
                     </span>
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colorOf(it) }} />
                     <span className="min-w-0 flex-1 truncate text-[16px] font-medium text-ktext">{wallTitle(it.e)}</span>
-                    <MemberStack members={it.who} size={24} />
+                    {!slim && <MemberStack members={it.who} size={24} />}
                   </li>
                 ))}
               </ul>
@@ -393,39 +494,85 @@ function Schedule({
         </div>
       </KCard>
 
-      {/* ── The family ─────────────────────────────────────────────────────── */}
-      <KCard className="tide-in flex min-h-0 flex-col rounded-[24px]" style={{ "--i": 1 } as CSSProperties}>
-        <div className="px-5 pb-1 pt-4 [&>*]:min-h-11">
-          <KSectionHeader title="Family" icon={Users} />
-        </div>
-        <div className="soft-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-          {members.length === 0 ? (
-            <KEmpty icon={Users} title="No one here yet" hint="Add your family in the Harbor app." />
-          ) : (
-            // Up to five people are rows; a bigger family is two columns. Either way they share
-            // the height evenly, so nobody is hidden below a scroll.
-            <ul className={cn("h-full gap-1", members.length > 5 ? "grid auto-rows-[minmax(72px,1fr)] grid-cols-2" : "flex flex-col portrait:grid portrait:auto-rows-[minmax(72px,1fr)] portrait:grid-cols-2")}>
-              {members.map((m, i) => (
-                <MemberRow
-                  key={m.id}
-                  member={m}
-                  state={state}
-                  next={rows.find((r) => r.kind === "event" && r.phase !== "past" && r.item.who.some((w) => w.id === m.id)) ?? null}
-                  tight={members.length > 5}
-                  dim={!!filter && filter !== m.id}
-                  focus={filter === m.id}
-                  i={i}
-                  onOpen={() => onOpenMember(m)}
-                />
+      {crew ? (
+        /* ── Everyone: a spot per kid, then the grown-ups and the family's day together ── */
+        <section className="today__crew" aria-label="Family">
+          <div className="crew-grid" style={{ "--cols": across } as CSSProperties}>
+            {kids.map((m, i) => spot(m, i))}
+          </div>
+          {(adults.length > 0 || team) && (
+            <ul className="now-rest crew-adults" style={{ "--n": Math.min(4, adults.length + (team ? 1 : 0)) } as CSSProperties}>
+              {team && <TeamCell done={team.done} total={team.total} run={run} i={kids.length} />}
+              {adults.map((m, i) => (
+                <MemberRow key={m.id} member={m} state={state} next={null} tight dim={!!filter && filter !== m.id} focus={filter === m.id} i={kids.length + i} onOpen={() => onOpenMember(m)} />
               ))}
             </ul>
           )}
-        </div>
-      </KCard>
+        </section>
+      ) : (
+        /* ── The family (a home of grown-ups) ───────────────────────────────── */
+        <KCard className="tide-in flex min-h-0 flex-col rounded-[24px]" style={{ "--i": 1 } as CSSProperties}>
+          <div className="px-5 pb-1 pt-4 [&>*]:min-h-11">
+            <KSectionHeader title="Family" icon={Users} />
+          </div>
+          <div className="soft-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+            {members.length === 0 ? (
+              <KEmpty icon={Users} title="No one here yet" hint="Add your family in the Harbor app." />
+            ) : (
+              // Up to five people are rows; a bigger family is two columns. Either way they share
+              // the height evenly, so nobody is hidden below a scroll.
+              <ul className={cn("h-full gap-1", members.length > 5 ? "grid auto-rows-[minmax(72px,1fr)] grid-cols-2" : "flex flex-col portrait:grid portrait:auto-rows-[minmax(72px,1fr)] portrait:grid-cols-2")}>
+                {members.map((m, i) => (
+                  <MemberRow
+                    key={m.id}
+                    member={m}
+                    state={state}
+                    next={rows.find((r) => r.kind === "event" && r.phase !== "past" && r.item.who.some((w) => w.id === m.id)) ?? null}
+                    tight={members.length > 5}
+                    dim={!!filter && filter !== m.id}
+                    focus={filter === m.id}
+                    i={i}
+                    onOpen={() => onOpenMember(m)}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+        </KCard>
+      )}
 
       {/* ── The house: dinner, lists, countdowns, notes ───────────────────── */}
       <HouseTiles state={state} today={today} tz={tz} now={now} onOpenLists={onOpenLists} onOpenMeals={onOpenMeals} />
     </div>
+  );
+}
+
+/** The family's day together: one meter for every kid's list. Nobody is ranked on it; what it
+ *  counts toward is everyone being done (lib/kiosk/crew.ts says why). */
+function TeamCell({ done, total, run, i }: { done: number; total: number; run: number; i: number }) {
+  const all = total > 0 && done >= total;
+  return (
+    <li className="crew-team tide-in" data-done={all || undefined} style={{ "--i": i + 2 } as CSSProperties}>
+      <span className="sr-only">{`Everyone together: ${done} of ${total} done today${run >= 2 ? `. ${run} days in a row.` : "."}`}</span>
+      <span className="crew-team__top" aria-hidden>
+        <span className="truncate">{all ? "Everyone's done today" : "Everyone today"}</span>
+        {run >= 2 && (
+          <span className="spot__streak" title={`${run} days in a row`}>
+            <Flame className="h-[15px] w-[15px] fill-current" strokeWidth={2} aria-hidden />
+            {run}
+          </span>
+        )}
+      </span>
+      <span className="crew-team__meter" aria-hidden>
+        <span className="crew-team__bar">
+          <span className="fill-tide" style={{ transform: `scaleX(${total ? Math.min(1, done / total) : 0})` }} />
+        </span>
+        <span className="crew-team__count">
+          <Rolling value={done} />
+          <i>/{total}</i>
+        </span>
+      </span>
+    </li>
   );
 }
 
@@ -434,16 +581,26 @@ function colorOf(it: AgendaItem): string {
   return it.e.color || "var(--k-water)";
 }
 
-export function AllDayChip({ item }: { item: AgendaItem }) {
+export function AllDayChip({ item, slim = false }: { item: AgendaItem; /** A narrow day: a long title takes a second line instead of being cut. */ slim?: boolean }) {
   const c = colorOf(item);
+  const who = item.who.length > 0 ? item.who.map((m) => firstName(m.name)).join(", ") : null;
   return (
     <span
-      className="inline-flex max-w-full items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3.5 text-[15px] font-semibold text-ktext"
+      className={cn("inline-flex max-w-full gap-2 py-1.5 pl-2.5 pr-3.5 text-[15px] font-semibold text-ktext", slim ? "items-start rounded-[16px] leading-snug" : "items-center rounded-full")}
       style={{ background: memberTint(c, 16), boxShadow: `inset 0 0 0 1px ${memberTint(c, 40)}` }}
     >
-      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c }} />
-      <span className="truncate">{wallTitle(item.e)}</span>
-      {item.who.length > 0 && <span className="shrink-0 font-medium text-kmute">· {item.who.map((m) => firstName(m.name)).join(", ")}</span>}
+      <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", slim && "mt-[5px]")} style={{ background: c }} />
+      {slim ? (
+        <span className="line-clamp-2 min-w-0">
+          {wallTitle(item.e)}
+          {who && <span className="font-medium text-kmute"> · {who}</span>}
+        </span>
+      ) : (
+        <>
+          <span className="truncate">{wallTitle(item.e)}</span>
+          {who && <span className="shrink-0 font-medium text-kmute">· {who}</span>}
+        </>
+      )}
     </span>
   );
 }
@@ -472,6 +629,7 @@ function DayLine({
   right,
   onClick,
   i,
+  slim = false,
 }: {
   phase: Phase;
   start: string;
@@ -484,26 +642,29 @@ function DayLine({
   right: ReactNode;
   onClick?: (() => void) | null;
   i: number;
+  /** The day is a narrow column beside the kids' spots: a long title wraps, no faces on the right. */
+  slim?: boolean;
 }) {
   const body = (
     <>
-      <span className="w-[86px] shrink-0 text-right">
-        <span className="block text-[18px] font-bold leading-tight tabular-nums text-ktext">{start}</span>
+      <span className={cn("shrink-0 text-right", slim ? "w-[68px]" : "w-[86px]")}>
+        <span className={cn("block font-bold leading-tight tabular-nums text-ktext", slim ? "text-[16px]" : "text-[18px]")}>{start}</span>
         {end && <span className="mt-0.5 block text-[14px] font-medium tabular-nums text-kmute">{end}</span>}
       </span>
       {bar}
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="truncate font-display text-[21px] font-bold leading-tight text-ktext">{title}</span>
+        <span className={cn("flex gap-2", slim ? "flex-wrap items-center gap-y-1" : "items-center")}>
+          <span className={cn("font-display font-bold leading-tight text-ktext", slim ? "line-clamp-2 text-[19px]" : "truncate text-[21px]")}>{title}</span>
           {pill}
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[15px] font-medium text-kmute">{sub}</span>
       </span>
-      {right}
+      {!slim && right}
     </>
   );
   const cls = cn(
-    "flex w-full items-center gap-3.5 rounded-[20px] px-2 py-2.5 text-left transition-[opacity,background-color] duration-700",
+    "flex w-full items-center rounded-[20px] px-2 py-2.5 text-left transition-[opacity,background-color] duration-700",
+    slim ? "gap-3" : "gap-3.5",
     phase === "past" && "opacity-45",
   );
   const style: CSSProperties | undefined = phase === "now" ? { background: memberTint(tint, 13), boxShadow: `inset 0 0 0 1.5px ${memberTint(tint, 30)}` } : undefined;
@@ -522,7 +683,7 @@ function DayLine({
   );
 }
 
-export function AgendaRow({ item, phase, tz, nowMin, i }: { item: AgendaItem; phase: Phase; tz: string; nowMin: number; i: number }) {
+export function AgendaRow({ item, phase, tz, nowMin, i, slim = false }: { item: AgendaItem; phase: Phase; tz: string; nowMin: number; i: number; slim?: boolean }) {
   const { o, e, who, span } = item;
   const c = colorOf(item);
   const whoText = who.length ? who.map((m) => firstName(m.name)).join(", ") : e.person_label || "Everyone";
@@ -550,6 +711,7 @@ export function AgendaRow({ item, phase, tz, nowMin, i }: { item: AgendaItem; ph
       }
       right={<MemberStack members={who} size={34} max={3} />}
       i={i}
+      slim={slim}
     />
   );
 }
@@ -562,6 +724,7 @@ function RoutineRow({
   byId,
   nowMin,
   i,
+  slim = false,
   onNow,
   onOpenMember,
 }: {
@@ -570,6 +733,7 @@ function RoutineRow({
   byId: Map<string, Member>;
   nowMin: number;
   i: number;
+  slim?: boolean;
   onNow: (() => void) | null;
   onOpenMember: (m: Member) => void;
 }) {
@@ -605,6 +769,7 @@ function RoutineRow({
       }
       onClick={grownUp ? () => onOpenMember(grownUp) : phase === "now" ? onNow : null}
       i={i}
+      slim={slim}
     />
   );
 }

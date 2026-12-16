@@ -27,6 +27,27 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16d",
+    when: "December 16",
+    headline: "Today is the kids' board",
+    items: [
+      {
+        title: "Every kid has their own spot on Today",
+        body: "The wall's Today now gives each kid a spot that's theirs all day, always in the same place: their chores to tick right there (and ones anyone can take), how far along they are, their stars, how many days in a row, their week of colors, what's next for them and what they're saving for. Nobody has to open their own screen first. The day's schedule sits beside them.",
+        guide: "today-board",
+      },
+      {
+        title: "Everyone keeps their place while a routine is open",
+        body: "The kids in a routine get the big card with one step and one button. A kid whose routine isn't open keeps their spot beside them, and a kid who has finished sees the chores that are still theirs on their card.",
+      },
+      {
+        title: "The kids' own boats, on Today",
+        body: "Each kid's boat sits at their spot, and while a routine is open the boats sail along the top toward the lighthouse. The water is the time that's left. Nobody is ranked: a boat is as far along as that kid's own list, and the light comes on when everyone is in. To leave the boats out, open Settings on the wall and switch Boats on Today off.",
+        guide: "today-board",
+      },
+    ],
+  },
+  {
     id: "2026-12-16c",
     when: "December 16",
     headline: "Every kid on Today, with their week",

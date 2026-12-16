@@ -50,7 +50,7 @@ export function wallTourSteps({ solo, kids, people, offer }: { solo: boolean; ki
           tab: "today",
           title: "Today, at a glance",
           body: kids
-            ? "What's on, who's up to what, and what's for dinner. While a routine's time is open, it shows each kid's next step instead."
+            ? "Every kid has a spot of their own here, and ticks what's theirs right on it. Beside them: what's on today, and what's for dinner. While a routine's time is open, each kid in it gets one big step."
             : "What's on today, how everyone's day is going, and what's for dinner.",
           pad: 0,
           radius: 28,

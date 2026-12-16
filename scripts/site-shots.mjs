@@ -29,15 +29,14 @@ const at = (hh, mm) => {
 };
 const shim = (t) =>
   `(() => { const off = ${t} - Date.now(); const R = Date; class D extends R { constructor(...a) { if (a.length === 0) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } } window.Date = D; })();`;
-const click = (text) =>
-  `(() => { const el = [...document.querySelectorAll('button,[role=tab]')].filter((e) => e.offsetParent !== null).find((e) => (e.innerText || '').trim() === ${JSON.stringify(text)}); if (el) el.click(); return !!el; })()`;
 // Hide the card that holds some text (the preview's own chrome, a new account's checklist…).
 const hideCard = (re) =>
   `(() => { const e = [...document.querySelectorAll('p,h2,span,b,strong')].find((x) => ${re}.test((x.innerText || '').trim()) && x.children.length < 3); let c = e; for (let i = 0; c && i < 7; i++) { c = c.parentElement; if (c && /rounded-(2xl|3xl|\\[)/.test(c.className || '') && c.getBoundingClientRect().height > 60) break; } if (c) c.style.display = 'none'; })()`;
 
-/** name · viewport · time of day · page · (after it loads) · output width */
+/** name · viewport · time of day · page · (after it loads) · output width · (webp quality, 82 unless said) */
 const SHOTS = [
-  ["wall-today", { w: 1180, h: 820 }, at(15, 12), "/dev/wall?view=today&theme=day", async (p) => p.eval(click("Schedule")), 1800],
+  // (Today is the busiest screen: a little more squeeze keeps it near 100 KB.)
+  ["wall-today", { w: 1180, h: 820 }, at(15, 12), "/dev/wall?view=today&theme=day", null, 1800, 74],
   ["wall-now", { w: 1180, h: 820 }, at(7, 24), "/dev/wall?view=today&theme=day&now=1", null, 1600],
   ["wall-kid", { w: 1180, h: 820 }, at(7, 24), "/dev/wall?view=child&now=1", null, 1600],
   ["wall-chores", { w: 1180, h: 820 }, at(16, 5), "/dev/wall?view=chores&theme=day", null, 1600],
@@ -143,7 +142,7 @@ try {
     }
   }
   mkdirSync(OUT, { recursive: true });
-  for (const [name, size, time, path, after, width] of SHOTS) {
+  for (const [name, size, time, path, after, width, quality = 82] of SHOTS) {
     if (only && !only.includes(name)) continue;
     const p = await open(size);
     await p.send("Page.addScriptToEvaluateOnNewDocument", { source: shim(time) });
@@ -154,7 +153,7 @@ try {
       await after(p);
       await sleep(1200);
     }
-    const info = await sharp(await p.png()).resize({ width }).webp({ quality: 82, effort: 6 }).toFile(join(OUT, `${name}.webp`));
+    const info = await sharp(await p.png()).resize({ width }).webp({ quality, effort: 6 }).toFile(join(OUT, `${name}.webp`));
     console.log(`${name.padEnd(18)} ${info.width}x${info.height}  ${Math.round(info.size / 1024)} KB`);
     p.close();
   }

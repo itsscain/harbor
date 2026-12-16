@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, Compass, RefreshCw, RotateCcw, LogOut, Star, Heart, Clock, Ticket, Wrench } from "lucide-react";
+import { Bell, Compass, RefreshCw, RotateCcw, LogOut, Sailboat, Star, Heart, Clock, Ticket, Wrench } from "lucide-react";
 import { VoiceDebug } from "./VoiceDebug";
 import { VersionLine } from "./VersionLine";
 import { IdentifyFlash } from "./IdentifyFlash";
@@ -764,6 +764,20 @@ function ParentMenu({
               ]}
             />
           </MenuChoice>
+          {children.length > 0 && (
+            <MenuChoice label="Boats on Today" icon={Sailboat}>
+              <KSegmented<"on" | "off">
+                size="sm"
+                label="Boats on Today"
+                value={prefs.boats ? "on" : "off"}
+                onChange={(v) => setWallPrefs({ boats: v === "on" })}
+                items={[
+                  { key: "on", label: "On" },
+                  { key: "off", label: "Off" },
+                ]}
+              />
+            </MenuChoice>
+          )}
         </div>
 
         <div className="mt-3 space-y-2.5">

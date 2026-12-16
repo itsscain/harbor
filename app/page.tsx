@@ -73,7 +73,7 @@ const TOUR: { src: string; title: string; body: string; alt: string }[] = [
     src: "wall-now",
     title: "Every kid sees their one next step",
     body: "When a routine's time opens, the wall becomes the routine: one step each, one big button, and the time left shown as water instead of a countdown.",
-    alt: "The wall during the school-morning routine: a card for each of three kids with their next step and a button to check it off.",
+    alt: "The wall during the school-morning routine: a card for each of three kids with their next step and a button to check it off, and their boats along the top.",
   },
   {
     src: "wall-kid",
@@ -212,7 +212,7 @@ export default function Landing() {
               height={1251}
               priority
               sizes="(min-width: 1024px) 700px, 92vw"
-              alt="The Harbor wall's Today screen: the day's plans, each person's routines and chores, tonight's dinner and the grocery list."
+              alt="The Harbor wall's Today screen: the day's plans down the side, a spot for each kid with their chores to tick and their own boat, tonight's dinner and the grocery list."
             />
             <PhoneShot src="phone-today" alt="The Harbor app on a phone, listing what needs a grown-up right now." className="absolute -bottom-12 -right-2 w-[24%] sm:-right-3" />
           </div>

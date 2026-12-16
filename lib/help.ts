@@ -36,6 +36,7 @@ import {
   Sparkles,
   Sprout,
   Star,
+  Sailboat,
   Tablet,
   Ticket,
   UserPlus,
@@ -299,7 +300,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Pick who it's for. Under *How?* choose *Each of them*, *Take turns weekly* or *Whoever gets to it*.",
       "Under *When?* pick its days, and set its *Stars*.",
     ],
-    note: "Grown-ups can have chores too. Kids earn the stars; grown-ups don't.",
+    note: "Grown-ups can have chores too. Kids earn the stars; grown-ups don't. On the wall, a kid ticks a chore on their own spot on Today or on the Chores tab.",
     go: { href: "/app/chores", label: "Open Chores" },
   },
   {
@@ -477,6 +478,19 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
     note: "It's plain text: how many, which ones, what time of day, how many were made right. They are your family's own notes, not a measurement or a diagnosis.",
     go: { href: "/app/children", label: "Open Family" },
+  },
+  {
+    id: "today-board",
+    title: "What the wall's Today shows, and the boats",
+    group: "wall",
+    icon: Sailboat,
+    find: "today board home screen kids cards spot chores tick check boats race lane tide lighthouse streak days in a row competitive compete everyone schedule right now",
+    steps: [
+      "Every kid has their own spot on the wall's *Today*, always in the same place. They tick their chores right on it: nobody has to open their own screen first. A tap on their name still opens it.",
+      "While a routine's time is open, the kids in it get the big card with one step and one button. The others keep their spot beside them. *Schedule* shows the day, *Right now* goes back.",
+      "The boats along the top are the kids' own. To leave them out, tap *Settings* on the wall, type your PIN, and set *Boats on Today* to *Off*.",
+    ],
+    note: "Nobody is ranked. A boat is as far along as that kid's own list, so a short list and a long one sail the same water; boats that are level sit together; and the light comes on when everyone is in. The water is the time that's left. A chore ticked by mistake can be taken back for a few seconds: tap it again.",
   },
   {
     id: "slips-wall",

@@ -176,6 +176,17 @@ reads as unfinished.
   consequence is one line with *Take back* beside it, and the page says when to ease off before
   it says anything about adding. Say about all of it only what `lib/grade.ts` and
   `lib/discipline.ts` say is supported.
+- **Today, the kids' board:** every kid has a spot that is theirs all day and always in the same
+  place, in the family's order: a card in their own color with their face and ring, what's theirs
+  to do (each line is one button with the one checkbox), their stars, their week, what's next and
+  their own boat at its berth. A kid never has to open a screen to do what's theirs. While a
+  routine's time is open the kids in it get the big card and the others keep their spot beside it.
+  The day's schedule is beside the kids, never in front of them. **Nobody is ranked:** a boat on
+  the lane is as far along as that kid's OWN list, boats that are level sit together, there is no
+  first place and no scoreboard, and what the wall celebrates is everyone being in (the light
+  comes on, the family's one meter fills, the crew's run of days). The water on the lane is the
+  time that's left; it never turns red and a boat behind it is only a boat on dry sand. Gold stays
+  for stars. Say about it only what `lib/kiosk/crew.ts` says is supported.
 - **A school color chart:** a kid's week is five dots, Monday to Friday, in the school's own
   colors: today wears a ring, a day nobody has set is an empty ring, a day still to come is faint.
   It sits under their name on Today (on for every kid once the family keeps a chart for one) and
@@ -200,6 +211,7 @@ reads as unfinished.
 3. Motion follows Tide; Movement "gentle" and "still" still make sense.
 4. Words follow section 6.
 5. `npx tsc --noEmit`, `npx eslint`, `npm run build`, `node scripts/check-pictures.mjs`,
+   `node scripts/check-today.mjs` (after touching Today's board),
    `node scripts/check-help.mjs` (a renamed button must not leave a guide pointing at nothing).
 6. If it changes what the wall does for a family without being asked, it has an entry in
    `lib/whats-new.ts` that says where to switch it.

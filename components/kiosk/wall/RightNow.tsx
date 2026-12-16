@@ -21,6 +21,7 @@ import { REST_MS, useStepBook, type Pending } from "../step/useStepBook";
 import { DrawCheck } from "../fx/DrawCheck";
 import { Rolling } from "../fx/Rolling";
 import { WallPortal } from "../fx/WallPortal";
+import { useBox } from "../fx/useBox";
 import { NowBoat, NowLighthouse } from "./DayBar";
 import { cn } from "@/lib/cn";
 import { earnFact } from "@/lib/kiosk/pinAsk";
@@ -29,6 +30,10 @@ import { answerClock, finishClock, markStarted, startKey, useFocusClocks, useSta
 import { FOCUS_BACK, FOCUS_ONTIME, FOCUS_PLAN, FOCUS_STILL, pickLine } from "@/lib/kiosk/coach";
 import { FocusKeep, FocusStart } from "../focus/FocusStart";
 import { ColorWeek, kidColorWeek } from "../slips/ColorWeek";
+import { lanePlaces, markKey, spotDay, tideGone, type SpotTodo } from "@/lib/kiosk/crew";
+import type { KidBoats } from "./kidBoats";
+import { ChoreLine } from "./KidSpot";
+import type { ChoreMarks } from "./useChoreMarks";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 
@@ -53,7 +58,12 @@ export function RightNow({
   board,
   filter,
   right,
+  order,
+  spot = null,
   rest,
+  boats = null,
+  marks,
+  run = 0,
   onOpenChild,
 }: {
   kiosk: Kiosk;
@@ -62,9 +72,18 @@ export function RightNow({
   filter: string | null;
   /** The "Right now | Schedule" switch. */
   right?: ReactNode;
-  /** The kids with nothing open this minute, as short rows under the cards: every kid is always
-   *  on Today, whether or not it's their routine's time. */
+  /** Every kid, in the family's order: everyone is always on Today, in the same place. */
+  order: string[];
+  /** A kid whose routine isn't open this minute keeps their spot BESIDE the cards (a family of
+   *  up to four). Null: those kids are the short rows in `rest`, under the cards. */
+  spot?: ((childId: string, index: number) => ReactNode) | null;
   rest?: ReactNode;
+  /** Draws a kid's own boat for the lane (null: boats are switched off on this wall). */
+  boats?: KidBoats | null;
+  /** Checking chores off (a kid who's finished their routine sees their chores on their card). */
+  marks: ChoreMarks;
+  /** Days in a row every kid has finished a routine (said once everyone's ready). */
+  run?: number;
   onOpenChild: (childId: string) => void;
 }) {
   const state = kiosk.state as KioskState;
@@ -84,6 +103,36 @@ export function RightNow({
   const clock = [...(allReady ? rows : rows.filter((r) => !r.plan.finished))].sort((a, b) => a.kid.closesIn - b.kid.closesIn)[0]?.kid;
   const stepsLeft = rows.reduce((n, r) => n + (r.plan.finished ? 0 : r.kid.steps.filter((s) => !r.done.includes(s.id)).length), 0);
   const n = kids.length;
+  // Everyone, in the family's order: a card for a kid whose routine is open, their spot for one
+  // whose isn't. (One kid picked in the top bar: just their card, as big as it goes.)
+  const picked = !!filter && kids.length === 1 && board.kids.length > 1;
+  const onBoard = (id: string) => board.kids.some((k) => k.child.id === id);
+  const mixed = !!spot && !picked && order.length <= 8;
+  // Up to four kids share one row; a bigger family is two rows (three or four across).
+  const perRow = order.length <= 4 ? Math.max(1, order.length) : order.length <= 6 ? 3 : 4;
+  const lines = mixed ? Array.from({ length: Math.ceil(order.length / perRow) }, (_, r) => order.slice(r * perRow, (r + 1) * perRow)) : [];
+  const twoRows = mixed ? lines.length > 1 : n > 4;
+  const card = (r: Row, i: number, fit: { dense: boolean; narrow: boolean; solo: boolean; roomy: boolean }) => (
+    <KidCard
+      key={r.kid.child.id}
+      index={i}
+      {...fit}
+      kiosk={kiosk}
+      today={today}
+      marks={marks}
+      row={r}
+      hold={!!book.rushing[r.kid.child.id]}
+      onFinish={(step, ok) => book.finishStep(r.kid, step, r.done, ok)}
+      onUndo={() => book.undo(r.kid.child.id)}
+      onOpen={() => onOpenChild(r.kid.child.id)}
+    />
+  );
+  const lane = boats
+    ? rows.map((r) => {
+        const counted = r.kid.steps.filter((s) => !(r.plan.finished && s.id === r.plan.treat?.id));
+        return { kid: r.kid, share: r.plan.finished ? 1 : counted.length ? counted.filter((s) => r.done.includes(s.id)).length / counted.length : 0 };
+      })
+    : null;
 
   return (
     <section className="flex h-full min-h-0 flex-col gap-4 px-5 pb-5 pt-4" aria-label="Right now">
@@ -94,53 +143,68 @@ export function RightNow({
               {allReady ? (n > 1 ? "Everyone's ready!" : `${firstName(kids[0].child.name)} is ready!`) : (board.title ?? "Right now")}
             </h1>
             <p className="mt-1 text-[16px] font-medium leading-none text-kmute">
-              {allReady ? "Look at that. Nothing left to do." : stepsLeft === 1 ? "One step to go" : `${stepsLeft} steps to go${n > 1 ? " together" : ""}`}
+              {allReady ? (run >= 2 && n > 1 ? `That's ${run} days in a row for everyone.` : "Look at that. Nothing left to do.") : stepsLeft === 1 ? "One step to go" : `${stepsLeft} steps to go${n > 1 ? " together" : ""}`}
             </p>
           </div>
           {clock && <TimeLeft minutes={clock.closesIn} until={clock.closesAt} ready={allReady} />}
           {right && <div className="shrink-0">{right}</div>}
         </div>
-        {clock && <TideBar left={clock.closesIn} total={clock.windowMin} ready={allReady} />}
+        {clock && (lane && boats ? <Lane left={clock.closesIn} total={clock.windowMin} ready={allReady} crew={lane} boats={boats} dense={twoRows} /> : <TideBar left={clock.closesIn} total={clock.windowMin} ready={allReady} />)}
       </header>
 
-      <div
-        className={cn(
-          "grid min-h-0 flex-1 gap-4",
-          n <= 1
-            ? "grid-cols-1"
-            : n === 2
-              ? "grid-cols-2 portrait:grid-cols-1 portrait:grid-rows-2"
-              : n === 3
-                ? "grid-cols-3 portrait:grid-cols-1 portrait:grid-rows-3"
-                : n === 4
-                  ? "grid-cols-4 portrait:grid-cols-2 portrait:grid-rows-2"
-                  : n <= 6
-                    ? "grid-cols-3 grid-rows-2 portrait:grid-cols-2 portrait:grid-rows-3"
-                    : "grid-cols-4 grid-rows-2 portrait:grid-cols-2 portrait:grid-rows-4",
-        )}
-      >
-        {rows.map((r, i) => (
-          <KidCard
-            key={r.kid.child.id}
-            index={i}
-            dense={n > 4}
-            narrow={n >= 4}
-            solo={n === 1}
-            roomy={n <= 2}
-            kiosk={kiosk}
-            today={today}
-            row={r}
-            hold={!!book.rushing[r.kid.child.id]}
-            onFinish={(step, ok) => book.finishStep(r.kid, step, r.done, ok)}
-            onUndo={() => book.undo(r.kid.child.id)}
-            onOpen={() => onOpenChild(r.kid.child.id)}
-          />
-        ))}
-      </div>
-      {rest && <div className="shrink-0">{rest}</div>}
+      {mixed ? (
+        <div className="now-rows" data-many={lines.length > 1 || undefined}>
+          {lines.map((ids, li) => {
+            // How wide the cards in this row are, counted in cards (a spot is about three fifths of
+            // one; beside three cards it gets a little more, or it's too narrow to read).
+            const cards = ids.filter(onBoard).length;
+            const share = cards >= 3 ? SPOT_SHARE_TIGHT : SPOT_SHARE;
+            const across = cards + (ids.length - cards) * share;
+            return (
+              <div
+                key={ids[0]}
+                className="now-grid"
+                style={{ "--cols": ids.map((id) => `minmax(0, ${onBoard(id) ? 1 : share}fr)`).join(" "), flexGrow: cards > 0 ? 1 : ROW_OF_SPOTS } as CSSProperties}
+              >
+                {ids.map((id, k) => {
+                  const i = li * perRow + k;
+                  const r = rows.find((x) => x.kid.child.id === id);
+                  return r ? card(r, i, { dense: twoRows, narrow: across >= 3.5, solo: order.length === 1, roomy: !twoRows && across <= 2.05 }) : spot!(id, i);
+                })}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "grid min-h-0 flex-1 gap-4",
+            n <= 1
+              ? "grid-cols-1"
+              : n === 2
+                ? "grid-cols-2 portrait:grid-cols-1 portrait:grid-rows-2"
+                : n === 3
+                  ? "grid-cols-3 portrait:grid-cols-1 portrait:grid-rows-3"
+                  : n === 4
+                    ? "grid-cols-4 portrait:grid-cols-2 portrait:grid-rows-2"
+                    : n <= 6
+                      ? "grid-cols-3 grid-rows-2 portrait:grid-cols-2 portrait:grid-rows-3"
+                      : "grid-cols-4 grid-rows-2 portrait:grid-cols-2 portrait:grid-rows-4",
+          )}
+        >
+          {rows.map((r, i) => card(r, i, { dense: n > 4, narrow: n >= 4, solo: n === 1, roomy: n <= 2 }))}
+        </div>
+      )}
+      {rest && !mixed && <div className="shrink-0">{rest}</div>}
     </section>
   );
 }
+
+/** A spot beside the cards is this much of a card's width; a row of nothing but spots is this
+ *  much of a row of cards' height. */
+const SPOT_SHARE = 0.62;
+const SPOT_SHARE_TIGHT = 0.74;
+const ROW_OF_SPOTS = 0.7;
 
 /* ── Time you can see ─────────────────────────────────────────────────────── */
 
@@ -195,6 +259,43 @@ function TideBar({ left, total, ready }: { left: number; total: number; ready: b
   );
 }
 
+/** THE LANE — the same water, with the crew on it. The water is the time that's left (it goes out
+ *  toward the lighthouse, and warms to gold near the end); each kid's OWN boat is as far along as
+ *  their own list, so a boat that's ahead of the water's edge is ahead of the clock. Nobody is
+ *  ranked: boats that are level sit together, a finished boat moors at the lighthouse, and the
+ *  light comes on when every boat is in (lib/kiosk/crew.ts says why it's built this way). */
+function Lane({ left, total, ready, crew, boats, dense }: { left: number; total: number; ready: boolean; crew: { kid: KidNow; share: number }[]; boats: KidBoats; dense: boolean }) {
+  const gone = Math.min(0.955, tideGone(left, total));
+  const low = !ready && (left <= 15 || gone >= 0.8);
+  const size = dense ? 42 : 56;
+  const places = lanePlaces(crew.map((c) => c.share));
+  return (
+    <div className="lane" data-dense={dense || undefined} aria-hidden>
+      <div className="absolute inset-0 overflow-hidden rounded-full">
+        <div className="tide-left absolute inset-0 rounded-l-full" style={{ transform: `translate3d(${gone * 100}%, 0, 0)` }}>
+          <span className="day-sea absolute inset-0" />
+          <span className="absolute inset-0 transition-opacity duration-[2500ms]" style={{ background: "linear-gradient(90deg, #f3be5f, #f8d692)", opacity: low ? 1 : 0 }} />
+          <span className="absolute inset-x-3 top-[3px] h-[4px] rounded-full bg-white/30" />
+        </div>
+        <span className="absolute inset-0 transition-opacity duration-[2500ms]" style={{ background: "linear-gradient(90deg, #8fd6c4, #f6cf86)", opacity: ready ? 1 : 0 }} />
+      </div>
+      <NowLighthouse on={ready} className="absolute -right-1 bottom-[5px]" />
+      {crew.map(({ kid }, i) => (
+        <div key={kid.child.id} className="lane__boat" style={{ transform: `translate3d(${places[i] * 94}%, 0, 0)`, zIndex: i + 1 }}>
+          <span>
+            <span className="boat-bob block" style={{ animationDelay: `${-1.1 * i}s` }}>
+              {boats(kid.child, size)}
+            </span>
+            <span className="lane__face">
+              <MemberAvatar member={{ ...childToMember(kid.child), color: kid.grounded ? GROUNDED : childColor(kid.child) }} size={dense ? 22 : 26} />
+            </span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* ── One kid ──────────────────────────────────────────────────────────────── */
 
 type Row = { kid: KidNow; done: string[]; saved: string[]; pending: Pending | null; plan: ReturnType<typeof stepPlan> };
@@ -220,6 +321,7 @@ function KidCard({
   roomy,
   kiosk,
   today,
+  marks,
   row,
   hold,
   onFinish,
@@ -235,6 +337,7 @@ function KidCard({
   roomy: boolean;
   kiosk: Kiosk;
   today: string;
+  marks: ChoreMarks;
   row: Row;
   /** They're ticking in a rush: the big button wants a press and hold. */
   hold: boolean;
@@ -253,6 +356,8 @@ function KidCard({
   // Their week of school colors, beside how far they are (when the family shows it on Today).
   const colors = kidColorWeek(state, child);
   const colorWeek = colors?.chart.board ? colors : null;
+  // (Four cards across: no room for the week beside the name, so it takes the line under it.)
+  const weekBelow = narrow && !dense;
   const allTicks = useSubTicks(today);
   // ADHD support (lib/kiosk/focus.ts): this kid's step is timed, and the bell calls them back.
   const focus = focusOn(child);
@@ -262,7 +367,15 @@ function KidCard({
   // What the wall said about a step finished after the bell ("You came back to it").
   const [praise, setPraise] = useState<{ text: string; n: number } | null>(null);
 
+  // Done with the routine: the chores that are still theirs today are right here (ticked ones
+  // stay a few seconds, so a wrong tap can be taken back).
+  const chores = plan.finished && !plan.treat ? spotDay(state, child, marks.pending).todos.filter((t) => !t.done || marks.pending.has(markKey(child.id, t.chore.id))) : [];
   const [leaving, setLeaving] = useState<{ step: KioskStep; n: number } | null>(null);
+  // A card that's wide but not big lays its step out side by side, and then there's no room for
+  // every little part of it: it shows one part at a time, like a small card does.
+  // (The stage goes side by side from the same shape the stylesheet uses: `@container now-stage`.)
+  const [stageRef, stage] = useBox<HTMLDivElement>();
+  const tight = narrow || (!!stage && stage.w / Math.max(1, stage.h) >= 1.36 && stage.w < 500);
   const [gate, setGate] = useState<KioskStep | null>(null);
   const [listing, setListing] = useState(false);
   const resting = useRef(0); // until when taps on this card are ignored
@@ -364,7 +477,7 @@ function KidCard({
               <span className="whitespace-nowrap tabular-nums">
                 {doneCount} of {total}
               </span>
-              {colorWeek && !roomy && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={dense ? 12 : 17} letters={false} className="ml-1.5" />}
+              {colorWeek && !roomy && !weekBelow && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={dense ? 12 : 17} letters={false} className="ml-1.5" />}
             </span>
           </span>
         </Pressable>
@@ -374,13 +487,27 @@ function KidCard({
           <Rolling value={points} className={cn("font-display font-bold", dense ? "text-[17px]" : "text-[20px]")} />
         </span>
       </div>
+      {colorWeek && weekBelow && <ColorWeek week={colorWeek.week} chart={colorWeek.chart} size={16} letters={false} className="-mt-1.5 shrink-0 self-start pl-[72px]" />}
 
       {/* the one thing */}
-      <div className="now-stage relative min-h-0 flex-1">
+      <div ref={stageRef} className="now-stage relative min-h-0 flex-1">
         {listing && !plan.finished ? (
           <StepList kid={kid} done={done} tone={tone} strict={kid.routine.strict_order === true} now={plan.now} onTap={complete} onBack={() => setListing(false)} />
         ) : plan.finished ? (
-          <Finished key={plan.treat?.id ?? "done"} kid={kid} treat={plan.treat} tone={tone} delay={leaving ? 900 : 0} onTreat={() => plan.treat && complete(plan.treat)} onOpen={onOpen} />
+          <Finished
+            key={plan.treat?.id ?? "done"}
+            kid={kid}
+            treat={plan.treat}
+            tone={tone}
+            delay={leaving ? 900 : 0}
+            chores={chores}
+            dense={dense}
+            pending={(id) => marks.pending.has(markKey(child.id, id))}
+            burst={(id) => marks.burst === markKey(child.id, id)}
+            onChore={(t) => marks.tap(member, t.chore)}
+            onTreat={() => plan.treat && complete(plan.treat)}
+            onOpen={onOpen}
+          />
         ) : plan.now && !begun ? (
           <FocusStart key="start" name={kid.routine.name} steps={total} until={kid.closesAt} tone={tone} bell={timed} onGo={begin} />
         ) : plan.now ? (
@@ -395,7 +522,7 @@ function KidCard({
             delay={leaving ? 860 : 0}
             ticks={allTicks[tickKey(child.id, plan.now.id)] ?? []}
             dense={dense}
-            narrow={narrow}
+            narrow={tight}
             sound={set.sound}
             hold={hold}
             onDone={() => complete(plan.now!)}
@@ -528,9 +655,36 @@ function StepList({ kid, done, tone, strict, now, onTap, onBack }: { kid: KidNow
 
 /* ── Done ─────────────────────────────────────────────────────────────────── */
 
-function Finished({ kid, treat, tone, delay, onTreat, onOpen }: { kid: KidNow; treat: KioskStep | null; tone: string; delay: number; onTreat: () => void; onOpen: () => void }) {
+function Finished({
+  kid,
+  treat,
+  tone,
+  delay,
+  chores,
+  dense,
+  pending,
+  burst,
+  onChore,
+  onTreat,
+  onOpen,
+}: {
+  kid: KidNow;
+  treat: KioskStep | null;
+  tone: string;
+  delay: number;
+  /** Chores that are still theirs today: ticked right here, no screen to open. */
+  chores: SpotTodo[];
+  dense: boolean;
+  pending: (choreId: string) => boolean;
+  burst: (choreId: string) => boolean;
+  onChore: (t: SpotTodo) => void;
+  onTreat: () => void;
+  onOpen: () => void;
+}) {
+  const list = treat ? [] : chores.slice(0, dense ? 1 : 2);
+  const more = treat ? 0 : chores.filter((t) => !t.done).length - list.filter((t) => !t.done).length;
   return (
-    <div className="step-in now-step relative" style={{ animationDelay: `${delay}ms` }}>
+    <div className="step-in now-step relative" data-chores={list.length > 0 || undefined} style={{ animationDelay: `${delay}ms` }}>
       <span
         className="sunrise pointer-events-none absolute left-1/2 top-[-6%] aspect-square w-[118%] rounded-full"
         style={{ background: `radial-gradient(circle, ${memberTint(tone, 26)}, transparent 62%)`, animationDelay: `${delay}ms` }}
@@ -551,7 +705,7 @@ function Finished({ kid, treat, tone, delay, onTreat, onOpen }: { kid: KidNow; t
         <div className="now-text relative">
           <h2 className="now-label font-display font-extrabold tracking-tight text-ktext">{treat ? treat.label : "All done!"}</h2>
           <p className="now-hint font-medium text-kmute">
-            {treat ? "Everything else is done. You earned it!" : kid.grounded ? "That's how you show you're ready." : "Everything's finished. Nice work."}
+            {treat ? "Everything else is done. You earned it!" : kid.grounded ? "That's how you show you're ready." : list.length ? `${kid.routine.name} is finished. Nice work.` : "Everything's finished. Nice work."}
           </p>
         </div>
       </div>
@@ -560,6 +714,22 @@ function Finished({ kid, treat, tone, delay, onTreat, onOpen }: { kid: KidNow; t
           <Pressable haptics onClick={onTreat} className="now-go flex w-full items-center justify-center rounded-[22px] font-display font-extrabold" style={solidFill(tone)}>
             Let&apos;s go!
           </Pressable>
+        ) : list.length > 0 ? (
+          <div className="now-chores">
+            <p className="now-chores__head">
+              <span>Still yours today</span>
+              {more > 0 && (
+                <button type="button" onClick={onOpen} className="now-chores__more">
+                  {more} more <ChevronRight className="h-4 w-4" />
+                </button>
+              )}
+            </p>
+            <ul className="spot__rows">
+              {list.map((t) => (
+                <ChoreLine key={t.chore.id} todo={t} tone={tone} ink={tone.startsWith("#") ? onColor(tone) : "#fff"} dense={dense} pending={pending(t.chore.id)} burst={burst(t.chore.id)} onTap={() => onChore(t)} />
+              ))}
+            </ul>
+          </div>
         ) : (
           <Pressable
             haptics

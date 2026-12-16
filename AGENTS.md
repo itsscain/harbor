@@ -52,9 +52,9 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   Today · Calendar · Chores · Lists · Meals · Photos · Kids; Sleep + the grown-up lock at the bottom) + a top bar
   (`wall/WallTopBar.tsx`: clock/date in the family tz, weather now + hi/lo, and EVERY member as a
   filter chip; when the names don't fit beside the clock "Everyone" becomes its icon, then the chips become
-  faces — measured, so nobody's chip is ever cut off). Home is `wall/TodayView.tsx` (today's schedule with titles + now/next + a tomorrow
-  peek · a row per member with routine/chores progress and their next event · dinner/groceries/
-  countdown/notes tiles). `wall/KidsView.tsx` is the door into each kid's world. A kid's world
+  faces — measured, so nobody's chip is ever cut off). Home is `wall/TodayView.tsx`: the kids' board (see "Today is the kids' board" below):
+  a spot per kid where they tick what's theirs · today's schedule down the side with now/next and
+  a tomorrow peek · the grown-ups and the family's day together · dinner/groceries/countdown/notes tiles. `wall/KidsView.tsx` is the door into each kid's world. A kid's world
   (ChildView/Learn/Anchor) and a grown-up's ParentView open full-screen, outside the rail.
   **Members**: `lib/members.ts` turns children + people into one `Member` list (grown-ups first;
   kids earn stars, grown-ups never do); `eventMembers`/`eventInvolves` decide who an event is
@@ -446,7 +446,8 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   that comes before a `text-[..px]`.
   **Right now** (`lib/kiosk/routineDay.ts`: `nowBoard`/`kidNow`/`stepPlan`/`routineBlocks`;
   `wall/RightNow.tsx`): while a routine's time is open, Today is every kid's next step with one button,
-  the time left as water (`DayBar`), a soft bell at open / 10 / 2 minutes, and the wall stays lit. **A kid's
+  the time left as water (the lane, with the kids' own boats on it), a soft bell at open / 10 / 2 minutes,
+  and the wall stays lit. **A kid's
   own screen** (`child/*`, `step/StepStage.tsx` + `useStepBook`, `Voyage.tsx`): one big step, their own
   boat sailing to the lighthouse, the whole day down the side, "Oops" for 5s; visual timers
   (`lib/kiosk/kidTimer.ts`, `TransitionTimer`, `wall/KidTimers.tsx`) keep running on any screen; calm
@@ -714,9 +715,48 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   just ended, at the weekend), drawn by `slips/ColorWeek.tsx` (`ColorWeek` under the kid's row in
   TodayView and on their Right-now card when `board`; `ColorStrip` = the band on their own screen).
   **Every kid is always on Today**: `nowBoard` only holds the kids whose routine is open this minute,
-  so TodayView hands `RightNow` the rest as `rest` (`.now-rest`: a `MemberRow` each under the cards).
-  Never let a kid drop off the Today screen because their routine's time has passed.
+  so the board draws everyone in the family's order: a card for a kid whose routine is open, their spot
+  for one whose isn't (next bullet). Never let a kid drop off the Today screen because their routine's
+  time has passed.
   Previews: `/dev/wall?view=child|today&colors=1|2`, `/dev/kid?tab=slips`, `/dev/today`.
+- **Today is the kids' board (2026-12-15)** — kids live on Today, so everything of theirs is there and
+  nobody has to open a screen (or get in someone's way) to do it. **A kid's spot** (`wall/KidSpot.tsx`;
+  what's on it is pure: `spotDay` in `lib/kiosk/crew.ts`): theirs all day, in the family's order —
+  face + ring (their day), stars, days in a row (`activeStreak`, from two), their week of colors, the
+  chores that are theirs today AND ones anyone can take, each ticked right there (`ChoreLine`:
+  the whole line is the button; `wall/useChoreMarks.tsx` = the Chores tab's rules: saved after five
+  seconds, a tap takes it back, an approval chore opens the PIN pad with its `ask`; a check just made
+  stays where it was, `fresh`, and goes to the end once saved), a routine to catch up on or one with no
+  time ("3 steps left": that opens their own screen), what's next for them (the next routine, their
+  next event), what they're saving for (`savingFor`: a goal, else the nearest reward out of reach, as
+  its picture + a meter; nothing while a grounding pauses rewards) and their own boat at its berth
+  when there's room. **The rows that are drawn are the rows that fit**: KidSpot measures itself
+  (`useBox`) and counts with `SIZES` (dense · normal · roomy), which mirror `.spot[data-size]` in
+  globals.css: change them together. A tap on the head opens their screen.
+  **Between routines** (`Schedule` in TodayView, `.today`): the day on the left (`shares(kids)` sets
+  the split; under ~470px it's `slim`: titles wrap, no faces on the right; what's over folds into
+  "Earlier today", and tomorrow gets the room today doesn't need), the spots in a grid (1–3 across,
+  four as 2×2, then 3 or 4 across in two rows), under them the family's day as ONE meter
+  (`TeamCell`, `crewTotals`; with `crewStreak` = the days every kid's run shares) and a row per
+  grown-up, then the house tiles. A home with no kids keeps the old two cards.
+  **While a routine is open** (`RightNow`): everyone in order, in one row up to four kids and two rows
+  up to eight (`.now-rows` / `.now-grid`; a spot is `SPOT_SHARE` of a card's width; nine or more: the
+  resting kids are `.now-rest` rows). A card measures its own stage and shows one part of a step at a
+  time when it's side by side but small. A kid who's finished sees "Still yours today": their chores on
+  their card (`Finished`). Once everyone's ready the header says the crew's run.
+  **The lane** (`Lane` in RightNow, replaces the old tide bar's single boat): the water is the time
+  left; each kid's OWN boat (`wall/kidBoats.tsx`: their Shipyard boat once Learn's code has loaded,
+  else a small boat in their color) is as far along as their own list (`lanePlaces`: further along is
+  never behind, level boats sit together, finished boats moor at the lighthouse). **Nobody is ranked,
+  anywhere on Today**: no first/second, no absolute counts side by side as a contest, one meter for the
+  family. `lib/kiosk/crew.ts`'s header says what that's built on and how sure it is — say no more than
+  it does, never "healthy competition", never "proven". A wall can leave the boats out (the wall's
+  Settings → *Boats on Today*; `wallPrefs.boats`), which brings back the plain tide bar.
+  **After touching crew.ts run `node scripts/check-today.mjs`.** Previews: `/dev/wall?view=today` with
+  `&now=1` (everyone in a routine) `&open=N` (only the first N: the rest keep their spots)
+  `&finish=N` (the first N have finished: chores on their card) `&approve=1` (a chore that needs the
+  PIN) `&kids=1|2|4` `&eight=1` `&grounded=1` `&bday=1` `&empty=1`; the wall's mock keeps real time, so
+  check the daytime schedule with the scratch driver's clock shift.
 - **The Harbor voice heals itself (2026-12-14)** — `lib/kiosk/voice.ts`: a spoken line tries the tablet's
   saved copy (IndexedDB `harbor-voice`), then the shared library (`/voice-manifest.json` → `/voice/*.wav`,
   Kokoro "Bella", recorded by `scripts/gen-voice-kokoro.mjs`), then the tablet's own voice. Every tier must
