@@ -2,7 +2,7 @@
 
 import { useMemo, useOptimistic, useState } from "react";
 import { Check, ChevronDown, ChevronRight, GraduationCap, Plus, Send, X, Target } from "lucide-react";
-import { Sheet, SheetActions, useSheetClose } from "@/components/ui/Sheet";
+import { Sheet, SheetActions, SheetFooter, useSheetClose } from "@/components/ui/Sheet";
 import { ActionForm, FormError } from "@/components/ui/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ChipGroup } from "@/components/ui/Chips";
@@ -12,21 +12,22 @@ import { Button, Field, Input } from "@/components/ui/primitives";
 import { useQuickAction } from "@/components/ui/useQuickAction";
 import { saveLearnSettings, assignLesson, removeAssignment, restoreAssignment } from "@/app/app/(parent)/children/learn-actions";
 import { GRADES, gradeIndex, type GradeId, type LearnProfile, type SubjectId } from "@/lib/learn/types";
-import { COURSES, SUBJECT_LOOK, courseMap, lessonsForGrade } from "@/lib/learn/curriculum";
+import { COURSES, courseMap, lessonsForGrade } from "@/lib/learn/curriculum";
 import { missionLesson } from "@/lib/learn/parent";
 import { EmptyMark } from "@/components/ui/EmptyState";
 import { Stars } from "@/components/ui/Stars";
 import { cn } from "@/lib/cn";
 import { Pic } from "@/components/ui/Pic";
 
-const SUBJECT_OPTIONS = [
-  { value: "reading", label: "Reading", emoji: "📖" },
-  { value: "math", label: "Math", emoji: "🔢" },
-  { value: "code", label: "Code", emoji: "🧩" },
-  { value: "science", label: "Discovery (science)", emoji: "🔬" },
-  { value: "music", label: "Music", emoji: "🎵" },
-  { value: "manners", label: "Captain's Code", emoji: "⚓" },
-  { value: "faith", label: "Lighthouse", emoji: "🕊️" },
+/** Every subject, and what it teaches in a line (the settings sheet says it beside each switch). */
+const SUBJECT_OPTIONS: { value: SubjectId; label: string; emoji: string; about: string }[] = [
+  { value: "reading", label: "Reading", emoji: "📖", about: "Letters, words and stories" },
+  { value: "math", label: "Math", emoji: "🔢", about: "Counting up to fractions" },
+  { value: "code", label: "Code", emoji: "🧩", about: "Step puzzles, then Python" },
+  { value: "science", label: "Discovery", emoji: "🔬", about: "Science, with hands-on labs" },
+  { value: "music", label: "Music", emoji: "🎵", about: "Rhythm, notes and songs" },
+  { value: "manners", label: "Captain's Code", emoji: "⚓", about: "Honesty, respect, manners" },
+  { value: "faith", label: "Lighthouse", emoji: "🕊️", about: "Bible stories, KJV verses" },
 ];
 
 /** The kid's learning settings as one calm row; the controls live in a sheet behind it. */
@@ -50,7 +51,7 @@ export function LearnSettingsRow({ kidId, kidName, profile, saved }: { kidId: st
             {grade?.label ?? "Kindergarten"} · {profile.daily_goal} a day{profile.daily_limit ? ` (max ${profile.daily_limit})` : ""}
           </span>
           <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-fg-muted">
-            {saved ? `${subjects} · ${profile.earn_stars ? "stars on" : "stars off"}` : `Guessed from ${kidName}'s age — tap to set`}
+            {saved ? `${subjects} · ${profile.earn_stars ? "stars on" : "stars off"}` : `Guessed from ${kidName}'s age. Tap to set.`}
           </span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" />
@@ -64,7 +65,8 @@ export function LearnSettingsRow({ kidId, kidName, profile, saved }: { kidId: st
 
 function LearnSettingsForm({ kidId, profile }: { kidId: string; profile: LearnProfile }) {
   const [grade, setGrade] = useState<GradeId>(profile.grade);
-  const [subjects, setSubjects] = useState<string[]>(profile.subjects);
+  const [subjects, setSubjects] = useState<SubjectId[]>(profile.subjects);
+  const flip = (id: SubjectId) => setSubjects((on) => (on.includes(id) ? on.filter((x) => x !== id) : SUBJECT_OPTIONS.map((o) => o.value).filter((x) => x === id || on.includes(x))));
   const [stars, setStars] = useState(profile.earn_stars);
   return (
     <ActionForm action={saveLearnSettings.bind(null, kidId)} success="Saved" className="space-y-5">
@@ -74,16 +76,23 @@ function LearnSettingsForm({ kidId, profile }: { kidId: string; profile: LearnPr
           {GRADES.find((g) => g.id === grade)?.label} · {GRADES.find((g) => g.id === grade)?.age}
         </p>
       </Field>
-      <Field label="Subjects" hint="Music teaches rhythm, singing in tune, reading music, instruments and making songs (Kindergarten–8th). Captain's Code teaches honesty, respect, attitude, manners and common sense. Lighthouse (optional) teaches Jesus and the Bible: stories, memory verses (KJV) and living it out, in three age tracks.">
-        <ChipGroup name="subjects" multiple options={SUBJECT_OPTIONS} value={subjects} onChange={(v) => v.length && setSubjects(v)} ariaLabel="Subjects" />
+      <Field label="Subjects">
+        <div className="divide-y divide-line rounded-2xl border border-line px-3.5">
+          {SUBJECT_OPTIONS.map((o) => (
+            <Toggle key={o.value} className="rounded-none py-2.5" icon={<Pic e={o.emoji} className="h-8 w-8" />} label={o.label} hint={o.about} checked={subjects.includes(o.value)} onChange={() => flip(o.value)} />
+          ))}
+        </div>
+        {subjects.map((id) => (
+          <input key={id} type="hidden" name="subjects" value={id} />
+        ))}
       </Field>
       <Field label="Daily goal" hint="Levels a day. Each takes about 3–6 minutes.">
         <Stepper name="daily_goal" defaultValue={profile.daily_goal} min={1} max={10} presets={[1, 2, 3, 5]} label="Levels a day" />
       </Field>
-      <Field label="Daily limit" hint="Most levels a day — 0 means no limit. After that, the wall says “come back tomorrow.”">
+      <Field label="Daily limit" hint="Most levels a day. 0 means no limit. After that, the wall says “come back tomorrow.”">
         <Stepper name="daily_limit" defaultValue={profile.daily_limit} min={0} max={20} presets={[0, 4, 6, 10]} label="Most levels a day" />
       </Field>
-      <div className="rounded-xl border border-line px-3.5">
+      <div className="rounded-2xl border border-line px-3.5 py-2.5">
         <Toggle checked={stars} onChange={setStars} name="earn_stars" label="Earn wall stars" hint="1 star a passed level (2 for a perfect one), up to 10 a day, for the reward store." />
       </div>
       <FormError />
@@ -125,7 +134,7 @@ export function MissionsCard({ kidId, kidName, grade, missions, bestStars, shaky
         <button type="button" onClick={() => setOpen(true)} className="w-full rounded-2xl border border-dashed border-line-strong p-6 text-center transition hover:bg-surface">
           <EmptyMark icon={Target} />
           <p className="mt-1 font-semibold text-fg">No missions yet</p>
-          <p className="mt-0.5 text-sm text-fg-muted">Pick a level — or practice on what&rsquo;s tricky — and it&rsquo;s the first thing {kidName} sees on Learn.</p>
+          <p className="mt-0.5 text-sm text-fg-muted">Pick a level, or practice on what&rsquo;s tricky. It&rsquo;s the first thing {kidName} sees on Learn.</p>
         </button>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
@@ -137,7 +146,7 @@ export function MissionsCard({ kidId, kidName, grade, missions, bestStars, shaky
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-fg">{l ? `${l.kind === "lesson" ? `${l.label} ` : ""}${l.title}` : "An older lesson"}</span>
                   <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-fg-muted">
-                    {l ? `${COURSES[l.subject].title} · ${m.note ? `“${m.note}”` : `assigned ${m.when}`}` : "Learn was updated — remove this and pick a new level"}
+                    {l ? `${COURSES[l.subject].title} · ${m.note ? `“${m.note}”` : `assigned ${m.when}`}` : "Learn was updated. Remove this and pick a new level."}
                   </span>
                 </span>
                 <button type="button" aria-label="Remove mission" disabled={pending} onClick={() => remove(m)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-fg-muted transition hover:bg-surface-2 hover:text-fg">
@@ -188,7 +197,6 @@ function AssignForm({ kidId, kidName, grade, bestStars, assignedIds, shaky }: { 
   const currentUnit = map.find((u) => u.lessons.some((l) => l.state === "next"))?.unit.id ?? units[0]?.unit.id;
   const [openUnit, setOpenUnit] = useState<string | null>(null);
   const shownUnit = openUnit ?? currentUnit;
-  const look = SUBJECT_LOOK[subject];
   const pickedInfo = picked ? missionLesson(picked) : null;
   const practiceId = `practice:${subject}`;
   const tricky = shaky[subject] ?? 0;
@@ -217,18 +225,18 @@ function AssignForm({ kidId, kidName, grade, bestStars, assignedIds, shaky }: { 
       >
         <Pic e="🏝️" className="h-8 w-8" />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-fg">Practice Cove — what&rsquo;s tricky</span>
-          <span className="block text-sm text-fg-muted">{tricky ? `Builds a level from the ${tricky} ${COURSES[subject].title.toLowerCase()} skill${tricky === 1 ? "" : "s"} ${kidName} is still working on.` : `Brings back skills that are due for review (nothing's shaky right now).`}</span>
+          <span className="block font-semibold text-fg">Practice Cove: what&rsquo;s tricky</span>
+          <span className="block text-sm text-fg-muted">{tricky ? `Builds a level from the ${tricky} ${COURSES[subject].title.toLowerCase()} skill${tricky === 1 ? "" : "s"} ${kidName} is still working on.` : `Brings back what's due for review. Nothing is shaky right now.`}</span>
         </span>
         {picked === practiceId && <Check className="h-4 w-4 shrink-0 text-accent" />}
       </button>
       <div className="flex items-center justify-between gap-3 px-1 text-sm">
-        <span className="text-fg-muted">{allGrades ? "All grades" : `Levels for ${GRADES.find((g) => g.id === grade)?.label ?? "their grade"} (a grade below to a grade above)`}</span>
-        <button type="button" onClick={() => setAllGrades((a) => !a)} className="font-semibold text-accent">
-          {allGrades ? "Fit to grade" : "Show all grades"}
+        <span className="text-fg-muted">{allGrades ? "Every grade" : `Levels near ${GRADES.find((g) => g.id === grade)?.label ?? "their grade"}`}</span>
+        <button type="button" onClick={() => setAllGrades((a) => !a)} className="min-h-10 shrink-0 font-semibold text-accent">
+          {allGrades ? "Fit to grade" : "Show every grade"}
         </button>
       </div>
-      <div className="max-h-[42dvh] overflow-y-auto rounded-2xl border border-line">
+      <div className="overflow-hidden rounded-2xl border border-line">
         {units.map(({ unit, lessons }) => {
           const isOpen = unit.id === shownUnit;
           const doneN = lessons.filter((l) => l.state === "done").length;
@@ -241,9 +249,9 @@ function AssignForm({ kidId, kidName, grade, bestStars, assignedIds, shaky }: { 
                   <span className="block truncate font-semibold text-fg">
                     Island {unit.n}: {unit.title}
                   </span>
-                  <span className="block text-xs text-fg-muted">
+                  <span className="block text-[13px] text-fg-muted">
                     {GRADES.find((g) => g.id === unit.grade)?.short}
-                    {far ? " · outside their grade" : ""} · {doneN}/{lessons.length} passed
+                    {far ? " · outside their grade" : ""} · {doneN} of {lessons.length} passed
                   </span>
                 </span>
                 <ChevronDown className={cn("h-4 w-4 shrink-0 text-fg-subtle transition-transform", isOpen && "rotate-180")} />
@@ -260,15 +268,13 @@ function AssignForm({ kidId, kidName, grade, bestStars, assignedIds, shaky }: { 
                           aria-pressed={on}
                           className={cn("mx-2 flex min-h-12 w-[calc(100%-1rem)] items-center gap-3 rounded-xl px-3 py-2 text-left transition", on ? "bg-accent/15 ring-1 ring-accent" : "hover:bg-surface-2")}
                         >
-                          <span className="w-10 shrink-0 text-xs font-bold tabular-nums text-fg-muted">{label}</span>
+                          <span className="w-9 shrink-0 text-[13px] font-semibold tabular-nums text-fg-muted">{label}</span>
                           <Pic e={l.kind === "boss" ? "🐙" : l.kind === "review" ? "🗺️" : l.emoji} className="h-6 w-6" />
                           <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{l.title}</span>
                           {state === "done" ? (
                             <Stars value={stars} size={12} />
                           ) : state === "next" ? (
-                            <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: `${look.to}22`, color: look.to }}>
-                              Up next
-                            </span>
+                            <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">Up next</span>
                           ) : null}
                           {on && <Check className="h-4 w-4 shrink-0 text-accent" />}
                         </button>
@@ -281,14 +287,15 @@ function AssignForm({ kidId, kidName, grade, bestStars, assignedIds, shaky }: { 
           );
         })}
       </div>
-      <Field label="A note (optional)" htmlFor="learn-note" hint="Shows under the mission on the wall.">
-        <Input id="learn-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="You've got this!" />
-      </Field>
-      <SheetActions>
-        <Button size="lg" className="w-full sm:w-auto" disabled={!picked || pending} onClick={() => picked && run(() => assignLesson(kidId, picked, note || null), { onDone: () => close?.() })}>
-          <Send className="h-4 w-4" /> {pickedInfo ? `Send “${pickedInfo.title}” to ${kidName}` : "Pick a level"}
-        </Button>
-      </SheetActions>
+      {/* Once something is picked, what to do with it stays in reach however long the list is. */}
+      {picked && pickedInfo && (
+        <SheetFooter className="space-y-2.5">
+          <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="Add a note for the wall (optional)" aria-label="A note that shows under the mission on the wall (optional)" />
+          <Button size="lg" className="w-full" disabled={pending} onClick={() => run(() => assignLesson(kidId, picked, note || null), { onDone: () => close?.() })}>
+            <Send className="h-4 w-4 shrink-0" aria-hidden /> <span className="truncate">Send “{pickedInfo.title}” to {kidName}</span>
+          </Button>
+        </SheetFooter>
+      )}
     </div>
   );
 }

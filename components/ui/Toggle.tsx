@@ -9,6 +9,7 @@ export function Toggle({
   onChange,
   label,
   hint,
+  icon,
   name,
   className,
   compact = false,
@@ -17,6 +18,8 @@ export function Toggle({
   onChange: (next: boolean) => void;
   label: string;
   hint?: string;
+  /** A picture or icon before the words. */
+  icon?: React.ReactNode;
   name?: string;
   className?: string;
   /** Just the switch (e.g. at the end of a list row); the label stays for screen readers. */
@@ -31,8 +34,9 @@ export function Toggle({
       onClick={() => onChange(!checked)}
       className={cn("group flex min-h-11 items-center justify-between gap-3 rounded-xl text-left", compact ? "w-auto" : "w-full", className)}
     >
+      {!compact && icon}
       {!compact && (
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-medium text-fg">{label}</span>
           {hint && <span className="block text-sm text-fg-muted">{hint}</span>}
         </span>

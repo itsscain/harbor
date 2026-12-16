@@ -310,7 +310,9 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   stats, kind, shells) + a ledger (`earn`/`spend`/`look`/`daily`/`collect` = hatch, buddy,
   tutorial, meal or aquarium choice, `best` = Brain Gym record; spends balance-checked, gym shells
   capped at 3 rounds/day) in `learnOutbox`/`learnEvents`, `finishLesson`/`learnEvent` in `useKiosk`.
-  Parent side: Learn tab (`KidLearnView`, `KidLearnParts`, `children/learn-actions.ts`,
+  Parent side: Learn tab (`KidLearnView`; `LearnReport` = the week as bars against the daily goal, "Worth practicing"
+  with a one-tap Send (`practice:<subject>`), ONE row per subject that opens, talk, verses, recent: a new thing about
+  a subject goes inside its row, never a card of its own; `KidLearnParts` = settings + missions; `children/learn-actions.ts`,
   `lib/learn/parent.ts`; missions can be a level or `practice:<subject>`; the tab also shows
   memory verses and "talk about it" prompts); alerts via the `learn_notify` trigger →
   `/api/cron/notify-learn` (mission done, stuck 3×, goal, island, verse memorized, streak). Voice: pre-recorded clips in `public/learn-voice` (letter sounds = WAV cut from
@@ -958,7 +960,7 @@ picture key has a drawing; no emoji written into the interface). New drawings go
 - Parent-app forms use `ActionForm` (`components/ui/ActionForm.tsx`): it calls the action, shows
   the real outcome in a toast, and never wipes the page. Actions **return**
   `{ ok: false, error: "plain words" }` for expected problems (thrown messages are hidden in
-  production). Add/edit flows open a `Sheet`; pick values with `ChipGroup`/`ChildChips`,
+  production). Add/edit flows open a `Sheet` (a long list to pick from keeps its button in reach with `SheetFooter`); pick values with `ChipGroup`/`ChildChips`,
   `Stepper`, `DayPicker`, `TimeList`, `EmojiPicker`, `ColorPicker`, `DateChips`/`TimeChips`
   (all in `components/ui`). One-tap buttons use `useQuickAction` (toast + Undo + optimistic).
   Chrome (rows, tiles, menus, empty states) uses lucide icons in the `bg-surface-2 text-accent` square —

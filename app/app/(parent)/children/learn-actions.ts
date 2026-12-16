@@ -86,7 +86,7 @@ export async function assignLesson(childId: string, lessonId: string, note: stri
     turnedOn = !upErr;
   }
   touch(childId);
-  return { ok: true, message: `Sent to ${kid.name}'s wall: “${lesson.title}”${turnedOn ? ` — ${COURSES[lesson.subject].title} is now on` : ""}`, id: data.id };
+  return { ok: true, message: `Sent to ${kid.name}'s wall: “${lesson.title}”${turnedOn ? `. ${COURSES[lesson.subject].title} is now on.` : ""}`, id: data.id };
 }
 
 export async function removeAssignment(id: string): Promise<LearnActionResult> {

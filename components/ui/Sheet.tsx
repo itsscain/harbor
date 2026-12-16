@@ -218,6 +218,21 @@ export function SheetActions({ children, className }: { children: React.ReactNod
   return <div className={cn("mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}>{children}</div>;
 }
 
+/** The same, held at the sheet's bottom edge however long its content is (a list you pick from):
+ *  it reaches through the scroller's own padding, so nothing shows underneath it. */
+export function SheetFooter({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "sticky bottom-[calc(-1.25rem_-_env(safe-area-inset-bottom))] z-10 -mx-5 mb-[calc(-1.25rem_-_env(safe-area-inset-bottom))] border-t border-line bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** A button that opens a Sheet — usable straight from a Server Component page. */
 export function SheetLauncher({
   triggerContent,

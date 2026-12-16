@@ -52,6 +52,10 @@ export const RELEASES: Release[] = [
         body: "A kid's level in Learn now reads \"Learn level 4\". The sailor names (Deckhand, Navigator and the rest) belong to their rank on the wall, so there's one ladder of names, not two. Three trophies that borrowed those names are now Leaving Port, Open Water and Far Horizon.",
       },
       {
+        title: "Their Learn page on your phone, at a glance",
+        body: "Open Family, pick a kid, then Learn. Their last seven days are a small chart against the daily goal, what's worth practicing has a Send button that puts it first on the wall, and each subject is one row that opens when you tap it. Picking a mission keeps the Send button in reach, however long the list is.",
+      },
+      {
         title: "Quieter shine",
         body: "A shiny sticker or a holo hero card glints once and rests, instead of sweeping without stopping. With Movement set to gentle or still on a wall, it doesn't move at all.",
       },

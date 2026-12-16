@@ -114,17 +114,21 @@ export async function loadKidLearn(db: SupabaseClient<Database>, kid: { id: stri
   };
 }
 
-export type UnitChip = { id: string; title: string; emoji: string; done: number; total: number; state: "done" | "doing" | "next" | "later" };
+type UnitChip = { id: string; title: string; emoji: string; done: number; total: number; state: "done" | "doing" | "next" | "later" };
+export type IslandName = { title: string; emoji: string };
 export type SubjectSummary = {
   subject: SubjectId;
   title: string;
   emoji: string;
   color: string;
-  units: UnitChip[];
-  current: UnitChip | null;
-  /** "Island 3 · next 3-4: Shell sweep" */
-  where: string | null;
+  /** The island they're on, out of how many (null = every island finished). */
+  island: (IslandName & { n: number; of: number; done: number; total: number }) | null;
+  /** The very next level: "3-4 Shell sweep". */
   next: string | null;
+  finished: IslandName[];
+  ahead: IslandName[];
+  /** Reading: the letter sounds they have down. */
+  letters: string[] | null;
   lessonsDone: number;
   stars: number;
   strong: SkillInsight[];
@@ -136,8 +140,13 @@ export type SubjectSummary = {
 export type VerseRow = { id: string; ref: string; text: string; meaning: string; pic: string; strength: number; mastered: boolean; at: string | null };
 export type TalkPrompt = { unit: string; title: string; emoji: string; subject: SubjectId; questions: string[]; challenge: string | null };
 
+/** One of the last seven days: what they finished, how long it took, and in which subjects. */
+export type LearnDay = { key: string; name: string; short: string; today: boolean; levels: number; minutes: number; subjects: string[] };
+
 export type LearnSummary = {
   streak: number;
+  /** The last seven days, oldest first (today is last). The week's numbers below are their sum. */
+  days: LearnDay[];
   todayCount: number;
   weekLessons: number;
   weekMinutes: number;
@@ -145,8 +154,6 @@ export type LearnSummary = {
   level: number;
   totalLessons: number;
   shells: number;
-  /** Letter sounds the child has down (mastered, or right 80%+ over 2+ tries). */
-  lettersKnown: string[];
   bySubject: SubjectSummary[];
   recent: { id: string; title: string; label: string; emoji: string; subject: SubjectId; stars: number; passed: boolean; practice: boolean; at: string; minutes: number; score: string }[];
   lastActive: string | null;
@@ -159,16 +166,35 @@ export type LearnSummary = {
 };
 
 export function summarize(d: KidLearnData, now = new Date()): LearnSummary {
-  const dayOf = (iso: string) => dayKeyInTz(new Date(iso), d.tz);
   const todayKey = dayKeyInTz(now, d.tz);
-  const weekAgo = now.getTime() - 7 * 86400_000;
+  const dayKeys = d.results.map((r) => dayKeyInTz(new Date(r.completed_at), d.tz));
   const bestMap = new Map<string, number>();
   for (const r of d.results) bestMap.set(r.lesson_id, Math.max(bestMap.get(r.lesson_id) ?? 0, r.stars));
   const best = (id: string) => (bestMap.has(id) ? bestMap.get(id)! : null);
   const passed = (id: string) => (bestMap.get(id) ?? 0) >= 1;
   const assigned = new Set(d.assignments.filter((a) => a.status === "assigned").map((a) => a.lesson_id));
   const xp = d.results.reduce((s, r) => s + xpFor(r.stars), 0);
-  const week = d.results.filter((r) => new Date(r.completed_at).getTime() >= weekAgo);
+  // Seven calendar days ending today, in the family's own time: the bars and the week's totals.
+  const days: LearnDay[] = Array.from({ length: 7 }, (_, i) => {
+    const noon = new Date(Date.parse(`${todayKey}T12:00:00Z`) + (i - 6) * 86400_000);
+    const key = noon.toISOString().slice(0, 10);
+    const rows = d.results.filter((_r, k) => dayKeys[k] === key);
+    const today = key === todayKey;
+    return {
+      key,
+      today,
+      name: today ? "Today" : noon.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }),
+      short: today ? "Today" : noon.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+      levels: rows.length,
+      minutes: rows.length ? Math.max(1, Math.round(rows.reduce((s, r) => s + r.duration_sec, 0) / 60)) : 0,
+      subjects: [...new Set(rows.map((r) => COURSES[r.subject]?.title).filter((t): t is string => !!t))],
+    };
+  });
+  const week = d.results.filter((_r, k) => dayKeys[k] >= days[0].key);
+  // Letter sounds they have down: mastered, or right 80%+ over 2+ tries.
+  const letters = Object.entries(d.skills)
+    .filter(([k, s]) => /^r:sound:[a-z]$/.test(k) && (isMastered(s) || (s.total >= 2 && s.right / s.total >= 0.8)))
+    .map(([k]) => k.slice(8));
 
   const bySubject: SubjectSummary[] = d.profile.subjects.map((subject) => {
     const map = courseMap(subject, d.profile.grade, best, assigned);
@@ -185,8 +211,9 @@ export function summarize(d: KidLearnData, now = new Date()): LearnSummary {
       return { id: unit.id, title: unit.title, emoji: unit.emoji, done: n, total: lessons.length, state };
     });
     const current = units.find((u) => u.state === "doing" || u.state === "next") ?? null;
+    const at = current ? units.indexOf(current) : units.length;
+    const name = (u: UnitChip): IslandName => ({ title: u.title, emoji: u.emoji });
     const nextL = map.flatMap((u) => u.lessons).find((l) => l.state === "next");
-    const curUnit = map.find((u) => u.lessons.some((l) => l.state === "next"));
     const ids = new Set(COURSES[subject].units.flatMap((u) => u.lessons.map((l) => l.id)));
     const pic = skillPicture(d.skills, subject);
     return {
@@ -194,9 +221,10 @@ export function summarize(d: KidLearnData, now = new Date()): LearnSummary {
       title: COURSES[subject].title,
       emoji: SUBJECT_LOOK[subject].island,
       color: SUBJECT_LOOK[subject].to,
-      units,
-      current,
-      where: curUnit && nextL ? `Island ${curUnit.unit.n} · next ${nextL.label}` : null,
+      island: current ? { ...name(current), n: map[at].unit.n, of: units.length, done: current.done, total: current.total } : null,
+      finished: units.filter((u) => u.state === "done").map(name),
+      ahead: units.slice(at + 1).filter((u) => u.state !== "done").slice(0, 2).map(name),
+      letters: subject === "reading" ? letters : null,
       next: nextL ? `${nextL.label} ${nextL.lesson.title}` : null,
       lessonsDone: [...bestMap.keys()].filter((id) => ids.has(id) && passed(id)).length,
       stars: [...bestMap.entries()].filter(([id]) => ids.has(id)).reduce((s, [, v]) => s + v, 0),
@@ -206,10 +234,6 @@ export function summarize(d: KidLearnData, now = new Date()): LearnSummary {
       practiced: pic.practiced,
     };
   });
-
-  const lettersKnown = Object.entries(d.skills)
-    .filter(([k, s]) => /^r:sound:[a-z]$/.test(k) && (isMastered(s) || (s.total >= 2 && s.right / s.total >= 0.8)))
-    .map(([k]) => k.slice(8));
 
   const verses: VerseRow[] = Object.entries(d.skills)
     .filter(([k]) => k.startsWith("f:verse:"))
@@ -236,15 +260,15 @@ export function summarize(d: KidLearnData, now = new Date()): LearnSummary {
   const cardIds = new Set(d.results.filter((r) => r.stars >= 1).map((r) => lessonById(r.lesson_id)?.card).filter(Boolean));
 
   return {
-    streak: streakFrom([...new Set(d.results.map((r) => dayOf(r.completed_at)))].sort().reverse(), todayKey),
-    todayCount: d.results.filter((r) => dayOf(r.completed_at) === todayKey).length,
+    streak: streakFrom([...new Set(dayKeys)].sort().reverse(), todayKey),
+    days,
+    todayCount: days[6].levels,
     weekLessons: week.length,
     weekPassed: week.filter((r) => r.stars >= 1).length,
     weekMinutes: Math.round(week.reduce((s, r) => s + r.duration_sec, 0) / 60),
     level: levelOf(xp),
     totalLessons: d.results.length,
     shells: d.results.reduce((s, r) => s + (r.shells ?? 0), 0),
-    lettersKnown,
     bySubject,
     recent: d.results.slice(0, 10).map((r) => {
       const l = lessonById(r.lesson_id);

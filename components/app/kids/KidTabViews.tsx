@@ -1,14 +1,14 @@
 import Link from "next/link";
-import { BookOpenCheck, CalendarClock, Check, ChevronRight, Flame, Medal, MessageCircle, Pill, Tablet, Timer, Users } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, Pill, Tablet, Users } from "lucide-react";
 import { Pic } from "@/components/ui/Pic";
-import { Stars } from "@/components/ui/Stars";
 import { KidQuickActions, KidStatusBanners, KidWelcome } from "./KidTodayParts";
 import { AddRoutineSheet } from "./AddRoutineSheet";
 import { KidStarsCard, KidChoreList } from "./KidChoresParts";
 import { KidProfileCard, KidFocusCard, KidWallFeel, KidDangerZone } from "./KidAboutParts";
 import { LearnSettingsRow, MissionsCard, type MissionRow } from "./KidLearnParts";
+import { LearnWeekCard, PracticeCard, RecentLevels, SubjectRows, TalkCard, VerseList, type PracticeRow } from "./LearnReport";
 import { KidSongs } from "./KidSongs";
-import { summarize, type KidLearnData, type UnitChip } from "@/lib/learn/parent";
+import { summarize, type KidLearnData } from "@/lib/learn/parent";
 import { COURSES } from "@/lib/learn/curriculum";
 import type { SubjectId } from "@/lib/learn/types";
 import { dayKeyInTz, formatInTz, formatTimeInTz } from "@/lib/tz";
@@ -246,16 +246,9 @@ function whenLabel(iso: string, tz: string, now: Date): string {
   return formatInTz(new Date(iso), tz, { weekday: "short", month: "short", day: "numeric" });
 }
 
-const UNIT_CHIP: Record<UnitChip["state"], string> = {
-  done: "border-good/30 bg-good/10 text-good",
-  doing: "border-accent/40 bg-accent/10 text-fg",
-  next: "border-accent/40 text-fg",
-  later: "border-line text-fg-subtle",
-};
-
 export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLearnData; now: Date }) {
   const s = summarize(data, now);
-  const goal = data.profile.daily_goal;
+  const when = (iso: string) => whenLabel(iso, data.tz, now);
   const best: Record<string, number> = {};
   for (const r of data.results) best[r.lesson_id] = Math.max(best[r.lesson_id] ?? 0, r.stars);
   const missions: MissionRow[] = data.assignments.map((a) => ({
@@ -263,242 +256,60 @@ export function KidLearnView({ kid, data, now }: { kid: KidBasics; data: KidLear
     lessonId: a.lesson_id,
     note: a.note,
     status: a.status,
-    when: whenLabel(a.status === "done" && a.completed_at ? a.completed_at : a.created_at, data.tz, now),
+    when: when(a.status === "done" && a.completed_at ? a.completed_at : a.created_at),
   }));
-  const stats = [
-    { icon: Flame, value: s.streak, label: "day streak" },
-    { icon: BookOpenCheck, value: s.weekPassed, label: `levels passed this week${s.weekLessons > s.weekPassed ? ` (${s.weekLessons} tries)` : ""}` },
-    { icon: Timer, value: s.weekMinutes, label: "minutes this week" },
-    { icon: Medal, value: s.level, label: "Learn level" },
-  ];
+  const waiting = new Set(data.assignments.filter((a) => a.status === "assigned").map((a) => a.lesson_id));
   const shaky: Partial<Record<SubjectId, number>> = Object.fromEntries(s.bySubject.map((b) => [b.subject, b.shaky.length]));
+  const practice: PracticeRow[] = s.bySubject
+    .filter((b) => b.shaky.length > 0)
+    .map((b) => ({ subject: b.subject, title: b.title, emoji: b.emoji, color: b.color, skills: b.shaky.slice(0, 4).map((k) => k.label), sent: waiting.has(`practice:${b.subject}`) }));
+  const memorized = s.verses.filter((v) => v.mastered).length;
+  const settings = <LearnSettingsRow kidId={kid.id} kidName={kid.name} profile={data.profile} saved={data.profileSaved} />;
 
   return (
     <div>
-      <section className="rounded-2xl border border-line bg-surface p-5">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {stats.map((st) => (
-            <div key={st.label} className="rounded-xl bg-surface-2 px-3 py-2.5">
-              <p className="flex items-center gap-2 text-2xl font-extrabold tabular-nums text-fg">
-                <st.icon className="h-5 w-5 shrink-0 text-accent" strokeWidth={2.2} aria-hidden />
-                {st.value}
-              </p>
-              <p className="mt-0.5 text-xs font-medium text-fg-muted">{st.label}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4">
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-semibold text-fg">Today&apos;s goal</span>
-            <span className={cn("inline-flex items-center gap-1 tabular-nums", s.todayCount >= goal ? "font-medium text-good" : "text-fg-muted")}>
-              {s.todayCount >= goal && <Check className="h-4 w-4" strokeWidth={2.6} aria-hidden />}
-              {Math.min(s.todayCount, goal)} of {goal} levels
-            </span>
-          </div>
-          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-2">
-            <div className={cn("h-full rounded-full", s.todayCount >= goal ? "bg-good" : "bg-accent")} style={{ width: `${Math.min(100, (s.todayCount / goal) * 100)}%` }} />
-          </div>
-          <p className="mt-2 text-sm text-fg-muted">
-            {s.lastActive ? `Last level ${whenLabel(s.lastActive, data.tz, now)}` : `${kid.name} hasn’t tried a level yet. On the wall, tap Learn next to My Day.`}
-          </p>
-        </div>
-      </section>
+      <LearnWeekCard kidName={kid.name} days={s.days} goal={data.profile.daily_goal} levels={s.weekLessons} passed={s.weekPassed} minutes={s.weekMinutes} streak={s.streak} last={s.lastActive ? when(s.lastActive) : null} />
+      {/* (Until a grown-up has set the grade it's a guess, and that's the first thing to fix.) */}
+      {!data.profileSaved && <div className="mt-3">{settings}</div>}
 
-      <div className="mt-3">
-        <LearnSettingsRow kidId={kid.id} kidName={kid.name} profile={data.profile} saved={data.profileSaved} />
-      </div>
+      {practice.length > 0 && (
+        <>
+          <SectionTitle>Worth practicing</SectionTitle>
+          <PracticeCard kidId={kid.id} kidName={kid.name} rows={practice} />
+        </>
+      )}
 
       <MissionsCard kidId={kid.id} kidName={kid.name} grade={data.profile.grade} missions={missions} bestStars={best} shaky={shaky} />
 
-      <SectionTitle>Progress</SectionTitle>
-      <div className="space-y-3">
-        {s.bySubject.map((sub) => {
-          const cur = sub.current;
-          const ci = cur ? sub.units.findIndex((u) => u.id === cur.id) : sub.units.length;
-          const shown = sub.units.filter((u, i) => u.state === "done" || i <= ci + 2);
-          const more = sub.units.length - shown.length;
-          return (
-            <section key={sub.subject} className="rounded-2xl border border-line bg-surface p-4">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: `${sub.color}22` }} aria-hidden>
-                  <Pic e={sub.emoji} className="h-7 w-7" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-fg">{sub.title}</p>
-                  <p className="line-clamp-2 text-sm leading-snug text-fg-muted">{cur ? `${cur.title} · ${cur.done} of ${cur.total}${sub.where ? ` · ${sub.where}` : ""}` : "Every island finished"}</p>
-                </div>
-                <span className="shrink-0 text-right text-xs text-fg-muted">
-                  <span className="block text-base font-bold tabular-nums text-fg">{sub.lessonsDone}</span>
-                  levels · {sub.stars} stars
-                </span>
-              </div>
-              {cur && (
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
-                  <div className="h-full rounded-full" style={{ width: `${cur.total ? (cur.done / cur.total) * 100 : 0}%`, background: sub.color }} />
-                </div>
-              )}
-              {sub.next && (
-                <p className="mt-2 text-sm text-fg-muted">
-                  Up next: <span className="font-semibold text-fg">{sub.next}</span>
-                </p>
-              )}
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {shown.map((u) => (
-                  <span key={u.id} className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium", UNIT_CHIP[u.state])}>
-                    {u.state === "done" ? <Check className="h-3 w-3" /> : <Pic e={u.emoji} className="h-4 w-4" />}
-                    {u.title}
-                    {u.state === "doing" && (
-                      <span className="tabular-nums text-fg-muted">
-                        {u.done}/{u.total}
-                      </span>
-                    )}
-                  </span>
-                ))}
-                {more > 0 && <span className="rounded-full px-2 py-1 text-xs text-fg-subtle">+{more} more</span>}
-              </div>
-              {(sub.strong.length > 0 || sub.shaky.length > 0) && (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">
-                      Strong · {sub.mastered} mastered of {sub.practiced}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {sub.strong.slice(0, 6).map((k) => (
-                        <span key={k.skill} className="rounded-full border border-good/30 bg-good/10 px-2.5 py-1 text-xs font-medium text-fg" title={`${k.strength}% strong`}>
-                          {k.mastered ? "✓ " : ""}
-                          {k.label}
-                        </span>
-                      ))}
-                      {sub.strong.length === 0 && <span className="text-xs text-fg-subtle">Building up…</span>}
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Needs practice · {sub.shaky.length}</p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {sub.shaky.slice(0, 6).map((k) => (
-                        <span key={k.skill} className="rounded-full border border-beacon/50 bg-beacon/15 px-2.5 py-1 text-xs font-medium text-fg" title={`${k.strength}% — the wall brings this back in review`}>
-                          {k.label}
-                        </span>
-                      ))}
-                      {sub.shaky.length === 0 && <span className="text-xs text-fg-subtle">Nothing shaky right now</span>}
-                    </div>
-                  </div>
-                </div>
-              )}
-              {sub.subject === "reading" && (
-                <div className="mt-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Letter sounds · {s.lettersKnown.length} of 26</p>
-                  <div className="mt-2 grid grid-cols-9 gap-1 sm:grid-cols-[repeat(13,minmax(0,1fr))]">
-                    {"abcdefghijklmnopqrstuvwxyz".split("").map((l) => {
-                      const known = s.lettersKnown.includes(l);
-                      return (
-                        <span key={l} className={cn("grid aspect-square place-items-center rounded-lg text-sm font-bold", known ? "bg-accent/20 text-fg" : "bg-surface-2 text-fg-subtle")} title={known ? `${l}: learned` : `${l}: not yet`}>
-                          {l}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
+      <SectionTitle action={s.lastActive ? <span className="text-sm font-medium tabular-nums text-fg-muted">Learn level {s.level}</span> : undefined}>Subjects</SectionTitle>
+      <SubjectRows kidName={kid.name} subjects={s.bySubject} />
+      {data.profileSaved && <div className="mt-3">{settings}</div>}
 
       {s.talk.length > 0 && (
         <>
           <SectionTitle>Talk about it tonight</SectionTitle>
-          <section className="rounded-2xl border border-line bg-surface p-4">
-            <p className="text-sm text-fg-muted">From the islands {kid.name} sailed this week. Asking a child to explain what they learned is one of the best ways to make it stick.</p>
-            <div className="mt-3 space-y-3">
-              {s.talk.map((t) => (
-                <div key={t.unit} className="rounded-xl bg-surface-2 p-3">
-                  <p className="text-sm font-semibold text-fg">
-                    <Pic e={t.emoji} className="mr-1.5 inline-block h-5 w-5 align-[-4px]" />
-                    {t.title} <span className="font-normal text-fg-muted">· {COURSES[t.subject].title}</span>
-                  </p>
-                  {t.questions.length > 0 && (
-                    <ul className="mt-1.5 space-y-1">
-                      {t.questions.map((q) => (
-                        <li key={q} className="flex gap-2 text-[15px] text-fg">
-                          <MessageCircle className="mt-[3px] h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
-                          {q}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {t.challenge && (
-                    <p className="mt-2 rounded-lg border border-beacon/40 bg-beacon/10 px-2.5 py-1.5 text-sm text-fg">
-                      <span className="font-semibold">Today&apos;s challenge on the wall:</span> {t.challenge}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
+          <TalkCard kidName={kid.name} rows={s.talk.map((t) => ({ ...t, course: COURSES[t.subject].title }))} />
         </>
       )}
 
-      {(data.songs.length > 0 || data.profile.subjects.includes("music")) && (
+      {s.verses.length > 0 && (
+        <>
+          <SectionTitle action={<span className="text-sm font-medium tabular-nums text-fg-muted">{memorized} of {s.verses.length} memorized</span>}>Memory verses</SectionTitle>
+          <VerseList verses={s.verses} />
+        </>
+      )}
+
+      {(data.songs.length > 0 || (s.lastActive && data.profile.subjects.includes("music"))) && (
         <>
           <SectionTitle>Songs {kid.name} made</SectionTitle>
-          <section className="rounded-2xl border border-line bg-surface p-4">
-            <KidSongs kidName={kid.name} songs={data.songs} tz={data.tz} />
-          </section>
-        </>
-      )}
-
-      {(s.verses.length > 0 || data.profile.subjects.includes("faith")) && (
-        <>
-          <SectionTitle>Memory verses</SectionTitle>
-          <section className="rounded-2xl border border-line bg-surface p-4">
-            {s.verses.length === 0 ? (
-              <p className="text-sm text-fg-muted">Verses {kid.name} learns on the Lighthouse voyage show up here, with how well each one is sticking. They come back for review on a spaced schedule, like saying old verses at club.</p>
-            ) : (
-              <>
-                <p className="text-sm text-fg-muted">
-                  {s.verses.filter((v) => v.mastered).length} mastered of {s.verses.length} · {s.heroCards} hero card{s.heroCards === 1 ? "" : "s"} won · King James Version
-                </p>
-                <ul className="mt-3 divide-y divide-line">
-                  {s.verses.slice(0, 12).map((v) => (
-                    <li key={v.id} className="py-2.5">
-                      <div className="flex items-center gap-2">
-                        <Pic e={v.pic} className="h-5 w-5" />
-                        <span className="font-semibold text-fg">{v.ref}</span>
-                        <span className={cn("ml-auto rounded-full border px-2 py-0.5 text-xs font-medium", v.mastered ? "border-good/30 bg-good/10 text-good" : "border-line text-fg-muted")}>{v.mastered ? "✓ Memorized" : `${v.strength}% there`}</span>
-                      </div>
-                      <p className="mt-1 text-[15px] leading-snug text-fg">{v.text}</p>
-                    </li>
-                  ))}
-                </ul>
-                {s.verses.length > 12 && <p className="mt-1 text-xs text-fg-subtle">+{s.verses.length - 12} more</p>}
-              </>
-            )}
-          </section>
+          <KidSongs kidName={kid.name} songs={data.songs} tz={data.tz} />
         </>
       )}
 
       {s.recent.length > 0 && (
         <>
           <SectionTitle>Recent levels</SectionTitle>
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-            {s.recent.map((r) => (
-              <li key={r.id} className="flex min-h-14 items-center gap-3 px-4 py-2.5">
-                <Pic e={r.emoji} className="h-6 w-6" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold text-fg">
-                    {r.label && !r.practice ? <span className="mr-1.5 tabular-nums text-fg-muted">{r.label}</span> : null}
-                    {r.title}
-                  </span>
-                  <span className="block text-xs text-fg-muted">
-                    {whenLabel(r.at, data.tz, now)} · {r.minutes} min{r.score ? ` · ${r.score} first try` : ""}
-                    {!r.passed ? " · not passed yet — it'll come back" : ""}
-                  </span>
-                </span>
-                <Stars value={r.stars} />
-              </li>
-            ))}
-          </ul>
+          <RecentLevels rows={s.recent.map((r) => ({ id: r.id, title: r.title, label: r.label, emoji: r.emoji, stars: r.stars, passed: r.passed, practice: r.practice, minutes: r.minutes, score: r.score, when: when(r.at) }))} />
         </>
       )}
     </div>

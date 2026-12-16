@@ -12,7 +12,7 @@ export function NotificationBell({ count, className }: { count: number; classNam
     >
       <Bell className="h-5 w-5" />
       {count > 0 && (
-        <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-beacon px-1 text-center text-[12px] font-extrabold leading-[18px] text-fg">
+        <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-beacon px-1 text-center text-[12px] font-extrabold leading-[18px] text-[#3a2a06]">
           {count > 99 ? "99+" : count}
         </span>
       )}
