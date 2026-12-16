@@ -2461,6 +2461,41 @@ html[data-vt="zoom"]::view-transition-new(zoom-photo) { width: 100%; height: 100
 .slip-week li[data-today] .slip-week__day { color: var(--k-text); }
 .slip-work { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 12px; border-radius: 16px; padding: 8px 14px 8px 8px; background: rgba(255, 255, 255, 0.045); }
 .slip-work__pic { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 9999px; background: rgba(255, 255, 255, 0.07); }
+/* What a slip cost, or will: said on the slip itself, before it happens. */
+.slip__cost { margin-top: 6px; font-size: 15px; font-weight: 600; line-height: 1.35; color: color-mix(in srgb, var(--slip) 70%, var(--k-text)); }
+/* The day's score: a ring that fills as the day is earned, the kid's own line marked on it. */
+.score__top { display: flex; align-items: center; gap: 18px; }
+.score__dial { position: relative; display: inline-flex; flex: none; }
+.score__line { position: absolute; inset: 0; pointer-events: none; transition: transform 900ms var(--ease-tide); }
+.score__line > span { position: absolute; left: 50%; top: -4px; width: 4px; height: 20px; margin-left: -2px; border-radius: 3px; background: var(--k-beacon); box-shadow: 0 0 0 2.5px var(--k-bg, #0b1620); }
+.score__halves { display: grid; gap: 6px; margin-top: 14px; }
+.score__halves > div { display: flex; min-height: 32px; align-items: center; justify-content: space-between; gap: 12px; }
+.score__halves dt { font-size: 15px; font-weight: 600; color: var(--k-mute); }
+.score__halves dd { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--k-text); }
+.score__parts { display: flex; gap: 6px; }
+.score__parts span { border-radius: 9999px; padding: 4px 10px; font-size: 14px; font-weight: 700; color: var(--k-mute); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14); transition: background 700ms var(--ease-tide), color 700ms var(--ease-tide); }
+.score__parts span[data-state="clean"] { background: var(--tone); color: var(--k-bg, #0b1620); box-shadow: none; }
+.score__parts span[data-state="part"] { background: color-mix(in srgb, var(--tone) 40%, transparent); color: var(--k-text); box-shadow: none; }
+.score__parts span[data-state="none"] { background: color-mix(in srgb, #e0a33b 30%, transparent); color: var(--k-text); box-shadow: none; }
+.score__parts span[data-state="ahead"] { opacity: 0.5; }
+/* The week as bars: how full each day got, with the line it had. */
+.score-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.score-week li { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.score-week__bar { position: relative; display: flex; width: 100%; max-width: 36px; height: 76px; align-items: flex-end; overflow: hidden; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+.score-week__bar > span { display: block; width: 100%; border-radius: 10px; background: rgba(255, 255, 255, 0.24); transition: height 900ms var(--ease-tide), background 700ms var(--ease-tide); }
+.score-week li[data-state="good"] .score-week__bar > span { background: var(--tone); }
+.score-week li[data-state="none"] .score-week__bar > span { display: none; }
+.score-week__bar > i { position: absolute; right: 0; left: 0; height: 2px; background: color-mix(in srgb, var(--k-beacon) 82%, transparent); }
+.score-week li[data-today] .score-week__bar { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tone) 55%, transparent); }
+.score-week__day { font-size: 14px; font-weight: 700; color: var(--k-mute); }
+.score-week li[data-today] .score-week__day { color: var(--k-text); }
+/* What a slip brings in this family: the plan, said plainly. */
+.slip-brings { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; font-size: 16px; font-weight: 500; line-height: 1.4; color: var(--k-mute); }
+.slip-brings li { position: relative; padding-left: 16px; }
+.slip-brings li::before { content: ""; position: absolute; top: 0.62em; left: 2px; width: 6px; height: 6px; border-radius: 9999px; background: currentColor; opacity: 0.6; }
+/* The score, riding at the end of the band on a kid's screen. */
+.kid-strip__score { flex: none; font-family: var(--font-display); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; color: var(--k-text); }
+.kid-strip__score i { margin-left: 1px; font-size: 14px; font-style: normal; font-weight: 700; color: var(--k-mute); }
 /* A new slip on the kid's own screen: the band takes one slow breath of light. */
 .slip-strip[data-new] { animation: slip-arrive 2600ms var(--ease-drift) 2; }
 @keyframes slip-arrive { 50% { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--strip) 72%, transparent), 0 0 34px -6px color-mix(in srgb, var(--strip) 60%, transparent); } }
@@ -2469,6 +2504,8 @@ html[data-motion="still"] .slip-strip[data-new], html[data-motion="gentle"] .sli
 .slip-pick { display: flex; width: 100%; min-height: 64px; align-items: center; gap: 12px; border-radius: 16px; padding: 9px 14px 9px 9px; text-align: left; background: var(--k-raise); box-shadow: inset 0 0 0 1px var(--k-line-soft); }
 .slip-pick:disabled { opacity: 0.45; }
 .slip-pick__pic { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 9999px; background: color-mix(in srgb, var(--k-text) 7%, transparent); }
+.slip-pick__level { flex: none; border-radius: 9999px; padding: 4px 10px; font-size: 14px; font-weight: 700; color: var(--k-mute); box-shadow: inset 0 0 0 1.5px var(--k-line-soft); }
+.slip-pick__level[data-level="3"] { color: var(--k-warn); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k-warn) 45%, transparent); }
 /* The bin: a crate, with a kid's thing waiting behind its front edge. */
 .bin-card { border-radius: 26px; padding: 18px 20px 14px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
 .bin-card__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }

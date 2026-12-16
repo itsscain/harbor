@@ -4,6 +4,8 @@
 import type { LearnResult } from "@/lib/learn/types";
 import type { LearnEvent, LearnSnapshot } from "@/lib/learn/progress";
 import type { BinItem, Slip } from "@/lib/slips";
+import type { Consequence } from "@/lib/discipline";
+import type { DayGradeRow } from "@/lib/grade";
 
 export type KioskChildProfile = {
   summary?: string;
@@ -368,6 +370,8 @@ export type KioskHouseRule = {
   title: string;
   detail: string | null;
   emoji: string | null;
+  /** A named slip's level: 1 small · 2 a rule · 3 serious (0101). */
+  level?: number | null;
   sort_order: number;
 };
 
@@ -471,6 +475,10 @@ export type KioskSnapshot = {
    *  list (never a delta), and never a grown-up's private note. Rules: lib/slips.ts. */
   slips?: Slip[];
   bin_items?: BinItem[];
+  /** What slips set off in the last three days, and each kid's days as they were kept (0101).
+   *  Both are COMPLETE lists on every pull. */
+  consequences?: Consequence[];
+  day_grades?: DayGradeRow[];
   /** Cross-device done-state: recent step/chore completions from ANY device, union-merged
    *  into local progress by the family-tz service day — so a completion on the Lantern checks
    *  off on the wall (and vice versa). `ref` is the step_id or chore_id. */
@@ -547,7 +555,7 @@ export type Mutation =
   /** 0100: a kid says a slip is made right. */
   | { kind: "slip_fix"; op_id: string; id: string; created_at: string }
   /** 0100: a grown-up logged a slip at the wall (behind the PIN). */
-  | { kind: "slip_add"; op_id: string; id: string; child_id: string; rule_id: string | null; label: string; emoji: string | null; fix: string | null; created_at: string };
+  | { kind: "slip_add"; op_id: string; id: string; child_id: string; rule_id: string | null; label: string; emoji: string | null; fix: string | null; level?: number; created_at: string };
 
 export type DayProgress = { date: string; completed: string[] };
 

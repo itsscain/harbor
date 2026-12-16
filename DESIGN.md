@@ -148,12 +148,25 @@ reads as unfinished.
   perforation, the words). One still to make right is warm amber; made right it takes the kid's
   own color and a stamp. It is never red, never counts down and never names the kid across the
   room: slips show on that kid's OWN screen, and the shared Today board shows nothing unless a
-  family switches it on (then only how many are left to make right). The screen leads with what
-  to DO, not a ledger: today against the good-day line, good days as filled dots (a day past the
-  line is simply not filled), and the bin as a crate with a clock on what's in it. Words say what
-  happened and what makes it right, never what the kid is. On the phone the star for "caught
-  doing it right" sits beside every slip, the same size. Say about it only what `lib/slips.ts`
-  says is supported; the AI helper's words are always labeled as a guess to try.
+  family switches it on (then only how many are left to make right, and their score). The screen
+  leads with what to DO, not a ledger, and the bin is a crate with a clock on what's in it. Words
+  say what happened and what makes it right, never what the kid is. On the phone the star for
+  "caught doing it right" sits beside every slip, the same size. Say about it only what
+  `lib/slips.ts` says is supported; the AI helper's words are always labeled as a guess to try.
+- **The day's score, and what a slip brings:** the score is a RING that fills in the kid's own
+  color as the day is earned, with their own line as one gold notch on it. It is never a letter,
+  never red, and never called a failure: a day is "A great day", "A good day", "Close" or "Keep
+  going", and under the line the screen says how far there is to go. The two halves sit under
+  the ring as things to act on (what I did · how each part of the day went), so the number never
+  stands alone, and a family can hide the number and keep the ring. The week is bars with each
+  day's own line across them; a day that fell short is just a shorter bar. A cost is said ON the
+  slip, before it happens where it can be ("Still undone at 7:30 PM, it costs 3 stars"), in the
+  slip's own amber: plain, exact, never a warning color and never a countdown. "What a slip
+  brings" is the family's plan as a short list of plain sentences, showing a kid only what
+  applies to them. Nothing a consequence does is announced across the room. On the phone, a
+  consequence is one line with *Take back* beside it, and the page says when to ease off before
+  it says anything about adding. Say about all of it only what `lib/grade.ts` and
+  `lib/discipline.ts` say is supported.
 - **The phone app** (`/app`): dark by default, Today · Calendar · + · Family · More. Today is
   short: the state of the house in two chips, the everyday tools one tap away, what needs you,
   then a row per person that opens its actions in place. Anything can be found from More's

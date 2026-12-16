@@ -2,11 +2,11 @@
 // Pure: it never reads a clock or the network; whoever calls passes `now` and the family's zone.
 //
 // A SLIP is a rule broken or a thing forgotten ("Plate left out"). A grown-up logs it; the kid
-// sees it on their OWN screen with what makes it right, and says when it is. A slip is a
-// record: logging one takes nothing away, and never a star.
-//
-// A GOOD DAY is a family day at or under the kid's goal ("3 slips or fewer"). It pays off the
-// same evening (stars, a family's choice). A day past the goal earns nothing and costs nothing.
+// sees it on their OWN screen with what makes it right, and says when it is. It has a LEVEL:
+// small (forgot it, left it undone), a rule (broke a house rule) or serious (hurt someone, broke
+// something on purpose, didn't tell the truth). By itself a slip is a record. What it SETS OFF
+// is the family's plan (lib/discipline.ts; off until a family switches it on), and how the day
+// went is the day's score (lib/grade.ts), which is what decides a good day.
 //
 // THE BIN is where a kid's thing waits when a grown-up takes it away. It always has a clock:
 // an exact time it comes back, and sooner when everything is made right if the grown-up chose
@@ -15,10 +15,9 @@
 // HOW SURE THE RESEARCH IS (checked 2026-12; say no more than this anywhere):
 // · A few named daily goals with a reward for meeting them (the "daily report card") are well
 //   supported for school behavior with rewards at home; a home-only version is less tested.
-//   Goals are meant to be met on most days, so the phone suggests one from the kid's own numbers.
 // · Mild, immediate consequences work in the short term alongside rewards, not instead of them.
-//   So slips never take stars, praise has a button as easy as a slip, and the phone says when
-//   slips outnumber it. No number of praises per correction is established; none is quoted.
+//   So praise has a button as easy as a slip, and the phone says when slips outnumber it. No
+//   number of praises per correction is established; none is quoted.
 // · Showing a kid a list of their mistakes is NOT tested. Shaming and public display are called
 //   harmful, so slips are private to the kid's own screen unless a family switches the Today
 //   board on, the screen shows what to do next rather than a ledger, and a slip nobody fixed
@@ -26,7 +25,8 @@
 // · Taking a thing away: expert advice is brief, announced, with a known end ("the rest of the
 //   day"); nobody has tested durations, and longer is not better. So: a short clock, always.
 // · A kid who FORGETS does better with a cue where it happens than with a consequence. So a
-//   slip that keeps happening offers to become a routine step.
+//   small slip costs nothing when it's logged, and one that keeps happening offers to become a
+//   routine step.
 // · None of this is a treatment, and the log is a family's notes, not a measurement.
 
 import { dayKeyInTz, formatInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
@@ -40,6 +40,8 @@ export type Slip = {
   emoji: string | null;
   /** What makes it right. (null on a row with nothing to fix: it just counts.) */
   fix: string | null;
+  /** 1 small · 2 a rule · 3 serious (rows from before levels are small). */
+  level?: number | null;
   happened_at: string;
   fixed_at: string | null;
   fixed_by?: string | null;
@@ -80,13 +82,6 @@ export const SLIP_OPEN_DAYS = 3;
 export const SLIP_DAY_MOST = 8;
 /** From this many in a day the phone says it may be a hard day, and offers a calm breath. */
 export const SLIP_HARD_DAY = 5;
-/** A good day is this many slips or fewer, unless the family set its own number. */
-export const SLIP_GOAL_DEFAULT = 3;
-export const SLIP_GOAL_MOST = 6;
-/** Stars for a good day, unless the family set its own number (0 = none). */
-export const SLIP_STARS_DEFAULT = 2;
-/** One more for a day with no slips at all. */
-export const SLIP_CLEAR_BONUS = 1;
 /** Things in the bin at once: one decision, one clock. */
 export const BIN_MOST = 3;
 /** The longest a thing can be set to stay in the bin. */
@@ -98,13 +93,18 @@ export const SLIP_FIX_DEFAULT = "Talk it over with a grown-up.";
 /** Slips aren't for a kid younger than this. */
 export const SLIP_YOUNGEST = 4;
 
+export type SlipLevel = 1 | 2 | 3;
+/** The three levels, in a grown-up's words. */
+export const SLIP_LEVELS: { level: SlipLevel; name: string; hint: string }[] = [
+  { level: 1, name: "Small", hint: "Forgot it, or left it undone" },
+  { level: 2, name: "A rule", hint: "Broke a house rule" },
+  { level: 3, name: "Serious", hint: "Hurt someone, broke something on purpose, didn't tell the truth" },
+];
+export const slipLevel = (s: { level?: number | null }): SlipLevel => (s.level === 3 ? 3 : s.level === 2 ? 2 : 1);
+
 // ── Settings ─────────────────────────────────────────────────────────────────────────────────
 
 export type SlipSettings = {
-  /** A good day is this many slips or fewer. */
-  goal: number;
-  /** Stars for a good day (0 = none). */
-  stars: number;
   things: Thing[];
   /** The few named slips this kid is working on (house_rules ids). */
   focus: string[];
@@ -113,8 +113,6 @@ export type SlipSettings = {
 /** children.settings → the slip settings, made safe. */
 export function readSlipSettings(settings: unknown): SlipSettings {
   const s = (settings ?? {}) as Record<string, unknown>;
-  const goal = Math.round(Number(s.slipGoal));
-  const stars = Math.round(Number(s.slipStars));
   const things: Thing[] = [];
   if (Array.isArray(s.things)) {
     for (const t of s.things as unknown[]) {
@@ -127,12 +125,7 @@ export function readSlipSettings(settings: unknown): SlipSettings {
     }
   }
   const focus = Array.isArray(s.slipFocus) ? [...new Set((s.slipFocus as unknown[]).filter((x): x is string => typeof x === "string" && x.length > 0))].slice(0, FOCUS_MOST) : [];
-  return {
-    goal: s.slipGoal != null && Number.isFinite(goal) ? Math.max(0, Math.min(SLIP_GOAL_MOST, goal)) : SLIP_GOAL_DEFAULT,
-    stars: s.slipStars != null && Number.isFinite(stars) ? Math.max(0, Math.min(10, stars)) : SLIP_STARS_DEFAULT,
-    things,
-    focus,
-  };
+  return { things, focus };
 }
 
 /** households.settings: do slips show on the wall's shared Today board? Off unless a family
@@ -182,13 +175,11 @@ export function openSlips<T extends Slip>(slips: T[] | undefined, childId: strin
     .reverse();
 }
 
-/** A family is using slips while any kid has one from the last two weeks. Good days, and the
- *  stars for them, are for every kid in a family that is. */
+/** A family is using slips while any kid has one from the last two weeks. While it is, every
+ *  kid's day is scored (lib/grade.ts), so the one who never slips isn't the one left out. */
 export function slipsInUse(slips: Slip[] | undefined, now: number): boolean {
   return (slips ?? []).some((s) => live(s) && now - Date.parse(s.happened_at) < SLIP_WINDOW_DAYS * DAY);
 }
-
-export type DayState = "clear" | "good" | "over";
 
 export type DayTally = {
   key: string;
@@ -196,33 +187,14 @@ export type DayTally = {
   /** Of those: made right, and still to make right. */
   fixed: number;
   open: number;
-  /** clear: none · good: at or under the goal · over: past it. */
-  state: DayState;
-  /** How many more would still be a good day (0 = right on the line). */
-  spare: number;
 };
-
-export function dayState(count: number, goal: number): DayState {
-  return count <= 0 ? "clear" : count <= goal ? "good" : "over";
-}
 
 /** One kid's day, counted. Every slip of the day counts, made right or not: fixing one is how
  *  it gets put right, not how it gets erased. */
-export function tallyDay(slips: Slip[] | undefined, childId: string, dayKey: string, tz: string, goal: number): DayTally {
+export function tallyDay(slips: Slip[] | undefined, childId: string, dayKey: string, tz: string): DayTally {
   const day = slipsOn(slips, childId, dayKey, tz);
-  const count = day.length;
-  return {
-    key: dayKey,
-    count,
-    fixed: day.filter((s) => !!s.fixed_at).length,
-    open: day.filter((s) => !!s.fix && !s.fixed_at).length,
-    state: dayState(count, goal),
-    spare: Math.max(0, goal - count),
-  };
+  return { key: dayKey, count: day.length, fixed: day.filter((s) => !!s.fixed_at).length, open: day.filter((s) => !!s.fix && !s.fixed_at).length };
 }
-
-/** A good day: at or under the goal (a day with none is a good day too). */
-export const isGoodDay = (t: DayTally): boolean => t.state !== "over";
 
 export type WeekDay = DayTally & {
   today: boolean;
@@ -230,22 +202,21 @@ export type WeekDay = DayTally & {
   letter: string;
 };
 
+/** The letter a day goes by ("M", "T"…). */
+export const dayLetter = (dayKey: string): string => formatInTz(Date.parse(`${dayKey}T12:00:00Z`), "UTC", { weekday: "narrow" });
+
 /** The last `n` family days, oldest first, today last. */
-export function lastDays(slips: Slip[] | undefined, childId: string, todayKey: string, tz: string, goal: number, n = 7): WeekDay[] {
+export function lastDays(slips: Slip[] | undefined, childId: string, todayKey: string, tz: string, n = 7): WeekDay[] {
   const mine = slipsOf(slips, childId);
   const out: WeekDay[] = [];
   for (let i = n - 1; i >= 0; i--) {
     const key = addDays(todayKey, -i);
-    out.push({
-      ...tallyDay(mine, childId, key, tz, goal),
-      today: i === 0,
-      letter: formatInTz(Date.parse(`${key}T12:00:00Z`), "UTC", { weekday: "narrow" }),
-    });
+    out.push({ ...tallyDay(mine, childId, key, tz), today: i === 0, letter: dayLetter(key) });
   }
   return out;
 }
 
-// ── The good day's stars ─────────────────────────────────────────────────────────────────────
+// ── The evening check ────────────────────────────────────────────────────────────────────────
 
 const hm = (v: unknown): number | null => {
   if (typeof v !== "string") return null;
@@ -255,33 +226,14 @@ const hm = (v: unknown): number | null => {
   return n >= 0 && n < 1440 ? n : null;
 };
 
-/** The minute of the family's day a good day pays off: half an hour before the kid's bedtime
+/** The minute of the family's day a kid's day is settled: half an hour before their bedtime
  *  (never before 5 PM or after 9 PM), or 7 PM when no bedtime is set. The same evening, so the
- *  kid sees it before bed. */
+ *  kid sees it before bed: the day's stars are given, and a small slip still left undone costs
+ *  what the family's plan says. */
 export function goodDayMinute(childSettings: unknown): number {
   const bed = hm(((childSettings ?? {}) as Record<string, unknown>).bedtime);
   if (bed == null) return 19 * 60;
   return Math.max(17 * 60, Math.min(21 * 60, bed - 30));
-}
-
-export type GoodDay = {
-  /** The day is good so far (at or under the goal). */
-  good: boolean;
-  /** Its time has come: the stars are given (or would be, were there any). */
-  landed: boolean;
-  /** What a good day gives this kid today (the bonus for none included). 0 = no stars set. */
-  stars: number;
-  /** The minute of the day it lands. */
-  at: number;
-};
-
-/** Where today's good day stands for one kid. A slip logged after it landed takes nothing back. */
-export function goodDayOf(tally: DayTally, childSettings: unknown, nowMin: number, inUse: boolean): GoodDay {
-  const set = readSlipSettings(childSettings);
-  const at = goodDayMinute(childSettings);
-  const good = isGoodDay(tally);
-  const stars = set.stars > 0 ? set.stars + (tally.count === 0 ? SLIP_CLEAR_BONUS : 0) : 0;
-  return { good, landed: inUse && good && nowMin >= at, stars: good ? stars : 0, at };
 }
 
 // ── The bin ──────────────────────────────────────────────────────────────────────────────────
@@ -382,7 +334,6 @@ export function binSuggest(now: number, tz: string): { tonight: string | null; m
 export type KidSlips = {
   /** Anything of their own to show: a slip from the last few days, something in the bin or just back. */
   any: boolean;
-  goal: number;
   today: DayTally;
   /** Today's, newest first. */
   todays: Slip[];
@@ -394,44 +345,37 @@ export type KidSlips = {
   /** The family day slips began being counted (the family's earliest slip in view), or null.
    *  A day before it shows as not counted, never as a good day nobody earned. */
   since: string | null;
-  goodDay: GoodDay;
 };
 
 /** Everything one kid's screen needs, from the wall's snapshot. `slips` is the whole family's
  *  list (it decides whether the family is using slips at all). */
-export function kidSlips(slips: Slip[] | undefined, bin: BinItem[] | undefined, childId: string, childSettings: unknown, now: number, tz: string): KidSlips {
-  const { goal } = readSlipSettings(childSettings);
+export function kidSlips(slips: Slip[] | undefined, bin: BinItem[] | undefined, childId: string, now: number, tz: string): KidSlips {
   const todayKey = dayKeyInTz(now, tz);
   const mine = slipsOf(slips, childId);
   const ctx: BinCtx = { slips: mine, now };
   const held = binOf(bin, childId, ctx);
   const back = binBackLately(bin, childId, ctx);
-  const today = tallyDay(mine, childId, todayKey, tz, goal);
+  const today = tallyDay(mine, childId, todayKey, tz);
   const open = openSlips(mine, childId, now);
   return {
     any: today.count > 0 || open.length > 0 || held.length > 0 || back.length > 0,
-    goal,
     today,
     todays: slipsOn(mine, childId, todayKey, tz),
     open,
     bin: held,
     back,
-    week: lastDays(mine, childId, todayKey, tz, goal, 7),
+    week: lastDays(mine, childId, todayKey, tz, 7),
     since: (slips ?? []).filter(live).reduce<string | null>((first, s) => {
       const d = slipDay(s, tz);
       return first == null || d < first ? d : first;
     }, null),
-    goodDay: goodDayOf(today, childSettings, minutesIntoDayInTz(now, tz), slipsInUse(slips, now)),
   };
 }
 
-/** Today in plain words for the kid ("1 slip today" · "2 more is still a good day."). */
-export function todayWords(t: DayTally, goal: number): { head: string; sub: string } {
-  if (t.count === 0) return { head: "No slips today", sub: goal > 0 ? `${goal} or fewer makes a good day.` : "A day with none is a good day." };
-  const head = `${plural(t.count, "slip")} today`;
-  if (t.state === "over") return { head, sub: "Past the good-day line. Tomorrow starts fresh." };
-  if (t.spare === 0) return { head, sub: "Right on the good-day line." };
-  return { head, sub: `${t.spare} more is still a good day.` };
+/** Today in plain words for the kid ("2 slips today" · "1 to make right."). */
+export function todayWords(t: DayTally): { head: string; sub: string } {
+  if (t.count === 0) return { head: "No slips today", sub: "Nothing to make right." };
+  return { head: `${plural(t.count, "slip")} today`, sub: t.open > 0 ? `${t.open} to make right.` : "All made right." };
 }
 
 /** When a slip happened, said plainly: "4:12 PM", "yesterday, 4:12 PM", "Monday, 4:12 PM". */
@@ -473,17 +417,16 @@ export type SlipPatterns = {
   fixed: number;
   /** The usual time from slip to made right, in minutes (the middle one), or null. */
   usualFixMin: number | null;
-  /** Whole days counted (from the kid's first slip in view up to yesterday), and the good ones. */
-  countedDays: number;
-  goodDays: number;
+  /** By level: small, a rule, serious. */
+  levels: [number, number, number];
 };
 
-export function slipPatterns(slips: Slip[] | undefined, childId: string, now: number, tz: string, goal: number, days = SLIP_WINDOW_DAYS): SlipPatterns {
+export function slipPatterns(slips: Slip[] | undefined, childId: string, now: number, tz: string, days = SLIP_WINDOW_DAYS): SlipPatterns {
   const todayKey = dayKeyInTz(now, tz);
   const from = addDays(todayKey, -(days - 1));
   const all = slipsOf(slips, childId);
   const mine = all.filter((s) => slipDay(s, tz) >= from && slipDay(s, tz) <= todayKey);
-  const week = lastDays(all, childId, todayKey, tz, goal, days);
+  const week = lastDays(all, childId, todayKey, tz, days);
   const weekAgo = addDays(todayKey, -6);
   const by = new Map<string, SlipKindCount>();
   const parts: Record<DayPart, number> = { morning: 0, afternoon: 0, evening: 0, night: 0 };
@@ -509,8 +452,6 @@ export function slipPatterns(slips: Slip[] | undefined, childId: string, now: nu
     parts[dayPart(Date.parse(s.happened_at), tz)]++;
   }
   fixTimes.sort((a, b) => a - b);
-  const first = mine.length ? slipDay(mine[mine.length - 1], tz) : null;
-  const counted = first ? week.filter((d) => !d.today && d.key >= first) : [];
   return {
     days: week,
     total: mine.length,
@@ -521,8 +462,7 @@ export function slipPatterns(slips: Slip[] | undefined, childId: string, now: nu
     fixable,
     fixed,
     usualFixMin: fixTimes.length ? Math.round(fixTimes[Math.floor((fixTimes.length - 1) / 2)]) : null,
-    countedDays: counted.length,
-    goodDays: counted.filter(isGoodDay).length,
+    levels: [mine.filter((x) => slipLevel(x) === 1).length, mine.filter((x) => slipLevel(x) === 2).length, mine.filter((x) => slipLevel(x) === 3).length],
   };
 }
 
@@ -531,31 +471,6 @@ export function slipPatterns(slips: Slip[] | undefined, childId: string, now: nu
 export const SLIP_REPEAT = 3;
 export function repeatSlips(p: SlipPatterns): SlipKindCount[] {
   return p.top.filter((t) => t.week >= SLIP_REPEAT);
-}
-
-export type GoalHint = { goal: number; met: number; of: number; why: "ease" | "fit" };
-
-/** A goal from the kid's own numbers: the smallest one they'd have met on about three days in
- *  four. Goals are meant to be met on most days; one that's missed most days teaches nothing.
- *  Needs five whole days to say anything, and only speaks up when it differs from the goal now. */
-export function suggestGoal(p: SlipPatterns, goalNow: number): GoalHint | null {
-  const first = p.days.find((d) => d.count > 0)?.key;
-  const counted = first ? p.days.filter((d) => !d.today && d.key >= first) : [];
-  if (counted.length < 5) return null;
-  const metAt = (g: number) => counted.filter((d) => d.count <= g).length;
-  let fit = SLIP_GOAL_MOST;
-  for (let g = 0; g <= SLIP_GOAL_MOST; g++) {
-    if (metAt(g) / counted.length >= 0.75) {
-      fit = g;
-      break;
-    }
-  }
-  if (fit === goalNow) return null;
-  const metNow = metAt(goalNow);
-  // Missed most days: ease it. Met with room every day: it could come down, said only as a fit.
-  if (fit > goalNow && metNow / counted.length < 0.6) return { goal: fit, met: metAt(fit), of: counted.length, why: "ease" };
-  if (fit < goalNow && counted.length >= 7) return { goal: fit, met: metAt(fit), of: counted.length, why: "fit" };
-  return null;
 }
 
 /** "20 minutes", "2 hours", "1 day" — how long fixing usually takes. */
@@ -568,7 +483,7 @@ export function spanShort(min: number): string {
 
 /** The notes as plain words a grown-up can paste to a teacher or a doctor: counts and times,
  *  no judgments. They are a family's notes, and say so. */
-export function slipSummaryText(kidName: string, p: SlipPatterns, bin: BinStatus[], now: number, tz: string): string {
+export function slipSummaryText(kidName: string, p: SlipPatterns, bin: BinStatus[], now: number, tz: string, kept?: { good: number; of: number } | null): string {
   const first = p.days[0]?.key;
   const last = p.days[p.days.length - 1]?.key;
   const dayWords = (key: string) => formatInTz(Date.parse(`${key}T12:00:00Z`), "UTC", { month: "short", day: "numeric" });
@@ -578,12 +493,13 @@ export function slipSummaryText(kidName: string, p: SlipPatterns, bin: BinStatus
     lines.push("No slips logged.");
   } else {
     lines.push(`${plural(p.total, "slip")} in ${p.days.length} days (${p.thisWeek} in the last 7 days, ${p.lastWeek} in the 7 before).`);
-    if (p.countedDays > 0) lines.push(`Good days: ${p.goodDays} of ${p.countedDays}.`);
+    if (p.levels[1] + p.levels[2] > 0) lines.push(`By level: ${p.levels[0]} small, ${p.levels[1]} a broken rule, ${p.levels[2]} serious.`);
     lines.push(`Most often: ${p.top.slice(0, 5).map((t) => `${t.label} (${t.count})`).join(", ")}.`);
     const parts = p.parts.filter((x) => x.count > 0).map((x) => `${PART_LABEL[x.part].toLowerCase()} ${x.count}`);
     if (parts.length) lines.push(`When: ${parts.join(", ")}.`);
     if (p.fixable > 0) lines.push(`Made right: ${p.fixed} of ${p.fixable}${p.usualFixMin != null ? `, usually within ${spanShort(p.usualFixMin)}` : ""}.`);
   }
+  if (kept && kept.of > 0) lines.push(`Good days (the day's score at or over their own line): ${kept.good} of ${kept.of}.`);
   if (bin.length) lines.push(`In the bin now: ${bin.map((s) => `${s.item.name} (${binWordsShort(s, now, tz)})`).join(", ")}.`);
   lines.push("A family's own notes, kept in Harbor. Not a measurement or a diagnosis.");
   return lines.join("\n");
@@ -598,6 +514,9 @@ export type SlipChoice = {
   label: string;
   emoji: string | null;
   fix: string;
+  level: SlipLevel;
+  /** Where one of Harbor's starters belongs (null for a family's own). */
+  area: SlipArea | null;
   /** An ordinary house rule (not a named slip). */
   rule: boolean;
   /** One of the few this kid is working on. */
@@ -607,34 +526,70 @@ export type SlipChoice = {
 /** The list a grown-up taps from, for one kid: what they're working on first, then the family's
  *  other named slips, then its house rules. A family with no named slips yet gets Harbor's
  *  starters (their words are saved with each slip, so nothing needs setting up first). */
-export function slipChoices(rules: { id: string; kind: string; title: string; detail: string | null; emoji: string | null; sort_order?: number | null }[] | undefined, focus: string[] = []): SlipChoice[] {
+export function slipChoices(rules: { id: string; kind: string; title: string; detail: string | null; emoji: string | null; level?: number | null; sort_order?: number | null }[] | undefined, focus: string[] = []): SlipChoice[] {
   const list = [...(rules ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   const named = list.filter((r) => r.kind === "slip");
   const out: SlipChoice[] = [
     ...(named.length
-      ? named.map((r) => ({ key: r.id, rule_id: r.id, label: r.title, emoji: r.emoji, fix: r.detail?.trim() || SLIP_FIX_DEFAULT, rule: false, focus: focus.includes(r.id) }))
-      : SLIP_STARTERS.map((s) => ({ key: s.title, rule_id: null, label: s.title, emoji: s.emoji, fix: s.fix, rule: false, focus: false }))),
-    ...list.filter((r) => r.kind === "rule").map((r) => ({ key: r.id, rule_id: r.id, label: r.title, emoji: r.emoji, fix: SLIP_FIX_DEFAULT, rule: true, focus: false })),
+      ? named.map((r) => ({ key: r.id, rule_id: r.id, label: r.title, emoji: r.emoji, fix: r.detail?.trim() || SLIP_FIX_DEFAULT, level: slipLevel(r), area: null, rule: false, focus: focus.includes(r.id) }))
+      : SLIP_STARTERS.map((s) => ({ key: s.title, rule_id: null, label: s.title, emoji: s.emoji, fix: s.fix, level: s.level, area: s.area, rule: false, focus: false }))),
+    ...list.filter((r) => r.kind === "rule").map((r) => ({ key: r.id, rule_id: r.id, label: r.title, emoji: r.emoji, fix: SLIP_FIX_DEFAULT, level: 2 as SlipLevel, area: null, rule: true, focus: false })),
   ];
   return out.sort((a, b) => Number(b.focus) - Number(a.focus));
 }
 
 // ── The starter slips ────────────────────────────────────────────────────────────────────────
 
-/** A family's first named slips: what happened, and what makes it right. (Their words are in
- *  the voice library: lib/kiosk/coach.ts.) Few on purpose: pick the two to four that matter. */
-export const SLIP_STARTERS: { emoji: string; title: string; fix: string }[] = [
-  { emoji: "👕", title: "Clothes left on the floor", fix: "Put them in the hamper." },
-  { emoji: "🍽️", title: "Plate left out", fix: "Take it to the sink." },
-  { emoji: "🎒", title: "Things not put away", fix: "Put them where they go." },
-  { emoji: "👟", title: "Shoes left out", fix: "Put them where they go." },
-  { emoji: "🧸", title: "Toys left out", fix: "Put them back." },
-  { emoji: "🛁", title: "Wet towel on the floor", fix: "Hang it up." },
-  { emoji: "💡", title: "Lights left on", fix: "Turn them off." },
-  { emoji: "👂", title: "Didn't listen the first time", fix: "Do what was asked." },
-  { emoji: "🗣️", title: "Unkind words", fix: "Say sorry, and say it kindly." },
+/** The nine a family starts with when it asks for Harbor's list without choosing. */
+export const SLIP_FIRST = ["Clothes left on the floor", "Plate left out", "Things not put away", "Shoes left out", "Toys left out", "Wet towel on the floor", "Lights left on", "Didn't listen the first time", "Unkind words"];
+
+export type SlipArea = "tidy" | "time" | "listen" | "kind" | "school" | "honest" | "safe";
+export const SLIP_AREAS: { key: SlipArea; name: string }[] = [
+  { key: "tidy", name: "Picking up" },
+  { key: "time", name: "Routines and time" },
+  { key: "listen", name: "Listening" },
+  { key: "kind", name: "Kindness" },
+  { key: "school", name: "School and screens" },
+  { key: "honest", name: "Honesty" },
+  { key: "safe", name: "Safety" },
 ];
 
+/** Harbor's own list: what happened, what makes it right, and its level. (Their words are in the
+ *  voice library: lib/kiosk/coach.ts.) It covers a home's whole day on purpose, so a family can
+ *  find theirs; a kid works on a few at a time, never the whole list. */
+export const SLIP_STARTERS: { emoji: string; title: string; fix: string; level: SlipLevel; area: SlipArea }[] = [
+  { emoji: "👕", title: "Clothes left on the floor", fix: "Put them in the hamper.", level: 1, area: "tidy" },
+  { emoji: "🍽️", title: "Plate left out", fix: "Take it to the sink.", level: 1, area: "tidy" },
+  { emoji: "🎒", title: "Things not put away", fix: "Put them where they go.", level: 1, area: "tidy" },
+  { emoji: "👟", title: "Shoes left out", fix: "Put them where they go.", level: 1, area: "tidy" },
+  { emoji: "🧸", title: "Toys left out", fix: "Put them back.", level: 1, area: "tidy" },
+  { emoji: "🛁", title: "Wet towel on the floor", fix: "Hang it up.", level: 1, area: "tidy" },
+  { emoji: "💡", title: "Lights left on", fix: "Turn them off.", level: 1, area: "tidy" },
+  { emoji: "🛏️", title: "Bed not made", fix: "Make your bed.", level: 1, area: "tidy" },
+  { emoji: "🧥", title: "Coat and bag dropped at the door", fix: "Hang them up.", level: 1, area: "tidy" },
+  { emoji: "🚿", title: "Bathroom left a mess", fix: "Wipe it up, and hang the towel.", level: 1, area: "tidy" },
+  { emoji: "🗑️", title: "Trash left out", fix: "Put it in the trash.", level: 1, area: "tidy" },
+  { emoji: "🐢", title: "Played instead of doing it", fix: "Do it now, start to finish.", level: 1, area: "time" },
+  { emoji: "⏰", title: "Not ready on time", fix: "Get ready now.", level: 1, area: "time" },
+  { emoji: "🪥", title: "Skipped a step", fix: "Go back and do it.", level: 1, area: "time" },
+  { emoji: "💧", title: "Water left running", fix: "Turn it off.", level: 1, area: "time" },
+  { emoji: "🌙", title: "Out of bed after bedtime", fix: "Back to bed, and stay there.", level: 2, area: "time" },
+  { emoji: "👂", title: "Didn't listen the first time", fix: "Do what was asked.", level: 2, area: "listen" },
+  { emoji: "😤", title: "Talked back", fix: "Say it again, kindly.", level: 2, area: "listen" },
+  { emoji: "🙅", title: "Argued about a no", fix: "Take the no, and say okay.", level: 2, area: "listen" },
+  { emoji: "🔊", title: "Too loud inside", fix: "Use an inside voice.", level: 1, area: "listen" },
+  { emoji: "🗣️", title: "Unkind words", fix: "Say sorry, and say it kindly.", level: 2, area: "kind" },
+  { emoji: "😜", title: "Teasing", fix: "Say sorry, and stop.", level: 2, area: "kind" },
+  { emoji: "🤝", title: "Wouldn't share or take turns", fix: "Give a turn.", level: 2, area: "kind" },
+  { emoji: "📵", title: "Screen time past the limit", fix: "Hand it over now.", level: 2, area: "school" },
+  { emoji: "📱", title: "On a screen without asking", fix: "Hand it over, and ask next time.", level: 2, area: "school" },
+  { emoji: "📚", title: "Homework not done", fix: "Do it now.", level: 2, area: "school" },
+  { emoji: "🤥", title: "Didn't tell the truth", fix: "Tell what really happened.", level: 3, area: "honest" },
+  { emoji: "🍪", title: "Took something without asking", fix: "Give it back, and say sorry.", level: 3, area: "honest" },
+  { emoji: "✋", title: "Hit or hurt someone", fix: "Check they're okay, and say sorry.", level: 3, area: "safe" },
+  { emoji: "💥", title: "Broke something on purpose", fix: "Help fix it, or clean it up.", level: 3, area: "safe" },
+  { emoji: "🚪", title: "Left without telling", fix: "Tell a grown-up where you were.", level: 3, area: "safe" },
+];
 /** Things a kid might have, for the phone's "Add a thing" (names + drawings). Never a need:
  *  not food, sleep, school things, a comfort item or anything medical. */
 export const THING_STARTERS: { name: string; pic: string }[] = [

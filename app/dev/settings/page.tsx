@@ -19,6 +19,10 @@ import { CalendarsView } from "@/components/app/calendars/CalendarsView";
 import { ChoresApp } from "@/components/app/chores/ChoresApp";
 import { PhotosApp } from "@/components/app/photos/PhotosApp";
 import { toMembers } from "@/lib/members";
+import { BehaviorHub } from "@/components/app/behavior/BehaviorHub";
+import type { BehaviorData } from "@/lib/behavior-load";
+import { presetPlan } from "@/lib/discipline";
+import { SLIP_STARTERS } from "@/lib/slips";
 
 // Development-only: Settings, Screens and More with mock data (404s in production).
 // /dev/settings?view=settings|screens|more|help|news|rewards|notes|grownups|calm|rules|times|calendars|chores|photos
@@ -47,9 +51,32 @@ const SCREENS: Screen[] = [
   { id: "d3", name: "Family wall", icon: "🖥️", typeLabel: "Family wall", status: "pending", statusLabel: "Waiting", code: "STUVWXYZ", stale: false, sleep: { screensaver: true, idleSeconds: null, quietStart: null, quietEnd: null } },
 ];
 
-export default async function DevSettingsPage({ searchParams }: { searchParams: Promise<{ view?: string; open?: string }> }) {
+/** A made-up family for the Behavior page: ?plan=off|steady|firm · ?score=0 (days aren't scored). */
+function behaviorMock(planKey: string | undefined, score: string | undefined): BehaviorData {
+  const today = "2026-12-15";
+  const plan = presetPlan(planKey === "firm" ? "firm" : planKey === "off" ? "notes" : "steady", 5);
+  const live = score !== "0";
+  const con = (id: string, child: string, kind: "stars" | "job", label: string, stars = 0) => ({ id, child_id: child, slip_id: "s1", kind, stars, back: 0, label, ref_id: null, rung: kind === "job" ? 3 : null, day: today, created_at: "2026-12-15T21:00:00Z", undone_at: null });
+  return {
+    now: Date.parse("2026-12-15T22:10:00Z"),
+    tz: "America/New_York",
+    kids: [
+      { ...KIDS[0], allowed: true, age: 9, hasThings: true, checkAt: 19 * 60 + 30, slips: { today: 3, open: 1, bin: null, focus: [] }, score: live ? { pct: 62, line: 70, level: "close", doing: "7 of 10" } : null, consequences: plan.on ? [con("c1", KIDS[0].id, "stars", "5 stars", 5), ...(planKey === "firm" ? [con("c2", KIDS[0].id, "job", "A make-up job: Wipe the table")] : [])] : [], lastSlip: "s1", signs: [{ kind: "line", text: "Leo was under the line on 4 of the last 7 days. A line that's met on most days teaches more than one that isn't: ease it, or count fewer kinds of slip for a while." }] },
+      { ...KIDS[1], allowed: true, age: 7, hasThings: false, checkAt: 19 * 60, slips: { today: 0, open: 0, bin: null, focus: [] }, score: live ? { pct: 91, line: 75, level: "great", doing: "11 of 12" } : null, consequences: [], lastSlip: null, signs: [] },
+    ],
+    plan,
+    step: 5,
+    scoring: { on: live, good: 10, great: 15, number: true, live },
+    rules: SLIP_STARTERS.slice(0, 6).map((s, i) => ({ id: `hs${i}`, kind: "slip", title: s.title, detail: s.fix, emoji: s.emoji, level: s.level, sort_order: i })),
+    coach: false,
+    onBoard: false,
+    week: { slips: 9, praise: 2 },
+  };
+}
+
+export default async function DevSettingsPage({ searchParams }: { searchParams: Promise<{ view?: string; open?: string; plan?: string; score?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const { view, open } = await searchParams;
+  const { view, open, plan, score } = await searchParams;
   return (
     <DevShell kids={KIDS}>
       {view === "photos" ? (
@@ -178,6 +205,11 @@ export default async function DevSettingsPage({ searchParams }: { searchParams: 
               { id: "c3", type: "break", enabled: false, config: { minutes: 5 } },
             ]}
           />
+        </>
+      ) : view === "behavior" ? (
+        <>
+          <PageHeader title="Behavior" subtitle="Slips, what they bring, and each kid's day." actions={<GuideLink guide="behavior" />} />
+          <BehaviorHub data={behaviorMock(plan, score)} />
         </>
       ) : view === "rules" ? (
         <>

@@ -27,6 +27,34 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16",
+    when: "December 16",
+    headline: "Slips get a plan and a score",
+    items: [
+      {
+        title: "Decide once what a slip brings",
+        body: "Under More, Behavior, choose a plan and Harbor does the same thing every time a slip is logged: a few stars for a broken rule, half back when it's made right fast, and one short step when slips pile up in a day (a make-up job, a thing in the bin, grounded until morning). It is off until you choose one. Every kid sees the plan on their own screen, everything is over by the next morning, and you can take any of it back.",
+        guide: "behavior",
+      },
+      {
+        title: "Each kid's day as a score",
+        body: "A ring on their own screen fills as the day is earned: 60% for the steps and chores that came due and got done, 40% for each part of the day that went by without a slip. A good day is a score at or over that kid's own line, and gives its stars the same evening. This takes the place of \"3 slips or fewer\". It's on for a family that logs slips: switch it on or off, set the stars, or hide the number from kids, in Behavior.",
+        guide: "slips-good-day",
+      },
+      {
+        title: "Small, a rule, or serious",
+        body: "Every slip has a level now. A small one (forgot it, left it undone) costs nothing when it's logged: making it right is the consequence. Harbor's own list has grown to cover a whole day at home, by area. Pick yours under House rules.",
+        guide: "slips-levels",
+      },
+      {
+        title: "It says when to ease off",
+        body: "When a kid has been under their line on most days, or reached the last step more than once, Behavior says so. That's the sign to ease the plan for them, not to add to it.",
+        href: "/app/behavior",
+        hrefLabel: "Open Behavior",
+      },
+    ],
+  },
+  {
     id: "2026-12-15",
     when: "December 15",
     headline: "Slips, and making it right",

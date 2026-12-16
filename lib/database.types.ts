@@ -794,6 +794,76 @@ export type Database = {
           },
         ]
       }
+      consequences: {
+        Row: {
+          back: number
+          child_id: string
+          created_at: string
+          day: string
+          household_id: string
+          id: string
+          kind: string
+          label: string
+          ref_id: string | null
+          rung: number | null
+          slip_id: string | null
+          stars: number
+          undone_at: string | null
+        }
+        Insert: {
+          back?: number
+          child_id: string
+          created_at?: string
+          day: string
+          household_id: string
+          id?: string
+          kind: string
+          label: string
+          ref_id?: string | null
+          rung?: number | null
+          slip_id?: string | null
+          stars?: number
+          undone_at?: string | null
+        }
+        Update: {
+          back?: number
+          child_id?: string
+          created_at?: string
+          day?: string
+          household_id?: string
+          id?: string
+          kind?: string
+          label?: string
+          ref_id?: string | null
+          rung?: number | null
+          slip_id?: string | null
+          stars?: number
+          undone_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consequences_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consequences_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consequences_slip_id_fkey"
+            columns: ["slip_id"]
+            isOneToOne: false
+            referencedRelation: "slips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       corners: {
         Row: {
           child_id: string
@@ -922,6 +992,84 @@ export type Database = {
           },
           {
             foreignKeyName: "customers_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      day_grades: {
+        Row: {
+          behavior: number | null
+          child_id: string
+          clean: number
+          created_at: string
+          day: string
+          doing: number | null
+          done: number
+          due: number
+          final: boolean
+          fixed: number
+          household_id: string
+          level: string | null
+          line: number
+          parts: number
+          pct: number
+          slips: number
+          stars: number
+          updated_at: string
+        }
+        Insert: {
+          behavior?: number | null
+          child_id: string
+          clean?: number
+          created_at?: string
+          day: string
+          doing?: number | null
+          done?: number
+          due?: number
+          final?: boolean
+          fixed?: number
+          household_id: string
+          level?: string | null
+          line?: number
+          parts?: number
+          pct: number
+          slips?: number
+          stars?: number
+          updated_at?: string
+        }
+        Update: {
+          behavior?: number | null
+          child_id?: string
+          clean?: number
+          created_at?: string
+          day?: string
+          doing?: number | null
+          done?: number
+          due?: number
+          final?: boolean
+          fixed?: number
+          household_id?: string
+          level?: string | null
+          line?: number
+          parts?: number
+          pct?: number
+          slips?: number
+          stars?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_grades_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_grades_household_id_fkey"
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
@@ -1358,6 +1506,7 @@ export type Database = {
           household_id: string
           id: string
           kind: string
+          level: number | null
           sort_order: number
           title: string
           updated_at: string
@@ -1370,6 +1519,7 @@ export type Database = {
           household_id: string
           id?: string
           kind?: string
+          level?: number | null
           sort_order?: number
           title: string
           updated_at?: string
@@ -1382,6 +1532,7 @@ export type Database = {
           household_id?: string
           id?: string
           kind?: string
+          level?: number | null
           sort_order?: number
           title?: string
           updated_at?: string
@@ -3364,6 +3515,7 @@ export type Database = {
           household_id: string
           id: string
           label: string
+          level: number
           logged_by: string | null
           note: string | null
           rule_id: string | null
@@ -3384,6 +3536,7 @@ export type Database = {
           household_id: string
           id?: string
           label: string
+          level?: number
           logged_by?: string | null
           note?: string | null
           rule_id?: string | null
@@ -3404,6 +3557,7 @@ export type Database = {
           household_id?: string
           id?: string
           label?: string
+          level?: number
           logged_by?: string | null
           note?: string | null
           rule_id?: string | null
@@ -3837,6 +3991,10 @@ export type Database = {
         Args: { p_events?: Json; p_results?: Json; p_secret: string }
         Returns: Json
       }
+      rpc_issue_consequence: {
+        Args: { p_do: string; p_slip: string }
+        Returns: string
+      }
       rpc_mark_chore: {
         Args: {
           p_chore: string
@@ -3865,13 +4023,27 @@ export type Database = {
       rpc_reserve_founder_spot: { Args: { p: Json }; Returns: Json }
       rrule_to_legacy: { Args: { p: string }; Returns: string }
       rrule_until: { Args: { p: string }; Returns: string }
+      rpc_undo_consequence: { Args: { p_id: string }; Returns: boolean }
+      consequence_issue: {
+        Args: { p_do: string; p_rung: number; p_slip: string }
+        Returns: string
+      }
+      consequence_undo: { Args: { p_id: string }; Returns: boolean }
       slip_apply: {
         Args: { p_household: string; p_item: Json }
         Returns: boolean
       }
+      slip_charge: {
+        Args: { p_key: string; p_slip: string; p_stars: number }
+        Returns: number
+      }
       slip_good_day: {
         Args: { p_child: string; p_day: string; p_stars: number }
         Returns: boolean
+      }
+      slips_left_undone: {
+        Args: { p_child: string; p_day: string }
+        Returns: number
       }
       storage_household_is_mine: { Args: { p_name: string }; Returns: boolean }
       storage_member_is_mine: { Args: { p_name: string }; Returns: boolean }

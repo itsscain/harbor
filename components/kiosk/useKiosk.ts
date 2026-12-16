@@ -857,20 +857,21 @@ export function useKiosk() {
   // A grown-up logs one at the wall, behind the PIN. The words come from the family's own rule
   // when it names one (the server reads them again from its own copy).
   const addSlip = useCallback(
-    (childId: string, what: { rule_id?: string | null; label: string; emoji?: string | null; fix?: string | null }) => {
+    (childId: string, what: { rule_id?: string | null; label: string; emoji?: string | null; fix?: string | null; level?: number | null }) => {
       const label = what.label.trim().slice(0, 80);
       if (!label) return;
       update((s) => {
         const at = new Date(trustedNow(s)).toISOString();
         const id = crypto.randomUUID();
         const fix = (what.fix ?? "").trim().slice(0, 120) || SLIP_FIX_DEFAULT;
+        const level = what.level === 3 ? 3 : what.level === 2 ? 2 : 1;
         return {
           ...s,
           snapshot: {
             ...s.snapshot,
-            slips: [...(s.snapshot.slips ?? []), { id, child_id: childId, rule_id: what.rule_id ?? null, label, emoji: what.emoji ?? null, fix, happened_at: at, fixed_at: null, via: "wall" }],
+            slips: [...(s.snapshot.slips ?? []), { id, child_id: childId, rule_id: what.rule_id ?? null, label, emoji: what.emoji ?? null, fix, level, happened_at: at, fixed_at: null, via: "wall" }],
           },
-          outbox: [...s.outbox, { kind: "slip_add", op_id: crypto.randomUUID(), id, child_id: childId, rule_id: what.rule_id ?? null, label, emoji: what.emoji ?? null, fix, created_at: at }],
+          outbox: [...s.outbox, { kind: "slip_add", op_id: crypto.randomUUID(), id, child_id: childId, rule_id: what.rule_id ?? null, label, emoji: what.emoji ?? null, fix, level, created_at: at }],
         };
       });
       window.setTimeout(() => void runSync(), 60);

@@ -10,7 +10,10 @@ import { SetTopBarTitle } from "@/components/app/AppTopBar";
 import type { KidBasics, KidDay, KidRoutineRow, KidChoreRow, TemplateCard, EditorStep } from "@/lib/kid";
 import { KidSlipsView } from "@/components/app/slips/KidSlipsView";
 import type { KidSlipsData } from "@/lib/slips-load";
-import { SLIP_STARTERS, readSlipSettings } from "@/lib/slips";
+import { SLIP_STARTERS, readSlipSettings, slipsOn } from "@/lib/slips";
+import { gradeDay, kidScore, type DayGradeRow } from "@/lib/grade";
+import { presetPlan, type Consequence } from "@/lib/discipline";
+import { dayKeyInTz, minutesIntoDayInTz } from "@/lib/tz";
 
 // Development-only: the redesigned kid page + routine editor with mock data (404s in production).
 // /dev/kid?tab=today|routines|chores|learn|about  ·  &state=new (welcome) | status (break + grounding)  ·  &focus=1 (About: ADHD support on)
@@ -146,7 +149,7 @@ const LEARN = learnMock(false);
 const LEARN_NEW = learnMock(true);
 
 /** Two made-up weeks of slips for the Slips tab. */
-function slipsMock(empty: boolean, coach: boolean, bin: boolean): KidSlipsData {
+function slipsMock(empty: boolean, coach: boolean, bin: boolean, planKey: string | null = "steady"): KidSlipsData {
   const now = nowDate().getTime();
   const H = 3_600_000;
   const rules = [
@@ -166,14 +169,38 @@ function slipsMock(empty: boolean, coach: boolean, bin: boolean): KidSlipsData {
         mk(1, 50), mk(0, 52, { fixed: 0.1 }), mk(3, 54, { fixed: 0.5 }), mk(1, 56, { fixed: 0.2, via: "wall" }), mk(4, 58, { fixed: 2 }),
         mk(1, 98, { fixed: 0.3 }), mk(5, 122, { fixed: 0.6 }), mk(0, 170, { fixed: 0.2 }), mk(2, 194), mk(1, 220, { fixed: 0.5 }), mk(0, 266, { fixed: 1.5 }),
       ];
+  // The newest one is a broken rule; the rest are small.
+  const leveled = slips.map((x, i) => ({ ...x, level: i === 0 ? 2 : 1 }));
+  const tz = "America/New_York";
+  const todayKey = dayKeyInTz(now, tz);
+  const plan = presetPlan(planKey === "firm" ? "firm" : planKey === "off" ? "notes" : "steady", 5);
+  const scoring = { on: true, good: 10, great: 15, number: true, live: true };
+  const grade = gradeDay({ done: 9, missed: 2, slips: slipsOn(leveled, KID.id, todayKey, tz), nowMin: minutesIntoDayInTz(now, tz), closing: false, tz, behavior: true });
+  const dayBack = (n: number) => new Date(Date.parse(`${todayKey}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+  const history: DayGradeRow[] = empty ? [] : [62, 74, 81, 55, 78, 90, 68, 72, 84].map((pct, i) => ({ child_id: KID.id, day: dayBack(9 - i), pct, doing: pct, behavior: 80, done: 9, due: 11, clean: 2.5, parts: 3, slips: 2, fixed: 1, line: 70, level: pct >= 85 ? "great" : pct >= 70 ? "good" : pct >= 60 ? "close" : null, stars: pct >= 70 ? 10 : 0, final: true }));
+  const consequences: Consequence[] =
+    empty || !plan.on || !leveled[0]
+      ? []
+      : [
+          { id: "cq1", child_id: KID.id, slip_id: leveled[0].id, kind: "stars", stars: 5, back: 0, label: "5 stars", ref_id: null, rung: null, day: todayKey, created_at: leveled[0].happened_at, undone_at: null },
+          ...(planKey === "firm" && leveled[2] ? [{ id: "cq2", child_id: KID.id, slip_id: leveled[2].id, kind: "job" as const, stars: 0, back: 0, label: "A make-up job: Wipe the table", ref_id: null, rung: 3, day: todayKey, created_at: leveled[2].happened_at, undone_at: null }] : []),
+        ];
   return {
     now,
-    tz: "America/New_York",
+    tz,
     kid: { id: KID.id, name: KID.name },
     allowed: true,
+    age: 9,
+    plan,
+    step: 5,
+    scoring,
+    score: kidScore(grade, 70, scoring, false),
+    lineSet: null,
+    history,
+    consequences,
     settings: { ...readSlipSettings({}), things: [{ id: "t1", name: "Tablet", pic: "📱" }, { id: "t2", name: "Game console", pic: "🎮" }, { id: "t3", name: "Bike", pic: "🚲" }], focus: empty ? [] : ["hs1", "hs0"] },
     landsAt: 19 * 60 + 30,
-    slips,
+    slips: leveled,
     bin: bin && !empty ? [{ id: "b1", child_id: KID.id, name: "Tablet", emoji: "📱", reason: "Screens before chores", started_at: new Date(now - H).toISOString(), ends_at: new Date(now + 5 * H).toISOString(), early_on_fix: true, returned_at: null }] : [],
     rules,
     routines: [{ id: "rt1", name: "School morning" }, { id: "rt2", name: "After school" }, { id: "rt3", name: "Bedtime" }],
@@ -183,7 +210,7 @@ function slipsMock(empty: boolean, coach: boolean, bin: boolean): KidSlipsData {
   };
 }
 
-export default async function DevKidPage({ searchParams }: { searchParams: Promise<{ tab?: string; state?: string; type?: string; until?: string; focus?: string; coach?: string; bin?: string }> }) {
+export default async function DevKidPage({ searchParams }: { searchParams: Promise<{ tab?: string; state?: string; type?: string; until?: string; focus?: string; coach?: string; bin?: string; plan?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const sp = await searchParams;
 
@@ -221,7 +248,7 @@ export default async function DevKidPage({ searchParams }: { searchParams: Promi
       {tab === "today" && <KidTodayView kid={KID} day={day} />}
       {tab === "routines" && <KidRoutinesView kid={KID} routines={sp.state === "new" ? [] : ROUTINES} siblings={[{ id: KIDS[1].id, name: "Mia", routines: [{ id: "x1", name: "Morning", emoji: "🌅", steps: 5 }, { id: "x2", name: "Piano practice", emoji: "📋", steps: 3 }] }]} templates={TEMPLATES} autoAdd={false} />}
       {tab === "chores" && <KidChoresView kid={KID} chores={sp.state === "new" ? [] : CHORES} kids={KIDS} storeCount={6} />}
-      {tab === "slips" && <KidSlipsView data={slipsMock(sp.state === "new", sp.coach === "1", sp.bin === "1")} />}
+      {tab === "slips" && <KidSlipsView data={slipsMock(sp.state === "new", sp.coach === "1", sp.bin === "1", sp.plan ?? "steady")} />}
       {tab === "learn" && <KidLearnView kid={KID} data={sp.state === "new" ? LEARN_NEW : LEARN} now={nowDate()} />}
       {tab === "about" && <KidAboutView kid={sp.focus === "1" ? { ...KID, settings: { ...KID.settings, focus: true } } : KID} />}
       </div>

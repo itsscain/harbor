@@ -17,7 +17,7 @@ import { firstName } from "@/lib/members";
 
 /** What a grown-up logs a slip from (the family's named slips and rules), and whether the AI
  *  helper is set up. The same for every row. */
-export type SlipKit = { rules: NonNullable<import("@/lib/today").TodayModel["slipRules"]>; coach: boolean };
+export type SlipKit = { rules: NonNullable<import("@/lib/today").TodayModel["slipRules"]>; coach: boolean; plan?: import("@/lib/discipline").Plan };
 import { cn } from "@/lib/cn";
 
 /** Every kid, right now, as one short list: a row each (what they're on and how far, their
@@ -148,13 +148,16 @@ function KidNow({ kid, slipKit, open, onToggle }: { kid: TodayKid; slipKit?: Sli
             )}
             <GroundSwitch kidId={kid.id} kidName={kid.name} grounded={kid.grounded} until={kid.groundedUntilLabel ?? null} compact />
           </div>
-          {kid.slips && (kid.slips.today > 0 || kid.slips.open > 0 || kid.slips.bin) && (
+          {kid.slips && (kid.slips.today > 0 || kid.slips.open > 0 || kid.slips.bin || kid.score?.pct != null) && (
             <Link href={`/app/children/${kid.id}?tab=slips`} className="tap flex min-h-11 items-center justify-between gap-3 rounded-xl bg-surface-2/60 px-3.5 py-2 text-[15px] font-semibold leading-snug text-fg transition hover:bg-surface-2">
               <span className="min-w-0">
-                {kid.slips.today === 0 ? "No slips today" : kid.slips.today === 1 ? "1 slip today" : `${kid.slips.today} slips today`}
-                <span className={cn("font-medium", kid.slips.over ? "text-beacon" : "text-fg-muted")}>
-                  {kid.slips.open > 0 ? ` · ${kid.slips.open} to make right` : kid.slips.over ? " · past the good-day line" : ""}
-                  {kid.slips.bin ? ` · ${kid.slips.bin}` : ""}
+                {kid.score?.pct != null ? `${kid.score.pct}% so far · ` : ""}
+                {kid.slips.today === 0 ? "no slips today" : kid.slips.today === 1 ? "1 slip today" : `${kid.slips.today} slips today`}
+                <span className={cn("font-medium", kid.slips.open > 0 ? "text-beacon" : "text-fg-muted")}>
+                  {kid.slips.open > 0 ? ` · ${kid.slips.open} to make right` : ""}
+                  {kid.slips.cost.stars > 0 ? ` · cost ${kid.slips.cost.stars} ${kid.slips.cost.stars === 1 ? "star" : "stars"}` : ""}
+                  {kid.slips.cost.steps.length ? ` · ${kid.slips.cost.steps.join(" · ")}` : ""}
+                  {kid.slips.bin && !kid.slips.cost.steps.some((x) => x.includes("in the bin")) ? ` · ${kid.slips.bin}` : ""}
                 </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
@@ -166,7 +169,7 @@ function KidNow({ kid, slipKit, open, onToggle }: { kid: TodayKid; slipKit?: Sli
         </div>
       )}
       {slipKit && (
-        <SlipSheet open={slipping} onClose={() => setSlipping(false)} kid={{ id: kid.id, name: firstName(kid.name) }} choices={slipChoices(slipKit.rules, kid.slips?.focus ?? [])} today={kid.slips?.today ?? 0} goal={kid.slips?.goal ?? 3} allowed={kid.slips?.allowed ?? true} coach={slipKit.coach} />
+        <SlipSheet open={slipping} onClose={() => setSlipping(false)} kid={{ id: kid.id, name: firstName(kid.name) }} choices={slipChoices(slipKit.rules, kid.slips?.focus ?? [])} today={kid.slips?.today ?? 0} allowed={kid.slips?.allowed ?? true} coach={slipKit.coach} plan={slipKit.plan} />
       )}
     </li>
   );

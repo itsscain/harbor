@@ -15,7 +15,7 @@ import { DECOR, TANKS } from "@/lib/learn/aquarium";
 
 type Kiosk = ReturnType<typeof useKiosk>;
 const HH = "00000000-0000-0000-0000-0000000000aa";
-const CADE = "00000000-0000-0000-0000-0000000000c5";
+const KID = "00000000-0000-0000-0000-0000000000c5";
 
 function dayKey(offset: number) {
   const d = new Date();
@@ -27,15 +27,15 @@ function makeState(grade: string, fresh: boolean, aq: string | null, tank: strin
   const now = new Date().toISOString();
   const snapshot: KioskSnapshot = {
     household: { id: HH, name: "Rivera Family", plus_active: false, parent_pin_set: false, settings: { timezone: "America/New_York" } },
-    children: [{ id: CADE, name: "Cade", avatar: "🦖", photo_url: null, color: "#4AA8F0", birthday: "2021-03-14", ai_profile: null, sort_order: 0, settings: { sound: true, readAloud: true } }],
+    children: [{ id: KID, name: "Milo", avatar: "🦖", photo_url: null, color: "#4AA8F0", birthday: "2021-03-14", ai_profile: null, sort_order: 0, settings: { sound: true, readAloud: true } }],
     people: [],
-    routines: [{ id: "r1", child_id: CADE, name: "Morning", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null }],
+    routines: [{ id: "r1", child_id: KID, name: "Morning", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null }],
     steps: [
       { id: "s1", routine_id: "r1", order_index: 0, label: "Get dressed", icon: "👕", photo_url: null, step_type: "task", reward_points: 1, start_time: null, duration_min: null },
       { id: "s2", routine_id: "r1", order_index: 1, label: "Eat breakfast", icon: "🥣", photo_url: null, step_type: "task", reward_points: 1, start_time: null, duration_min: null },
       { id: "s3", routine_id: "r1", order_index: 2, label: "Brush teeth", icon: "🪥", photo_url: null, step_type: "task", reward_points: 1, start_time: null, duration_min: null },
     ],
-    rewards: [{ child_id: CADE, points_total: 12 }],
+    rewards: [{ child_id: KID, points_total: 12 }],
     calm_tools: [],
     events: [],
     store_items: [],
@@ -46,12 +46,12 @@ function makeState(grade: string, fresh: boolean, aq: string | null, tank: strin
     server_time: now,
   };
   const learn: LearnSnapshot = {
-    profiles: [{ child_id: CADE, grade, subjects: ["reading", "math", "code", "science", "music", "manners", "faith"], daily_goal: 2, earn_stars: true, daily_limit: 0 }],
-    assignments: fresh ? [] : [{ id: "a1", child_id: CADE, lesson_id: "read.ls1.3", note: "Let's learn some new letters!", created_at: now }],
+    profiles: [{ child_id: KID, grade, subjects: ["reading", "math", "code", "science", "music", "manners", "faith"], daily_goal: 2, earn_stars: true, daily_limit: 0 }],
+    assignments: fresh ? [] : [{ id: "a1", child_id: KID, lesson_id: "read.ls1.3", note: "Let's learn some new letters!", created_at: now }],
     kids: fresh
       ? {}
       : {
-          [CADE]: {
+          [KID]: {
             lessons: { "read.ls1.1": [3, 1, now], "read.ls1.2": [2, 1, now], "code.voyage.1": [3, 1, now], "code.voyage.2": [2, 1, now], "math.count5.1": [3, 1, now], "math.count5.2": [0, 1, now], "char.magic-words.1": [3, 1, now], "faith.creation.1": [3, 1, now] },
             stickers: { fish: 1, crab: 2, octopus: 1, turtle: 1, "shell*": 1 },
             days: [dayKey(-1), dayKey(-2)],
@@ -88,7 +88,7 @@ function makeState(grade: string, fresh: boolean, aq: string | null, tank: strin
     server_time: now,
   };
   // ?aq=full — every creature (at every growth stage), every decoration and tank, food to give.
-  const kid = learn.kids[CADE];
+  const kid = learn.kids[KID];
   if (kid && aq === "full") {
     kid.xp = 1500;
     kid.shells = 4000;
@@ -97,7 +97,7 @@ function makeState(grade: string, fresh: boolean, aq: string | null, tank: strin
     kid.fed = {};
   }
   if (kid && tank) kid.collected = [...(kid.collected ?? []), [`aq:tank:${tank}`, null, now]];
-  return { deviceSecret: "dev", householdId: HH, kind: "wall", snapshot, pinHash: null, lastSync: now, points: { [CADE]: 12 }, progress: {}, outbox: [], learn, learnOutbox: [], learnEvents: [] };
+  return { deviceSecret: "dev", householdId: HH, kind: "wall", snapshot, pinHash: null, lastSync: now, points: { [KID]: 12 }, progress: {}, outbox: [], learn, learnOutbox: [], learnEvents: [] };
 }
 
 export function LearnPreview({ lesson, only, grade, fresh, aq, tank }: { lesson: string | null; only: string | null; grade: string; fresh: boolean; aq: string | null; tank: string | null }) {
@@ -131,7 +131,7 @@ export function LearnPreview({ lesson, only, grade, fresh, aq, tank }: { lesson:
         {lesson ? (
           <LearnApp kiosk={kiosk} child={child} accent="#4AA8F0" reduced={false} sound intensity={1} header={null} startWith={only ? `${lesson}#${only}` : lesson} />
         ) : (
-          <ChildView kiosk={kiosk} childId={CADE} onHome={() => {}} onOpenCalm={() => {}} />
+          <ChildView kiosk={kiosk} childId={KID} onHome={() => {}} onOpenCalm={() => {}} />
         )}
       </div>
     </div>

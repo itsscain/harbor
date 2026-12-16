@@ -27,7 +27,9 @@ export async function saveRule(id: string | null, kind: "rule" | "consequence" |
   const title = clip(formData.get("title"), 80);
   if (!title) return { ok: false, error: kind === "rule" ? "Write the rule first." : kind === "slip" ? "Say what happened first." : "Write what happens first." };
   // (A named slip's detail is what makes it right: one thing to do, said on the kid's screen.)
-  const fields = { title, detail: clip(formData.get("detail"), kind === "slip" ? 120 : 200), emoji: clip(formData.get("emoji"), 8) };
+  // A named slip also has a level: 1 small · 2 a rule · 3 serious.
+  const lvl = Math.round(Number(formData.get("level")));
+  const fields = { title, detail: clip(formData.get("detail"), kind === "slip" ? 120 : 200), emoji: clip(formData.get("emoji"), 8), level: kind === "slip" ? (lvl === 3 ? 3 : lvl === 2 ? 2 : 1) : null };
   if (id) {
     const { error } = await supabase.from("house_rules").update(fields).eq("id", id).eq("household_id", household.id);
     if (error) return { ok: false, error: "Couldn't save that." };

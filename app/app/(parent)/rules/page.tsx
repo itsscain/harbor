@@ -13,7 +13,7 @@ export default async function RulesPage() {
   const household = await getMyHousehold();
   if (!household) return <PageHeader title="House rules" subtitle="No household yet." />;
   const supabase = await createClient();
-  const { data } = await supabase.from("house_rules").select("id, kind, title, detail, emoji").eq("household_id", household.id).is("deleted_at", null).order("sort_order");
+  const { data } = await supabase.from("house_rules").select("id, kind, title, detail, emoji, level").eq("household_id", household.id).is("deleted_at", null).order("sort_order");
   const rules: Rule[] = (data ?? []).map((r) => ({ ...r, kind: r.kind === "consequence" ? "consequence" : r.kind === "slip" ? "slip" : "rule" }));
   return (
     <>

@@ -3,14 +3,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { getHouseholdAi } from "@/lib/ai/anthropic";
 import { serverEnv } from "@/lib/env";
-import { tzFromSettings } from "@/lib/tz";
-import { SLIP_WINDOW_DAYS, goodDayMinute, readSlipSettings, slipsAllowed, slipsOnBoard, type BinItem, type Slip, type SlipSettings } from "@/lib/slips";
+import { dayKeyInTz, minutesIntoDayInTz, tzFromSettings } from "@/lib/tz";
+import { SLIP_WINDOW_DAYS, goodDayMinute, readSlipSettings, slipsAllowed, slipsOn, slipsOnBoard, type BinItem, type Slip, type SlipSettings } from "@/lib/slips";
+import { countDay, gradeDay, kidScore, lineFor, readScore, scoreOn, setLine, settled, type DayGradeRow, type KidScore, type ScoreSettings } from "@/lib/grade";
+import { ageOn, readPlan, typicalStep, type Consequence, type Plan } from "@/lib/discipline";
+import { loadKidDay } from "@/lib/kid";
 
 type Db = SupabaseClient<Database>;
-type Household = { id: string; settings: unknown };
+type Household = import("@/lib/types").Household;
+
+export const CONSEQUENCE_COLS = "id, child_id, slip_id, kind, stars, back, label, ref_id, rung, day, created_at, undone_at";
+export const GRADE_COLS = "child_id, day, pct, doing, behavior, done, due, clean, parts, slips, fixed, line, level, stars, final";
 
 export type SlipRow = Slip & { note: string | null };
-export type RuleRow = { id: string; kind: string; title: string; detail: string | null; emoji: string | null; sort_order: number | null };
+export type RuleRow = { id: string; kind: string; title: string; detail: string | null; emoji: string | null; level?: number | null; sort_order: number | null };
 
 /** Everything a kid's Slips tab needs. The rules that read it (good days, what's still to make
  *  right, when a thing is back, the patterns) are lib/slips.ts, the same ones the wall uses. */
@@ -21,9 +27,22 @@ export type KidSlipsData = {
   kid: { id: string; name: string };
   /** Old enough for slips. */
   allowed: boolean;
+  /** Whole years, or null with no birthday on file. */
+  age: number | null;
   settings: SlipSettings;
-  /** The minute of the family's day a good day pays off for this kid. */
+  /** The minute of the family's day this kid's day is settled (the evening check). */
   landsAt: number;
+  /** What a slip sets off in this family, and what one finished step usually earns here. */
+  plan: Plan;
+  step: number;
+  /** The day's score: the family's choices, this kid's day so far (null when days aren't
+   *  scored), the line a grown-up set (null = Harbor sets it), and their days as kept. */
+  scoring: ScoreSettings & { live: boolean };
+  score: KidScore | null;
+  lineSet: number | null;
+  history: DayGradeRow[];
+  /** What their slips set off, two weeks. */
+  consequences: Consequence[];
   /** The last two weeks (and a day), newest first. */
   slips: SlipRow[];
   /** In the bin, or back in the last two days. */
@@ -52,7 +71,7 @@ export async function coachOn(householdId: string): Promise<boolean> {
 
 /** The family's named slips and house rules, in their order. */
 export async function loadSlipRules(supabase: Db, householdId: string): Promise<RuleRow[]> {
-  const { data } = await supabase.from("house_rules").select("id, kind, title, detail, emoji, sort_order").eq("household_id", householdId).is("deleted_at", null).in("kind", ["rule", "slip"]).order("sort_order");
+  const { data } = await supabase.from("house_rules").select("id, kind, title, detail, emoji, level, sort_order").eq("household_id", householdId).is("deleted_at", null).in("kind", ["rule", "slip"]).order("sort_order");
   return (data ?? []) as RuleRow[];
 }
 
@@ -62,8 +81,9 @@ export async function loadKidSlips(supabase: Db, household: Household, kidId: st
   const { data: kid } = await supabase.from("children").select("id, name, birthday, settings").eq("id", kidId).eq("household_id", household.id).is("deleted_at", null).maybeSingle();
   if (!kid) return null;
   const since = new Date(now - (SLIP_WINDOW_DAYS + 1) * 86_400_000).toISOString();
-  const [{ data: slips }, { data: bin }, rules, { data: routines }, { count: praise }, coach] = await Promise.all([
-    supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, note, happened_at, fixed_at, fixed_by, sent_back_at, via, deleted_at").eq("child_id", kid.id).is("deleted_at", null).gte("happened_at", since).order("happened_at", { ascending: false }),
+  const todayKey = dayKeyInTz(now, tz);
+  const [{ data: slips }, { data: bin }, rules, { data: routines }, { count: praise }, coach, { count: family14 }, { data: history }, { data: consequences }, { data: earned }, day] = await Promise.all([
+    supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, level, note, happened_at, fixed_at, fixed_by, sent_back_at, via, deleted_at").eq("child_id", kid.id).is("deleted_at", null).gte("happened_at", since).order("happened_at", { ascending: false }),
     supabase
       .from("bin_items")
       .select("id, child_id, name, emoji, reason, ends_at, early_on_fix, started_at, returned_at, returned_how, deleted_at")
@@ -82,15 +102,42 @@ export async function loadKidSlips(supabase: Db, household: Household, kidId: st
       .like("reason", "adjust:%")
       .gte("created_at", new Date(now - 7 * 86_400_000).toISOString()),
     coachOn(household.id),
+    supabase.from("slips").select("id", { count: "exact", head: true }).eq("household_id", household.id).is("deleted_at", null).gte("happened_at", new Date(now - SLIP_WINDOW_DAYS * 86_400_000).toISOString()),
+    supabase.from("day_grades").select(GRADE_COLS).eq("child_id", kid.id).gte("day", dayKeyInTz(now - 16 * 86_400_000, tz)).order("day"),
+    supabase.from("consequences").select(CONSEQUENCE_COLS).eq("child_id", kid.id).gte("created_at", since).order("created_at"),
+    supabase.from("reward_log").select("delta, reason").eq("child_id", kid.id).in("reason", ["step", "chore"]).gt("delta", 0).is("deleted_at", null).gte("created_at", since).limit(1500),
+    loadKidDay(supabase, household, kid.id),
   ]);
+  // The day's score, from the same counts the kid's Today tab shows (lib/grade.ts).
+  const usingSlips = (family14 ?? 0) > 0;
+  const scoreSet = readScore(household.settings);
+  const live = scoreOn(scoreSet, usingSlips);
+  const kept = (history ?? []) as unknown as DayGradeRow[];
+  const allowed = slipsAllowed(kid.birthday, now);
+  let score: KidScore | null = null;
+  if (live && allowed) {
+    const nowMin = minutesIntoDayInTz(now, tz);
+    const closing = nowMin >= goodDayMinute(kid.settings);
+    const counts = countDay(day.routines, day.chores, closing);
+    const grade = gradeDay({ ...counts, slips: slipsOn((slips ?? []) as Slip[], kid.id, todayKey, tz), nowMin, closing, tz, behavior: usingSlips });
+    score = settled(kidScore(grade, lineFor(kid.settings, kept, kid.id, todayKey), scoreSet, closing), kept.find((d) => d.day === todayKey));
+  }
   type R = { id: string; name: string; child_id: string | null; scope: string | null; assigned_child_ids: string[] | null; active: boolean | null; start_time: string | null; sort_order: number | null };
   return {
     now,
     tz,
     kid: { id: kid.id, name: kid.name },
-    allowed: slipsAllowed(kid.birthday, now),
+    allowed,
+    age: ageOn(kid.birthday, now),
     settings: readSlipSettings(kid.settings),
     landsAt: goodDayMinute(kid.settings),
+    plan: readPlan(household.settings),
+    step: typicalStep(earned ?? []),
+    scoring: { ...scoreSet, live },
+    score,
+    lineSet: setLine(kid.settings),
+    history: kept,
+    consequences: (consequences ?? []) as unknown as Consequence[],
     slips: (slips ?? []) as SlipRow[],
     bin: (bin ?? []) as BinItem[],
     rules,

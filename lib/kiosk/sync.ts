@@ -227,7 +227,7 @@ function buildPayload(outbox: Mutation[]): Json {
       });
     else if (m.kind === "slip_fix") slip_ops.push({ op: "fix", op_id: m.op_id, id: m.id, created_at: m.created_at });
     else if (m.kind === "slip_add")
-      slip_ops.push({ op: "add", op_id: m.op_id, id: m.id, child_id: m.child_id, rule_id: m.rule_id, label: m.label, emoji: m.emoji, fix: m.fix, created_at: m.created_at });
+      slip_ops.push({ op: "add", op_id: m.op_id, id: m.id, child_id: m.child_id, rule_id: m.rule_id, label: m.label, emoji: m.emoji, fix: m.fix, ...(m.level ? { level: m.level } : {}), created_at: m.created_at });
   }
   return { check_ins, completions, chore_dones, chore_marks, person_completions, med_logs, skill_progress, redemptions, list_ops, requests, slip_ops };
 }
@@ -277,6 +277,8 @@ export function applyPull(state: KioskState, snap: KioskSnapshot, replace = fals
       // and hasn't sent yet. A server that doesn't send them yet leaves ours alone.
       slips: Array.isArray(snap.slips) ? withUnsentSlips(snap.slips, state.snapshot.slips ?? [], state.outbox) : (state.snapshot.slips ?? []),
       bin_items: Array.isArray(snap.bin_items) ? snap.bin_items : (state.snapshot.bin_items ?? []),
+      consequences: Array.isArray(snap.consequences) ? snap.consequences : (state.snapshot.consequences ?? []),
+      day_grades: Array.isArray(snap.day_grades) ? snap.day_grades : (state.snapshot.day_grades ?? []),
       server_time: snap.server_time,
     },
     lastSync: snap.server_time,

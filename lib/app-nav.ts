@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Images,
+  Gauge,
   UtensilsCrossed,
   ClipboardCheck,
   Home,
@@ -82,7 +83,8 @@ export const FAMILY_GROUP: NavGroup = {
   heading: "Your family",
   items: [
     { href: "/app/store", label: "Rewards", desc: "What kids spend their stars on", icon: Gift, find: "stars store prizes goal grounded time off" },
-    { href: "/app/rules", label: "House rules", desc: "Rules, slips, and what happens next", icon: ScrollText, find: "consequences agreement slips slip behavior behaviour bin" },
+    { href: "/app/behavior", label: "Behavior", desc: "Slips, what they bring, and each kid's day", icon: Gauge, find: "slips slip discipline consequence consequences punishment grounded bin score grade percent plan make-up job" },
+    { href: "/app/rules", label: "House rules", desc: "Rules, and the list of slips", icon: ScrollText, find: "agreement slips slip list levels" },
     { href: "/app/calm", label: "Calm tools", desc: "Breathing, feelings, stories", icon: Wind, find: "breathe calm corner feelings anchor" },
     { href: "/app/messages", label: "Message board", desc: "Notes pinned to the wall", icon: StickyNote, find: "note notes pin message" },
   ],

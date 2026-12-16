@@ -64,8 +64,7 @@ Voyage flat tower/hull → `vg-tower`/`vg-hull` vertical gradients (lamp-lit top
 shadows under lit buoys + lighthouse; caustics dropped `mix-blend-mode:screen` (full-viewport per-frame
 composite cost, imperceptible at .06 over the dark sea). SW v10.
 
-**VERIFICATION BREAKTHROUGH:** the dev preview's IndexedDB is **already paired** (household Daphne/
-Cade/Harmony) — so the kiosk's PAIRED surfaces ARE screenshot-verifiable after all (not just the
+**VERIFICATION BREAKTHROUGH:** the dev preview's IndexedDB is **already paired** (the family’s own household) — so the kiosk's PAIRED surfaces ARE screenshot-verifiable after all (not just the
 pairing screen). Flow: `preview_eval` to reload, `preview_click [aria-label^="ChildName"]` to enter a
 child, `preview_eval` to `.click()` a button by text (e.g. "I need a break" → Anchor). Visually
 verified beautiful: lit-portrait home (full-bleed deep water), the moonlit Voyage (bloomed beam + moon

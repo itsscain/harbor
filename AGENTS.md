@@ -603,14 +603,13 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   streaks and multi-day earn-backs are NOT tested; **say no more than that anywhere**, never "proven",
   never a treatment, the log is "a family's notes"). `node scripts/check-slips.mjs` checks them.
   **A slip** (`slips`: label + picture + `fix` = what makes it right, a grown-up's `note` that never
-  reaches a wall, `happened_at`, `fixed_at`/`fixed_by`, `sent_back_at`) is a RECORD: it takes nothing
-  away and never a star. A family's named slips are `house_rules` rows of kind **`slip`** (title =
+  reaches a wall, `happened_at`, `fixed_at`/`fixed_by`, `sent_back_at`, `level`) is by itself a RECORD.
+  What it sets off is the family's plan, and what decides a good day is the day's score (next bullet). A family's named slips are `house_rules` rows of kind **`slip`** (title =
   what happened, detail = what makes it right); a slip can name an ordinary rule too; a family with
-  none gets `SLIP_STARTERS` (`slipChoices`). **A good day** = the family day at or under the kid's
-  goal (`children.settings.slipGoal`, default 3); it pays the SAME evening (`goodDayMinute`: half an
-  hour before bedtime, else 7 PM; `slipStars` default 2, +1 for a day with none; the pulse →
-  `settleSlips` → `slip_good_day`, once per kid and day) for EVERY kid of a family that is using
-  slips (`slipsInUse`: any slip in 14 days). A slip nobody fixed lapses from the kid's screen after 3
+  none gets `SLIP_STARTERS` (`slipChoices`): Harbor's own list, about thirty, by area (`SLIP_AREAS`:
+  picking up, routines, listening, kindness, screens, honesty, safety), each with a level; the phone's
+  House rules has a picker (`StarterPicker`) and `SLIP_FIRST` is the nine a family starts with. The
+  evening check is `goodDayMinute` (half an hour before bedtime, else 7 PM). A slip nobody fixed lapses from the kid's screen after 3
   days (`SLIP_OPEN_DAYS`); never more than 8 a day (`SLIP_DAY_MOST`, also in `slip_apply`); from 5
   the phone offers a calm breath instead. **The bin** (`bin_items`) ALWAYS has a clock: `ends_at`
   (3 days at most; the DB refuses more than 4), one decision of up to 3 things, nothing added while
@@ -618,8 +617,8 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   nothing is left (`bin_settle` + the `slips_settle_bin_t` trigger = every writer; `binStatus` reads
   the rule the same way, so an offline wall is right too). A kid's things are
   `children.settings.things`; never a need. **Private**: slips show on the kid's OWN screen
-  (`slips/SlipStrip` in ChildView → `slips/SlipsView`: cards with a press-and-hold "I made it right",
-  today against the good-day line, good days as dots, "Working on" = `settings.slipFocus`, the bin
+  (`slips/SlipStrip` in ChildView → `slips/SlipsView`: cards with a press-and-hold "I made it right"
+  and what each cost, the day as a score, the week as bars, "Working on" = `settings.slipFocus`, the bin
   `slips/Bin`); the Today board shows a count of what's left to make right ONLY when
   `households.settings.slipsOnBoard` (`slipsOnBoard`, off by default). **Sync**: the snapshot carries
   `slips` (15 days) and `bin_items` as COMPLETE lists every pull, without the note (`withUnsentSlips`
@@ -627,9 +626,9 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   **`slip_ops:add`** (a grown-up at the wall: Settings → *Log a slip*, or the Slips page behind the
   PIN) are in `categoryOf` AND the RPC's `accepts`. **Phone**: Today row → *Slip* (`SlipSheet`:
   one tap per named slip with a *+1* star for "caught doing it right" beside each; *Something else*),
-  kid page → *Slips* tab (`KidSlipsView` over `lib/slips-load.ts`: to act on, the bin `BinSheet`,
-  *Keeps slipping* → a routine step `applyCue`, two weeks of patterns, a goal suggested from the
-  kid's own numbers `suggestGoal`, *Share the notes*), House rules → *Slips* + the Today-board
+  kid page → *Slips* tab (`KidSlipsView` over `lib/slips-load.ts`: the score, to act on with what each slip
+  set off, *Steps* = give one by hand or take one back, the bin `BinSheet`, *Keeps slipping* → a
+  routine step `applyCue`, two weeks of patterns, the kid's own good-day line, *Share the notes*), House rules → *Slips* + the Today-board
   switch; actions in `app/app/(parent)/slips/slip-actions.ts`. Notification kind **`slips`**
   (`/api/cron/notify-slip` from the `slips_notify` trigger for a kid's fix and wall-logged slips;
   the action tells the other grown-ups; the pulse tells when a thing is due back and a good day).
@@ -642,6 +641,53 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   day per family, the kid's name is never sent (`{name}`). New spoken lines: `SLIP_LINES` in coach.ts.
   Previews: `/dev/wall?view=child&slips=2&fixed=1&week=1&bin=1|2|back&board=1`,
   `/dev/kid?tab=slips&coach=1&bin=1`, `/dev/today`.
+- **The behavior hub: what a slip brings, and the day's score (0101, 2026-12-16)** — two more pure
+  modules beside `lib/slips.ts`, each with a header that says how sure the research is (**say no more
+  than they do**: "the same every time", never "proven", never "works better than a parent"; the 60/40
+  split, the sizes and the three parts of the day are Harbor's own choices). Checks:
+  `node scripts/check-behavior.mjs` (and `check-slips`).
+  **Levels**: `slips.level` / `house_rules.level` = 1 small (forgot it, left it undone) · 2 a rule ·
+  3 serious (`SLIP_LEVELS`, `slipLevel`; an ordinary house rule logged as a slip is 2).
+  **The plan** (`lib/discipline.ts`; `households.settings.discipline`, off until a family chooses one;
+  phone: More → *Behavior* → *What a slip brings*, `PlanSheet`: *Notes only* / *Steady* / *Firm*, sized by
+  `typicalStep` = what a finished step earns in THIS house, then every detail): `{on, stars {rule,
+  serious, undone}, cap, fast, ladder off|ask|auto, rungs [{at, do}] (≤3), serious, jobs, until, from}`.
+  **The DATABASE issues everything** (so a phone, a wall and any future writer do the same):
+  `slips_discipline_t` → `slip_discipline` on insert (a rule or serious slip's stars via `slip_charge`:
+  never below zero, never past the family's cap or a third of the kid's usual day, nothing from a kid
+  who hasn't been earning or is under `from`, default 7; the day's steps when `ladder` is `auto`; a
+  serious slip's own step) → `consequence_issue(slip, calm|job|bin|ground, rung)` (a calm-down =
+  a `corners` row; a make-up job = a one-off 0-point approval chore, one a day, in turn; the bin = the
+  first of the kid's `things` until `until` next morning, 3 hours under 8, one clock at a time, a job
+  instead when they have none; grounded until morning). A SMALL slip costs nothing when logged;
+  `slips_left_undone` (the pulse, at the evening check) charges one still not made right.
+  `slips_discipline_u`: made right inside `fast` minutes gives half the stars back (never a serious
+  one's), "not yet" takes them again, removing a slip undoes all it set off. Everything is a row in
+  **`consequences`** (`kind`, `stars`/`back`, `label`, `ref_id`, `rung`, `undone_at`; read-only RLS) and
+  can be taken back (`rpc_undo_consequence`) or given by hand (`rpc_issue_consequence`; phone actions
+  `takeBack` / `giveStep`, also what the sheet's "ask" step uses when `ladder` is `ask`: `logSlip`
+  returns `ask`). A consequence is over by the next morning by construction: never add a longer one.
+  **The day's score** (`lib/grade.ts`; `households.settings.score {on, good, great, number}`, on by
+  itself while a family is using slips: `scoreOn`): 60% DOING = done ÷ (done + came due and wasn't),
+  from `countDay` over each surface's own routine rows (an open routine holds nothing against anyone;
+  things with no time of day come due at the evening check) + 40% HOW IT WENT = the day in three parts
+  (`DAY_PARTS`), each earning its point unless a slip takes some (a third / half / all by level, half
+  of that back once it's made right). No score before anything has come due; never a letter or a
+  failing word (`LEVEL_NAME`: great / good / close; under that, "Keep going"). A good day = at or over
+  the kid's OWN line (`lineFor`: `children.settings.scoreLine`, else a little under their own last
+  two weeks, 70 until five days are kept); a serious slip left open is never a good day. Adapters:
+  the wall `lib/kiosk/dayScore.ts` (`kidDayScore`, works offline), the phone and the pulse
+  `lib/today.ts` (`TodayKid.score`) and `lib/slips-load.ts`. The pulse (`settleSlips`) keeps each day
+  in **`day_grades`** at the evening check (stars by level via `slip_good_day`, then `settled()` makes
+  every screen say what was really given) and again as the day ends (`final`). Wall: `SlipStrip`
+  carries the number, `SlipsView` = "My day so far" (`ScoreCard` ring with the line notched on it,
+  `WeekCard` bars, what each slip cost or will cost, "What a slip brings" = `planLines(…, "kid")`,
+  which says only what applies to THAT kid). The snapshot carries `consequences` (3 days) and
+  `day_grades` (15 days) as COMPLETE lists. Phone: `/app/behavior` (`BehaviorHub` over
+  `lib/behavior-load.ts`: every kid's ring, slips and standing consequences with *Take back*, the plan,
+  the score's switches, and `easeSigns` = when a plan looks like too much for one kid — the page says
+  ease off, never push harder). Previews: `/dev/wall?view=child&slips=3&fixed=1&week=1&plan=steady|firm&score=1|hide`,
+  `/dev/settings?view=behavior&plan=off|steady|firm&score=0`, `/dev/kid?tab=slips&plan=firm`.
 - **The Harbor voice heals itself (2026-12-14)** — `lib/kiosk/voice.ts`: a spoken line tries the tablet's
   saved copy (IndexedDB `harbor-voice`), then the shared library (`/voice-manifest.json` → `/voice/*.wav`,
   Kokoro "Bella", recorded by `scripts/gen-voice-kokoro.mjs`), then the tablet's own voice. Every tier must

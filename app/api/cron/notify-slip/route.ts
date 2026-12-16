@@ -3,7 +3,8 @@ import { notify } from "@/lib/notifications/dispatch";
 import { claimOnce } from "@/lib/notifications/cron";
 import { firstName } from "@/lib/members";
 import { dayKeyInTz, tzFromSettings, wallTimeToUtcMs } from "@/lib/tz";
-import { readSlipSettings } from "@/lib/slips";
+import { goodDayMinute, readSlipSettings } from "@/lib/slips";
+import { STEP_NAME, ageOn, issuedWords, readPlan, rungAt, type Consequence } from "@/lib/discipline";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -39,7 +40,7 @@ async function handle(req: Request) {
   const admin = createAdminClient();
   const { data: s } = await admin.from("slips").select("id, household_id, child_id, label, fix, happened_at, fixed_at, fixed_by, via, deleted_at").eq("id", slipId).maybeSingle();
   if (!s || s.deleted_at) return Response.json({ ok: true, skipped: "not found" });
-  const { data: kid } = await admin.from("children").select("name, settings").eq("id", s.child_id).maybeSingle();
+  const { data: kid } = await admin.from("children").select("name, birthday, settings").eq("id", s.child_id).maybeSingle();
   const name = firstName(kid?.name ?? "Your kid");
   const route = `/app/children/${s.child_id}?tab=slips`;
 
@@ -67,13 +68,25 @@ async function handle(req: Request) {
   const dayStart = new Date(wallTimeToUtcMs(`${dayKeyInTz(Date.now(), tz)}T00:00`, tz)).toISOString();
   const { count } = await admin.from("slips").select("id", { count: "exact", head: true }).eq("child_id", s.child_id).is("deleted_at", null).gte("happened_at", dayStart);
   const n = count ?? 1;
-  const goal = readSlipSettings(kid?.settings).goal;
+  // What the family's plan set off (the database did it as the slip went in), and the step it
+  // names for this many in a day when the family decides each time.
+  const plan = readPlan(hh?.settings);
+  let more = "";
+  if (plan.on) {
+    const { data: cons } = await admin.from("consequences").select("id, child_id, slip_id, kind, stars, back, label, ref_id, rung, day, created_at, undone_at").eq("slip_id", s.id);
+    const issued = issuedWords((cons ?? []) as Consequence[]);
+    if (issued) more = ` ${issued}`;
+    if (plan.ladder === "ask") {
+      const rung = rungAt(plan, n, { age: ageOn(kid?.birthday, Date.now()), hasThings: readSlipSettings(kid?.settings).things.length > 0, checkAt: goodDayMinute(kid?.settings) });
+      if (rung) more += ` Your plan's next step is ${STEP_NAME[rung.step].toLowerCase()}: open ${name}'s slips to give it.`;
+    }
+  }
   await notify({
     householdId: s.household_id,
     category: "slips",
     childId: s.child_id,
     title: `A slip for ${name}: ${s.label}`,
-    body: `Logged at the wall. ${n === 1 ? "The first today" : `${n} today`}${n > goal ? `, past the good-day line of ${goal}` : ""}.`,
+    body: `Logged at the wall. ${n === 1 ? "The first today" : `${n} today`}.${more}`,
     route,
   });
   return Response.json({ ok: true, notified: true });

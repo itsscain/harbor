@@ -14,26 +14,35 @@ import {
   BIN_MOST,
   FOCUS_MOST,
   SLIP_DAY_MOST,
+  SLIP_FIRST,
   SLIP_FIX_DEFAULT,
-  SLIP_GOAL_MOST,
   SLIP_HARD_DAY,
   SLIP_OPEN_DAYS,
   SLIP_STARTERS,
   SLIP_YOUNGEST,
   THINGS_MOST,
   binSuggest,
+  goodDayMinute,
   readSlipSettings,
   slipsAllowed,
   whenWords,
   type Thing,
 } from "@/lib/slips";
+import { STEPS, STEP_NAME, ageOn, issuedWords, planJson, presetPlan, readPlan, rungAt, typicalStep, type Consequence, type Plan, type PresetKey, type Step } from "@/lib/discipline";
+import { LINE_MAX, LINE_MIN, SCORE_STARS_MOST, readScore } from "@/lib/grade";
 
 // Slips, and the bin: what a grown-up does from the phone. Every action RETURNS an honest
 // result; removing is soft, so the toast can offer Undo. The rules themselves (a good day, what
 // is still to make right, when a thing is back) live in lib/slips.ts; the database holds the
-// same lines (0100: 8 a day, the bin's clock, "back sooner when it's all made right").
+// same lines (0100: 8 a day, the bin's clock, "back sooner when it's all made right"). What a
+// slip SETS OFF is the family's plan (lib/discipline.ts): the database issues it (0101), and
+// these actions only read back what it did, so the toast can say it.
 
-export type SlipResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
+/** The plan names a step for this slip and the family decides each time: the sheet asks. */
+export type SlipAsk = { slipId: string; step: Step; at: number };
+export type SlipResult = { ok: true; message?: string; id?: string; ask?: SlipAsk | null } | { ok: false; error: string };
+
+const CONSEQUENCE_COLS = "id, child_id, slip_id, kind, stars, back, label, ref_id, rung, day, created_at, undone_at";
 
 const clip = (v: unknown, max: number): string | null => {
   const s = typeof v === "string" ? v.trim() : "";
@@ -76,6 +85,8 @@ export async function logSlip(input: {
   label?: string | null;
   emoji?: string | null;
   fix?: string | null;
+  /** 1 small · 2 a rule · 3 serious (a named slip or a house rule brings its own). */
+  level?: number | null;
   note?: string | null;
   minutesAgo?: number | null;
 }): Promise<SlipResult> {
@@ -89,13 +100,15 @@ export async function logSlip(input: {
   let emoji: string | null;
   let fix: string | null;
   let ruleId: string | null = null;
+  let level = clampInt(input.level, 1, 3, 1);
   if (input.ruleId) {
-    const { data: rule } = await supabase.from("house_rules").select("id, kind, title, detail, emoji").eq("id", input.ruleId).eq("household_id", household.id).is("deleted_at", null).maybeSingle();
+    const { data: rule } = await supabase.from("house_rules").select("id, kind, title, detail, emoji, level").eq("id", input.ruleId).eq("household_id", household.id).is("deleted_at", null).maybeSingle();
     if (!rule || rule.kind === "consequence") return { ok: false, error: "That isn't on your list anymore." };
     ruleId = rule.id;
     label = clip(rule.title, 80);
     emoji = rule.emoji;
     fix = rule.kind === "slip" ? clip(rule.detail, 120) : clip(input.fix, 120);
+    level = rule.kind === "slip" ? clampInt(rule.level, 1, 3, 1) : 2;
   } else {
     label = clip(input.label, 80);
     emoji = clip(input.emoji, 16);
@@ -122,6 +135,7 @@ export async function logSlip(input: {
       label,
       emoji,
       fix: fix ?? SLIP_FIX_DEFAULT,
+      level,
       note: clip(input.note, 300),
       happened_at: new Date(Math.min(at, now)).toISOString(),
       logged_by: profile.id,
@@ -133,7 +147,19 @@ export async function logSlip(input: {
   touch(kid.id);
 
   const n = before + 1;
-  const goal = readSlipSettings(kid.settings).goal;
+  // What the family's plan set off (the database did it as the slip went in), and the step it
+  // names for this many in a day when the family decides each time.
+  const plan = readPlan(household.settings);
+  let issued: string | null = null;
+  let ask: SlipAsk | null = null;
+  if (plan.on) {
+    const { data: cons } = await supabase.from("consequences").select(CONSEQUENCE_COLS).eq("slip_id", data.id);
+    issued = issuedWords((cons ?? []) as Consequence[]);
+    if (plan.ladder === "ask") {
+      const rung = rungAt(plan, n, { age: ageOn(kid.birthday, now), hasThings: readSlipSettings(kid.settings).things.length > 0, checkAt: goodDayMinute(kid.settings) });
+      if (rung) ask = { slipId: data.id, step: rung.step, at: rung.at };
+    }
+  }
   // The other grown-ups hear about it (whoever logged it already knows).
   await notify({
     householdId: household.id,
@@ -141,10 +167,10 @@ export async function logSlip(input: {
     childId: kid.id,
     exceptParentIds: [profile.id],
     title: `A slip for ${firstName(kid.name)}: ${label}`,
-    body: `${n === 1 ? "The first today" : `${n} today`}${n > goal ? `, past the good-day line of ${goal}` : ""}. It's on their screen with what makes it right.`,
+    body: `${n === 1 ? "The first today" : `${n} today`}. ${issued ?? "It's on their screen with what makes it right."}`,
     route: route(kid.id),
   });
-  return { ok: true, id: data.id, message: `Slip logged for ${firstName(kid.name)}${n >= SLIP_HARD_DAY ? ` · ${n} today` : ""}` };
+  return { ok: true, id: data.id, ask, message: `Slip logged for ${firstName(kid.name)}${n >= SLIP_HARD_DAY ? ` · ${n} today` : ""}${issued ? `. ${issued}` : ""}` };
 }
 
 /** Take a slip off the record (logged by mistake). Soft, so it can come back. */
@@ -180,6 +206,90 @@ export async function setSlipFixed(id: string, fixed: boolean): Promise<SlipResu
   if (error || !data) return { ok: false, error: "Couldn't change that. Try again." };
   touch(data.child_id);
   return { ok: true, message: fixed ? "Marked made right" : "Sent back: not yet" };
+}
+
+// ── What a slip sets off ─────────────────────────────────────────────────────────────────────
+
+const NOTHING: Record<Step, string> = {
+  calm: "A calm-down is already running.",
+  job: "Nothing given: one make-up job a day, and none under the plan's age.",
+  bin: "Nothing given: something is already in the bin. One clock at a time.",
+  ground: "Nothing given: they're already grounded, or under the plan's age.",
+};
+
+/** Give one short step for a slip, by hand (the plan asks first, or a grown-up just decides). */
+export async function giveStep(slipId: string, step: Step): Promise<SlipResult> {
+  const { household, supabase } = await ctx();
+  if (!STEPS.includes(step)) return { ok: false, error: "That isn't a step Harbor gives." };
+  const { data: slip } = await supabase.from("slips").select("id, child_id").eq("id", slipId).eq("household_id", household.id).is("deleted_at", null).maybeSingle();
+  if (!slip) return { ok: false, error: "That slip isn't there anymore." };
+  const { data, error } = await supabase.rpc("rpc_issue_consequence", { p_slip: slip.id, p_do: step });
+  if (error) return { ok: false, error: "Couldn't do that. Try again." };
+  if (!data) return { ok: false, error: NOTHING[step] };
+  const { data: row } = await supabase.from("consequences").select("label").eq("id", data).maybeSingle();
+  touch(slip.child_id);
+  revalidatePath("/app/behavior");
+  return { ok: true, id: data, message: row?.label ?? STEP_NAME[step] };
+}
+
+/** Take one consequence back: the stars return, the job goes, the thing comes out, the
+ *  grounding ends. */
+export async function takeBack(id: string): Promise<SlipResult> {
+  const { household, supabase } = await ctx();
+  const { data: row } = await supabase.from("consequences").select("id, child_id").eq("id", id).eq("household_id", household.id).maybeSingle();
+  if (!row) return { ok: false, error: "That isn't there anymore." };
+  const { data, error } = await supabase.rpc("rpc_undo_consequence", { p_id: row.id });
+  if (error) return { ok: false, error: "Couldn't take that back. Try again." };
+  touch(row.child_id);
+  revalidatePath("/app/behavior");
+  return { ok: true, message: data ? "Taken back" : "It was already taken back" };
+}
+
+/** What one finished step usually earns in this family (two weeks of their own stars). */
+async function familyStep({ supabase, household }: Ctx): Promise<number> {
+  const { data: kids } = await supabase.from("children").select("id").eq("household_id", household.id).is("deleted_at", null);
+  const ids = (kids ?? []).map((k) => k.id);
+  if (!ids.length) return 1;
+  const { data } = await supabase.from("reward_log").select("delta, reason").in("child_id", ids).in("reason", ["step", "chore"]).gt("delta", 0).is("deleted_at", null).gte("created_at", new Date(Date.now() - 14 * 86_400_000).toISOString()).limit(3000);
+  return typicalStep(data ?? []);
+}
+
+async function saveHouseholdSetting(c: Ctx, key: string, value: unknown): Promise<boolean> {
+  const settings = { ...((c.household.settings ?? {}) as Record<string, unknown>), [key]: value };
+  const { error } = await c.supabase.from("households").update({ settings: settings as Json }).eq("id", c.household.id);
+  revalidatePath("/app/behavior");
+  revalidatePath("/app");
+  return !error;
+}
+
+/** The family's plan: one of Harbor's three, sized to what a step earns in this house, or the
+ *  family's own (made safe before it's stored). */
+export async function savePlan(input: { preset: PresetKey } | { plan: unknown }): Promise<SlipResult> {
+  const c = await ctx();
+  const now = readPlan(c.household.settings);
+  const next: Plan = "preset" in input ? presetPlan(input.preset, await familyStep(c), now.jobs.length ? now : undefined) : readPlan({ discipline: input.plan });
+  if (!(await saveHouseholdSetting(c, "discipline", planJson(next)))) return { ok: false, error: "Couldn't save that. Try again." };
+  return { ok: true, message: next.on ? "Plan saved. It's on each kid's own screen." : "Notes only: nothing happens by itself" };
+}
+
+/** The day's score: on or off, the stars for a good and a great day, and whether kids see the
+ *  number. Switched on for the first time, the stars are sized to what a step earns here. */
+export async function saveScore(patch: { on?: boolean; good?: number; great?: number; number?: boolean }): Promise<SlipResult> {
+  const c = await ctx();
+  const raw = (((c.household.settings ?? {}) as Record<string, unknown>).score ?? {}) as Record<string, unknown>;
+  const next: Record<string, unknown> = { ...raw };
+  if (patch.on !== undefined) next.on = patch.on === true;
+  if (patch.number !== undefined) next.number = patch.number !== false;
+  if (patch.on === true && raw.good == null) {
+    const step = await familyStep(c);
+    next.good = Math.min(SCORE_STARS_MOST, 2 * step);
+    next.great = Math.min(SCORE_STARS_MOST, 3 * step);
+  }
+  if (patch.good !== undefined) next.good = clampInt(patch.good, 0, SCORE_STARS_MOST);
+  if (patch.great !== undefined) next.great = clampInt(patch.great, 0, SCORE_STARS_MOST);
+  const safe = readScore({ score: next });
+  if (!(await saveHouseholdSetting(c, "score", { on: safe.on ?? false, good: safe.good, great: safe.great, number: safe.number }))) return { ok: false, error: "Couldn't save that. Try again." };
+  return { ok: true, message: patch.on === true ? "Every kid's day is scored" : patch.on === false ? "The day's score is off" : "Saved" };
 }
 
 /** A private note on a slip (never shown on a wall). */
@@ -395,7 +505,7 @@ export async function undoCue(childId: string, stepId: string, was: { added: tru
 }
 
 /** Keep a slip the coach wrote up on the family's list, so next time it's one tap. */
-export async function nameSlip(input: { title: string; fix: string; emoji?: string | null }): Promise<SlipResult> {
+export async function nameSlip(input: { title: string; fix: string; emoji?: string | null; level?: number | null }): Promise<SlipResult> {
   const { household, supabase } = await ctx();
   const title = clip(input.title, 80);
   if (!title) return { ok: false, error: "Name it first." };
@@ -404,7 +514,7 @@ export async function nameSlip(input: { title: string; fix: string; emoji?: stri
   if (same) return { ok: true, id: same.id, message: "It's already on your list" };
   const { data, error } = await supabase
     .from("house_rules")
-    .insert({ household_id: household.id, kind: "slip", title, detail: clip(input.fix, 120), emoji: clip(input.emoji, 16), sort_order: ((have?.[0]?.sort_order as number) ?? -1) + 1 })
+    .insert({ household_id: household.id, kind: "slip", title, detail: clip(input.fix, 120), emoji: clip(input.emoji, 16), level: clampInt(input.level, 1, 3, 1), sort_order: ((have?.[0]?.sort_order as number) ?? -1) + 1 })
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: "Couldn't add that." };
@@ -426,11 +536,12 @@ async function patchSettings(c: Ctx, childId: string, change: (s: Record<string,
   return { ok: true, message: "Saved" };
 }
 
-/** A good day is this many slips or fewer · stars for a good day (0 = none). */
-export async function saveSlipSettings(childId: string, patch: { goal?: number; stars?: number }): Promise<SlipResult> {
+/** This kid's good-day line (the day's score at or over it). null = Harbor sets it from their
+ *  own last two weeks. */
+export async function saveSlipSettings(childId: string, patch: { line?: number | null }): Promise<SlipResult> {
   return patchSettings(await ctx(), childId, (s) => {
-    if (patch.goal !== undefined) s.slipGoal = clampInt(patch.goal, 0, SLIP_GOAL_MOST);
-    if (patch.stars !== undefined) s.slipStars = clampInt(patch.stars, 0, 10);
+    if (patch.line === null) delete s.scoreLine;
+    else if (patch.line !== undefined) s.scoreLine = Math.round(clampInt(patch.line, LINE_MIN, LINE_MAX, 70) / 5) * 5;
     return s;
   });
 }
@@ -479,16 +590,21 @@ export async function setSlipFocus(childId: string, ruleIds: string[]): Promise<
 
 // ── The family's named slips ─────────────────────────────────────────────────────────────────
 
-/** Harbor's starter slips, for a family with none yet. */
-export async function addStarterSlips(): Promise<SlipResult> {
+/** Slips from Harbor's list onto the family's own: the ones picked, or the first nine. Each
+ *  comes with what makes it right and its level; anything already named is left alone. */
+export async function addStarterSlips(titles?: string[]): Promise<SlipResult> {
   const { household, supabase } = await ctx();
-  const { count } = await supabase.from("house_rules").select("id", { count: "exact", head: true }).eq("household_id", household.id).eq("kind", "slip").is("deleted_at", null);
-  if ((count ?? 0) > 0) return { ok: true, message: "You already have slips on your list" };
-  const { error } = await supabase.from("house_rules").insert(SLIP_STARTERS.map((s, i) => ({ household_id: household.id, kind: "slip", title: s.title, detail: s.fix, emoji: s.emoji, sort_order: i })));
+  const { data: have } = await supabase.from("house_rules").select("title, sort_order").eq("household_id", household.id).eq("kind", "slip").is("deleted_at", null);
+  const mine = new Set((have ?? []).map((r) => r.title.trim().toLowerCase()));
+  const want = titles?.length ? titles : SLIP_FIRST;
+  const pick = SLIP_STARTERS.filter((s) => want.includes(s.title) && !mine.has(s.title.toLowerCase()));
+  if (!pick.length) return { ok: true, message: "Those are already on your list" };
+  const base = Math.max(-1, ...(have ?? []).map((r) => r.sort_order ?? 0)) + 1;
+  const { error } = await supabase.from("house_rules").insert(pick.map((s, i) => ({ household_id: household.id, kind: "slip", title: s.title, detail: s.fix, emoji: s.emoji, level: s.level, sort_order: base + i })));
   if (error) return { ok: false, error: "Couldn't add those. Try again." };
   revalidatePath("/app/rules");
   revalidatePath("/app");
-  return { ok: true, message: "Added: change anything you like" };
+  return { ok: true, message: `Added ${pick.length}: change anything you like` };
 }
 
 /** Whether the wall's shared Today board shows how many slips a kid still has to make right.

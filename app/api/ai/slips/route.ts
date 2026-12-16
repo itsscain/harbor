@@ -8,7 +8,8 @@ import { serverEnv } from "@/lib/env";
 import { firstName } from "@/lib/members";
 import { formatClock } from "@/lib/kiosk/calendar";
 import { dayKeyInTz, formatInTz, formatTimeInTz, tzFromSettings } from "@/lib/tz";
-import { PART_LABEL, SLIP_WINDOW_DAYS, binOf, dayPart, readSlipSettings, slipPatterns, slipsAllowed, tallyDay, type BinItem, type Slip } from "@/lib/slips";
+import { PART_LABEL, SLIP_LEVELS, SLIP_WINDOW_DAYS, binOf, dayPart, goodDayMinute, readSlipSettings, slipLevel, slipPatterns, slipsAllowed, tallyDay, type BinItem, type Slip } from "@/lib/slips";
+import { ageOn, planLines, readPlan } from "@/lib/discipline";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -26,8 +27,8 @@ const DAILY_MOST = 40;
 
 export type CoachApply = { kind: "new_step"; routineId: string; routine: string; label: string; minutes: number } | { kind: "step_timer"; stepId: string; routine: string; label: string; minutes: number };
 export type CoachNext = { title: string; how: string; apply: CoachApply | null };
-export type CoachWriteUp = { label: string; fix: string; emoji: string; kind: SlipWriteUp["kind"]; reading: string; say: string; praise: string; next: CoachNext[] };
-export type CoachPlan = { summary: string; patterns: { what: string; detail: string }[]; focus: string[]; next: CoachNext[]; goal: { suggest: number; why: string } | null; praise: string; talk: string };
+export type CoachWriteUp = { label: string; fix: string; emoji: string; level: 1 | 2 | 3; kind: SlipWriteUp["kind"]; reading: string; say: string; praise: string; next: CoachNext[] };
+export type CoachPlan = { summary: string; patterns: { what: string; detail: string }[]; focus: string[]; next: CoachNext[]; praise: string; talk: string };
 export type CoachReply = { ok: true; write: CoachWriteUp } | { ok: true; plan: CoachPlan } | { ok: true; concern: string } | { ok: false; error: string };
 
 const reply = (body: CoachReply, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
   const since = new Date(now - (SLIP_WINDOW_DAYS + 1) * 86_400_000).toISOString();
   const [{ data: routineRows }, { data: slipRows }, { data: binRows }] = await Promise.all([
     supabase.from("routines").select("id, name, child_id, scope, assigned_child_ids, active, start_time, end_time, sort_order, routine_steps(id, label, duration_min, deleted_at, order_index)").eq("household_id", household.id).is("deleted_at", null),
-    supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, note, happened_at, fixed_at, deleted_at").eq("child_id", kid.id).is("deleted_at", null).gte("happened_at", since).order("happened_at", { ascending: false }),
+    supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, level, note, happened_at, fixed_at, deleted_at").eq("child_id", kid.id).is("deleted_at", null).gte("happened_at", since).order("happened_at", { ascending: false }),
     supabase.from("bin_items").select("id, child_id, name, emoji, reason, ends_at, early_on_fix, started_at, returned_at, returned_how, deleted_at").eq("child_id", kid.id).is("deleted_at", null).is("returned_at", null),
   ]);
 
@@ -101,7 +102,12 @@ export async function POST(req: Request) {
 
   const slips = (slipRows ?? []) as (Slip & { note: string | null })[];
   const set = readSlipSettings(kid.settings);
-  const kidInfo = { age: ageOf(kid.birthday, now), goal: set.goal, todayCount: tallyDay(slips, kid.id, todayKey, tz, set.goal).count };
+  const plan = readPlan(household.settings);
+  const kidInfo = {
+    age: ageOf(kid.birthday, now),
+    todayCount: tallyDay(slips, kid.id, todayKey, tz).count,
+    plan: planLines(plan, { age: ageOn(kid.birthday, now), hasThings: set.things.length > 0, checkAt: goodDayMinute(kid.settings) }, "grownup"),
+  };
   const name = firstName(kid.name);
   const named = (s: string, max: number) => clip(s, max).replaceAll("{name}", name);
   // Words for the kid's own screen never carry their name.
@@ -136,29 +142,29 @@ export async function POST(req: Request) {
     if (!label) return reply({ ok: false, error: "Claude didn't come back with a slip for that. Try saying what happened more simply." }, 502);
     return reply({
       ok: true,
-      write: { label, fix: bare(w.fix, 70) || "Talk it over with a grown-up.", emoji: SLIP_PICTURES[w.picture] ?? SLIP_PICTURES.other, kind: w.kind, reading: named(w.reading, 360), say: named(w.say, 260), praise: named(w.praise, 320), next: resolve(w.next).slice(0, 2) },
+      write: { label, fix: bare(w.fix, 70) || "Talk it over with a grown-up.", emoji: SLIP_PICTURES[w.picture] ?? SLIP_PICTURES.other, level: w.level === "serious" ? 3 : w.level === "rule" ? 2 : 1, kind: w.kind, reading: named(w.reading, 360), say: named(w.say, 260), praise: named(w.praise, 320), next: resolve(w.next).slice(0, 2) },
     });
   }
 
-  const p = slipPatterns(slips, kid.id, now, tz, set.goal);
+  const p = slipPatterns(slips, kid.id, now, tz);
+  const { data: keptDays } = await supabase.from("day_grades").select("pct, line").eq("child_id", kid.id).lt("day", todayKey).order("day", { ascending: false }).limit(14);
   if (p.total < 3) return reply({ ok: false, error: "There isn't enough here yet: this needs a few slips over a few days to say anything worth hearing." }, 400);
   const bin = binOf((binRows ?? []) as BinItem[], kid.id, { slips, now });
   const r = await planFromSlips(key, {
     kid: kidInfo,
     routines,
     days: p.days.length,
-    goodDays: p.goodDays,
-    countedDays: p.countedDays,
+    goodDays: (keptDays ?? []).filter((d) => d.pct >= d.line).length,
+    countedDays: (keptDays ?? []).length,
     bin: bin.map((b) => b.item.name),
     slips: slips.map((s) => {
       const at = Date.parse(s.happened_at);
-      return { label: s.label, when: `${formatInTz(at, tz, { weekday: "short", month: "short", day: "numeric" })} ${formatTimeInTz(at, tz)}`, part: PART_LABEL[dayPart(at, tz)].toLowerCase(), fixed: !!s.fixed_at, note: s.note };
+      return { label: s.label, level: SLIP_LEVELS[slipLevel(s) - 1].name.toLowerCase(), when: `${formatInTz(at, tz, { weekday: "short", month: "short", day: "numeric" })} ${formatTimeInTz(at, tz)}`, part: PART_LABEL[dayPart(at, tz)].toLowerCase(), fixed: !!s.fixed_at, note: s.note };
     }),
   });
   if (!r.ok) return reply(r, 502);
   const d = r.data;
   if (!d.safe) return reply({ ok: true, concern: named(d.concern, 600) || "This sounds like more than a slips list is for. Their pediatrician or a licensed therapist is the right call; in an emergency, call your local emergency number." });
-  const suggest = Math.round(Number(d.goal?.suggest));
   const labels = new Set(p.top.map((t) => norm(t.label)));
   return reply({
     ok: true,
@@ -167,7 +173,6 @@ export async function POST(req: Request) {
       patterns: d.patterns.slice(0, 3).map((x) => ({ what: named(x.what, 60), detail: named(x.detail, 240) })).filter((x) => x.what && x.detail),
       focus: d.focus.filter((f) => labels.has(norm(f))).slice(0, 3),
       next: resolve(d.next).slice(0, 3),
-      goal: Number.isFinite(suggest) && suggest >= 0 && suggest <= 6 && suggest !== set.goal ? { suggest, why: named(d.goal.why, 220) } : null,
       praise: named(d.praise, 320),
       talk: named(d.talk, 420),
     },

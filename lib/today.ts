@@ -20,7 +20,9 @@ import { FOCUS_STUCK_FRESH_MS, readHouseMode, requestSummary, requestKindMeta, t
 import { routineEmoji } from "@/lib/routine-emoji";
 import type { KioskChore, KioskEvent, KioskRoutine, KioskRoutineOverride, KioskScheduleTemplate } from "@/lib/kiosk/types";
 import { groundingInForce, untilWords } from "@/lib/kiosk/grounding";
-import { SLIP_OPEN_DAYS, binOf, binWordsShort, openSlips, readSlipSettings, slipsAllowed, tallyDay, type BinItem, type Slip } from "@/lib/slips";
+import { SLIP_OPEN_DAYS, SLIP_WINDOW_DAYS, binOf, binWordsShort, goodDayMinute, openSlips, readSlipSettings, slipsAllowed, slipsOn, tallyDay, type BinItem, type Slip } from "@/lib/slips";
+import { countDay, gradeDay, kidScore, lineFor, readScore, scoreOn, type DayGradeRow, type DayLevel, type DayRow, type Grade, type ScoreSettings } from "@/lib/grade";
+import { dayCost, readPlan, type Consequence, type Plan } from "@/lib/discipline";
 import { coachOn, loadSlipRules } from "@/lib/slips-load";
 
 // The Today screen's view model — "what needs me, how are the kids doing, what's tonight" —
@@ -59,9 +61,12 @@ export type TodayKid = {
   routinesDone: number;
   chores: { done: number; total: number };
   allDone: boolean;
-  /** Slips (0100): today's count against their goal, what's still to make right, what's in the
-   *  bin, what they're working on, and whether they're old enough for slips at all. */
-  slips?: { today: number; goal: number; open: number; over: boolean; bin: string | null; focus: string[]; allowed: boolean };
+  /** Slips (0100): today's count, what's still to make right, what's in the bin, what they're
+   *  working on, whether they're old enough for slips at all, and what today's slips set off. */
+  slips?: { today: number; open: number; bin: string | null; focus: string[]; allowed: boolean; cost: { stars: number; steps: string[] } };
+  /** The day's score (lib/grade.ts), when the family has it on: the number as it stands, their
+   *  own line, and what the day is called. `grade`/`stars`/`landed` are for the evening job. */
+  score?: { pct: number | null; line: number; level: DayLevel | null; doing: string | null; grade: Grade; stars: number; landed: boolean } | null;
 };
 
 export type NeedItem =
@@ -160,8 +165,11 @@ export type TodayModel = {
   shortcuts?: { groceries: number };
   /** Slips: the family's named slips and house rules (what a grown-up taps to log one), and
    *  whether the AI helper is set up. */
-  slipRules?: { id: string; kind: string; title: string; detail: string | null; emoji: string | null; sort_order: number | null }[];
+  slipRules?: { id: string; kind: string; title: string; detail: string | null; emoji: string | null; level?: number | null; sort_order: number | null }[];
   slipCoach?: boolean;
+  /** What a slip sets off in this family, and whether each kid's day is scored. */
+  plan?: Plan;
+  scoring?: ScoreSettings & { live: boolean };
 };
 
 const toMin = (t: string): number => {
@@ -192,12 +200,21 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
   const kidIds = kids.map((k) => k.id);
   // Slips (0100): the last few days (today's count, what's still to make right), what's in the
   // bin, and the list a grown-up logs from. Counted by lib/slips.ts, as the wall does.
-  const [{ data: slipRows }, { data: binRows }, slipRules, slipCoach] = await Promise.all([
-    supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, happened_at, fixed_at, deleted_at").eq("household_id", household.id).is("deleted_at", null).gte("happened_at", new Date(nowMs - (SLIP_OPEN_DAYS + 1) * 86_400_000).toISOString()),
+  const [{ data: slipRows }, { data: binRows }, slipRules, slipCoach, { count: slips14 }, { data: gradeRows }, { data: consRows }] = await Promise.all([
+    supabase.from("slips").select("id, child_id, rule_id, label, emoji, fix, level, happened_at, fixed_at, deleted_at").eq("household_id", household.id).is("deleted_at", null).gte("happened_at", new Date(nowMs - (SLIP_OPEN_DAYS + 1) * 86_400_000).toISOString()),
     supabase.from("bin_items").select("id, child_id, name, emoji, reason, ends_at, early_on_fix, started_at, returned_at, returned_how, deleted_at").eq("household_id", household.id).is("deleted_at", null).is("returned_at", null),
     loadSlipRules(supabase, household.id),
     coachOn(household.id),
+    supabase.from("slips").select("id", { count: "exact", head: true }).eq("household_id", household.id).is("deleted_at", null).gte("happened_at", new Date(nowMs - SLIP_WINDOW_DAYS * 86_400_000).toISOString()),
+    supabase.from("day_grades").select("child_id, day, pct, doing, behavior, done, due, clean, parts, slips, fixed, line, level, stars, final").eq("household_id", household.id).gte("day", dayKeyInTz(new Date(nowMs - 16 * 86_400_000), tz)).order("day"),
+    supabase.from("consequences").select("id, child_id, slip_id, kind, stars, back, label, ref_id, rung, day, created_at, undone_at").eq("household_id", household.id).eq("day", todayKey),
   ]);
+  // The day's score: a grown-up's switch, or on by itself while the family is using slips.
+  const usingSlips = (slips14 ?? 0) > 0;
+  const scoring = readScore(settings);
+  const scoreLive = scoreOn(scoring, usingSlips);
+  const history = (gradeRows ?? []) as unknown as DayGradeRow[];
+  const consequences = (consRows ?? []) as unknown as Consequence[];
   const kidById = new Map(kids.map((k) => [k.id, k]));
   const none = Promise.resolve({ data: [] as never[] });
 
@@ -433,6 +450,21 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     );
     const choresDone = myChores.filter((c) => done.has(c.id)).length;
 
+    // The day's score, from the same counts (lib/grade.ts).
+    let score: TodayKid["score"] = null;
+    if (scoreLive && slipsAllowed(k.birthday, nowMs)) {
+      const closing = curMin >= goodDayMinute(k.settings);
+      const rows: DayRow[] = mine.map((x) => ({
+        total: x.total,
+        done: x.done,
+        state: x.done >= x.total ? "done" : !windowed(x) ? "anytime" : withinWindow(x.eff, nowMs, tz) ? "now" : x.eff.start_time && toMin(x.eff.start_time) > curMin ? "later" : "earlier",
+      }));
+      const counts = countDay(rows, myChores.map((c) => ({ done: done.has(c.id) })), closing);
+      const grade = gradeDay({ ...counts, slips: slipsOn((slipRows ?? []) as Slip[], k.id, todayKey, tz), nowMin: curMin, closing, tz, behavior: usingSlips });
+      const s = kidScore(grade, lineFor(k.settings, history, k.id, todayKey), scoring, closing);
+      score = { pct: grade.pct, line: s.line, level: s.level, doing: grade.due > 0 ? `${grade.done} of ${grade.due}` : null, grade, stars: s.stars, landed: closing };
+    }
+
     return {
       id: k.id,
       name: k.name,
@@ -447,18 +479,19 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
       groundedDay: groundedSince.has(k.id) ? Math.max(1, Math.round((Date.parse(`${todayKey}T12:00:00Z`) - Date.parse(`${groundedSince.get(k.id)}T12:00:00Z`)) / 86_400_000) + 1) : null,
       slips: (() => {
         const set = readSlipSettings(k.settings);
-        const tally = tallyDay((slipRows ?? []) as Slip[], k.id, todayKey, tz, set.goal);
+        const tally = tallyDay((slipRows ?? []) as Slip[], k.id, todayKey, tz);
         const held = binOf((binRows ?? []) as BinItem[], k.id, { slips: (slipRows ?? []) as Slip[], now: nowMs });
+        const cost = dayCost(consequences, k.id, todayKey);
         return {
           today: tally.count,
-          goal: set.goal,
           open: openSlips((slipRows ?? []) as Slip[], k.id, nowMs).length,
-          over: tally.state === "over",
           bin: held.length ? `${held.map((b) => b.item.name).join(" and ")} in the bin, ${binWordsShort(held[0], nowMs, tz).split(",")[0]}` : null,
           focus: set.focus,
           allowed: slipsAllowed(k.birthday, nowMs),
+          cost: { stars: cost.stars, steps: cost.steps.map((c) => c.label) },
         };
       })(),
+      score,
       routine,
       routinesToday: mine.length,
       routinesDone: mine.length - unfinished.length,
@@ -596,6 +629,8 @@ export async function buildTodayModel(supabase: Db, household: Household, opts?:
     kids: todayKids,
     slipRules,
     slipCoach,
+    plan: readPlan(settings),
+    scoring: { ...scoring, live: scoreLive },
     daysOff: {
       today: !!dayOffOn(daysOff, todayKey),
       list: daysOff.map((d) => ({ from: d.from, to: d.to, label: d.label ?? null, span: dayOffSpan(d, todayKey), who: (d.who ?? []).map((id) => kidById.get(id)?.name ?? "").filter(Boolean) })),

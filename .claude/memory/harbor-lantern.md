@@ -40,7 +40,7 @@ It is **the Outpost, commercialized** — reuse the existing single-child kiosk 
   VoiceButton gated to voiceChat-on only. Confirmed direction with the user via a show_widget mock first
   (they're visual — do this for big Lantern visual changes).
 - **Parent claim UI**: `claimLantern` action + `LanternClaimForm` (useActionState, inline error + warm
-  "Welcome — this is Cade's Lantern!") in a "🏮 Set up a Lantern" card on `/app/devices`.
+  "Welcome — this is Milo's Lantern!") in a "🏮 Set up a Lantern" card on `/app/devices`.
 
 **SECURITY (adversarial review caught + fixed pre-ship, migration 0063 + client):** the Lantern voice
 button is gated on the child's OWN `voiceChat` being on → routes ONLY to the bounded child-scoped

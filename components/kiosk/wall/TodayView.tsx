@@ -31,6 +31,7 @@ import { eventsInRange, spanOnDay, type Occurrence } from "@/lib/calendar/expand
 import { childDayStatus, personDayStatus } from "@/lib/kiosk/childStatus";
 import { serviceDay, trustedNow, tzOf } from "@/lib/kiosk/time";
 import { openSlips, slipsOnBoard } from "@/lib/slips";
+import { kidDayScore, scoring } from "@/lib/kiosk/dayScore";
 import { nextBirthday } from "@/lib/kiosk/birthday";
 import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
 import { memberInk, memberTint } from "@/lib/kiosk/colors";
@@ -637,7 +638,11 @@ function MemberRow({
   const event = next?.kind === "event" ? next.item : null;
   // Slips stay on a kid's own screen. Only a family that switched the board on sees this, and
   // then only how many are still to make right: something to do, never a tally.
-  const toFix = isKid && slipsOnBoard(state.snapshot.household.settings) ? openSlips(state.snapshot.slips, member.id, trustedNow(state)).length : 0;
+  const onBoard = isKid && slipsOnBoard(state.snapshot.household.settings);
+  const toFix = onBoard ? openSlips(state.snapshot.slips, member.id, trustedNow(state)).length : 0;
+  // (The same switch puts their day's score here, when the family lets kids see the number.)
+  const kid = onBoard && scoring(state).number ? state.snapshot.children.find((c) => c.id === member.id) : undefined;
+  const dayPct = kid ? (kidDayScore(state, kid)?.grade.pct ?? null) : null;
   const StatusIcon: LucideIcon | null = line.tone === "good" ? Check : line.tone === "calm" ? Heart : line.tone === "warn" ? Sprout : null;
   return (
     <li className={cn("tide-in min-w-0", !tight && "max-h-[112px] min-h-[62px] flex-1")} style={{ "--i": i + 2 } as CSSProperties}>
@@ -663,6 +668,11 @@ function MemberRow({
               <span className="flex shrink-0 items-center gap-1 text-kwarn" role="img" aria-label={`${toFix} to make right`}>
                 <Ticket className="h-[16px] w-[16px]" strokeWidth={2.4} />
                 <span className="text-[15px] font-bold tabular-nums">{toFix}</span>
+              </span>
+            )}
+            {dayPct != null && (
+              <span className="shrink-0 text-[15px] font-bold tabular-nums text-kmute" role="img" aria-label={`${dayPct} percent so far today`}>
+                {dayPct}%
               </span>
             )}
           </span>

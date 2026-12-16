@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Checks the rules for slips and the bin (lib/slips.ts): what a good day is, what is still to
-// make right, when a good day pays off, when a thing comes back, and what the phone suggests.
+// Checks the rules for slips and the bin (lib/slips.ts): how a day is counted, what is still to
+// make right, when a day is settled, when a thing comes back, levels, and Harbor's own list.
+// (What a slip sets off and the day's score: scripts/check-behavior.mjs.)
 //   node scripts/check-slips.mjs
 
 import { createJiti } from "jiti";
@@ -35,7 +36,7 @@ const NOW = Date.parse("2026-12-15T21:00:00Z");
 const TODAY = "2026-12-15";
 const at = (dayOffset, hhmm) => new Date(Date.parse(`${S.addDays(TODAY, dayOffset)}T${hhmm}:00-05:00`)).toISOString();
 let n = 0;
-const slip = (child, dayOffset, hhmm, o = {}) => ({ id: `s${++n}`, child_id: child, label: o.label ?? "Plate left out", emoji: "🍽️", fix: "fix" in o ? o.fix : "Take it to the sink.", happened_at: at(dayOffset, hhmm), fixed_at: o.fixed ?? null, deleted_at: o.deleted ?? null, rule_id: o.rule ?? null });
+const slip = (child, dayOffset, hhmm, o = {}) => ({ id: `s${++n}`, child_id: child, label: o.label ?? "Plate left out", emoji: "🍽️", fix: "fix" in o ? o.fix : "Take it to the sink.", happened_at: at(dayOffset, hhmm), fixed_at: o.fixed ?? null, deleted_at: o.deleted ?? null, rule_id: o.rule ?? null, ...(o.level ? { level: o.level } : {}) });
 
 // ── 1. Days ─────────────────────────────────────────────────────────────────────────────────
 eq("a day on", S.addDays("2026-12-31", 1), "2027-01-01");
@@ -49,22 +50,14 @@ eq("the day the clocks change is still one day", S.addDays("2026-03-08", 1), "20
   eq("just after midnight is the new day", S.slipDay(early, TZ), TODAY);
 }
 
-// ── 2. A good day ───────────────────────────────────────────────────────────────────────────
-eq("none is clear", S.dayState(0, 3), "clear");
-eq("under the goal is good", S.dayState(2, 3), "good");
-eq("on the goal is good", S.dayState(3, 3), "good");
-eq("past the goal is over", S.dayState(4, 3), "over");
-eq("a goal of none: one is over", S.dayState(1, 0), "over");
+// ── 2. A day, counted ───────────────────────────────────────────────────────────────────────
 {
   const list = [slip("a", 0, "08:00"), slip("a", 0, "12:00", { fixed: at(0, "12:10") }), slip("a", 0, "15:00", { fix: null }), slip("b", 0, "09:00"), slip("a", -1, "09:00"), slip("a", 0, "10:00", { deleted: at(0, "10:05") })];
-  const t = S.tallyDay(list, "a", TODAY, TZ, 3);
+  const t = S.tallyDay(list, "a", TODAY, TZ);
   eq("today counts this kid's, not a sibling's or a removed one", t.count, 3);
   eq("made right", t.fixed, 1);
   eq("still to make right (the one with nothing to fix isn't)", t.open, 1);
-  eq("on the line", [t.state, t.spare], ["good", 0]);
-  eq("a made-right slip still counts for the day", S.tallyDay([slip("a", 0, "12:00", { fixed: at(0, "12:01") })], "a", TODAY, TZ, 0).state, "over");
-  ok("a good day", S.isGoodDay(t));
-  ok("a day with none is a good day", S.isGoodDay(S.tallyDay([], "a", TODAY, TZ, 3)));
+  eq("a made-right slip still counts for the day", S.tallyDay([slip("a", 0, "12:00", { fixed: at(0, "12:01") })], "a", TODAY, TZ).count, 1);
 }
 
 // ── 3. Still to make right, and the three-day lapse ─────────────────────────────────────────
@@ -79,11 +72,8 @@ eq("a goal of none: one is over", S.dayState(1, 0), "over");
 }
 
 // ── 4. Settings ─────────────────────────────────────────────────────────────────────────────
-eq("defaults", S.readSlipSettings(null), { goal: 3, stars: 2, things: [], focus: [] });
-eq("a goal of none is kept", S.readSlipSettings({ slipGoal: 0 }).goal, 0);
-eq("a wild goal is held", S.readSlipSettings({ slipGoal: 99 }).goal, S.SLIP_GOAL_MOST);
-eq("stars off", S.readSlipSettings({ slipStars: 0 }).stars, 0);
-eq("junk is the default", S.readSlipSettings({ slipGoal: "lots", slipStars: "x" }), { goal: 3, stars: 2, things: [], focus: [] });
+eq("defaults", S.readSlipSettings(null), { things: [], focus: [] });
+eq("junk is the default", S.readSlipSettings({ things: "lots", slipFocus: 7 }), { things: [], focus: [] });
 {
   const t = S.readSlipSettings({ things: [{ id: "1", name: " Tablet ", pic: "📱" }, { id: "2", name: "tablet" }, { id: "1", name: "Bike" }, { name: "No id" }, { id: "3", name: "" }, { id: "4", name: "Bike", pic: "" }] }).things;
   eq("things are cleaned (no doubles, no blanks)", t, [{ id: "1", name: "Tablet", pic: "📱" }, { id: "4", name: "Bike", pic: null }]);
@@ -93,21 +83,12 @@ eq("junk is the default", S.readSlipSettings({ slipGoal: "lots", slipStars: "x" 
 eq("off the shared board unless switched on", [S.slipsOnBoard(null), S.slipsOnBoard({}), S.slipsOnBoard({ slipsOnBoard: "yes" }), S.slipsOnBoard({ slipsOnBoard: true })], [false, false, false, true]);
 eq("old enough", [S.slipsAllowed(null, NOW), S.slipsAllowed("2022-12-15", NOW), S.slipsAllowed("2022-12-16", NOW), S.slipsAllowed("2016-05-01", NOW), S.slipsAllowed("not a date", NOW)], [true, true, false, true, true]);
 
-// ── 5. The good day's stars: the same evening ───────────────────────────────────────────────
+// ── 5. The evening check: the same evening ──────────────────────────────────────────────────
 eq("7 PM without a bedtime", S.goodDayMinute({}), 19 * 60);
 eq("half an hour before bed", S.goodDayMinute({ bedtime: "20:00" }), 19 * 60 + 30);
 eq("never before 5 PM", S.goodDayMinute({ bedtime: "16:30" }), 17 * 60);
 eq("never after 9 PM", S.goodDayMinute({ bedtime: "23:00" }), 21 * 60);
 {
-  const good = S.tallyDay([slip("a", 0, "08:00")], "a", TODAY, TZ, 3);
-  const none = S.tallyDay([], "a", TODAY, TZ, 3);
-  const over = S.tallyDay([1, 2, 3, 4].map(() => slip("a", 0, "08:00")), "a", TODAY, TZ, 3);
-  eq("not before its time", S.goodDayOf(good, {}, 18 * 60 + 59, true).landed, false);
-  eq("at its time", S.goodDayOf(good, {}, 19 * 60, true), { good: true, landed: true, stars: 2, at: 1140 });
-  eq("one more for a day with none", S.goodDayOf(none, {}, 20 * 60, true).stars, 3);
-  eq("past the goal: nothing, and nothing taken", S.goodDayOf(over, {}, 20 * 60, true), { good: false, landed: false, stars: 0, at: 1140 });
-  eq("stars switched off: the day is still good", S.goodDayOf(none, { slipStars: 0 }, 20 * 60, true), { good: true, landed: true, stars: 0, at: 1140 });
-  eq("a family that isn't using slips gets none", S.goodDayOf(none, {}, 20 * 60, false).landed, false);
   eq("in use: a slip in the last two weeks, anyone's", [S.slipsInUse([slip("b", -13, "09:00")], NOW), S.slipsInUse([slip("b", -15, "09:00")], NOW), S.slipsInUse([], NOW), S.slipsInUse([slip("b", -1, "09:00", { deleted: at(0, "01:00") })], NOW)], [true, false, false, false]);
 }
 
@@ -149,18 +130,16 @@ eq("never after 9 PM", S.goodDayMinute({ bedtime: "23:00" }), 21 * 60);
 // ── 7. What the kid's screen needs ──────────────────────────────────────────────────────────
 {
   const list = [slip("a", 0, "15:00"), slip("a", 0, "09:00", { fixed: at(0, "09:10") }), slip("a", -1, "18:00"), slip("b", 0, "12:00")];
-  const k = S.kidSlips(list, [], "a", {}, NOW, TZ);
+  const k = S.kidSlips(list, [], "a", NOW, TZ);
   eq("today", [k.today.count, k.today.fixed, k.today.open], [2, 1, 1]);
   eq("to make right: today's and yesterday's", k.open.length, 2);
   eq("the week is seven days, today last", [k.week.length, k.week[6].today, k.week[6].key, k.week[0].key], [7, true, TODAY, "2026-12-09"]);
   eq("weekday letters", k.week.map((d) => d.letter).join(""), "WTFSSMT");
   ok("something to show", k.any);
-  eq("a sibling with none has nothing of their own to show", S.kidSlips(list, [], "c", {}, NOW, TZ).any, false);
-  eq("…but their good day still pays off that evening", S.kidSlips(list, [], "c", {}, Date.parse(at(0, "19:30")), TZ).goodDay, { good: true, landed: true, stars: 3, at: 1140 });
-  eq("today in words", S.todayWords(k.today, 3), { head: "2 slips today", sub: "1 more is still a good day." });
-  eq("none today", S.todayWords(S.tallyDay([], "a", TODAY, TZ, 3), 3), { head: "No slips today", sub: "3 or fewer makes a good day." });
-  eq("on the line", S.todayWords(S.tallyDay([1, 2, 3].map(() => slip("a", 0, "08:00")), "a", TODAY, TZ, 3), 3).sub, "Right on the good-day line.");
-  eq("past it", S.todayWords(S.tallyDay([1, 2, 3, 4].map(() => slip("a", 0, "08:00")), "a", TODAY, TZ, 3), 3).sub, "Past the good-day line. Tomorrow starts fresh.");
+  eq("a sibling with none has nothing of their own to show", S.kidSlips(list, [], "c", NOW, TZ).any, false);
+  eq("today in words", S.todayWords(k.today), { head: "2 slips today", sub: "1 to make right." });
+  eq("all made right", S.todayWords(S.tallyDay([slip("a", 0, "08:00", { fixed: at(0, "08:05") })], "a", TODAY, TZ)), { head: "1 slip today", sub: "All made right." });
+  eq("none today", S.todayWords(S.tallyDay([], "a", TODAY, TZ)), { head: "No slips today", sub: "Nothing to make right." });
   eq("when: today", S.slipWhen(slip("a", 0, "15:05"), NOW, TZ), "3:05 PM");
   eq("when: yesterday", S.slipWhen(slip("a", -1, "18:00"), NOW, TZ), "yesterday, 6:00 PM");
   eq("when: this week", S.slipWhen(slip("a", -3, "08:30"), NOW, TZ), "Saturday, 8:30 AM");
@@ -174,36 +153,39 @@ eq("never after 9 PM", S.goodDayMinute({ bedtime: "23:00" }), 21 * 60);
     slip("a", -8, "12:30", { fixed: at(-8, "12:35") }), slip("a", -9, "22:30", { label: "Shoes left out" }),
     slip("a", -20, "09:00"), slip("b", 0, "09:00"),
   ];
-  const p = S.slipPatterns(list, "a", NOW, TZ, 3);
+  const p = S.slipPatterns(list, "a", NOW, TZ);
   eq("two weeks", [p.days.length, p.total, p.thisWeek, p.lastWeek], [14, 9, 7, 2]);
   eq("the most common first", p.top.map((t) => [t.label, t.count, t.week]), [["Plate left out", 6, 5], ["Shoes left out", 2, 1], ["Unkind words", 1, 1]]);
   eq("when it happens", p.parts.map((x) => x.count), [2, 2, 4, 1]);
   eq("made right, of those that could be", [p.fixed, p.fixable], [3, 8]);
   eq("the usual time to fix (the middle one)", p.usualFixMin, 20);
-  eq("whole days counted from the first slip in view", [p.countedDays, p.goodDays], [9, 8]);
+  eq("by level (rows from before levels are small)", p.levels, [9, 0, 0]);
+  eq("by level", S.slipPatterns([slip("a", 0, "09:00", { level: 2 }), slip("a", 0, "10:00", { level: 3 }), slip("a", -1, "10:00")], "a", NOW, TZ).levels, [1, 1, 1]);
+  ok("the notes can say how many kept days were good", S.slipSummaryText("Milo", p, [], NOW, TZ, { good: 6, of: 9 }).includes("Good days (the day's score at or over their own line): 6 of 9."));
   eq("the ones that keep happening", S.repeatSlips(p).map((t) => t.label), ["Plate left out"]);
   const text = S.slipSummaryText("Milo", p, [], NOW, TZ);
   ok("the notes say what they are", /A family's own notes/.test(text) && /Not a measurement/.test(text));
   ok("the notes carry no emoji", !/\p{Extended_Pictographic}/u.test(text));
   ok("the notes read plainly", text.includes("Milo: slips, Dec 2 to Dec 15") && text.includes("9 slips in 14 days (7 in the last 7 days, 2 in the 7 before).") && text.includes("Most often: Plate left out (6), Shoes left out (2), Unkind words (1).") && text.includes("Made right: 3 of 8, usually within 20 minutes."));
-  eq("nothing logged", S.slipSummaryText("Milo", S.slipPatterns([], "a", NOW, TZ, 3), [], NOW, TZ).split("\n")[1], "No slips logged.");
+  eq("nothing logged", S.slipSummaryText("Milo", S.slipPatterns([], "a", NOW, TZ), [], NOW, TZ).split("\n")[1], "No slips logged.");
   eq("how long, said plainly", [S.spanShort(0.4), S.spanShort(20), S.spanShort(125), S.spanShort(3000)], ["under a minute", "20 minutes", "2 hours", "2 days"]);
 }
 
-// ── 9. A goal from the kid's own numbers ────────────────────────────────────────────────────
+// ── 9. Levels, and Harbor's own list ─────────────────────────────────────────────────────────
+eq("a slip's level (old rows are small)", [S.slipLevel({}), S.slipLevel({ level: null }), S.slipLevel({ level: 2 }), S.slipLevel({ level: 3 }), S.slipLevel({ level: 9 })], [1, 1, 2, 3, 1]);
+eq("three levels, in order", S.SLIP_LEVELS.map((l) => [l.level, l.name]), [[1, "Small"], [2, "A rule"], [3, "Serious"]]);
 {
-  const days = (counts) => {
-    const list = [];
-    counts.forEach((c, i) => {
-      for (let k = 0; k < c; k++) list.push(slip("a", -(counts.length - i), "10:00"));
-    });
-    return S.slipPatterns(list, "a", NOW, TZ, 3);
-  };
-  eq("too few days to say", S.suggestGoal(days([5, 5, 5, 5]), 3), null);
-  eq("missed most days: ease it to one met about three days in four", S.suggestGoal(days([5, 4, 5, 2, 5, 4, 5, 5]), 3), { goal: 5, met: 8, of: 8, why: "ease" });
-  eq("met most days: nothing to say", S.suggestGoal(days([2, 3, 1, 3, 2, 4, 3, 0]), 3), null);
-  eq("a week with room every day: it could come down", S.suggestGoal(days([1, 0, 1, 0, 1, 1, 0, 1]), 3), { goal: 1, met: 8, of: 8, why: "fit" });
-  eq("never above the most", S.suggestGoal(days([8, 8, 8, 8, 8, 8]), 3)?.goal, S.SLIP_GOAL_MOST);
+  const areas = new Set(S.SLIP_AREAS.map((a) => a.key));
+  ok("every starter has a level and an area", S.SLIP_STARTERS.every((x) => [1, 2, 3].includes(x.level) && areas.has(x.area)));
+  ok("every area has something in it", S.SLIP_AREAS.every((a) => S.SLIP_STARTERS.some((x) => x.area === a.key)));
+  eq("no starter twice", new Set(S.SLIP_STARTERS.map((x) => x.title.toLowerCase())).size, S.SLIP_STARTERS.length);
+  ok("the first nine are all on the list", S.SLIP_FIRST.length === 9 && S.SLIP_FIRST.every((t) => S.SLIP_STARTERS.some((x) => x.title === t)));
+  ok("forgetting is small; hurting, breaking and not telling the truth are serious", S.SLIP_STARTERS.filter((x) => x.area === "tidy").every((x) => x.level === 1) && S.SLIP_STARTERS.filter((x) => x.area === "safe" || x.area === "honest").every((x) => x.level === 3));
+  ok("words fit the kid's screen", S.SLIP_STARTERS.every((x) => x.title.length <= 40 && x.fix.length <= 60 && /[.]$/.test(x.fix) && !/[.]$/.test(x.title)));
+  const none = S.slipChoices([], []);
+  eq("a family with no named slips gets the whole list, with levels and areas", [none.length, none[0].level, none[0].area, none.find((c) => c.label === "Hit or hurt someone").level], [S.SLIP_STARTERS.length, 1, "tidy", 3]);
+  const own = S.slipChoices([{ id: "a", kind: "slip", title: "Left the gate open", detail: "Close it.", emoji: null, level: 2 }, { id: "b", kind: "slip", title: "Old one", detail: null, emoji: null }, { id: "r", kind: "rule", title: "Kind words", detail: null, emoji: null }], ["b"]);
+  eq("a family's own carry their level; a house rule is a broken rule", own.map((c) => [c.label, c.level, c.area, c.focus]), [["Old one", 1, null, true], ["Left the gate open", 2, null, false], ["Kind words", 2, null, false]]);
 }
 
 // ── 10. The words and pictures ──────────────────────────────────────────────────────────────
@@ -213,7 +195,7 @@ for (const s of S.SLIP_STARTERS) {
   ok(`"${s.title}" says what makes it right, as something to do`, s.fix.length > 4 && s.fix.endsWith("."));
   ok(`"${s.title}" fits`, s.title.length <= 40 && s.fix.length <= 60);
 }
-ok("few starters: pick the ones that matter", S.SLIP_STARTERS.length <= 10);
+ok("the list covers a home, and a family starts with a few", S.SLIP_STARTERS.length >= 25 && S.SLIP_FIRST.length <= 10);
 for (const t of S.THING_STARTERS) ok(`"${t.name}" has a drawing`, A.hasPic(t.pic));
 // Never a need: not food, sleep, school things, a comfort item or anything medical.
 for (const t of S.THING_STARTERS) ok(`"${t.name}" is not something a kid needs`, !/food|snack|dinner|meal|bed|blanket|pillow|school|backpack|homework|book|medic|glasses|water|coat|shoes|lovey|stuff/i.test(t.name));

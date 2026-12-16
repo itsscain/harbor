@@ -90,7 +90,7 @@ export function firstName(name: string): string {
 /* ── Who an event is for ─────────────────────────────────────────────────────
    An event belongs to its assignees (kids and/or grown-ups, 0084); a row written before
    assignees existed belongs to its child, or to the members its free-text labels name ("Dad",
-   "Mom & Cade"); otherwise to everyone. */
+   "Mom & Milo"); otherwise to everyone. */
 
 type EventLike = {
   child_id?: string | null;
@@ -99,7 +99,7 @@ type EventLike = {
   responsible_label?: string | null;
 };
 
-/** Does a family-level label ("Dad", "Mom & Cade") name this member? */
+/** Does a family-level label ("Dad", "Mom & Milo") name this member? */
 function labelNames(label: string | null | undefined, m: Member): boolean {
   if (!label) return false;
   const want = firstName(m.name).toLowerCase();

@@ -7,13 +7,17 @@ import type { KioskChild } from "@/lib/kiosk/types";
 import { SLIP_ALL_FIXED, SLIP_FIXED, SLIP_OPEN, pickLine, type AgeBand } from "@/lib/kiosk/coach";
 import { trustedNow, tzOf } from "@/lib/kiosk/time";
 import { feedback, speak, speakAfter } from "@/lib/kiosk/feedback";
-import { formatClock } from "@/lib/kiosk/calendar";
+import { kidDayScore, kidScoreWeek, scoring } from "@/lib/kiosk/dayScore";
 import { firstName } from "@/lib/members";
-import { SLIP_CLEAR_BONUS, SLIP_FIX_DEFAULT, kidSlips, readSlipSettings, slipWhen, todayWords, type KidSlips, type Slip } from "@/lib/slips";
+import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz } from "@/lib/tz";
+import { SLIP_FIX_DEFAULT, goodDayMinute, kidSlips, readSlipSettings, slipLevel, slipWhen, todayWords, type KidSlips, type Slip } from "@/lib/slips";
+import { greatLine, scoreParts, scoreWords, type KidScore, type ScoreDay, type ScoreSettings } from "@/lib/grade";
+import { ageOn, consequenceWords, consequencesOf, minuteWords, oldEnough, planLines, readPlan, starWords, type PlanKid } from "@/lib/discipline";
 import { cn } from "@/lib/cn";
 import { KidScreen } from "../child/KidScreen";
 import { HoldButton } from "../fx/HoldButton";
 import { DrawCheck } from "../fx/DrawCheck";
+import { Ring } from "../fx/Ring";
 import { WallPortal } from "../fx/WallPortal";
 import { solidFill } from "../step/StepStage";
 import { StepPic } from "../StepPic";
@@ -25,17 +29,15 @@ import { SlipLog } from "./SlipLog";
 type Kiosk = ReturnType<typeof useKiosk>;
 type Settings = { sound: boolean; haptics: boolean; readAloud: boolean };
 
-const stars = (n: number) => `${n} ${n === 1 ? "star" : "stars"}`;
-const clock = (minute: number) => formatClock(`${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`);
-
-/** A kid's slips, on their own screen. It leads with what to DO: each slip still to make right
- *  says what happened, when, and what makes it right, with a press and hold for "I made it
- *  right". Beside it: today against the good-day line, the week's good days, what they're
- *  working on, and the bin with exactly when a thing comes back.
+/** A kid's day, on their own screen. It leads with what to DO: each slip still to make right
+ *  says what happened, when, what makes it right and what it cost or will cost, with a press and
+ *  hold for "I made it right". Beside it: the day's score as a ring that fills (what they did,
+ *  and how each part of the day went), the week, what a slip brings in this family, what
+ *  they're working on, and the bin with exactly when a thing comes back.
  *
  *  It is not a ledger. Only today and what's still to fix are here; a slip nobody fixed lapses
- *  after three days, and a day past the line just says tomorrow starts fresh. The littlest
- *  kids get only the things to do and the bin. */
+ *  after three days, and a day under the line just says how far there is to go. The littlest
+ *  kids get the things to do, the ring and the bin. */
 export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kiosk: Kiosk; child: KioskChild; tone: string; settings: Settings; band: AgeBand; onClose: () => void }) {
   const { state } = kiosk;
   const [, setTick] = useState(0);
@@ -62,7 +64,7 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
   );
   // Opening it with something to do says so, once.
   const opened = useRef(false);
-  const hasOpen = !!state && kidSlips(state.snapshot.slips, state.snapshot.bin_items, child.id, child.settings, trustedNow(state), tzOf(state)).open.length > 0;
+  const hasOpen = !!state && kidSlips(state.snapshot.slips, state.snapshot.bin_items, child.id, trustedNow(state), tzOf(state)).open.length > 0;
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
@@ -72,9 +74,33 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
   if (!state) return null;
   const now = trustedNow(state);
   const tz = tzOf(state);
-  const k = kidSlips(state.snapshot.slips, state.snapshot.bin_items, child.id, child.settings, now, tz);
+  const k = kidSlips(state.snapshot.slips, state.snapshot.bin_items, child.id, now, tz);
   const name = firstName(child.name);
   const little = band === "little";
+  // The day's score, and what a slip brings in this family (the plan).
+  const score = kidDayScore(state, child);
+  const set = scoring(state);
+  const plan = readPlan(state.snapshot.household.settings);
+  const me: PlanKid = { age: ageOn(child.birthday, now), hasThings: readSlipSettings(child.settings).things.length > 0, checkAt: goodDayMinute(child.settings) };
+  const brings = plan.on && !little ? planLines(plan, me, "kid") : [];
+  const cons = state.snapshot.consequences;
+  const todayKey = dayKeyInTz(now, tz);
+  const nowMin = minutesIntoDayInTz(now, tz);
+  /** What a slip cost, or will: said before it happens, so nothing is a surprise. */
+  const costOf = (s: Slip): string | null => {
+    const mine = consequencesOf(cons, s.id);
+    const said = mine.map(consequenceWords);
+    if (plan.on && !s.fixed_at && oldEnough(plan, me.age)) {
+      const paid = mine.find((c) => c.kind === "stars" && c.back < c.stars);
+      const until = Date.parse(s.happened_at) + plan.fast * 60_000;
+      if (paid && plan.fast > 0 && slipLevel(s) < 3 && now < until) said.push(`Made right by ${formatTimeInTz(until, tz)}, ${Math.ceil(paid.stars / 2)} come back.`);
+      if (!mine.length && slipLevel(s) === 1 && plan.stars.undone > 0 && dayKeyInTz(Date.parse(s.happened_at), tz) === todayKey && nowMin < me.checkAt) {
+        said.push(`Still undone at ${minuteWords(me.checkAt)}, it costs ${starWords(plan.stars.undone)}.`);
+      }
+    }
+    return said.length ? said.join(" ") : null;
+  };
+  const netStars = (s: Slip) => consequencesOf(cons, s.id).reduce((n, c) => n + (c.kind === "stars" ? Math.max(0, c.stars - c.back) : 0), 0);
 
   const fix = (s: Slip) => {
     const last = k.open.length <= 1;
@@ -95,7 +121,7 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
 
   return (
     <KidScreen
-      title="Slips"
+      title={score ? "My day so far" : "Slips"}
       tone={tone}
       onClose={onClose}
       right={
@@ -114,7 +140,7 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
               <ul className="flex flex-col gap-4">
                 {toFix.map((s, i) => (
                   <li key={s.id} className="tide-in" style={{ "--i": i + 1 } as CSSProperties}>
-                    <SlipCard slip={s} when={slipWhen(s, now, tz)} tone={tone} onHear={() => say(s.label, s.fix ?? SLIP_FIX_DEFAULT)} onFix={() => fix(s)} />
+                    <SlipCard slip={s} when={slipWhen(s, now, tz)} cost={costOf(s)} tone={tone} onHear={() => say(s.label, s.fix ?? SLIP_FIX_DEFAULT)} onFix={() => fix(s)} />
                   </li>
                 ))}
               </ul>
@@ -138,6 +164,11 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
                     <span className="slip-done__mark">{s.fixed_at ? <Check className="h-[18px] w-[18px]" strokeWidth={3.2} aria-hidden /> : null}</span>
                     <StepPic e={s.emoji ?? "📝"} className="h-7 w-7 shrink-0 text-[22px]" />
                     <span className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ktext">{s.label}</span>
+                    {netStars(s) > 0 && (
+                      <span className="flex shrink-0 items-center gap-1 text-[15px] font-bold tabular-nums text-kmute" aria-label={`Cost ${starWords(netStars(s))}`}>
+                        −{netStars(s)} <Star className="h-4 w-4 fill-current" aria-hidden />
+                      </span>
+                    )}
                     <span className="shrink-0 text-[15px] font-medium tabular-nums text-kmute">{slipWhen(s, now, tz)}</span>
                   </li>
                 ))}
@@ -147,9 +178,19 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
         </div>
 
         <div className="slips__col">
-          {!little && <DayCard k={k} tone={tone} />}
+          {score ? <ScoreCard s={score} set={set} k={k} tone={tone} checkAt={me.checkAt} /> : !little ? <DayCard k={k} tone={tone} /> : null}
           <Bin held={k.bin} back={k.back} now={now} tz={tz} tone={tone} onSay={say} />
-          {!little && <WeekCard k={k} tone={tone} />}
+          {!little && score && <WeekCard days={kidScoreWeek(state, child, score)} tone={tone} number={set.number} />}
+          {brings.length > 0 && (
+            <section className="slip-side tide-in" style={{ "--i": 3 } as CSSProperties} aria-label="What a slip brings">
+              <h3 className="slips__h !px-0">What a slip brings</h3>
+              <ul className="slip-brings">
+                {brings.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           {working.length > 0 && (
             <section className="slip-side tide-in" style={{ "--i": 3 } as CSSProperties}>
               <h3 className="slips__h !px-0">Working on</h3>
@@ -195,7 +236,7 @@ export function SlipsView({ kiosk, child, tone, settings, band, onClose }: { kio
 /** One slip still to make right: a slip of paper. The picture on its stub, what happened and
  *  when, what makes it right, a button to hear it (never on the action itself), and a press and
  *  hold for "I made it right". Made right, it takes the kid's own color and a stamp. */
-function SlipCard({ slip, when, tone, onHear, onFix }: { slip: Slip; when: string; tone: string; onHear: () => void; onFix: () => void }) {
+function SlipCard({ slip, when, cost, tone, onHear, onFix }: { slip: Slip; when: string; cost: string | null; tone: string; onHear: () => void; onFix: () => void }) {
   const fixed = !!slip.fixed_at;
   return (
     <article className="slip" data-fixed={fixed || undefined} style={{ "--tone": tone } as CSSProperties}>
@@ -212,6 +253,7 @@ function SlipCard({ slip, when, tone, onHear, onFix }: { slip: Slip; when: strin
           <ArrowRight className="h-5 w-5 shrink-0" strokeWidth={2.8} aria-hidden />
           <span>{slip.fix ?? SLIP_FIX_DEFAULT}</span>
         </p>
+        {cost && <p className="slip__cost">{cost}</p>}
       </div>
       <div className="slip__act">
         <button type="button" onClick={onHear} className="slip__hear kiosk-tap" aria-label={`Hear it: ${slip.label}. ${slip.fix ?? SLIP_FIX_DEFAULT}`}>
@@ -231,41 +273,72 @@ function SlipCard({ slip, when, tone, onHear, onFix }: { slip: Slip; when: strin
   );
 }
 
-/** Today against the good-day line: a mark per slip (their color once it's made right), the
- *  line where a good day ends, and what a good day earns. Never a score to beat down. */
-function DayCard({ k, tone }: { k: KidSlips; tone: string }) {
-  const words = todayWords(k.today, k.goal);
-  const n = Math.max(k.goal, k.today.count);
-  const order = [...k.todays].reverse(); // as they happened
-  const set = k.goodDay;
+/** The day's score: a ring that fills as the day is earned, with the kid's own line marked on
+ *  it, the day's name, and the two halves as things they can act on. Never a mark to fail: under
+ *  the line it says how far there is to go. */
+function ScoreCard({ s, set, k, tone, checkAt }: { s: KidScore; set: ScoreSettings; k: KidSlips; tone: string; checkAt: number }) {
+  const g = s.grade;
+  const words = scoreWords(s);
+  const halves = scoreParts(g);
+  const pct = g.pct ?? 0;
   return (
-    <section className="slip-side tide-in" style={{ "--i": 1, "--tone": tone } as CSSProperties} aria-label="Today">
-      <p className="font-display text-[26px] font-extrabold leading-tight text-ktext">{words.head}</p>
-      <div className="slip-line" role="img" aria-label={`${k.today.count} of ${k.goal} before the good-day line`}>
-        {k.goal === 0 && <span className="slip-line__mark" />}
-        {Array.from({ length: n }, (_, i) => {
-          const s = order[i];
-          return (
-            <span key={i} className="contents">
-              <span className="slip-pip" data-state={!s ? "free" : s.fixed_at ? "fixed" : "open"} data-over={i >= k.goal || undefined}>
-                {s?.fixed_at ? <Check className="h-4 w-4" strokeWidth={3.4} aria-hidden /> : null}
+    <section className="slip-side score tide-in" style={{ "--i": 1, "--tone": tone } as CSSProperties} aria-label="My day so far">
+      <div className="score__top">
+        <span className="score__dial" role="img" aria-label={g.pct == null ? "No score yet" : set.number ? `${pct} out of 100. The good-day line is ${s.line}.` : words.head}>
+          <Ring value={pct / 100} size={116} stroke={12} color={tone} track="rgba(255,255,255,.12)">
+            {g.pct == null ? (
+              <span className="text-[15px] font-bold text-kmute">Not yet</span>
+            ) : set.number ? (
+              <span className="font-display text-[34px] font-extrabold leading-none tabular-nums text-ktext">
+                {pct}
+                <span className="text-[18px] font-bold text-kmute">%</span>
               </span>
-              {i === k.goal - 1 && <span className="slip-line__mark" />}
-            </span>
-          );
-        })}
+            ) : s.level === "great" || s.level === "good" ? (
+              <Star className="h-10 w-10 fill-current text-kbeacon" aria-hidden />
+            ) : null}
+          </Ring>
+          <span className="score__line" style={{ transform: `rotate(${s.line * 3.6}deg)` }} aria-hidden>
+            <span />
+          </span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[26px] font-extrabold leading-tight text-ktext">{words.head}</p>
+          <p className="mt-1 text-[16px] font-medium leading-snug text-kmute">{words.sub}</p>
+        </div>
       </div>
-      <p className="mt-2 text-[16px] font-medium leading-snug text-kmute">{words.sub}</p>
-      {set.landed ? (
+      {(halves.doing || g.parts > 0) && (
+        <dl className="score__halves">
+          {halves.doing && (
+            <div>
+              <dt>What I did</dt>
+              <dd>{halves.doing}</dd>
+            </div>
+          )}
+          {g.partList.some((p) => p.counted) && (
+            <div>
+              <dt>How it went</dt>
+              <dd className="score__parts">
+                {g.partList.map((p) => (
+                  <span key={p.key} data-state={!p.counted ? (p.when === "ahead" ? "ahead" : "now") : p.credit >= 1 ? "clean" : p.credit > 0 ? "part" : "none"}>
+                    {p.label}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {k.today.count > 0 && <p className="mt-2.5 text-[15px] font-medium text-kmute">{todayWords(k.today).head}. {todayWords(k.today).sub}</p>}
+      {s.landed && s.stars > 0 ? (
         <p className="slip-good" role="status">
           <Star className="h-5 w-5 fill-current" aria-hidden />
-          {set.stars > 0 ? `A good day. +${stars(set.stars)}` : "A good day."}
+          {s.level === "great" ? "A great day." : "A good day."} +{starWords(s.stars)}
         </p>
-      ) : set.good && readStars(k) > 0 ? (
+      ) : !s.landed && (set.good > 0 || set.great > 0) ? (
         <p className="mt-2.5 flex items-start gap-2 text-[15px] font-semibold leading-snug text-kbeacon">
           <Star className="mt-0.5 h-4 w-4 shrink-0 fill-current" aria-hidden />
           <span>
-            A good day earns {stars(readStars(k))} at {clock(set.at)}. A day with none earns {readStars(k) + SLIP_CLEAR_BONUS}.
+            At {minuteWords(checkAt)}: {set.number ? `${s.line}% or more` : "a good day"} earns {starWords(set.good)}{set.great > set.good ? `, ${set.number ? `${greatLine(s.line)}% or more` : "a great day"} earns ${set.great}` : ""}.
           </span>
         </p>
       ) : null}
@@ -273,36 +346,52 @@ function DayCard({ k, tone }: { k: KidSlips; tone: string }) {
   );
 }
 
-/** What a good day gives, without the bonus for a day with none. */
-const readStars = (k: KidSlips) => (k.goodDay.stars > 0 ? k.goodDay.stars - (k.today.count === 0 ? SLIP_CLEAR_BONUS : 0) : 0);
-
-/** The last seven days as dots: a good day is filled with the kid's color. A day past the line
- *  is simply not filled; a day before anything was counted is faint. Nothing is ever wiped. */
-function WeekCard({ k, tone }: { k: KidSlips; tone: string }) {
-  if (!k.since) return null;
-  const counted = k.week.filter((d) => !d.today && d.key >= k.since!);
-  const good = counted.filter((d) => d.state !== "over").length;
+/** For a family that doesn't score days: today's slips, counted. */
+function DayCard({ k, tone }: { k: KidSlips; tone: string }) {
+  const words = todayWords(k.today);
+  const order = [...k.todays].reverse(); // as they happened
   return (
-    <section className="slip-side tide-in" style={{ "--i": 2, "--tone": tone } as CSSProperties} aria-label="Good days this week">
+    <section className="slip-side tide-in" style={{ "--i": 1, "--tone": tone } as CSSProperties} aria-label="Today">
+      <p className="font-display text-[26px] font-extrabold leading-tight text-ktext">{words.head}</p>
+      {order.length > 0 && (
+        <div className="slip-line" role="img" aria-label={`${k.today.fixed} of ${k.today.count} made right`}>
+          {order.map((s) => (
+            <span key={s.id} className="slip-pip" data-state={s.fixed_at ? "fixed" : "open"}>
+              {s.fixed_at ? <Check className="h-4 w-4" strokeWidth={3.4} aria-hidden /> : null}
+            </span>
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-[16px] font-medium leading-snug text-kmute">{words.sub}</p>
+    </section>
+  );
+}
+
+/** The last seven days as bars: how full each day got, against the line it had. A day at or
+ *  over its line takes the kid's color. Nothing is ever wiped, and a day isn't called anything
+ *  when it fell short. */
+function WeekCard({ days, tone, number }: { days: ScoreDay[]; tone: string; number: boolean }) {
+  const kept = days.filter((d) => !d.today && d.pct != null);
+  if (!kept.length) return null;
+  const good = kept.filter((d) => d.level === "good" || d.level === "great").length;
+  return (
+    <section className="slip-side tide-in" style={{ "--i": 2, "--tone": tone } as CSSProperties} aria-label="This week">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="slips__h !px-0">Good days</h3>
-        {counted.length > 0 && (
-          <p className="text-[15px] font-semibold tabular-nums text-kmute">
-            {good} of the last {counted.length}
-          </p>
-        )}
+        <p className="text-[15px] font-semibold tabular-nums text-kmute">
+          {good} of the last {kept.length}
+        </p>
       </div>
-      <ol className="slip-week">
-        {k.week.map((d) => {
-          const before = d.key < k.since!;
-          const state = d.today ? (k.goodDay.landed ? "good" : "today") : before ? "before" : d.state === "over" ? "over" : "good";
-          return (
-            <li key={d.key} data-state={state} data-today={d.today || undefined}>
-              <span className="slip-week__dot">{state === "good" ? <Check className="h-4 w-4" strokeWidth={3.4} aria-hidden /> : null}</span>
-              <span className="slip-week__day">{d.letter}</span>
-            </li>
-          );
-        })}
+      <ol className="score-week">
+        {days.map((d) => (
+          <li key={d.key} data-state={d.pct == null ? "none" : d.level === "good" || d.level === "great" ? "good" : "under"} data-today={d.today || undefined} aria-label={d.pct == null ? undefined : number ? `${d.pct} percent` : d.level === "good" || d.level === "great" ? "A good day" : undefined}>
+            <span className="score-week__bar">
+              <span style={{ height: `${Math.max(6, d.pct ?? 0)}%` }} />
+              {d.pct != null && <i style={{ bottom: `${d.line}%` }} />}
+            </span>
+            <span className="score-week__day">{d.letter}</span>
+          </li>
+        ))}
       </ol>
     </section>
   );

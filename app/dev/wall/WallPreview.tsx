@@ -22,6 +22,7 @@ import { dayKeyInTz, utcMsToWallInTz, wallTimeToUtcMs } from "@/lib/tz";
 import { activeGroundingFor, readTimeOff, timeOffOffer } from "@/lib/kiosk/grounding";
 import { trustedNow } from "@/lib/kiosk/time";
 import { SLIP_STARTERS } from "@/lib/slips";
+import { planJson, presetPlan } from "@/lib/discipline";
 import { focusClocks, ringClock } from "@/lib/kiosk/focusClock";
 
 // Development-only mock wall for Harbor 3: the real KioskShell over an in-memory family —
@@ -33,7 +34,7 @@ const HH = "00000000-0000-0000-0000-0000000000aa";
 const JESS = "00000000-0000-0000-0000-00000000a001";
 const MARCUS = "00000000-0000-0000-0000-00000000a002";
 const AVA = "00000000-0000-0000-0000-00000000c001";
-const CADE = "00000000-0000-0000-0000-00000000c002";
+const MILO = "00000000-0000-0000-0000-00000000c002";
 const LEO = "00000000-0000-0000-0000-00000000c003";
 const JUNE = "00000000-0000-0000-0000-00000000a009";
 
@@ -114,14 +115,14 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
     ],
     children: [
       { id: AVA, name: "Ava", avatar: "🦄", photo_url: null, color: "#A57BF0", birthday: "2016-02-11", ai_profile: null, sort_order: 0, settings: {} },
-      { id: CADE, name: "Milo", avatar: "🦖", photo_url: null, color: "#5FCB8E", birthday: "2019-03-14", ai_profile: null, sort_order: 1, settings: {} },
+      { id: MILO, name: "Milo", avatar: "🦖", photo_url: null, color: "#5FCB8E", birthday: "2019-03-14", ai_profile: null, sort_order: 1, settings: {} },
       { id: LEO, name: "Leo", avatar: "🐻", photo_url: null, color: "#FF9E45", birthday: "2022-01-05", ai_profile: null, sort_order: 2, settings: {} },
     ],
     routines: empty
       ? []
       : [
           { id: "r-ava", child_id: AVA, name: "Morning", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null },
-          { id: "r-cade", child_id: CADE, name: "Morning", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null },
+          { id: "r-milo", child_id: MILO, name: "Morning", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null },
           { id: "r-leo", child_id: LEO, name: "Bedtime", type: "schedule", active: true, sort_order: 0, start_time: "19:00", end_time: "20:30", days_of_week: null },
           { id: "r-jess", child_id: null, person_id: JESS, name: "Evening reset", type: "schedule", active: true, sort_order: 0, start_time: null, end_time: null, days_of_week: null },
         ],
@@ -133,12 +134,12 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
           step("s3", "r-ava", 2, "Brush teeth", "🪥"),
           step("s4", "r-ava", 3, "Pack backpack", "🎒"),
           step("s5", "r-ava", 4, "Shoes on", "👟"),
-          step("c1", "r-cade", 0, "Get dressed", "👕"),
-          step("c2", "r-cade", 1, "Breakfast", "🥣"),
-          step("c3", "r-cade", 2, "Brush teeth", "🪥"),
-          step("c4", "r-cade", 3, "Shoes on", "👟"),
+          step("c1", "r-milo", 0, "Get dressed", "👕"),
+          step("c2", "r-milo", 1, "Breakfast", "🥣"),
+          step("c3", "r-milo", 2, "Brush teeth", "🪥"),
+          step("c4", "r-milo", 3, "Shoes on", "👟"),
           // ?grounded=1: a fun step that the grounding pauses
-          ...(grounded ? [{ ...step("c5", "r-cade", 4, "Play time", "🧸"), is_fun: true }] : []),
+          ...(grounded ? [{ ...step("c5", "r-milo", 4, "Play time", "🧸"), is_fun: true }] : []),
           step("l1", "r-leo", 0, "Bath", "🛁"),
           step("l2", "r-leo", 1, "Pajamas", "🧸"),
           step("l3", "r-leo", 2, "Story", "📖"),
@@ -150,9 +151,9 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
       ? []
       : [
           { id: "ch1", child_id: AVA, assignee_ids: [AVA], assign_mode: "each", title: "Feed the cat", icon: "🐈", points: 2, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 0 },
-          { id: "ch2", child_id: AVA, assignee_ids: [AVA, CADE], assign_mode: "rotate", title: "Empty dishwasher", icon: "🍽️", points: 3, days_of_week: null, rotation_member_ids: [AVA, CADE], active: true, sort_order: 1 },
-          { id: "ch3", child_id: AVA, assignee_ids: [AVA, CADE, LEO], assign_mode: "each", title: "Make bed", icon: "🛏️", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 2 },
-          { id: "ch4", child_id: CADE, assignee_ids: [CADE], assign_mode: "each", title: "Water plants", icon: "🪴", points: 2, days_of_week: [1, 3, 5], rotation_member_ids: null, requires_approval: true, active: true, sort_order: 3 },
+          { id: "ch2", child_id: AVA, assignee_ids: [AVA, MILO], assign_mode: "rotate", title: "Empty dishwasher", icon: "🍽️", points: 3, days_of_week: null, rotation_member_ids: [AVA, MILO], active: true, sort_order: 1 },
+          { id: "ch3", child_id: AVA, assignee_ids: [AVA, MILO, LEO], assign_mode: "each", title: "Make bed", icon: "🛏️", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 2 },
+          { id: "ch4", child_id: MILO, assignee_ids: [MILO], assign_mode: "each", title: "Water plants", icon: "🪴", points: 2, days_of_week: [1, 3, 5], rotation_member_ids: null, requires_approval: true, active: true, sort_order: 3 },
           { id: "ch5", child_id: LEO, assignee_ids: [LEO], assign_mode: "each", title: "Put toys away", icon: "🧸", points: 1, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 4 },
           { id: "ch6", child_id: null, assignee_ids: [JESS], assign_mode: "each", title: "Laundry", icon: "🧺", points: 0, days_of_week: [1, 4], rotation_member_ids: null, active: true, sort_order: 5 },
           { id: "ch7", child_id: null, assignee_ids: [MARCUS, JESS], assign_mode: "rotate", title: "Dinner dishes", icon: "🍳", points: 0, days_of_week: null, rotation_member_ids: null, active: true, sort_order: 6 },
@@ -163,7 +164,7 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
       ? []
       : [
           { id: "cc1", chore_id: "ch1", member_id: AVA, day: dayKey(-1), points: 2, created_at: at(-1, "08:00") },
-          { id: "cc2", chore_id: "ch3", member_id: CADE, day: dayKey(-1), points: 1, created_at: at(-1, "07:40") },
+          { id: "cc2", chore_id: "ch3", member_id: MILO, day: dayKey(-1), points: 1, created_at: at(-1, "07:40") },
           { id: "cc3", chore_id: "ch8", member_id: MARCUS, day: dayKey(-1), points: 0, created_at: at(-1, "18:30") },
           { id: "cc4", chore_id: "ch7", member_id: MARCUS, day: dayKey(-2), points: 0, created_at: at(-2, "19:30") },
           { id: "cc5", chore_id: "ch3", member_id: AVA, day: dayKey(-2), points: 1, created_at: at(-2, "07:30") },
@@ -187,8 +188,8 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
           ev("e3", "Lunch with Sam", at(0, "12:00"), at(0, "13:00"), { assignee_ids: [JESS], location: "Corner Café" }),
           ev("e4", "Piano lesson", at(0, "15:30"), at(0, "16:30"), { child_id: AVA, assignee_ids: [AVA], location: "Maple St Music", rrule: "FREQ=WEEKLY;BYDAY=MO", notes: "Bring the recital book." }),
           // Soccer every Monday for Milo (Marcus drives); next week's practice moved to Tuesday.
-          ev("e5", "Soccer practice", at(-7, "16:45"), at(-7, "18:00"), { child_id: CADE, assignee_ids: [CADE, MARCUS], location: "Field 3", rrule: "FREQ=WEEKLY;BYDAY=MO" }),
-          ev("e5-moved", "Soccer practice (moved)", at(8, "17:00"), at(8, "18:15"), { child_id: CADE, assignee_ids: [CADE, MARCUS], location: "Field 1", recurrence_parent_id: "e5", recurrence_date: dayKey(7) }),
+          ev("e5", "Soccer practice", at(-7, "16:45"), at(-7, "18:00"), { child_id: MILO, assignee_ids: [MILO, MARCUS], location: "Field 3", rrule: "FREQ=WEEKLY;BYDAY=MO" }),
+          ev("e5-moved", "Soccer practice (moved)", at(8, "17:00"), at(8, "18:15"), { child_id: MILO, assignee_ids: [MILO, MARCUS], location: "Field 1", recurrence_parent_id: "e5", recurrence_date: dayKey(7) }),
           ev("e6", "Family dinner at Grandma's", at(0, "18:30"), at(0, "19:45"), { location: "Grandma's house" }),
           // Book club: the last Monday of every month (today is one).
           ev("e7", "Book club", at(0, "20:00"), at(0, "21:30"), { assignee_ids: [JESS], rrule: "FREQ=MONTHLY;BYDAY=-1MO" }),
@@ -209,7 +210,7 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
           { id: "si2", child_id: null, label: "Pick the movie", emoji: "🍿", image_url: null, cost_points: 15, kind: "reward", sort_order: 1, enabled: true },
           { id: "si3", child_id: null, label: "Ice cream trip", emoji: "🍦", image_url: null, cost_points: 25, kind: "reward", sort_order: 2, enabled: true },
           { id: "si4", child_id: null, label: "Stay up 15 minutes late", emoji: "🌙", image_url: null, cost_points: 12, kind: "reward", sort_order: 3, enabled: true },
-          { id: "si5", child_id: CADE, label: "New dinosaur", emoji: "🦕", image_url: null, cost_points: 60, kind: "goal", sort_order: 4, enabled: true },
+          { id: "si5", child_id: MILO, label: "New dinosaur", emoji: "🦕", image_url: null, cost_points: 60, kind: "goal", sort_order: 4, enabled: true },
         ],
     lists: empty
       ? []
@@ -247,7 +248,7 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
           { id: "m5", date: dayKey(2), meal_type: "dinner", title: "Sheet-pan salmon", emoji: "🐟", notes: null, sort_order: 0 },
           { id: "m6", date: dayKey(3), meal_type: "lunch", title: "Picnic at the park", emoji: "🧺", notes: null, sort_order: 0 },
           { id: "m7", date: dayKey(3), meal_type: "dinner", title: "Chicken noodle soup", emoji: "🍲", notes: null, sort_order: 0, cook_ids: [MARCUS] },
-          { id: "m8", date: dayKey(5), meal_type: "dinner", title: "Homemade pizza night", emoji: "🍕", notes: null, sort_order: 0, cook_ids: [JESS, CADE, LEO] },
+          { id: "m8", date: dayKey(5), meal_type: "dinner", title: "Homemade pizza night", emoji: "🍕", notes: null, sort_order: 0, cook_ids: [JESS, MILO, LEO] },
         ],
     recipes: empty
       ? []
@@ -276,12 +277,12 @@ function makeState(empty: boolean, photos: boolean, grounded = false): KioskStat
     pinHash: "dev",
     lastSync: now,
     trustedAt: Date.now(),
-    points: { [AVA]: 34, [CADE]: 21, [LEO]: 9 },
+    points: { [AVA]: 34, [MILO]: 21, [LEO]: 9 },
     progress: empty
       ? {}
       : {
           [AVA]: { date: today, completed: ["s1", "s2", "s3", "ch1"] },
-          [CADE]: { date: today, completed: ["c1", "c2", "c3", "c4", "ch3"] },
+          [MILO]: { date: today, completed: ["c1", "c2", "c3", "c4", "ch3"] },
         },
     personProgress: empty ? {} : { [JESS]: { date: today, completed: ["j1"] } },
     streaks: { [AVA]: { count: 4, lastDate: dayKey(-1) } },
@@ -420,7 +421,7 @@ async function stockAlbum() {
 
 const TABS = new Set(["today", "calendar", "chores", "lists", "meals", "photos", "kids"]);
 
-export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false }: { /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
+export function WallPreview({ view, theme, photos, empty, grounded = false, nowOpen = false, eight = false, kidCount = null, med = false, corner = false, done = false, long = false, at = null, sky = null, idle = null, solo = false, easy = false, off = false, bday = false, nap = false, pop = false, mode = null, groundedFor = null, trade = null, stars = null, earned = null, ask = false, share = null, rewards = null, tour = null, intro = false, fresh = false, focus = false, zero = false, bell = false, waiting = false, slips = null, fixed = null, week = false, bin = null, board = false, plan = null, score = null }: { /** The family's plan ("steady" | "firm") and the day's score ("1" on, "hide" = no number for kids). */ plan?: string | null; score?: string | null; /** Slips: N to make right today · N made right · earlier days too · the bin ("1", "2", "back") · on the Today board. */ slips?: number | null; fixed?: number | null; week?: boolean; bin?: string | null; board?: boolean; /** ADHD support on for every kid · nobody has begun their routine · the bell has just rung · an ask is waiting for a grown-up. */ focus?: boolean; zero?: boolean; bell?: boolean; waiting?: boolean; fresh?: boolean; tour?: "offer" | "replay" | null; intro?: boolean; ask?: boolean; share?: number | null; rewards?: number | null; trade?: number | null; stars?: number | null; earned?: number | null; groundedFor?: number | null; pop?: boolean; mode?: string | null; off?: boolean; bday?: boolean; nap?: boolean; solo?: boolean; easy?: boolean; med?: boolean; corner?: boolean; done?: boolean; long?: boolean; view: string; theme?: "day" | "night"; photos: boolean; empty: boolean; grounded?: boolean; nowOpen?: boolean; eight?: boolean; kidCount?: number | null; at?: string | null; sky?: string | null; idle?: number | null }) {
   // ?at=HH:MM — the resting wall at that time today.
   const [clock] = useState(() => (at && /^\d\d:\d\d$/.test(at) ? wallTimeToUtcMs(`${dayKey(0)}T${at}`, TZ) : Date.now()));
   // The mock only ever draws in the browser (its clock and its made-up photos live there).
@@ -438,38 +439,55 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (focus) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.map((c) => ({ ...c, settings: { ...(c.settings as Record<string, unknown>), focus: true } })) } };
     if (zero) s = { ...s, progress: {} };
     // ?slips=N &fixed=N &week=1 &bin=1|2|back &board=1 — Milo's slips and his bin.
-    if (slips != null || fixed != null || week || bin) {
+    if (slips != null || fixed != null || week || bin || plan || score) {
       const ago = (min: number) => new Date(clock - min * 60_000).toISOString();
-      const mk = (i: number, minAgo: number, done: boolean, kid = CADE) => {
+      const mk = (i: number, minAgo: number, done: boolean, kid = MILO) => {
         const t = SLIP_STARTERS[i % SLIP_STARTERS.length];
-        return { id: `sl-${kid.slice(-2)}-${i}-${minAgo}`, child_id: kid, rule_id: null, label: t.title, emoji: t.emoji, fix: t.fix, happened_at: ago(minAgo), fixed_at: done ? ago(Math.max(1, minAgo - 12)) : null, fixed_by: done ? "kid" : null, via: "phone" };
+        return { id: `sl-${kid.slice(-2)}-${i}-${minAgo}`, child_id: kid, rule_id: null, label: t.title, emoji: t.emoji, fix: t.fix, level: t.level, happened_at: ago(minAgo), fixed_at: done ? ago(Math.max(1, minAgo - 12)) : null, fixed_by: done ? "kid" : null, via: "phone" };
       };
+      // (With a plan on, the newest one is a broken rule, so there's a cost to see.)
+      const RULE = SLIP_STARTERS.findIndex((t) => t.level === 2 && t.area === "listen");
       const list = [
-        ...Array.from({ length: Math.max(0, slips ?? 0) }, (_, i) => mk(i, 14 + i * 47, false)),
+        ...Array.from({ length: Math.max(0, slips ?? 0) }, (_, i) => mk(plan && i === 0 ? RULE : i, 6 + i * 47, false)),
         ...Array.from({ length: Math.max(0, fixed ?? 0) }, (_, i) => mk(i + 4, 190 + i * 55, true)),
         ...(week ? [mk(2, 1440 + 200, true), mk(3, 2 * 1440 + 100, true), mk(1, 2 * 1440 + 300, false), mk(0, 2 * 1440 + 400, true), mk(5, 2 * 1440 + 500, true), mk(6, 4 * 1440 + 60, true), mk(1, 5 * 1440 + 60, true), mk(7, 5 * 1440 + 200, true)] : []),
-        ...(week ? [mk(1, 3 * 1440 + 90, true, s.snapshot.children[0]?.id ?? CADE)] : []),
+        ...(week ? [mk(1, 3 * 1440 + 90, true, s.snapshot.children[0]?.id ?? MILO)] : []),
       ];
       const tonight = new Date(clock + 4 * 3_600_000).toISOString();
-      const binItem = (id: string, name: string, emoji: string, o: Record<string, unknown> = {}) => ({ id, child_id: CADE, name, emoji, reason: null, started_at: ago(50), ends_at: tonight, early_on_fix: true, returned_at: null, ...o });
+      const binItem = (id: string, name: string, emoji: string, o: Record<string, unknown> = {}) => ({ id, child_id: MILO, name, emoji, reason: null, started_at: ago(50), ends_at: tonight, early_on_fix: true, returned_at: null, ...o });
       const bins = bin === "1" ? [binItem("b1", "Tablet", "📱")] : bin === "2" ? [binItem("b1", "Tablet", "📱", { reason: "Screens before chores" }), binItem("b2", "Game console", "🎮")] : bin === "back" ? [binItem("b1", "Tablet", "📱", { returned_at: ago(8), returned_how: "fixed" })] : [];
+      const today = dayKeyInTz(clock, "America/New_York");
+      const dayBack = (n: number) => new Date(Date.parse(`${today}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+      const the = plan ? presetPlan(plan === "firm" ? "firm" : "steady", 5) : null;
+      const first = list[0];
+      const third = list[2];
+      const cons = !the
+        ? []
+        : [
+            ...(first && first.level === 2 ? [{ id: "cq1", child_id: MILO, slip_id: first.id, kind: "stars" as const, stars: the.stars.rule, back: 0, label: `${the.stars.rule} stars`, ref_id: null, rung: null, day: today, created_at: first.happened_at, undone_at: null }] : []),
+            ...(plan === "firm" && third ? [{ id: "cq2", child_id: MILO, slip_id: third.id, kind: "job" as const, stars: 0, back: 0, label: "A make-up job: Wipe the table", ref_id: null, rung: 3, day: today, created_at: third.happened_at, undone_at: null }] : []),
+          ];
+      const kept = score || plan ? [58, 74, 81, 66, 78, 90].map((pct, i) => ({ child_id: MILO, day: dayBack(6 - i), pct, doing: pct, behavior: 80, done: 9, due: 11, clean: 2.5, parts: 3, slips: 2, fixed: 1, line: 70, level: pct >= 85 ? ("great" as const) : pct >= 70 ? ("good" as const) : pct >= 60 ? ("close" as const) : null, stars: pct >= 70 ? 10 : 0, final: true })) : [];
+      const house = { ...(s.snapshot.household.settings as Record<string, unknown>), ...(board ? { slipsOnBoard: true } : {}), ...(the ? { discipline: planJson(the) } : {}), ...(score || plan ? { score: { on: true, good: 10, great: 15, number: score !== "hide" } } : {}) };
       s = {
         ...s,
         snapshot: {
           ...s.snapshot,
           slips: list,
           bin_items: bins,
-          house_rules: [...(s.snapshot.house_rules ?? []), ...SLIP_STARTERS.slice(0, 6).map((t, i) => ({ id: `hs${i}`, kind: "slip" as const, title: t.title, detail: t.fix, emoji: t.emoji, sort_order: 10 + i }))],
-          children: s.snapshot.children.map((c) => (c.id === CADE ? { ...c, settings: { ...(c.settings as Record<string, unknown>), slipFocus: ["hs0", "hs1", "hs2"] } } : c)),
-          ...(board ? { household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), slipsOnBoard: true } } } : {}),
+          consequences: cons,
+          day_grades: kept,
+          house_rules: [...(s.snapshot.house_rules ?? []), ...SLIP_STARTERS.slice(0, 6).map((t, i) => ({ id: `hs${i}`, kind: "slip" as const, title: t.title, detail: t.fix, emoji: t.emoji, level: t.level, sort_order: 10 + i }))],
+          children: s.snapshot.children.map((c) => (c.id === MILO ? { ...c, settings: { ...(c.settings as Record<string, unknown>), slipFocus: ["hs0", "hs1", "hs2"], things: [{ id: "t1", name: "Tablet", pic: "📱" }] } } : c)),
+          household: { ...s.snapshot.household, settings: house },
         },
       };
     }
     // ?waiting=1 — Milo asked for a reward, went to find a grown-up, and the wall went back to Today.
     if (waiting && typeof window !== "undefined") {
       const item = (s.snapshot.store_items ?? [])[0];
-      const ask = { whoId: CADE, lead: "Milo is asking for", what: item?.label ?? "Movie night", pic: item?.emoji ?? null, icon: "reward", facts: ["10 stars", "11 left after"], does: "Your PIN spends the stars.", resume: { k: "reward", childId: CADE, itemId: item?.id ?? "s1" } };
-      window.sessionStorage.setItem("harbor.pinAsks.v1", JSON.stringify([{ key: `reward:${CADE}:${item?.id ?? "s1"}`, at: Date.now() - 6 * 60_000, ask }]));
+      const ask = { whoId: MILO, lead: "Milo is asking for", what: item?.label ?? "Movie night", pic: item?.emoji ?? null, icon: "reward", facts: ["10 stars", "11 left after"], does: "Your PIN spends the stars.", resume: { k: "reward", childId: MILO, itemId: item?.id ?? "s1" } };
+      window.sessionStorage.setItem("harbor.pinAsks.v1", JSON.stringify([{ key: `reward:${MILO}:${item?.id ?? "s1"}`, at: Date.now() - 6 * 60_000, ask }]));
     }
     if (long) s = withLongList(s);
     if (solo) s = asSolo(s);
@@ -482,11 +500,11 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     if (bday) s = { ...s, snapshot: { ...s.snapshot, children: s.snapshot.children.map((c) => (c.id === AVA ? { ...c, birthday: `2016-${dayKey(0).slice(5)}` } : c)) } };
     // ?easy=1 — the grown-up's "larger, simpler screen".
     if (easy) s = { ...s, snapshot: { ...s.snapshot, people: (s.snapshot.people ?? []).map((p, i) => (i === 0 ? { ...p, settings: { ...(p.settings ?? {}), easy: true } } : p)) } };
-    if (done) s = { ...s, progress: { ...s.progress, [CADE]: { date: dayKey(0), completed: [...s.snapshot.steps.map((x) => x.id), ...(s.snapshot.chores ?? []).map((x) => x.id)] } } };
-    if (med) s = { ...s, snapshot: { ...s.snapshot, medications: [{ id: "md1", child_id: CADE, name: "Allergy syrup", dose: "1 teaspoon", icon: null, helps_note: "It helps your nose feel clear.", schedule_times: ["00:05"], days_of_week: null, with_food: true, parent_administered: grounded, active: true, sort_order: 0 }] } };
-    if (corner) s = { ...s, snapshot: { ...s.snapshot, corners: [{ id: "cr1", child_id: CADE, reason: null, feeling: null, duration_minutes: 5, started_at: new Date(Date.now() - 70_000).toISOString(), ended_at: null, status: "active", plan: { steps: ["Sit somewhere cozy", "Take five slow breaths", "Think of one thing to try next time"], encouragement: "You can always start again.", reminder: "Feelings come and go, like waves." }, report: null }] } };
+    if (done) s = { ...s, progress: { ...s.progress, [MILO]: { date: dayKey(0), completed: [...s.snapshot.steps.map((x) => x.id), ...(s.snapshot.chores ?? []).map((x) => x.id)] } } };
+    if (med) s = { ...s, snapshot: { ...s.snapshot, medications: [{ id: "md1", child_id: MILO, name: "Allergy syrup", dose: "1 teaspoon", icon: null, helps_note: "It helps your nose feel clear.", schedule_times: ["00:05"], days_of_week: null, with_food: true, parent_administered: grounded, active: true, sort_order: 0 }] } };
+    if (corner) s = { ...s, snapshot: { ...s.snapshot, corners: [{ id: "cr1", child_id: MILO, reason: null, feeling: null, duration_minutes: 5, started_at: new Date(Date.now() - 70_000).toISOString(), ended_at: null, status: "active", plan: { steps: ["Sit somewhere cozy", "Take five slow breaths", "Think of one thing to try next time"], encouragement: "You can always start again.", reminder: "Feelings come and go, like waves." }, report: null }] } };
     // ?stars=8: how many stars Milo has saved.
-    if (stars != null) s = { ...s, points: { ...s.points, [CADE]: stars } };
+    if (stars != null) s = { ...s, points: { ...s.points, [MILO]: stars } };
     // ?rewards=9: a store with that many rewards (longer names, bigger prices).
     if (rewards != null) {
       const more = [
@@ -511,25 +529,25 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     return {
       ...s,
       // Only his first step done, so the now-card, the grid and the paused fun step all show.
-      progress: nowOpen ? s.progress : { ...s.progress, [CADE]: { date: s.progress[CADE]?.date ?? today, completed: ["c1"] } },
+      progress: nowOpen ? s.progress : { ...s.progress, [MILO]: { date: s.progress[MILO]?.date ?? today, completed: ["c1"] } },
       snapshot: {
         ...s.snapshot,
         // ?trade=20: the family lets a grounded kid trade 20 stars for an hour off.
         ...(trade ? { household: { ...s.snapshot.household, settings: { ...(s.snapshot.household.settings as Record<string, unknown>), groundedTimeOff: share ? { on: true, stars: trade, kind: "percent", amount: share } : { on: true, stars: trade, kind: "minutes", amount: 60 }, rewardsNeedOk: ask } } } : null),
-        children: s.snapshot.children.map((c) => (c.id === CADE ? { ...c, settings: { ...(c.settings as Record<string, unknown>), bedtime: "20:00", groundedBedtime: "19:00" } } : c)),
-        routines: [...s.snapshot.routines, { id: "r-cade-bed", child_id: CADE, name: "Bedtime", type: "schedule", active: true, sort_order: 5, start_time: "19:00", end_time: "20:30", days_of_week: null }],
+        children: s.snapshot.children.map((c) => (c.id === MILO ? { ...c, settings: { ...(c.settings as Record<string, unknown>), bedtime: "20:00", groundedBedtime: "19:00" } } : c)),
+        routines: [...s.snapshot.routines, { id: "r-milo-bed", child_id: MILO, name: "Bedtime", type: "schedule", active: true, sort_order: 5, start_time: "19:00", end_time: "20:30", days_of_week: null }],
         steps: [
           ...s.snapshot.steps,
           ...[
             ["cb1", "Bath", "🛁"],
             ["cb2", "Pajamas", "👕"],
             ["cb3", "Brush teeth", "🪥"],
-          ].map(([id, label, icon], i) => ({ id, routine_id: "r-cade-bed", order_index: i, label, icon, photo_url: null, step_type: "task" as const, reward_points: 1, start_time: null, duration_min: null })),
+          ].map(([id, label, icon], i) => ({ id, routine_id: "r-milo-bed", order_index: i, label, icon, photo_url: null, step_type: "task" as const, reward_points: 1, start_time: null, duration_min: null })),
         ],
         groundings: [
           {
-            id: "g-cade",
-            child_id: CADE,
+            id: "g-milo",
+            child_id: MILO,
             reason: null,
             note: null,
             started_on: today,
@@ -687,7 +705,7 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
     return () => window.clearTimeout(t);
   }, [pop]);
   const initial: WallView =
-    view === "child" ? { k: "child", id: CADE } : view === "parent" ? { k: "parent", id: solo ? JUNE : JESS } : { k: "wall", tab: (TABS.has(view) ? view : "today") as WallTab };
+    view === "child" ? { k: "child", id: MILO } : view === "parent" ? { k: "parent", id: solo ? JUNE : JESS } : { k: "wall", tab: (TABS.has(view) ? view : "today") as WallTab };
 
   return (
     <div className="fixed inset-0 overflow-hidden overscroll-none select-none">
@@ -707,9 +725,9 @@ export function WallPreview({ view, theme, photos, empty, grounded = false, nowO
             <SleepScreen now={clock} tz={TZ} wakesAt="06:30" onWake={() => {}} />
           </RestLayer>
         ) : view === "lantern" ? (
-          <LanternShell kiosk={kiosk} childId={CADE} />
+          <LanternShell kiosk={kiosk} childId={MILO} />
         ) : view === "outpost" ? (
-          <OutpostShell kiosk={kiosk} childId={CADE} />
+          <OutpostShell kiosk={kiosk} childId={MILO} />
         ) : (
           <KioskShell kiosk={kiosk} initialView={initial} forceTheme={theme} initialTour={tour ?? undefined} initialIntro={intro && initial?.k === "child" ? initial.id : undefined} />
         )}

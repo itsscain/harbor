@@ -4,19 +4,25 @@ import { notify } from "./dispatch";
 import { claimOnce } from "./cron";
 import { firstName } from "@/lib/members";
 import { dayKeyInTz, formatTimeInTz, minutesIntoDayInTz, tzFromSettings } from "@/lib/tz";
-import { SLIP_WINDOW_DAYS, goodDayOf, readSlipSettings, slipsAllowed, tallyDay, type Slip } from "@/lib/slips";
+import { SLIP_WINDOW_DAYS, goodDayMinute, slipsAllowed } from "@/lib/slips";
+import { readScore } from "@/lib/grade";
+import { buildTodayModel } from "@/lib/today";
 
 // What the pulse does for slips and the bin, every 15 minutes (rules: lib/slips.ts).
 //
 // 1. THE BIN. A thing whose time has come is marked back (the walls and phones already treat it
 //    so: binStatus), and whoever looks after the kid is told to hand it over. One made right
 //    early (bin_settle, in the database) is told the same way. Once per thing.
-// 2. A GOOD DAY pays off the same evening: half an hour before a kid's bedtime (7 PM without
-//    one), a day at or under their goal gives its stars, once (slip_good_day). For every kid of
-//    a family that is using slips, so the one who never slips isn't the one left out. A slip
-//    logged after that takes nothing back.
+// 2. THE DAY'S SCORE (lib/grade.ts) is settled the same evening: half an hour before a kid's
+//    bedtime (7 PM without one). A small slip still left undone costs what the family's plan
+//    says (slips_left_undone), a day at or over the kid's own line gives its stars
+//    (slip_good_day), and the day is kept (day_grades). For every kid of a family whose days
+//    are scored, so the one who never slips isn't the one left out. What happens after that
+//    takes nothing back; the day is kept once more as it ends (`final`).
 
 type Admin = SupabaseClient;
+/** From 11:30 PM the day is kept as it ends. */
+const DAY_ENDS = 23 * 60 + 30;
 const names = (list: string[]) => (list.length <= 1 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
 const stars = (n: number) => `${n} ${n === 1 ? "star" : "stars"}`;
 
@@ -61,36 +67,60 @@ export async function settleSlips(admin: Admin, now: Date): Promise<{ back: numb
     }
   }
 
-  // ── 2. A good day ──
-  const since = new Date(nowMs - (SLIP_WINDOW_DAYS + 1) * 86_400_000).toISOString();
-  const { data: rows } = await admin.from("slips").select("id, household_id, child_id, label, emoji, fix, happened_at, fixed_at, deleted_at").is("deleted_at", null).gte("happened_at", since).limit(20_000);
-  const byHouse = new Map<string, Slip[]>();
-  for (const r of (rows ?? []) as (Slip & { household_id: string })[]) {
-    if (nowMs - Date.parse(r.happened_at) >= SLIP_WINDOW_DAYS * 86_400_000) continue;
-    if (!byHouse.has(r.household_id)) byHouse.set(r.household_id, []);
-    byHouse.get(r.household_id)!.push(r);
-  }
-  if (byHouse.size) {
-    const ids = [...byHouse.keys()];
+  // ── 2. The day's score ──
+  const since = new Date(nowMs - SLIP_WINDOW_DAYS * 86_400_000).toISOString();
+  const [{ data: slipHomes }, { data: scoreHomes }] = await Promise.all([
+    admin.from("slips").select("household_id").is("deleted_at", null).gte("happened_at", since).limit(20_000),
+    admin.from("households").select("id").eq("settings->score->>on", "true"),
+  ]);
+  const ids = [...new Set([...(slipHomes ?? []).map((r) => r.household_id as string), ...(scoreHomes ?? []).map((r) => r.id as string)])];
+  if (ids.length) {
     const [{ data: hhs }, { data: kids }] = await Promise.all([
-      admin.from("households").select("id, settings").in("id", ids),
+      admin.from("households").select("*").in("id", ids),
       admin.from("children").select("id, household_id, name, birthday, settings").in("household_id", ids).is("deleted_at", null),
     ]);
     for (const hh of hhs ?? []) {
+      // (A grown-up switched it off: nothing is scored, whatever the slips say.)
+      if (readScore(hh.settings).on === false) continue;
       const tz = tzFromSettings(hh.settings as Record<string, unknown> | null);
       const nowMin = minutesIntoDayInTz(now, tz);
       const todayKey = dayKeyInTz(now, tz);
-      const slips = byHouse.get(hh.id) ?? [];
-      const won: { id: string; name: string; stars: number; count: number }[] = [];
-      for (const kid of (kids ?? []).filter((k) => k.household_id === hh.id)) {
-        if (!slipsAllowed(kid.birthday, nowMs)) continue;
-        const set = readSlipSettings(kid.settings);
-        const tally = tallyDay(slips, kid.id, todayKey, tz, set.goal);
-        const day = goodDayOf(tally, kid.settings, nowMin, true);
-        if (!day.landed || day.stars <= 0) continue;
-        const { data: first, error } = await admin.rpc("slip_good_day", { p_child: kid.id, p_day: todayKey, p_stars: day.stars });
-        if (error || first !== true) continue;
-        won.push({ id: kid.id, name: firstName(kid.name), stars: day.stars, count: tally.count });
+      const mine = (kids ?? []).filter((k) => k.household_id === hh.id && slipsAllowed(k.birthday, nowMs));
+      const { data: kept } = await admin.from("day_grades").select("child_id, final").eq("household_id", hh.id).eq("day", todayKey);
+      const have = new Map((kept ?? []).map((r) => [r.child_id as string, r.final === true]));
+      const dayEnding = nowMin >= DAY_ENDS;
+      const due = mine.filter((k) => (nowMin >= goodDayMinute(k.settings) && !have.has(k.id)) || (dayEnding && have.get(k.id) !== true));
+      if (!due.length) continue;
+      // The same counts the phone's Today shows (lib/today.ts), so nobody sees two numbers.
+      let model: Awaited<ReturnType<typeof buildTodayModel>>;
+      try {
+        model = await buildTodayModel(admin as never, hh as never);
+      } catch (e) {
+        console.error("day score:", e instanceof Error ? e.message : e);
+        continue;
+      }
+      const won: { id: string; name: string; stars: number; pct: number; great: boolean }[] = [];
+      for (const kid of due) {
+        const s = model.kids.find((k) => k.id === kid.id)?.score;
+        if (!s || s.pct == null) continue;
+        const first = !have.has(kid.id);
+        let given = 0;
+        if (first) {
+          // The evening check, once: a small slip still left undone costs what the plan says,
+          // then the day's stars.
+          await admin.rpc("slips_left_undone", { p_child: kid.id, p_day: todayKey });
+          if (s.stars > 0) {
+            const { data: firstTime } = await admin.rpc("slip_good_day", { p_child: kid.id, p_day: todayKey, p_stars: s.stars });
+            if (firstTime === true) given = s.stars;
+          }
+        }
+        const g = s.grade;
+        const { error } = await admin.from("day_grades").upsert(
+          { child_id: kid.id, day: todayKey, household_id: hh.id, pct: s.pct, doing: g.doing, behavior: g.behavior, done: g.done, due: g.due, clean: g.clean, parts: g.parts, slips: g.slips, fixed: g.fixed, line: s.line, level: s.level, final: dayEnding, ...(first ? { stars: given } : {}) },
+          { onConflict: "child_id,day" },
+        );
+        if (error) console.error("day score:", error.message);
+        if (first && (s.level === "good" || s.level === "great")) won.push({ id: kid.id, name: firstName(kid.name), stars: given, pct: s.pct, great: s.level === "great" });
       }
       if (!won.length) continue;
       goodDays += won.length;
@@ -99,11 +129,11 @@ export async function settleSlips(admin: Admin, now: Date): Promise<{ back: numb
         householdId: hh.id,
         category: "slips",
         ...(one ? { childId: one.id } : {}),
-        title: one ? `A good day for ${one.name}` : `A good day for ${names(won.map((w) => w.name))}`,
+        title: one ? `${one.great ? "A great day" : "A good day"} for ${one.name}` : `A good day for ${names(won.map((w) => w.name))}`,
         body: one
-          ? `${one.count === 0 ? "No slips today" : one.count === 1 ? "1 slip today" : `${one.count} slips today`}: ${stars(one.stars)}. Worth saying out loud.`
-          : `${won.map((w) => `${w.name} +${w.stars}`).join(", ")}. Worth saying out loud.`,
-        route: one ? `/app/children/${one.id}?tab=slips` : "/app",
+          ? `${one.pct}% today${one.stars > 0 ? `: ${stars(one.stars)}` : ""}. Worth saying out loud.`
+          : `${won.map((w) => `${w.name} ${w.pct}%${w.stars > 0 ? ` +${w.stars}` : ""}`).join(", ")}. Worth saying out loud.`,
+        route: one ? `/app/children/${one.id}?tab=slips` : "/app/behavior",
       });
     }
   }
