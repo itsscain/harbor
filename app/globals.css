@@ -1452,7 +1452,8 @@ html[data-sheet-open] .toast-host {
 .l-prize__note { display: block; margin-top: 3px; font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--l-ink-2); }
 .l-prize__end { display: flex; flex: none; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--l-gold-ink); }
 .l-donebar { position: relative; z-index: 1; display: flex; min-height: 108px; flex: none; align-items: center; justify-content: center; padding: 12px 24px 20px; }
-.l-donebar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(6, 13, 25, 0.5)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 20% 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 20% 80%, transparent); }
+/* (A long list fades out above the buttons; the water behind it is never darkened.) */
+.l-donelist { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent); }
 .l-flash { display: inline-flex; align-items: center; gap: 9px; border-radius: 9999px; padding: 12px 24px; background: var(--l-gold); color: #4a3200; font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 18px 34px -16px rgba(246, 196, 83, 0.7); }
 /* The question: the way to hear it again, and the words, on paper. */
 /* (It hugs its words and sits in the middle, whatever its parent stretches to.) */
@@ -1762,8 +1763,17 @@ html[data-motion="still"] .l-loading__bar > span { animation: none; width: 100%;
 .l-concert__bar > i { position: relative; display: block; height: 7px; flex: 1 1 0; overflow: hidden; border-radius: 9999px; background: rgba(214, 228, 245, 0.2); }
 .l-concert__bar > i > b { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--f); transition: width 500ms var(--ease-tide, ease-out); }
 .l-concert__words { margin-top: 12px; max-width: 100%; border-radius: 24px; padding: 14px 28px; background: rgba(7, 13, 28, 0.7); font-family: var(--font-display); font-size: 32px; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; color: var(--l-ink); }
-.l-concert__bravo { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: radial-gradient(60% 60% at 50% 48%, rgba(6, 11, 24, 0.86), rgba(6, 11, 24, 0.5)); animation: tide-fade 400ms ease-out backwards; }
+/* Bravo goes up over the stage, between the song's name and the mast, so everyone can still take a bow. */
+.l-concert__bravo { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.4dvh, 22px); padding: clamp(126px, 17.5dvh, 190px) 20px 0; background: linear-gradient(180deg, rgba(6, 11, 24, 0.72) 0%, rgba(6, 11, 24, 0.56) 40%, rgba(6, 11, 24, 0) 66%); animation: tide-fade 400ms ease-out backwards; }
+.l-concert__cheer { font-family: var(--font-display); font-size: clamp(50px, 9dvh, 76px); font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: var(--l-ink); }
+.l-concert__boat { transform-origin: 50% 100%; transition: scale 900ms var(--ease-tide, ease-out); }
+.l-concert[data-done] .l-concert__boat { scale: 0.86; }
+@media (max-height: 760px) { .l-concert[data-done] .l-concert__boat { scale: 0.68; } }
 @media (max-width: 900px) { .l-concert__boat { bottom: 33%; } .l-concert__raft { bottom: 17%; } .l-concert__raft[data-side="left"] { left: 4%; } .l-concert__raft[data-side="right"] { right: 4%; } }
+/* No pet yet: the boat and the band share the middle of the stage. */
+.l-concert[data-duo] .l-concert__boat { left: 36%; }
+.l-concert[data-duo] .l-concert__raft { right: auto; left: 66%; translate: -50% 0; }
+@media (max-width: 900px) { .l-concert[data-duo] :is(.l-concert__boat, .l-concert__raft) { left: 50%; } }
 html[data-motion="gentle"] :is(.l-concert__beam, .l-concert__swell) { animation: none; }
 /* A board of choices over the bench: instruments, drums to add, the key. */
 .learn-root .l-page--fit > .l-bench { position: relative; isolation: isolate; }

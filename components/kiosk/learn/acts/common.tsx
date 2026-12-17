@@ -197,6 +197,11 @@ function useHugLines() {
   return ref;
 }
 
+/** Things that belong together stay on one line: a short run of numbers ("8, 4, 2, 1"), and notes or
+ *  chords joined by a dash ("mi–fa", "I–V–I"). Only how it looks: what's said and stored doesn't change. */
+const together = (s: string) =>
+  s.replace(/\d+(?:, \d+){1,5}/g, (run) => run.replace(/, /g, ",\u00a0")).replace(/([\p{L}\p{N}♯♭])–(?=[\p{L}\p{N}♯♭])/gu, "$1–\u2060");
+
 /** The question card: the replay button and the question, on white so it reads on any sea. */
 export function PromptRow({ parts, children, className }: { parts: Part[] | null; children: ReactNode; className?: string }) {
   // A child who can't read leans on this button the most: make it big.
@@ -205,7 +210,7 @@ export function PromptRow({ parts, children, className }: { parts: Part[] | null
   return (
     <div className={cn("l-prompt l-paper l-prompt-in", className)}>
       <SpeakerButton parts={parts} size={voice === "all" ? 70 : voice === "core" ? 62 : 56} />
-      <p ref={words} className="l-prompt__words">{typeof children === "string" ? <WithGlyphs text={children} /> : children}</p>
+      <p ref={words} className="l-prompt__words">{typeof children === "string" ? <WithGlyphs text={together(children)} /> : children}</p>
     </div>
   );
 }
@@ -254,7 +259,7 @@ export function FrameDots({ at, of, label }: { at: number; of: number; label?: s
 export function Caption({ parts, children }: { parts: Part[]; children: ReactNode }) {
   return (
     <div className="l-caption l-paper l-card-in">
-      <p className="l-caption__words">{typeof children === "string" ? <WithGlyphs text={children} /> : children}</p>
+      <p className="l-caption__words">{typeof children === "string" ? <WithGlyphs text={together(children)} /> : children}</p>
       <HearButton parts={parts} size={56} label="Hear it again" />
     </div>
   );

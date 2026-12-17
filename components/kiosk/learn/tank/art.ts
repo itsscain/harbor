@@ -134,7 +134,7 @@ export const DECOR_ART: Record<string, Art> = {
     <path d="M40 46 L40 4 L33 16 M40 4 L47 16" stroke="${OL}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M34 46 L40 2 L46 46 Z" fill="url(#g)" stroke="${OL}" stroke-width="2.5" stroke-linejoin="round"/>
     <circle cx="40" cy="58" r="6" fill="#3ad1ff" stroke="${OL}" stroke-width="2"/>${shine(38, 56, 2, 1.6, 0.9)}${shine(38, 100, 2, 30, 0.35)}`),
   balloon: svg(80, 140, `${rad("b", [[0, "#ffb0b0"], [0.6, "#ff4a5a"], [1, "#c81e3a"]], 0.35, 0.3, 0.75)}
-    <path d="M40 66 Q36 90 44 104 Q36 118 42 134" stroke="#ffffff" stroke-width="2" fill="none"/>
+    <path d="M40 66 Q36 90 44 104 Q36 118 42 134" stroke="${OL}" stroke-width="4.6" fill="none"/><path d="M40 66 Q36 90 44 104 Q36 118 42 134" stroke="#ffffff" stroke-width="1.8" fill="none"/>
     <ellipse cx="40" cy="36" rx="30" ry="34" fill="url(#b)" stroke="${OL}" stroke-width="3"/>
     <path d="M36 70 L44 70 L40 64 Z" fill="#c81e3a" stroke="${OL}" stroke-width="2"/>${shine(30, 22, 7, 11, 0.6)}
     <rect x="34" y="132" width="12" height="8" rx="2" fill="#7b8794" stroke="${OL}" stroke-width="2"/>`),

@@ -207,11 +207,11 @@ export function LessonDone({
   return (
     <div className="fixed inset-0 z-[46] flex flex-col">
       <div className="pointer-events-none fixed inset-0">
-        <LessonBackdrop subject={lesson.subject} reduced={reduced} />
+        <LessonBackdrop subject={lesson.subject} reduced={reduced} open />
       </div>
       <div className="relative">{party > 0 && !reduced && <Confetti key={party} count={info.shiny || s?.rarity === "legendary" ? 80 : 44} spread={460} accent={accent} />}</div>
-      <div className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-[1120px] flex-col items-center justify-center gap-5 px-6 pb-4 pt-5">
+      <div className="l-donelist relative min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex min-h-full w-full max-w-[1120px] flex-col items-center justify-center gap-5 px-6 pb-[22px] pt-5">
           <div className="flex items-center gap-4">
             <SideBoat look={look} size={100} bob={!reduced} showTrail />
             <div>

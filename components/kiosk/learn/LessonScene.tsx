@@ -23,10 +23,10 @@ const CLOUDS = [
 
 /** A handful of stars, always in the same places (so nothing jumps between questions). */
 const STARS = [
-  [6, 12, 2], [14, 30, 1.5], [22, 8, 1.5], [31, 22, 2], [43, 10, 1.5], [52, 28, 1.5], [61, 14, 2], [70, 6, 1.5], [78, 24, 1.5], [88, 12, 2], [94, 30, 1.5], [37, 36, 1.5],
+  [6, 12, 2], [14, 30, 1.5], [22, 8, 1.5], [31, 22, 2], [43, 10, 1.5], [52, 28, 1.5], [58, 4, 2], [70, 6, 1.5], [78, 24, 1.5], [88, 12, 2], [94, 30, 1.5], [37, 36, 1.5],
 ] as const;
 
-export function LessonBackdrop({ subject, reduced }: { subject: SubjectId; /** (Kept for callers: Learn is one night world now.) */ dusk?: boolean; reduced?: boolean }) {
+export function LessonBackdrop({ subject, reduced, open = false }: { subject: SubjectId; /** (Kept for callers: Learn is one night world now.) */ dusk?: boolean; reduced?: boolean; /** Open water: nothing standing on the horizon (the finish screen's cards would half cover it). */ open?: boolean }) {
   const sl = SUBJECT_LOOK[subject];
   // Deep water at night; the subject lends it one hue, as light from the upper right.
   const sky = `radial-gradient(980px 470px at 80% -10%, ${sl.to}55 0%, ${sl.to}1f 40%, transparent 68%), radial-gradient(900px 520px at 6% 110%, rgba(22, 74, 112, 0.34) 0%, transparent 62%), linear-gradient(180deg, #10203a 0%, #0c182a 46%, #070f1b 100%)`;
@@ -42,7 +42,7 @@ export function LessonBackdrop({ subject, reduced }: { subject: SubjectId; /** (
         </svg>
       ))}
       {/* Each subject's own island on the horizon. */}
-      <Horizon subject={subject} />
+      <Horizon subject={subject} open={open} />
       {/* Two rows of swell rolling along the bottom. */}
       <div className="absolute inset-x-0 bottom-0 h-[15%] min-h-[84px]">
         <Waves className={cn("absolute inset-x-0 bottom-[26%] h-full opacity-70", !reduced && "l-wave-slow")} color="#122a47" />
@@ -54,14 +54,18 @@ export function LessonBackdrop({ subject, reduced }: { subject: SubjectId; /** (
 
 /** The horizon: one low ridge of land, and the subject's two places standing on it, one at each
  *  side (Landmarks.tsx). The left one stands clear of the companion's corner. */
-function Horizon({ subject }: { subject: SubjectId }) {
+function Horizon({ subject, open }: { subject: SubjectId; open: boolean }) {
   return (
     <>
       <svg viewBox="0 0 1200 100" preserveAspectRatio="none" className="absolute inset-x-0 bottom-[12%] h-[12%] w-full" style={{ overflow: "visible" }}>
         <path d="M0 180 V44 Q170 8 340 36 Q520 64 700 34 Q880 6 1030 34 Q1120 50 1200 30 V180 Z" fill="#0f2037" />
       </svg>
-      <Landmark subject={subject} side="left" className="absolute bottom-[12.5%] left-[max(140px,11%)] w-[clamp(170px,19vw,270px)]" />
-      <Landmark subject={subject} side="right" className="absolute bottom-[12.5%] right-[2.5%] w-[clamp(170px,19vw,270px)]" />
+      {!open && (
+        <>
+          <Landmark subject={subject} side="left" className="absolute bottom-[12.5%] left-[max(140px,11%)] w-[clamp(170px,19vw,270px)]" />
+          <Landmark subject={subject} side="right" className="absolute bottom-[12.5%] right-[2.5%] w-[clamp(170px,19vw,270px)]" />
+        </>
+      )}
     </>
   );
 }

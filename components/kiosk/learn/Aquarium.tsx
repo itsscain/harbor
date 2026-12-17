@@ -460,7 +460,7 @@ export function Aquarium({
             ))}
           </div>
 
-          <div key={panel} className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+          <div key={panel} className="soft-scroll -mx-1 -mt-2.5 min-h-0 flex-1 overflow-y-auto px-1 pb-4 pt-2.5">
             {panel === "food" && (
               <div className="flex flex-col gap-2.5">
                 <PanelTitle text="Feed your friends" parts={[SAY.aqFood]} />
@@ -555,7 +555,7 @@ export function Aquarium({
                         <span className="flex h-[52px] items-end justify-center">
                           <Pic art={DECOR_ART[d.id]} size={Math.min(56, (52 * DECOR_ART[d.id].w) / DECOR_ART[d.id].h)} style={locked ? { filter: "grayscale(1) opacity(0.5)" } : undefined} />
                         </span>
-                        <span className="flex min-h-[32px] items-center text-center font-display text-[14px] font-bold leading-[1.12] text-[var(--l-ink)]">{d.name}</span>
+                        <span className="flex min-h-[32px] items-center px-2 text-center font-display text-[14px] font-bold leading-[1.12] text-[var(--l-ink)]">{d.name}</span>
                         <ItemStatus have={have} on={have && !off} locked={locked ? (d.level ?? 0) : 0} price={d.price} shells={kid.shells} onWord="In tank" offWord="Put away" />
                       </Chunk>
                     );

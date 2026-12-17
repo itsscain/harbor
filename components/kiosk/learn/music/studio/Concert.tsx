@@ -90,7 +90,7 @@ export function Concert({ song, look, audience, reduced, onClose }: { song: Stud
   const live = player.playing && !reduced;
   const groove = (k = 1) => ({ "--beat": `${spb * k}s` }) as CSSProperties;
   return (
-    <div className="l-concert" data-live={player.playing || undefined}>
+    <div className="l-concert" data-live={player.playing || undefined} data-duo={look.pet ? undefined : ""} data-done={done || undefined}>
       {/* The sky: stars, a string of lanterns, and three lights that sway and swell with the beat. */}
       <div className="l-concert__sky" aria-hidden>
         {STARS.map((st, k) => (
@@ -177,7 +177,7 @@ export function Concert({ song, look, audience, reduced, onClose }: { song: Stud
       {done && (
         <div className="l-concert__bravo">
           {!reduced && <Confetti count={60} spread={520} accent="#ff6fb5" />}
-          <p className="l-pop-in font-display text-[76px] font-extrabold leading-none tracking-[-0.03em] text-[var(--l-ink)]">Bravo</p>
+          <p className="l-concert__cheer l-pop-in">Bravo</p>
           <div className="relative flex flex-wrap justify-center gap-3">
             <Chunk tone="green" onClick={() => (sfx("pick"), setDone(false), setRun((r) => r + 1))} className="flex h-16 items-center gap-2.5 rounded-full px-8 font-display text-[21px] font-bold">
               <RotateCcw className="h-6 w-6" strokeWidth={2.6} /> Play it again
