@@ -91,6 +91,28 @@ export const pathOf = (s: Seg) => `M${s[0].x} ${s[0].y}C${s[1].x} ${s[1].y} ${s[
 /** Several stretches as one line (no gaps in the dots where they meet). */
 export const laneOf = (segs: readonly Seg[]) => segs.map((s, i) => (i ? pathOf(s).replace(/^M[^C]*/, "") : pathOf(s))).join("");
 
+/** Where the boat waits for each level, as the middle of the boat: that far short of the level along
+ *  the lane itself (after a turn the lane comes in from the side, so that isn't straight beside it). */
+export function berthsOf(c: Chart): Pt[] {
+  const { boat, short } = boatFor(c.size);
+  return c.lane.map((seg) => {
+    const back = along(seg, 48).reverse();
+    let left = short;
+    let at = back[back.length - 1];
+    for (let i = 1; i < back.length; i++) {
+      const step = dist(back[i - 1], back[i]);
+      if (step >= left) {
+        const k = left / step;
+        at = { x: back[i - 1].x + (back[i].x - back[i - 1].x) * k, y: back[i - 1].y + (back[i].y - back[i - 1].y) * k };
+        break;
+      }
+      left -= step;
+    }
+    // (It floats by its waterline, 82% of the way down: VoyageMap's offset-anchor.)
+    return { x: at.x, y: at.y - boat * 0.32 };
+  });
+}
+
 // ── The land ─────────────────────────────────────────────────────────────────────────────────
 export type Thing = Pt & { e: string; size: number; kind: "land" | "water" | "air" };
 /** A piece of ground. Pieces of one island (`isle`) run into each other. */
@@ -119,9 +141,10 @@ export function sceneFor(c: Chart, theme: Theme, key: string): Scene {
     for (const o of solid) if (r > 0) r = Math.min(r, Math.hypot(x - o.x, y - o.y) - o.r);
     return r;
   };
-  // Where the boat will wait, one place per level: better left clear, on a wall with the room.
-  const { boat, short } = boatFor(c.size);
-  const berths = c.stops.map((s) => ({ x: s.x - s.dir * short, y: s.y - boat * 0.34 }));
+  // Where the boat will wait, one place per level: nothing swims or flies there, and the land keeps
+  // clear of it on a wall with the room.
+  const { boat } = boatFor(c.size);
+  const berths = berthsOf(c);
   const cells: (Pt & { r: number; berth: number })[] = [];
   for (let y = c.head + STEP; y < c.h - STEP; y += STEP)
     for (let x = STEP; x < c.w; x += STEP) cells.push({ x, y, r: room(x, y), berth: Math.min(...berths.map((b) => Math.hypot(x - b.x, y - b.y))) - boat * 0.44 });
@@ -130,13 +153,12 @@ export function sceneFor(c: Chart, theme: Theme, key: string): Scene {
   const foot = (t: Pt & { size: number }) => t.y + t.size * 0.42;
   const put = (e: string | undefined, kind: Thing["kind"], least: number, most: number, like: (p: Pt, size: number) => number): Thing | null => {
     if (!e) return null;
-    const mind = kind === "land" ? 0.16 : 0.5;
     let best: (Pt & { r: number }) | null = null;
     let score = -1000;
     for (const p of cells) {
       const r = Math.min(p.r - (kind === "land" ? 0 : 5), most);
-      if (r < least) continue;
-      const s = r + like(p, r * 1.94) - mind * Math.max(0, r * 0.9 - p.berth);
+      if (r < least || (kind !== "land" && p.berth < r * 0.86)) continue;
+      const s = r + like(p, r * 1.94) - 0.16 * Math.max(0, r * 0.9 - p.berth);
       if (s > score) {
         score = s;
         best = { x: p.x, y: p.y, r };
@@ -255,5 +277,9 @@ export function chartProblems(n: number, w: number, h: number, head: number, the
   const scene = sceneFor(c, theme, key);
   if (!scene.things.some((t) => t.kind === "land")) out.push("no land");
   for (const t of scene.things) for (const s of c.stops) if (dist(s, t) < c.size * 0.5 + t.size * 0.42) out.push(`${t.kind} thing on top of a level`);
+  const { boat } = boatFor(c.size);
+  berthsOf(c).forEach((b, i) => {
+    for (const t of scene.things) if (t.kind !== "land" && dist(b, t) < boat * 0.4 + t.size * 0.4) out.push(`${t.e} is where the boat waits for level ${i + 1}`);
+  });
   return out;
 }
