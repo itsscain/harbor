@@ -291,6 +291,22 @@ function checkLab(a, where) {
   }
 }
 
+// ── The sea charts: every island fits every wall (levels on the chart and apart, land to sail around) ──
+{
+  const { chartProblems, leastHeight } = load("./chart.js");
+  const { THEMES } = load("./meta.js");
+  // The chart's own box on an iPad both ways, the two common wall sizes, a big iPad and a phone.
+  const WALLS = [[1132, 560], [1032, 550], [1212, 460], [1212, 540], [1212, 764], [772, 920], [362, 560]];
+  let charts = 0;
+  // The island's line on its chart: one line, whole, on every wall.
+  for (const c of Object.values(COURSES)) for (const u of c.units) if (u.blurb.length > 76 || /[—–]/.test(u.blurb)) bad(u.id, `blurb: ${u.blurb.length} characters (76 at most, no long dash): "${u.blurb}"`);
+  for (const c of Object.values(COURSES)) for (const u of c.units) for (const [w, h] of WALLS) {
+    charts++;
+    for (const p of chartProblems(u.lessons.length, w, Math.max(h, leastHeight(u.lessons.length, w, 106)), 106, THEMES[u.theme], u.id)) bad(`${u.id} (${u.lessons.length} levels) on ${w}×${h}`, `chart: ${p}`);
+  }
+  console.log(`sea charts: ${charts}`);
+}
+
 const ids = new Set();
 for (const c of Object.values(COURSES)) for (const u of c.units) for (const l of u.lessons) {
   if (ids.has(l.id)) bad(l.id, "duplicate lesson id");

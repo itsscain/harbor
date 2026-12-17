@@ -36,6 +36,10 @@ export const RELEASES: Release[] = [
         body: "Learn used to be a bright blue world of its own. Now it's the night sea a kid's day already lives on, and whatever they need to read or tap sits on warm paper, so it's the brightest thing on the screen. Every screen was redone: the home, each subject's voyage, lessons, the finish screen, the aquarium, treasures, the arcade, the shipyard and the studio. Nothing a kid has earned changed.",
       },
       {
+        title: "A subject opens on the island they're at",
+        body: "Math, Reading and the rest used to be one very long page to scroll. Now a subject is one island on one screen: its levels in order around the land, and their own boat waiting at the next one. After a level it sails on. Every other island is in the strip underneath, the finished ones to play again and the ones ahead to look forward to.",
+      },
+      {
         title: "A lesson fills the screen",
         body: "On a wall tablet a lesson's cards now grow to fit, instead of sitting small in the middle with empty sea all round. The kid's companion steps aside when the cards need its corner.",
       },

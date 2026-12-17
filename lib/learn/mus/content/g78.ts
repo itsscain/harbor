@@ -305,7 +305,7 @@ const CIRCLE_ATOLL: WorldDef = {
   grade: "7",
   items: 8,
   theme: "shallows",
-  blurb: "All twelve keys on one map — key signatures, relative minors and the chords next door.",
+  blurb: "All twelve keys on one map: key signatures and the chords next door.",
   talk: ["Musicians call the circle of fifths a map. What would you put on a map of your favorite music?", "When a song changes key near the end, how does it make you feel — and why do you think songwriters do it?"],
   challenge: "On a piano or a piano app, start on C and keep jumping up a 5th: C, G, D, A… How many jumps until you land on a C again?",
   stages: [
@@ -535,7 +535,7 @@ const PROGRESSION_POINT: WorldDef = {
   grade: "7",
   items: 8,
   theme: "coral",
-  blurb: "The chord patterns behind thousands of songs — and how to write your own.",
+  blurb: "The chord patterns behind thousands of songs, and how to write one.",
   talk: ["Hum a song you love. Does it feel like it keeps looping the same few chords?", "Why might a songwriter start a progression on a minor chord instead of the home chord?"],
   challenge: "Play a song you like and count the chord changes in the chorus. Can you hear when it goes 'home'?",
   stages: [
@@ -735,7 +735,7 @@ const LYRIC_LAGOON: WorldDef = {
   grade: "7",
   items: 8,
   theme: "kelp",
-  blurb: "Hooks, rhymes, imagery — and words that sit right on the beat.",
+  blurb: "Hooks, rhymes, imagery, and words that sit right on the beat.",
   talk: ["What's a song lyric that stuck in your head? What made it stick?", "Can you describe your day in one line that shows a feeling instead of naming it?"],
   challenge: "Write a four-line chorus about something you saw today. Use one rhyme and one detail someone could picture.",
   stages: [
@@ -989,7 +989,7 @@ const ARRANGEMENT_ARCHIPELAGO: WorldDef = {
   grade: "7",
   items: 8,
   theme: "jungle",
-  blurb: "Intro, verse, chorus, bridge — and the builds and drops that make a song feel huge.",
+  blurb: "Intro, verse, chorus, bridge, and the builds that make a song feel huge.",
   talk: ["Pick a song you love: where does it get bigger? What instruments come in?", "Why do you think so many songs put the catchiest part in the chorus?"],
   challenge: "Listen to one song all the way through and write its map: intro, verse, chorus… Where's the bridge?",
   stages: [
@@ -1210,7 +1210,7 @@ const MODES_MESA: WorldDef = {
   grade: "7",
   items: 8,
   theme: "volcano",
-  blurb: "Dorian, Mixolydian and friends — scales with their own colors and moods.",
+  blurb: "Dorian, Mixolydian and friends: scales with their own moods.",
   talk: ["If your day had a mode, which would it be — bright Lydian or dark Phrygian?", "Why might a movie composer pick an unusual scale instead of plain major or minor?"],
   challenge: "On a piano app, play only white keys from D to D. Then from G to G. Can you hear the difference in mood?",
   stages: [
@@ -1391,7 +1391,7 @@ const RHYTHM_GYM: WorldDef = {
   grade: "7",
   items: 8,
   theme: "candy",
-  blurb: "Syncopation, swing, 3-against-2 and odd meters — train your groove.",
+  blurb: "Syncopation, swing, 3 against 2 and odd meters. Train your groove.",
   talk: ["Tap a rhythm on the table — can you make it syncopated?", "Why do you think dance music sounds better when the beat isn't perfectly even?"],
   challenge: "Clap the 3-2 son clave (1, 4, 7 … 11, 13) while someone else claps a steady beat. Can you keep it going for 30 seconds?",
   stages: [
@@ -1776,7 +1776,7 @@ const SEVENTH_CHORD_SOUND: WorldDef = {
   grade: "8",
   items: 8,
   theme: "night",
-  blurb: "Add one more note — and step into jazz, soul and lo-fi.",
+  blurb: "Add one more note, and step into jazz, soul and lo-fi.",
   talk: ["Play a lo-fi or jazz playlist at dinner. Can you hear the dreamy seventh chords?", "Why do you think the same melody can feel totally different with new chords under it?"],
   challenge: "On a piano app, play C – E – G, then add B. Then try B♭ instead. Which one sounds like the blues?",
   stages: [
@@ -2201,7 +2201,7 @@ const HISTORY_HIGHWAY: WorldDef = {
   grade: "8",
   items: 8,
   theme: "pirate",
-  blurb: "A thousand years of music — from chant to hip hop.",
+  blurb: "A thousand years of music, from chant to hip hop.",
   talk: ["Ask a grown-up what music was popular when they were 13. What era would it belong to?", "Which era would you want to visit for one concert — and why?"],
   challenge: "Find one piece from the Baroque era and one from the 2020s. What do they have in common?",
   stages: [
@@ -2350,7 +2350,7 @@ const PRODUCERS_DESK: WorldDef = {
   grade: "8",
   items: 8,
   theme: "sky",
-  blurb: "Balance, EQ, reverb, panning and compression — mix like a pro.",
+  blurb: "Balance, EQ, reverb, panning and compression. Mix like a pro.",
   talk: ["Listen to a song on headphones. Can you hear instruments placed left and right?", "Why might a producer make the voice louder than the drums?"],
   challenge: "Play one song in a small room and then in a big echoey space (a hallway or stairwell). How does the reverb change it?",
   stages: [
@@ -2536,7 +2536,7 @@ const THEORY_SUMMIT: WorldDef = {
   grade: "8",
   items: 8,
   theme: "ice",
-  blurb: "Transposition, inversions, the tritone, counterpoint — and the Composer's Crown.",
+  blurb: "Transposition, inversions, the tritone and counterpoint.",
   talk: ["Sing “Happy Birthday” starting on a high note, then a low note. Is it still the same song? Why?", "What's a song that changes key near the end? Did you notice the lift?"],
   challenge: "Hum a tune you know, then hum it starting a little higher. You just transposed it!",
   stages: [

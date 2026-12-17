@@ -499,7 +499,7 @@ const SPACE_WORDS: MatchBank = [["Rotate", "Spin like a top"], ["Orbit", "Travel
 // ═══ The voyage ════════════════════════════════════════════════════════════════════════════
 export const MIDDLE_WORLDS: WorldDef[] = [
   // 1st grade
-  { id: "life-cycles", title: "Life Cycle Lagoon", emoji: "🦋", grade: "1", items: 6, blurb: "Eggs, tadpoles, caterpillars and seeds — watch living things grow and change!",
+  { id: "life-cycles", title: "Life Cycle Lagoon", emoji: "🦋", grade: "1", items: 6, blurb: "Eggs, tadpoles, caterpillars and seeds: how living things change.",
     talk: ["Which life cycle surprised you most — the butterfly's, the frog's, the chicken's or the bean's?", "How have you changed since you were a baby? What will change next?"],
     challenge: "With a grown-up, soak a dry bean overnight and tuck it in a damp paper towel inside a clear bag. Check it every day — which part grows out first?",
     stages: [
@@ -517,7 +517,7 @@ export const MIDDLE_WORLDS: WorldDef[] = [
       { title: "Body Coverings", emoji: "🧥", topics: [matchT("animal-body-coverings", "Match each animal group to what covers its body", COVERINGS, true, s), politeT("animal-group-clues", GROUP_CLUES, true, s), sortManyT("mammal-bird-fish-reptile", CLASS_SORT, true, 2, s)], levels: 1 },
       { title: "Tricky Animals", emoji: "🦇", topics: [politeT("tricky-animal-groups", TRICKY_ANIMALS, true, s), matchT("animal-body-coverings", "Match each animal group to what covers its body", COVERINGS, true, s)], levels: 2 },
     ] },
-  { id: "habitats", title: "Habitat Harbor", emoji: "🏝️", grade: "1", items: 6, blurb: "Deserts, oceans, rainforests and ice — every animal has a home that fits.",
+  { id: "habitats", title: "Habitat Harbor", emoji: "🏝️", grade: "1", items: 6, blurb: "Deserts, oceans, rainforests and ice. Every animal has a home that fits.",
     talk: ["If you were an animal, which habitat would you pick? What would you need to live there?", "What makes our home a good habitat for our family?"],
     challenge: "Explore your yard or a park with a grown-up. Find 3 living things and name one thing each one gets from its habitat.",
     stages: [
@@ -526,7 +526,7 @@ export const MIDDLE_WORLDS: WorldDef[] = [
       { title: "Built to Survive", emoji: "🐪", topics: [politeT("habitat-adaptations", ADAPTATIONS, true, s), matchT("animal-habitat-match", "Match each animal to its habitat", ANIMAL_HOMES, true, s)], levels: 2 },
       { title: "Habitat Hop", emoji: "🌴", topics: [sortManyT("desert-ocean-arctic-rainforest", HABITAT_SORT, true, 2, s), politeT("habitat-adaptations", ADAPTATIONS, true, s)], levels: 1 },
     ] },
-  { id: "matter", title: "Matter Marina", emoji: "🧊", grade: "1", items: 6, blurb: "Solids, liquids and gases — and how heating and cooling change them.",
+  { id: "matter", title: "Matter Marina", emoji: "🧊", grade: "1", items: 6, blurb: "Solids, liquids and gases, and what heating and cooling do to them.",
     talk: ["Can you find a solid, a liquid and a gas in our kitchen?", "What changes when we cook food? Can any of those changes be undone?"],
     challenge: "Put an ice cube on a plate and check it every 10 minutes. What is it turning into? Leave the water out for a day — where does it go?",
     stages: [
@@ -535,7 +535,7 @@ export const MIDDLE_WORLDS: WorldDef[] = [
       { title: "Melt, Freeze, Float Away", emoji: "♨️", topics: [orderT("ice-to-vapor-steps", "An ice cube keeps getting hotter. Put the changes in order", ICE_TO_VAPOR, true, s), politeT("melt-freeze-evaporate", HEAT_COOL, true, s), politeT("matter-shape-and-space", MATTER_PROPS, true, s)], levels: 2 },
       { title: "Matter Mix-Up", emoji: "🧪", topics: [sortManyT("solid-liquid-gas-sort", MATTER_SORT, true, 2, s), sortT("heating-or-cooling", HEAT_SORT, true, 6, s), politeT("melt-freeze-evaporate", HEAT_COOL, true, s)], levels: 1 },
     ] },
-  { id: "sound-light", title: "Sound & Light Lighthouse", emoji: "💡", grade: "1", items: 6, blurb: "Buzzing vibrations, high and low sounds, light, and the shadows that follow you.",
+  { id: "sound-light", title: "Sound & Light Lighthouse", emoji: "💡", grade: "1", items: 6, blurb: "Vibrations, high and low sounds, light, and the shadows it makes.",
     talk: ["What sounds can you hear right now? Which are high and which are low?", "The Moon doesn't make its own light — so why does it look so bright?"],
     challenge: "Make a shadow-puppet show with a flashlight and your hands. Move the light closer and farther away. What happens to the shadows?",
     stages: [
@@ -545,7 +545,7 @@ export const MIDDLE_WORLDS: WorldDef[] = [
       { title: "Lighthouse Lookout", emoji: "🔆", topics: [sortT("high-or-low-pitch", PITCH_SORT, true, 6, s), sortManyT("transparent-translucent-opaque", LIGHT_THROUGH, true, 2, s), politeT("sound-from-vibrations", SOUND_POL, true, s)], levels: 1 },
     ] },
   // 2nd grade
-  { id: "earth-materials", title: "Rock & Soil Reef", emoji: "🪨", grade: "2", items: 6, blurb: "Rocks, sand, clay and soil — plus fossils that tell stories from long ago.",
+  { id: "earth-materials", title: "Rock & Soil Reef", emoji: "🪨", grade: "2", items: 6, blurb: "Rocks, sand, clay and soil, and fossils from long ago.",
     talk: ["What things in our house were made from rocks, sand or clay?", "If you found a fossil, what would you want it to be? What could it teach us?"],
     challenge: "With a grown-up, put some soil and water in a jar, close the lid tight and shake it. Let it sit overnight. What layers do you see?",
     stages: [
@@ -554,7 +554,7 @@ export const MIDDLE_WORLDS: WorldDef[] = [
       { title: "Fossil Hunters", emoji: "🦴", topics: [orderT("how-fossils-form", "How does a fossil form? Put the steps in order", FOSSIL_STEPS, true, s), politeT("fossil-basics", FOSSILS, true, s)], levels: 2 },
       { title: "Earth Detectives", emoji: "🔍", topics: [matchT("earth-material-uses", "Match each Earth material to how people use it", EARTH_USES, true, s), politeT("fossil-basics", FOSSILS, true, s), sortT("nature-or-human-made", EARTH_OR_MADE, true, 6, s)], levels: 1 },
     ] },
-  { id: "plant-parts", title: "Plant Parts Point", emoji: "🌻", grade: "2", items: 6, blurb: "Roots, stems, leaves and flowers — and the clever ways seeds set sail.",
+  { id: "plant-parts", title: "Plant Parts Point", emoji: "🌻", grade: "2", items: 6, blurb: "Roots, stems, leaves and flowers, and the clever ways seeds travel.",
     talk: ["Which plant parts did we eat today? (Hint: salad is leaves!)", "If you were a seed, would you travel by wind, water or animal? Why?"],
     challenge: "With a grown-up, put a white carnation in a cup of water with food coloring. Check it tomorrow — how did the color get to the petals?",
     stages: [
@@ -572,7 +572,7 @@ export const MIDDLE_WORLDS: WorldDef[] = [
       { title: "Rain Riders", emoji: "🌧️", topics: [sortManyT("water-cycle-examples", WATER_STEPS, true, 2, s), orderT("water-cycle-step-order", "Put the four steps of the water cycle in order", CYCLE_STEPS, true, s), politeT("water-cycle-basics", WATER_FACTS, true, s)], levels: 2 },
       { title: "Round and Round", emoji: "🔄", topics: [orderT("water-drop-trip", "Follow a drop of water! Put its trip in order", WATER_TRIP, true, s), matchT("water-cycle-vocab", "Match each water cycle word to its meaning", CYCLE_WORDS, true, s), sortManyT("water-cycle-examples", WATER_STEPS, true, 2, s)], levels: 1 },
     ] },
-  { id: "food-chains", title: "Food Chain Channel", emoji: "🦊", grade: "2", items: 6, blurb: "Who eats what? Follow the Sun's energy from plants to animals — and back to the soil.",
+  { id: "food-chains", title: "Food Chain Channel", emoji: "🦊", grade: "2", items: 6, blurb: "Who eats what? Follow the Sun's energy from plants to animals.",
     talk: ["What did you eat today that came from a plant? From an animal?", "What would a forest be like without any decomposers?"],
     challenge: "With a grown-up, peek under a log or rock outside. Can you spot worms, pill bugs or mushrooms — the clean-up crew? (Look, don't touch the mushrooms!)",
     stages: [
@@ -581,7 +581,7 @@ export const MIDDLE_WORLDS: WorldDef[] = [
       { title: "Link the Chain", emoji: "🔗", topics: [orderT("meadow-food-chain", "Put the meadow food chain in order", CHAIN_MEADOW, true, s), orderT("ocean-food-chain", "Put the ocean food chain in order", CHAIN_OCEAN, true, s), politeT("food-chain-basics", CHAIN_FACTS, true, s)], levels: 2 },
       { title: "Clean-Up Crew", emoji: "🍄", topics: [politeT("decomposer-crew", DECOMPOSERS, true, s), orderT("forest-food-chain", "Put the forest food chain in order", CHAIN_FOREST, true, s), sortManyT("producer-consumer-decomposer", FOOD_ROLES, true, 2, s)], levels: 2 },
     ] },
-  { id: "magnets", title: "Magnet Marsh", emoji: "🧲", grade: "2", items: 6, blurb: "Invisible pushes and pulls — find out what magnets can (and can't) do.",
+  { id: "magnets", title: "Magnet Marsh", emoji: "🧲", grade: "2", items: 6, blurb: "Invisible pushes and pulls: what magnets can and can't do.",
     talk: ["What things in our house do you think a magnet would stick to? Why?", "How could a magnet help someone at work or at home?"],
     challenge: "With a grown-up, test 10 things around the house with a fridge magnet. Guess first, then test! (Keep small magnets away from little ones.)",
     stages: [
@@ -589,7 +589,7 @@ export const MIDDLE_WORLDS: WorldDef[] = [
       { title: "North Meets South", emoji: "🧭", topics: [politeT("poles-attract-repel", POLES, true, s), matchT("magnet-vocab", "Match each magnet word to its meaning", MAGNET_WORDS, true, s)], levels: 2 },
       { title: "Through the Paper", emoji: "📄", topics: [politeT("what-magnets-pull", MAGNET_POWER, true, s), politeT("poles-attract-repel", POLES, true, s), sortT("magnetic-or-not", MAGNET_SORT, true, 6, s)], levels: 2 },
     ] },
-  { id: "earth-sky", title: "Sun, Earth & Moon Sound", emoji: "🌙", grade: "2", items: 6, blurb: "Day and night, Moon phases and seasons — Earth's big dance in space.",
+  { id: "earth-sky", title: "Sun, Earth & Moon Sound", emoji: "🌙", grade: "2", items: 6, blurb: "Day and night, Moon phases and seasons: how Earth moves in space.",
     talk: ["Why does the Moon look different on different nights?", "What's your favorite season? How does Earth's tilt help make it?"],
     challenge: "Look at the Moon each night this week with a grown-up and draw its shape. Is the lit part getting bigger or smaller?",
     stages: [

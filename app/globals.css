@@ -1413,10 +1413,10 @@ html[data-sheet-open] .toast-host {
 
 /* ── A lesson (LessonPlayer.tsx, LessonScene.tsx, acts/common.tsx) ──────────────────────────────
    The question is paper, the answers are paper, and everything else stays out of the way. */
-.sea-lane__track { position: absolute; left: 0; right: 0; top: 66%; height: 12px; translate: 0 -50%; overflow: hidden; border-radius: 9999px; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.sea-lane__track { position: absolute; left: 0; right: 0; top: 76%; height: 12px; translate: 0 -50%; overflow: hidden; border-radius: 9999px; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .sea-lane__done { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #f0b93e, var(--l-gold)); box-shadow: 0 0 16px rgba(246, 196, 83, 0.5); transition: width 900ms var(--ease-tide, cubic-bezier(0.22, 1, 0.36, 1)); }
 .sea-lane__done[data-hot] { background: linear-gradient(90deg, var(--l-gold), var(--l-orange)); }
-.sea-lane__buoy { position: absolute; top: 66%; width: 10px; height: 10px; translate: -50% -50%; border-radius: 9999px; background: #0f2036; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4); transition: background-color 600ms, box-shadow 600ms; }
+.sea-lane__buoy { position: absolute; top: 76%; width: 10px; height: 10px; translate: -50% -50%; border-radius: 9999px; background: #0f2036; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4); transition: background-color 600ms, box-shadow 600ms; }
 .sea-lane__buoy[data-passed] { background: #fff6da; box-shadow: inset 0 0 0 2px #fff6da, 0 0 10px rgba(246, 196, 83, 0.7); }
 /* The stage an activity sits on (LessonPlayer FitStage): it grows to the wall, gently. */
 .l-stage { transform-origin: 50% 50%; transition: transform 500ms var(--ease-tide, ease-out), filter 300ms; }
@@ -1507,7 +1507,6 @@ html[data-sheet-open] .toast-host {
 
 /* ── The head of every Learn page (kit.tsx LearnHead): the way back, the place, what's yours here ── */
 .l-head { display: flex; min-height: 64px; align-items: center; gap: 14px; padding: 4px 0 12px; }
-.l-head--sticky { position: sticky; top: 0; z-index: 10; margin: 0 -24px; padding: 10px 24px 16px; background: linear-gradient(180deg, rgba(11, 22, 38, 0.97) 0%, rgba(11, 22, 38, 0.92) 68%, rgba(11, 22, 38, 0) 100%); }
 .l-head__mark { display: grid; width: 56px; height: 56px; flex: none; place-items: center; border-radius: 18px; background: color-mix(in srgb, var(--tone, var(--l-hue)) 22%, #14233a); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone, var(--l-hue)) 46%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
 .l-head__title { overflow: hidden; font-family: var(--font-display); font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; color: var(--l-ink); }
 .l-head__sub { display: flex; min-width: 0; align-items: center; gap: 9px; margin-top: 4px; overflow: hidden; font-size: 16px; font-weight: 500; line-height: 1.2; white-space: nowrap; color: var(--l-ink-2); font-variant-numeric: tabular-nums; }
@@ -1921,52 +1920,101 @@ html[data-motion] .l-hero__front.l-shiny::after { display: none; }
 .l-empty__title { font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1.15; color: var(--l-ink); }
 .l-empty__sub { max-width: 520px; font-size: 17px; font-weight: 500; line-height: 1.42; color: var(--l-ink-2); }
 
-/* ── A subject's voyage (VoyageMap.tsx): islands of numbered buoys on a night sea ── */
-.vm { display: flex; width: 100%; max-width: 1180px; flex-direction: column; margin: 0 auto; padding: 0 24px 176px; }
-.vm-earlier { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 12px; border-radius: 20px; padding: 0 18px; background: rgba(255, 255, 255, 0.055); box-shadow: inset 0 0 0 1px var(--l-line); font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--l-ink); }
-.vm-earlier i { font-style: normal; font-weight: 500; color: var(--l-ink-2); }
-/* An island's chart: glass, with the island's own color coming up from the top like light. */
-.learn-root .vm-isle { position: relative; margin-top: 18px; overflow: hidden; border-radius: 32px; padding-bottom: 28px; background: radial-gradient(980px 400px at 50% -10%, color-mix(in srgb, var(--tone) 24%, transparent), transparent 72%), linear-gradient(180deg, #132238 0%, #0e1a2b 44%, #0b1523 100%); }
-.vm-isle__head { position: relative; display: grid; align-items: center; column-gap: 18px; row-gap: 16px; padding: 22px 26px 8px; grid-template-columns: auto minmax(0, 1fr) auto; }
-.vm-isle__mark { display: grid; width: 84px; height: 84px; place-items: center; border-radius: 26px; background: rgba(255, 255, 255, 0.06); color: var(--l-ink-3); box-shadow: inset 0 0 0 1px var(--l-line); }
-.vm-isle__kicker { color: color-mix(in srgb, var(--tone) 66%, #ffffff); }
-.vm-isle__title { margin-top: 3px; overflow: hidden; font-family: var(--font-display); font-size: 30px; font-weight: 800; line-height: 1.12; letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; color: var(--l-ink); }
-.vm-isle__blurb { margin-top: 3px; overflow: hidden; font-size: 17px; font-weight: 500; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; color: var(--l-ink-2); }
-.vm-isle__side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.vm-isle__meter { grid-column: 1 / -1; }
-.vm-chip { display: inline-flex; height: 30px; align-items: center; gap: 5px; border-radius: 9999px; padding: 0 12px; background: rgba(255, 255, 255, 0.08); font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--l-ink-2); }
+/* ── A subject's voyage (VoyageMap.tsx): one island's sea chart, and every island under it. It fits one screen. ── */
+.vm { display: flex; width: 100%; max-width: 1260px; min-height: calc(100dvh - 78px); flex-direction: column; gap: 14px; margin: 0 auto; padding: 0 24px 20px; }
+.vm > .l-head { min-height: 60px; padding: 0; }
+/* The chart: glass, lit from below by the island's own water, with the faint squares of a sea chart. */
+.learn-root .vm-isle { position: relative; min-height: var(--least, 420px); flex: 1 1 auto; overflow: hidden; border-radius: 32px; background: radial-gradient(90% 78% at 50% 104%, color-mix(in srgb, var(--tone) 21%, transparent), transparent 74%), radial-gradient(720px 260px at 8% -6%, color-mix(in srgb, var(--tone) 20%, transparent), transparent 74%), linear-gradient(180deg, #14263e 0%, #0f2036 54%, #0c1b2d 100%); animation: vm-in 420ms var(--ease-tide, ease-out) backwards; }
+@keyframes vm-in { from { opacity: 0; } }
+.vm-isle::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px), linear-gradient(180deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px); background-size: 92px 92px; background-position: 50% 50%; }
+/* Its name: the mark, three lines (the last one has the full width), and how far along on the right. */
+.vm-isle__head { position: absolute; inset: 0 0 auto; z-index: 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; column-gap: 16px; padding: 18px 22px 0 18px; pointer-events: none; }
+.vm-isle__head > * { pointer-events: auto; }
+.vm-isle__mark { display: grid; grid-row: 1 / 4; width: 72px; height: 72px; place-items: center; border-radius: 23px; background: rgba(255, 255, 255, 0.06); color: var(--l-ink-3); box-shadow: inset 0 0 0 1px var(--l-line); }
+.vm-isle__kicker { grid-area: 1 / 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: color-mix(in srgb, var(--tone) 66%, #ffffff); }
+.vm-isle__title { grid-area: 2 / 2; margin-top: 1px; overflow: hidden; font-family: var(--font-display); font-size: 28px; font-weight: 800; line-height: 1.14; letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; color: var(--l-ink); }
+.vm-isle__blurb { grid-area: 3 / 2 / auto / -1; margin-top: 1px; overflow: hidden; font-size: 16px; font-weight: 500; line-height: 1.32; text-overflow: ellipsis; white-space: nowrap; color: var(--l-ink-2); }
+.vm-isle__side { display: flex; grid-area: 1 / 3 / 3 / auto; align-items: center; gap: 8px; }
+.vm-chip { display: inline-flex; height: 32px; align-items: center; gap: 5px; border-radius: 9999px; padding: 0 13px; background: rgba(255, 255, 255, 0.08); font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--l-ink-2); }
 .vm-chip--stars { color: var(--l-gold); }
 .vm-chip i { font-style: normal; color: var(--l-ink-3); }
-.vm-deco { opacity: 0.92; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.4)); }
-/* A buoy: gold once passed, the subject's light when it's open, glass while it's locked. */
+.vm-home { display: inline-flex; height: 44px; align-items: center; gap: 8px; margin: -6px 2px -6px 0; border-radius: 9999px; padding: 0 17px 0 14px; background: var(--l-paper); box-shadow: var(--l-lift-paper); font-family: var(--font-display); font-size: 16px; font-weight: 800; line-height: 1; white-space: nowrap; color: var(--l-paper-ink); }
+/* The sea: land and what stands on it, the lane, and the boat on it. Only looked at, never tapped. */
+.vm-sea { position: absolute; inset: 0; pointer-events: none; }
+.vm-sea > svg { position: absolute; inset: 0; display: block; }
+.vm-thing { position: absolute; display: block; line-height: 0; }
+.vm-thing > img { display: block; }
+.vm-isle[data-locked] :is(.vm-land, .vm-thing) { opacity: 0.42; filter: saturate(0.5); }
+.vm-gold { fill: none; stroke: var(--l-gold); stroke-width: 5; stroke-linecap: round; opacity: 0.95; filter: drop-shadow(0 0 7px rgba(246, 196, 83, 0.5)); }
+@keyframes vm-sway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+.vm-sway { transform-origin: 50% 92%; animation: vm-sway 6.4s ease-in-out infinite; }
+@keyframes vm-drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
+.vm-drift { animation: vm-drift 5.6s ease-in-out infinite; }
+/* The boat rides the lane itself: it rests a boat's length short of its level, hull on the line,
+   and after a win it sails there from the level before, drawing the lane gold behind it. */
+.vm-boat { position: absolute; left: 0; top: 0; z-index: 3; display: block; line-height: 0; offset-rotate: 0deg; offset-anchor: 50% 82%; offset-distance: calc(100% - var(--short)); }
+.vm-boat__face { display: block; transform: scaleX(var(--to)); }
+.vm-boat .l-bob { animation-duration: 5s; }
+@keyframes vm-sail-in { from { offset-distance: 0%; } }
+@keyframes vm-turn { from { transform: scaleX(var(--from)); } }
+@keyframes vm-wake { from { stroke-dashoffset: var(--wake); } to { stroke-dashoffset: 0; } }
+.vm-boat--sailing { animation: vm-sail-in 2.1s var(--ease-drift, ease-in-out) 350ms backwards; }
+.vm-boat--sailing > .vm-boat__face { animation: vm-turn 420ms var(--ease-drift, ease-in-out) 1150ms backwards; }
+.vm-gold--sailing { animation: vm-wake 2.1s var(--ease-drift, ease-in-out) 350ms backwards; }
+/* A level is a buoy: gold once passed, the subject's light when it's open, glass while it's locked. */
+.vm-level { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; }
 .vm-node { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 9999px; }
 .vm-node[data-kind="open"], .vm-node[data-kind="boss"] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 0 0 7px color-mix(in srgb, var(--f) 15%, transparent), 0 18px 32px -16px color-mix(in srgb, var(--f) 75%, #000); }
 .vm-node[data-kind="done"] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 0 var(--l-gold-edge), 0 14px 26px -16px rgba(246, 196, 83, 0.6); }
-.vm-node[data-kind="locked"] { background-image: none; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.09), 0 10px 22px -16px rgba(0, 0, 0, 0.85); }
-.vm-node__ring { position: absolute; inset: 7px; border-radius: 9999px; border: 2px solid rgba(255, 255, 255, 0.32); pointer-events: none; }
+.vm-node[data-kind="locked"] { background-image: none; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.11), 0 10px 22px -16px rgba(0, 0, 0, 0.85); }
+.vm-node[data-kind="locked"] img { opacity: 0.42; filter: saturate(0.4); }
+.vm-node__ring { position: absolute; inset: 7%; border-radius: 9999px; border: 2px solid rgba(255, 255, 255, 0.32); pointer-events: none; }
 .vm-node[data-kind="locked"] .vm-node__ring { border-color: rgba(255, 255, 255, 0.06); }
+.vm-node__n { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 @keyframes vm-ripple { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--f) 46%, transparent); } 70%, 100% { box-shadow: 0 0 0 24px transparent; } }
 .vm-node--next::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: vm-ripple 3.4s var(--ease-tide, ease-out) infinite; }
-.vm-play { position: absolute; left: 100%; top: 50%; z-index: 3; display: inline-flex; align-items: center; gap: 7px; margin-left: 16px; translate: 0 -50%; border-radius: 9999px; padding: 10px 16px 10px 14px; font-family: var(--font-display); font-size: 17px; font-weight: 800; line-height: 1; white-space: nowrap; }
-.vm-stars { display: flex; align-items: flex-end; gap: 2px; margin-top: 7px; }
-.vm-tag { margin-top: 7px; border-radius: 9999px; padding: 4px 10px; background: rgba(255, 255, 255, 0.08); font-family: var(--font-display); font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--l-ink-2); }
-.vm-badge { position: absolute; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 9999px; font-family: var(--font-display); font-size: 14px; font-weight: 800; line-height: 1; box-shadow: 0 0 0 3px #0e1a2b; }
-.vm-badge--pick { right: -4px; top: -4px; width: 36px; height: 36px; background: var(--l-gold); color: #4a3200; }
-.vm-badge--again { bottom: -4px; right: -4px; width: 32px; height: 32px; background: #22364f; color: #edf3fa; }
-.vm-badge--skip { right: -14px; top: -12px; height: 32px; padding: 0 11px; background: var(--l-gold); color: #4a3200; }
+.vm-play { position: absolute; left: 50%; top: calc(100% - 9px); z-index: 3; display: inline-flex; align-items: center; gap: 6px; translate: -50% 0; border-radius: 9999px; padding: 9px 15px 9px 12px; font-family: var(--font-display); font-size: 16px; font-weight: 800; line-height: 1; white-space: nowrap; pointer-events: none; }
+.vm-stars { display: flex; align-items: flex-end; gap: 2px; margin-top: 6px; }
+.vm-tag { margin-top: 6px; border-radius: 9999px; padding: 4px 10px; background: rgba(10, 20, 34, 0.62); font-family: var(--font-display); font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--l-ink-2); }
+.vm-badge { position: absolute; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 9999px; font-family: var(--font-display); font-size: 14px; font-weight: 800; line-height: 1; box-shadow: 0 0 0 3px #0f2036; }
+.vm-badge--pick { right: -5px; top: -5px; width: 34px; height: 34px; background: var(--l-gold); color: #4a3200; }
+.vm-badge--again { bottom: -4px; right: -4px; width: 30px; height: 30px; background: #22364f; color: #edf3fa; }
+.vm-badge--skip { right: -16px; top: -10px; height: 30px; padding: 0 11px; background: var(--l-gold); color: #4a3200; }
+.learn-root .vm-badge--studio { left: -8px; top: -8px; width: 40px; height: 40px; box-shadow: 0 0 0 2px var(--l-violet), 0 6px 12px -6px rgba(0, 0, 0, 0.6); }
+/* Every island in order. The one that's open is paper; the ones still locked sit back. */
+.vm-strip { display: flex; flex: none; gap: 10px; margin: -8px -24px 0; overflow-x: auto; overscroll-behavior-x: contain; padding: 10px 24px 4px; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%); }
+.l-chunk.vm-stop { position: relative; display: flex; min-width: 176px; max-width: 268px; height: 68px; flex: none; align-items: center; gap: 12px; border-radius: 22px; padding: 0 18px 0 12px; text-align: left; }
+.l-chunk.vm-stop:not(.l-paper) { --f: var(--l-card-2); color: var(--l-ink); }
+.vm-stop__mark { display: grid; height: 40px; flex: none; place-items: center; }
+.vm-stop__name { display: block; overflow: hidden; font-family: var(--font-display); font-size: 17px; font-weight: 700; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.vm-stop__sub { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 14px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--l-ink-2); }
+.l-chunk.vm-stop[data-locked]:not(.l-paper) { background: rgba(255, 255, 255, 0.04); background-image: none; box-shadow: inset 0 0 0 1px var(--l-line); color: var(--l-ink-2); }
+.vm-stop[data-locked] .vm-stop__mark { opacity: 0.5; filter: saturate(0.45); }
+.l-chunk.vm-stop:has(.vm-stop__pick) { padding-right: 30px; }
+.vm-stop__pick { position: absolute; right: -4px; top: -5px; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 9999px; background: var(--l-gold); color: #4a3200; box-shadow: 0 0 0 3px #0b1626; }
 /* The card a level opens: what it is, and one way in. */
 @keyframes vm-dim { from { background-color: rgba(3, 8, 16, 0); } to { background-color: rgba(3, 8, 16, 0.55); } }
 .vm-sheet { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; padding: 22px; background: rgba(3, 8, 16, 0.55); animation: vm-dim 400ms var(--ease-tide, ease-out) both; }
-.learn-root .vm-sheet__card { display: flex; width: 100%; max-width: 780px; align-items: center; gap: 20px; border-radius: 32px; padding: 18px 20px 18px 18px; box-shadow: inset 0 0 0 1px var(--l-line-2), 0 34px 80px -24px rgba(0, 0, 0, 0.95); }
+.vm-sheet__x { position: absolute; right: 10px; top: -60px; display: grid; width: 48px; height: 48px; place-items: center; border-radius: 9999px; background: #22364f; box-shadow: inset 0 0 0 1px var(--l-line-2); color: var(--l-ink); }
+.learn-root .vm-sheet__card { position: relative; display: flex; width: 100%; max-width: 780px; align-items: center; gap: 20px; border-radius: 32px; padding: 18px 20px 18px 18px; box-shadow: inset 0 0 0 1px var(--l-line-2), 0 34px 80px -24px rgba(0, 0, 0, 0.95); }
 .vm-sheet__art { display: grid; width: 96px; height: 96px; flex: none; place-items: center; border-radius: 26px; }
 .vm-sheet__title { margin-top: 3px; overflow: hidden; font-family: var(--font-display); font-size: 30px; font-weight: 800; line-height: 1.12; letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; color: var(--l-ink); }
 .vm-sheet__sub { display: flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 17px; font-weight: 500; line-height: 1.3; color: var(--l-ink-2); }
 @media (max-width: 760px) {
   .vm { padding-inline: 14px; }
-  .l-head--sticky { margin: 0 -14px; padding-inline: 14px; }
-  .vm-isle__head { padding-inline: 16px; }
-  .vm-isle__mark { width: 64px; height: 64px; border-radius: 20px; }
-  .vm-isle__title, .vm-sheet__title { font-size: 24px; }
+  .vm-strip { margin-inline: -14px; padding-inline: 14px; }
+  .vm-isle__head { column-gap: 12px; padding: 14px 14px 0; }
+  .vm-isle__blurb { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; line-height: 1.24; white-space: normal; }
+  .vm-isle__mark { width: 58px; height: 58px; border-radius: 19px; }
+  .vm-isle__title, .vm-sheet__title { font-size: 23px; }
+  .vm-isle__side { flex-direction: column-reverse; align-items: flex-end; gap: 6px; }
+  .vm-home { margin: 0; }
+}
+@media (max-width: 520px) {
+  .vm-chip:not(.vm-chip--stars), .vm-practice > span { display: none; }
+  .learn-root .vm-sheet__card { flex-wrap: wrap; gap: 14px 16px; }
+  .vm-sheet__art { width: 76px; height: 76px; border-radius: 22px; }
+  .vm-sheet__card > .l-chunk { flex: 1 0 100%; justify-content: center; }
 }
 
 /* ── Learn home (LearnHome.tsx): the next thing, the islands, the places. It fits one screen. ── */
@@ -3836,7 +3884,7 @@ html[data-motion="still"] .slip-strip[data-new], html[data-motion="gentle"] .sli
    itself; "still" stops everything. */
 html[data-motion="gentle"] :is(.wall-sky__sun, .wall-sky__sea, .wall-sky__stars, .wall-swell, .lumen-caustics, .living-ambient *, .beacon-light, .step-float, .now-breathe, .tide-glow, .bead-halo, .boat-bob, .k-glow, .k-float, .vg *, .kid-dot--now::after, .calm-sea__wave, .calm-sea__bob, .calm-sea__flame, .calm-sea__stars, .kid-dial__glow, .bubbles__rays, .door__wave, .photo-stage__drift, .harbor__wave, .harbor__cloud, .harbor__bob, .harbor__halo, .harbor__beam, .harbor__flare, .harbor__stars > span, .harbor__shine > span, .asleep__stars, .asleep__words, .rest__words, .rail-mode) { animation: none !important; }
 /* …and in Learn: boats, pets and lights rest until they're touched (a cheer or a trick still plays). */
-html[data-motion="gentle"] .learn-root :is(.l-bob, .l-float, .l-sway, .l-pulse, .l-flame, .l-chest, .l-rays, .l-wobble, .l-twinkle, .l-cloud, .l-wave-slow, .l-wave-fast, .l-sail, .l-ring, .l-rain, .vm-node--next, .reef-rays, .reef-bubble, .reef-swim, .reef-face, .bt-bob, .bt-sail, .bt-flag, .bt-wheel, .bt-smoke, .bt-oar, .bt-water, .bt-trail, .bt-glow, .bt-foam, .sm-gull),
+html[data-motion="gentle"] .learn-root :is(.l-bob, .l-float, .l-sway, .l-pulse, .l-flame, .l-chest, .l-rays, .l-wobble, .l-twinkle, .l-cloud, .l-wave-slow, .l-wave-fast, .l-sail, .l-ring, .l-rain, .vm-node--next, .vm-sway, .vm-drift, .reef-rays, .reef-bubble, .reef-swim, .reef-face, .bt-bob, .bt-sail, .bt-flag, .bt-wheel, .bt-smoke, .bt-oar, .bt-water, .bt-trail, .bt-glow, .bt-foam, .sm-gull),
 html[data-motion="gentle"] .learn-root .vm-node--next::after,
 html[data-motion="gentle"] .learn-root .pet:not([data-mood="cheer"], [data-mood="oops"], [data-trick]) * { animation: none !important; }
 html[data-motion] :is(.harbor__rain, .harbor__snow) { display: none; }

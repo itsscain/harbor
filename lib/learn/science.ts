@@ -119,7 +119,7 @@ const FLOAT_WORLD: WorldDef = {
   emoji: "🌊",
   grade: "k",
   items: 5,
-  blurb: "Predict, drop it in, and find out!",
+  blurb: "Predict, drop it in, and find out.",
   talk: ["What was the most surprising thing that floated or sank?", "Why do you think big ships float?"],
   challenge: "Fill a bowl with water. Guess, then test: a spoon, a leaf, a crayon and a toy. Which float?",
   stages: [

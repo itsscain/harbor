@@ -1235,7 +1235,7 @@ const METHOD_WORDS: MatchBank = [
 // ═══ The voyage ════════════════════════════════════════════════════════════════════════════
 export const BIG_WORLDS: WorldDef[] = [
   // 3rd grade
-  { id: "forces", title: "Force & Motion Falls", emoji: "🎢", grade: "3", items: 7, blurb: "Pushes, pulls, gravity, friction and magnets — what makes things move, stop and turn.",
+  { id: "forces", title: "Force & Motion Falls", emoji: "🎢", grade: "3", items: 7, blurb: "Pushes, pulls, gravity, friction: why things move, stop and turn.",
     talk: ["Why can you run on a sidewalk but slip on ice?", "If friction disappeared for one day, what would be hardest to do?"],
     challenge: "Build a book ramp and roll a toy car onto tile, then carpet, then a towel. Measure how far it goes each time. Which surface has the most friction?",
     stages: [
@@ -1244,7 +1244,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Balanced or unbalanced?", "⚖️", [politeT("forces-balanced", BALANCE_Q, false, "s"), matchT("forces-words", "Match each force word to its meaning", FORCE_WORDS, false, "s")]),
       st("Magnet magic", "🧲", [politeT("forces-magnets", MAGNET_Q, false, "s"), sortT("forces-magnetic", MAGNET_SORT, false, 6, "s")], 1),
     ] },
-  { id: "weather-climate", title: "Weather & Climate Coast", emoji: "🌦️", grade: "3", items: 7, blurb: "Weather vs. climate, the tools that measure the sky, and how to stay storm smart.",
+  { id: "weather-climate", title: "Weather & Climate Coast", emoji: "🌦️", grade: "3", items: 7, blurb: "Weather and climate, the tools that measure the sky, and storm safety.",
     talk: ["How is today's weather different from our town's climate?", "Which weather tool would you most like to own, and what would you track with it?"],
     challenge: "Make a rain gauge from a clear, straight-sided jar and a ruler. Set it out in the open, away from trees and roofs, and measure after the next rain.",
     stages: [
@@ -1253,7 +1253,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Climate zones", "🌎", [politeT("weather-zones", ZONES_Q, false, "s"), matchT("weather-zones-match", "Match each climate to what it's like", ZONE_MATCH, false, "s")]),
       st("Storm smart", "⛈️", [politeT("weather-storms", STORM_Q, false, "s"), politeT("weather-forecast", FORECAST_Q, false, "s")]),
     ] },
-  { id: "adaptations", title: "Adaptation Atoll", emoji: "🦎", grade: "3", items: 7, blurb: "Camouflage, mimicry, migration and hibernation — how living things survive.",
+  { id: "adaptations", title: "Adaptation Atoll", emoji: "🦎", grade: "3", items: 7, blurb: "Camouflage, mimicry, migration, hibernation: how living things survive.",
     talk: ["If you could have one animal adaptation, which would you pick — and why?", "What's something you were born with, and something you had to learn?"],
     challenge: "Cut paper strips in five colors and scatter them on the grass or a rug. Give a grown-up 30 seconds to find them. Which colors were hardest to spot — and why?",
     stages: [
@@ -1262,7 +1262,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Winter plans", "❄️", [politeT("adapt-migrate-hibernate", MIGRATE_Q, false, "s"), sortManyT("adapt-winter", WINTER_SORT, false, 2, "s")]),
       st("Born with it or learned?", "🧬", [politeT("adapt-traits", TRAIT_Q, false, "s"), sortT("adapt-inherited-learned", TRAIT_SORT, false, 6, "s")], 1),
     ] },
-  { id: "fossils", title: "Fossil Fjord", emoji: "🦴", grade: "3", items: 7, blurb: "Bones turned to stone, footprints in rock, and the true story of the dinosaurs.",
+  { id: "fossils", title: "Fossil Fjord", emoji: "🦴", grade: "3", items: 7, blurb: "Bones turned to stone, footprints in rock, and the story of dinosaurs.",
     talk: ["If scientists found your footprints a million years from now, what could they figure out about you?", "Why do you think birds survived when the other dinosaurs didn't?"],
     challenge: "Press a shell, a leaf or a toy's foot into play dough to make a “mold fossil.” Trade with a grown-up — can you each guess what made the other's print?",
     stages: [
@@ -1271,7 +1271,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Paleontologists at work", "⛏️", [politeT("fossils-dig", DIG_Q, false, "s"), orderT("fossils-dig-steps", "Put the steps of a fossil dig in order", DIG_STEPS, false, "s"), sortT("fossils-body-trace", FOSSIL_KIND_SORT, false, 6, "s")], 1),
       st("Extinction & true facts", "🦖", [politeT("fossils-extinction", EXTINCT_Q, false, "s"), sortT("fossils-dino-myths", DINO_TRUTH, false, 6, "s")]),
     ] },
-  { id: "simple-machines", title: "Simple Machine Shipyard", emoji: "⚙️", grade: "3", items: 7, blurb: "Levers, pulleys, ramps and screws — clever ways to make work easier.",
+  { id: "simple-machines", title: "Simple Machine Shipyard", emoji: "⚙️", grade: "3", items: 7, blurb: "Levers, pulleys, ramps and screws: clever ways to make work easier.",
     talk: ["What simple machines did you use today without noticing?", "How do you think people long ago moved giant stones with only ramps and levers?"],
     challenge: "Make a lever: lay a ruler across a pencil and put a small toy on one end. Press the other end, then slide the pencil closer to the toy. When is lifting easiest?",
     stages: [
@@ -1281,7 +1281,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Compound machines", "🚲", [politeT("machines-compound", COMPOUND_Q, false, "s"), matchT("machines-examples", "Match each simple machine to an example", MACHINE_MATCH, false, "s")], 1),
     ] },
   // 4th grade
-  { id: "energy", title: "Energy Estuary", emoji: "⚡", grade: "4", items: 7, blurb: "Light, heat, sound, motion and more — energy never disappears, it changes form.",
+  { id: "energy", title: "Energy Estuary", emoji: "⚡", grade: "4", items: 7, blurb: "Light, heat, sound, motion. Energy never disappears, it changes form.",
     talk: ["Where did the energy in your breakfast come from before it was food?", "If our town used only renewable energy, which kind would work best here — and why?"],
     challenge: "Drop a ball from knee height, waist height and shoulder height. Which bounce is highest? Talk about where the ball's energy came from — and where it went.",
     stages: [
@@ -1290,7 +1290,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Stored or moving?", "🎢", [politeT("energy-kinetic-potential", KP_Q, false, "s"), sortT("energy-kp-sort", KP_SORT, false, 6, "s")]),
       st("Renewable or not?", "♻️", [politeT("energy-resources", RESOURCE_Q, false, "s"), sortT("energy-renewable", RENEW_SORT, false, 6, "s")]),
     ] },
-  { id: "circuits", title: "Circuit Cove", emoji: "💡", grade: "4", items: 7, blurb: "Batteries, bulbs and switches — close the loop and the light comes on.",
+  { id: "circuits", title: "Circuit Cove", emoji: "💡", grade: "4", items: 7, blurb: "Batteries, bulbs and switches. Close the loop and the light comes on.",
     talk: ["What would a day without electricity be like?", "Why do you think the lights in our home are wired so one can be off while others stay on?"],
     challenge: "Go on a conductor hunt with a grown-up: look at an unplugged lamp cord, a plug and a tool handle. Which parts are metal conductors, and which are plastic or rubber insulators — and why?",
     stages: [
@@ -1299,7 +1299,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Series or parallel?", "🔀", [politeT("circuits-series-parallel", SERIES_Q, false, "s"), matchT("circuits-parts", "Match each circuit part to its job", PARTS_MATCH, false, "s")]),
       st("Electric safety", "⚠️", [politeT("circuits-safety", SAFETY_Q, false, "s"), sortT("circuits-safe-sort", SAFE_SORT, false, 6, "s")], 1),
     ] },
-  { id: "earth-changes", title: "Shifting Earth Shoals", emoji: "🌋", grade: "4", items: 7, blurb: "Weathering breaks it, erosion moves it, volcanoes build it — Earth keeps changing.",
+  { id: "earth-changes", title: "Shifting Earth Shoals", emoji: "🌋", grade: "4", items: 7, blurb: "Weathering breaks it, erosion moves it, volcanoes build it.",
     talk: ["What changes have you noticed outside — a washed-out path, a cracked sidewalk, a new pile of sand?", "Would you rather live near a volcano, an earthquake fault or a crumbling sea cliff? How would you stay safe?"],
     challenge: "Build two small hills of dirt or sand in pans, and press grass or leaves into one. Sprinkle both with a watering can like rain. Which hill erodes less — and why?",
     stages: [
@@ -1308,7 +1308,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Earth's layers", "🌍", [politeT("earth-layers", LAYER_Q, false, "s"), orderT("earth-layers-order", "Put Earth's layers in order, from the surface to the center", LAYERS, false, "s"), matchT("earth-layers-match", "Match each part of Earth to what it's like", LAYER_MATCH, false, "s")]),
       st("Living on a changing Earth", "🏗️", [politeT("earth-hazards", SOLUTION_Q, false, "s"), sortManyT("earth-wed-sort", WED_SORT, false, 2, "s")], 1),
     ] },
-  { id: "rocks-minerals", title: "Rock Cycle Reef", emoji: "🪨", grade: "4", items: 7, blurb: "Igneous, sedimentary and metamorphic rock — and the minerals inside them.",
+  { id: "rocks-minerals", title: "Rock Cycle Reef", emoji: "🪨", grade: "4", items: 7, blurb: "Igneous, sedimentary and metamorphic rock, and the minerals inside.",
     talk: ["If a rock could tell its life story, what might have happened to it?", "Diamond and pencil graphite are both pure carbon. Why do you think they're so different?"],
     challenge: "Collect five rocks outside. Sort them by color, layers, sparkle and feel. Then scratch-test them: can your fingernail, a coin or a steel spoon scratch each one?",
     stages: [
@@ -1317,7 +1317,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Mineral detectives", "🔎", [politeT("rocks-minerals", MINERAL_Q, false, "s"), matchT("rocks-mineral-tests", "Match each mineral clue to what it tells you", TEST_MATCH, false, "s")]),
       st("The Mohs scale", "💎", [politeT("rocks-mohs", MOHS_Q, false, "s"), orderT("rocks-mohs-order", "Order these from softest to hardest", MOHS_STEPS, false, "s")], 1),
     ] },
-  { id: "body-systems", title: "Body Systems Bay", emoji: "🫀", grade: "4", items: 7, blurb: "Bones, muscles, heart, lungs, gut and brain — the teams that keep you going.",
+  { id: "body-systems", title: "Body Systems Bay", emoji: "🫀", grade: "4", items: 7, blurb: "Bones, muscles, heart, lungs, gut and brain: the teams that run you.",
     talk: ["Which body system do you think works hardest — and why?", "What's one healthy habit our family could start this week, and which system would it help?"],
     challenge: "Count your heartbeats for 15 seconds (two fingers on your wrist), then do 30 jumping jacks and count again. What changed — and which two systems teamed up?",
     stages: [
@@ -1327,7 +1327,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Healthy habits", "🏃", [politeT("body-habits", HABIT_Q, false, "s"), sortManyT("body-habit-sort", HABIT_SORT, false, 2, "s")], 1),
     ] },
   // 5th grade
-  { id: "solar-system", title: "Solar System Sea", emoji: "🪐", grade: "5", items: 7, blurb: "Eight planets, one medium-sized star, and the gravity that holds it all together.",
+  { id: "solar-system", title: "Solar System Sea", emoji: "🪐", grade: "5", items: 7, blurb: "Eight planets, one star, and the gravity that holds it all together.",
     talk: ["If you could visit one planet in a super-safe spaceship, which would you pick — and what would you pack?", "Why do you think people believed for so long that the Sun moved around Earth?"],
     challenge: "Tonight, sketch the Moon's shape. Look again in three or four nights. Is it waxing or waning? (No Moon? It may be new — or up in the daytime sky!)",
     stages: [
@@ -1336,7 +1336,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("The Sun & gravity", "☀️", [politeT("space-sun-gravity", SUN_Q, false, "s"), sortManyT("space-objects", OBJECT_SORT, false, 2, "s")]),
       st("Days, years & Moon phases", "🌙", [politeT("space-motion", MOTION_Q, false, "s"), orderT("space-moon-waxing", "Order the Moon's phases from new moon to full moon", WAXING, false, "s"), orderT("space-moon-waning", "Order the Moon's phases from full moon back to new moon", WANING, false, "s")]),
     ] },
-  { id: "ecosystems", title: "Ecosystem Expanse", emoji: "🦊", grade: "5", items: 7, blurb: "Food webs, energy from the Sun, and how one change ripples through an ecosystem.",
+  { id: "ecosystems", title: "Ecosystem Expanse", emoji: "🦊", grade: "5", items: 7, blurb: "Food webs, energy from the Sun, and how one change ripples through.",
     talk: ["Pick something you ate today. Can you trace its energy all the way back to the Sun?", "If you could protect one ecosystem on Earth, which would you choose — and why?"],
     challenge: "Go on a backyard or park safari with a grown-up. Find a producer, a consumer and a decomposer (peek under a log or a leaf pile!). Can you link them into a food chain?",
     stages: [
@@ -1345,7 +1345,7 @@ export const BIG_WORLDS: WorldDef[] = [
       st("Follow the energy", "☀️", [politeT("eco-energy", ENERGY_Q, false, "s"), matchT("eco-terms", "Match each word to its meaning", ECO_TERMS, false, "s")]),
       st("Ripples & choices", "🌎", [politeT("eco-change", CHANGE_Q, false, "s"), sortT("eco-help-harm", HELP_SORT, false, 6, "s"), politeT("eco-conservation", CONSERVE_Q, false, "s")]),
     ] },
-  { id: "matter-changes", title: "Matter Mix Marina", emoji: "🧪", grade: "5", items: 7, blurb: "Melt it, mix it, burn it, measure it — and test ideas like a real scientist.",
+  { id: "matter-changes", title: "Matter Mix Marina", emoji: "🧪", grade: "5", items: 7, blurb: "Melt it, mix it, measure it, and test ideas like a real scientist.",
     talk: ["What physical change and what chemical change did you see in the kitchen this week?", "Why do you think scientists change only one thing at a time in an experiment?"],
     challenge: "Fair test! Stir a spoonful of sugar into a cup of warm water and another into a cup of cold water — same cups, same amount, same stirring. Which dissolves first?",
     stages: [

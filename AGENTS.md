@@ -324,7 +324,9 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   After adding Shipyard items, block words or SAY lines, regenerate the voice too (`allClips` in
   script.ts records every catalog name, the boat-name words and the block words).
   Preview: `/dev/learn` (`?lesson=<id>&grade=k` jumps into a level; add `&only=<activity kind>`
-  for just that level's activities of one kind, e.g. `?lesson=code.factory.1&only=factory`).
+  for just that level's activities of one kind, e.g. `?lesson=code.factory.1&only=factory`;
+  `&far=N` = the first N levels of every course are passed; `?lesson=map:<subject>` opens a subject's map,
+  `map:<subject>:<lesson id>` as it opens right after that level, with the boat sailing on).
 - **How Learn looks (2026-12 rework)** — ONE design system, written at the top of the Learn block in
   globals.css ("Harbor Learn — one design system"). Three materials and nothing else: **water** (the
   page, `--l-bg`; a subject lends it one hue as light, `--l-hue`), **glass** (`.l-panel`, `--l-card*`:
@@ -342,7 +344,16 @@ picture key has a drawing; no emoji written into the interface). New drawings go
   home is `.l-page` and starts with `LearnHead`; tabs are `.l-tabs` + `.l-tab`, part pickers `.l-part` —
   the one you're on is paper, the rest glass. Dialogs are `.l-dialog` + a glass `.l-dialog__card`.
   Home = `LearnHome` (the next mission, the captain's card, an island per subject, a dock) and fits one
-  screen. **Collections** (Treasures, the Fish Book): what you have is lit, what's still to find is a quiet
+  screen. **A subject's map is ONE island at a time, and it fits the screen too** (`VoyageMap.tsx`, `.vm*`):
+  a sea chart with its levels as buoys on a lane that sails around the land, the child's boat on the lane
+  short of its next level (a CSS motion path; after a win it sails there and the lane turns gold behind it),
+  and underneath the whole voyage as a strip of islands, any of which opens (a locked one to look at).
+  Where everything sits is pure and the same every time: `lib/learn/chart.ts` (`chartFor` = rows, lane,
+  sizes; `sceneFor` = the land and what swims or flies, never on a level, its stars or the lane; check-learn
+  runs `chartProblems` for every island at seven wall sizes). How an island looks is its `THEMES` entry
+  (lib/learn/meta.ts): the light in the water, three ground colors, and drawings by where they belong
+  (`tall`, `low`, `water`, `air`). An island's `blurb` is one plain line of 76 characters at most (it's the
+  chart's third line). **Collections** (Treasures, the Fish Book): what you have is lit, what's still to find is a quiet
   well with its outline, and it says "Still to find", never "???".
   **Can't use it yet = it SITS BACK**: quiet glass, never a see-through grey slab. One rule in globals.css
   covers a disabled `Chunk` with any `opacity-*` class, an answer out of play (`data-out`, set by

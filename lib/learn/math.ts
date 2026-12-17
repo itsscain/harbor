@@ -779,12 +779,12 @@ const WORLDS: WorldDef[] = [
     { title: "Adding to 5", emoji: "➕", topics: [addFact(5)], levels: 2 },
     { title: "Adding to 10", emoji: "🧮", topics: [addPics(10), addFact(10)], levels: 2 },
   ] },
-  { id: "sub5", title: "Take-Away Tide", emoji: "➖", grade: "k", blurb: "Some swim away — how many are left?", stages: [
+  { id: "sub5", title: "Take-Away Tide", emoji: "➖", grade: "k", blurb: "Some swim away. How many are left?", stages: [
     { title: "Take away to 5", emoji: "🍪", topics: [subFact(5)], levels: 2 },
     { title: "Take away to 10", emoji: "🐟", topics: [subFact(10)], levels: 2 },
     { title: "Plus or minus", emoji: "🔀", topics: [addFact(10), subFact(10)], levels: 2 },
   ] },
-  { id: "make10", title: "Make-Ten Marina", emoji: "🧩", grade: "k", blurb: "Pairs that make 10 — the secret to fast math.", stages: [
+  { id: "make10", title: "Make-Ten Marina", emoji: "🧩", grade: "k", blurb: "Pairs that make 10, the secret to fast math.", stages: [
     { title: "Make 10", emoji: "🔟", topics: [make10], levels: 3 },
     { title: "Ten friends", emoji: "🤝", topics: [make10, addFact(10)], levels: 2 },
   ] },
@@ -793,12 +793,12 @@ const WORLDS: WorldDef[] = [
     { title: "Count by tens", emoji: "🔟", topics: [countBy], levels: 2 },
     { title: "What comes next?", emoji: "➡️", topics: [after100], levels: 2 },
   ] },
-  { id: "measure", title: "Measure Mountain", emoji: "📐", grade: "k", blurb: "Longer, shorter — and solid shapes.", stages: [
+  { id: "measure", title: "Measure Mountain", emoji: "📐", grade: "k", blurb: "Longer, shorter, and solid shapes.", stages: [
     { title: "Longer or shorter", emoji: "🐍", topics: [length], levels: 2 },
     { title: "Solid shapes", emoji: "🧊", topics: [shapes(["cube", "sphere", "cone", "cylinder"])], levels: 2 },
   ] },
   // 1st grade
-  { id: "facts20", title: "Fact Falls", emoji: "⚡", grade: "1", blurb: "Addition facts to 20 — doubles and making ten.", stages: [
+  { id: "facts20", title: "Fact Falls", emoji: "⚡", grade: "1", blurb: "Addition facts to 20: doubles and making ten.", stages: [
     { title: "Facts to 10", emoji: "➕", topics: [addFact(10, true)], levels: 2 },
     { title: "Make ten to add", emoji: "🔟", topics: [addFact(20)], levels: 2 },
     { title: "Facts to 20", emoji: "⚡", topics: [addFact(20, true)], levels: 2 },
@@ -808,7 +808,7 @@ const WORLDS: WorldDef[] = [
     { title: "Missing numbers", emoji: "❓", topics: [missingAddend], levels: 2 },
     { title: "Fact families", emoji: "👨‍👩‍👧", topics: [addFact(20, true), subFact(20, true)], levels: 2 },
   ] },
-  { id: "place10", title: "Tens-and-Ones Town", emoji: "🧱", grade: "1", blurb: "Tens and ones — what numbers are made of.", stages: [
+  { id: "place10", title: "Tens-and-Ones Town", emoji: "🧱", grade: "1", blurb: "Tens and ones: what numbers are made of.", stages: [
     { title: "Read the blocks", emoji: "🧱", topics: [placeRead(false)], levels: 2 },
     { title: "Build it", emoji: "🏗️", topics: [placeBuild], levels: 2 },
     { title: "Tens or ones?", emoji: "🔟", topics: [tensQ, placeRead(false)], levels: 2 },
@@ -822,7 +822,7 @@ const WORLDS: WorldDef[] = [
     { title: "Half past", emoji: "🕧", topics: [clock("half")], levels: 2 },
     { title: "Coins", emoji: "🪙", topics: [money], levels: 2 },
   ] },
-  { id: "fractions1", title: "Pizza Pier", emoji: "🍕", grade: "1", blurb: "Halves, fourths — and shapes' sides.", stages: [
+  { id: "fractions1", title: "Pizza Pier", emoji: "🍕", grade: "1", blurb: "Halves, fourths, and the sides of shapes.", stages: [
     { title: "Halves and fourths", emoji: "🍕", topics: [fracBasic], levels: 2 },
     { title: "Sides and corners", emoji: "🔷", topics: [sides], levels: 2 },
   ] },

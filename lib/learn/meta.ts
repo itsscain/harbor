@@ -37,21 +37,24 @@ export type { Slot, ShopItem, BoatLook, BoatModel, DeckSpot } from "./boats";
 // (Learn levels are numbers. They used to carry sailor titles ("Deckhand", "Navigator"…), which
 // are the wall's ranks now: lib/voyage.ts. One ladder of names, not two.)
 
-// ── World themes (map + lesson scenery) ──────────────────────────────────────────────────────
-export type Theme = { name: string; sky: [string, string]; sea: [string, string]; path: string; deco: string[]; dusk?: [string, string] };
+// ── The islands' looks (the sea chart) ───────────────────────────────────────────────────────
+/** One kind of island: the light on its water, its ground (surface, shoreline, the edge below), and
+ *  what's there. `tall` and `low` stand on the ground, `water` swims around it, `air` hangs over
+ *  it. Every picture is one of Harbor's drawings; where they go is worked out in ./chart.ts. */
+export type Theme = { name: string; sea: string; ground: [string, string, string]; tall: [string, string]; low: [string, string]; water?: string[]; air?: string[] };
 export const THEMES: Record<ThemeId, Theme> = {
-  shallows: { name: "Starfish Shallows", sky: ["#9be7ff", "#5fd0f3"], sea: ["#36c6e6", "#1aa6d6"], path: "#fff7d6", deco: ["🏝️", "⭐", "🐚", "🌴", "🦀"] },
-  coral: { name: "Coral Kingdom", sky: ["#ffd3e8", "#ff9fc8"], sea: ["#ff7fb0", "#d94f93"], path: "#fff1f8", deco: ["🌺", "🐠", "🐡", "🐚", "🦐"] },
-  kelp: { name: "Kelp Forest", sky: ["#c9f7d8", "#7fe0a5"], sea: ["#2fbf7f", "#14935b"], path: "#effff4", deco: ["🌿", "🐢", "🐟", "🦦", "🍀"] },
-  pirate: { name: "Pirate Cove", sky: ["#ffe2a8", "#ffbf5e"], sea: ["#d99a3a", "#a86b1e"], path: "#fff4dc", deco: ["🏴‍☠️", "💰", "🗺️", "⚓", "🦜"] },
-  ice: { name: "Frosty Fjords", sky: ["#eaf7ff", "#bfe6ff"], sea: ["#8fd0f5", "#4fa9df"], path: "#ffffff", deco: ["🧊", "🐧", "❄️", "🦭", "⛄"] },
-  volcano: { name: "Volcano Isle", sky: ["#ffd0b0", "#ff9b6a"], sea: ["#ff6d4a", "#c9412a"], path: "#fff0e6", deco: ["🌋", "🔥", "🦖", "🪨", "💎"] },
-  jungle: { name: "Jungle River", sky: ["#e2ffb8", "#aee86a"], sea: ["#6cc23f", "#43941f"], path: "#f7ffe8", deco: ["🌴", "🐒", "🦜", "🐸", "🍌"] },
-  night: { name: "Moonlit Bay", sky: ["#5a5fd6", "#2e2f8f"], sea: ["#3a3fb8", "#1f2275"], path: "#e8e9ff", deco: ["🌙", "⭐", "🦉", "✨", "🌌"] },
-  storm: { name: "Thunder Straits", sky: ["#c7d3e3", "#8ea3bd"], sea: ["#6684a6", "#3f5b7e"], path: "#f2f6fb", deco: ["⛈️", "⚡", "🌊", "🐋", "🦈"] },
-  sky: { name: "Sky Harbor", sky: ["#e6f3ff", "#b6dcff"], sea: ["#9fc8ff", "#6aa7f2"], path: "#ffffff", deco: ["☁️", "🎈", "🪁", "🌈", "🦅"] },
-  deep: { name: "Kraken Deep", sky: ["#2a4c8c", "#122a5c"], sea: ["#0f3a7a", "#071d47"], path: "#dfe9ff", deco: ["🐙", "🦑", "🐡", "💧", "🧜"] },
-  candy: { name: "Candy Cay", sky: ["#fff0ff", "#ffd0f6"], sea: ["#d9a8ff", "#b07bff"], path: "#ffffff", deco: ["🍭", "🍬", "🧁", "🍩", "🍓"] },
+  shallows: { name: "Starfish Shallows", sea: "#36c6e6", ground: ["#a08a5e", "#d6bf8a", "#5f5136"], tall: ["🌴", "🛖"], low: ["🦀", "🐚"], water: ["🐬", "🐠"] },
+  coral: { name: "Coral Kingdom", sea: "#ff7fb0", ground: ["#93566f", "#cf8ba6", "#573143"], tall: ["🌺", "🦪"], low: ["🐚", "🌸"], water: ["🐠", "🐡"] },
+  kelp: { name: "Kelp Forest", sea: "#2fbf7f", ground: ["#35715a", "#69ab8a", "#1c4536"], tall: ["🌳", "🪵"], low: ["🍄", "🌿"], water: ["🐢", "🦦"] },
+  pirate: { name: "Pirate Cove", sea: "#d99a3a", ground: ["#8a6f41", "#c5a668", "#513f22"], tall: ["🏴‍☠️", "🌴"], low: ["💰", "🦜"], water: ["🦈", "⚓"] },
+  ice: { name: "Frosty Fjords", sea: "#8fd0f5", ground: ["#8fb6cf", "#d7ecf8", "#527489"], tall: ["🏔️", "⛄"], low: ["🐧", "🧊"], water: ["🦭"], air: ["❄️"] },
+  volcano: { name: "Volcano Isle", sea: "#ff6d4a", ground: ["#6d4642", "#a87066", "#3d2523"], tall: ["🌋", "🦕"], low: ["🦖", "🪨"], air: ["💎"] },
+  jungle: { name: "Jungle River", sea: "#6cc23f", ground: ["#4b7c41", "#86b569", "#2a4a25"], tall: ["🌳", "🌴"], low: ["🐸", "🦩"], water: ["🦢"], air: ["🦜"] },
+  night: { name: "Moonlit Bay", sea: "#6a70f0", ground: ["#464c8a", "#7b82c6", "#282c58"], tall: ["⛺", "🌲"], low: ["🦉", "🔭"], air: ["🌙", "⭐"] },
+  storm: { name: "Thunder Straits", sea: "#6684a6", ground: ["#55697f", "#8ba0b8", "#303d4c"], tall: ["🗼", "🪨"], low: ["⚓", "🪵"], water: ["🐋"], air: ["⛈️", "⚡"] },
+  sky: { name: "Sky Harbor", sea: "#9fc8ff", ground: ["#9bb9d8", "#e2eefb", "#5f7c9c"], tall: ["🏰", "🌈"], low: ["🎈", "🕊️"], air: ["🪁", "🦅"] },
+  deep: { name: "Kraken Deep", sea: "#3c78d8", ground: ["#2d5189", "#5c8bcb", "#182f54"], tall: ["🦪", "🪨"], low: ["🐚", "💎"], water: ["🐙", "🦑"] },
+  candy: { name: "Candy Cay", sea: "#d9a8ff", ground: ["#8c62a5", "#c79bdd", "#553766"], tall: ["🍭", "🧁"], low: ["🍬", "🍓"], water: ["🍩"] },
 };
 export const THEME_ORDER: ThemeId[] = ["shallows", "coral", "kelp", "pirate", "ice", "jungle", "volcano", "night", "sky", "storm", "candy", "deep"];
 export const themeFor = (worldIndex: number): ThemeId => THEME_ORDER[worldIndex % THEME_ORDER.length];

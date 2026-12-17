@@ -460,7 +460,7 @@ const letterWorld = (i: number, id: string, title: string, emoji: string, grade:
     title,
     emoji,
     grade,
-    blurb: `Meet ${set.map((l) => SOUNDS[l].graph).join(", ")} — hear each sound, trace it, find it.`,
+    blurb: `Meet ${set.map((l) => SOUNDS[l].graph).join(", ")}: hear each sound, trace it, find it.`,
     stages: [
       ...set.map((l, j) => ({ title: `The ${SOUNDS[l].graph} sound`, emoji: SOUNDS[l].pics[0].emoji, topics: [findT([...before, ...set.slice(0, j + 1)])], levels: 1, fixed: letterLesson(l, [...before, ...set.slice(0, j)]) })),
       { title: "Sound check", emoji: "🎯", topics: [findT(set), firstT(set)], levels: 1 },
@@ -514,7 +514,7 @@ const WORLDS: WorldDef[] = [
     { title: "Memory match", emoji: "🃏", topics: [memoryT(B.DOLCH.prePrimer.slice(20), "pp2"), readWordT(B.DOLCH.prePrimer.slice(20), "pp2", "sight")], levels: 2 },
     { title: "Primer words", emoji: "📗", topics: [popT(B.DOLCH.primer.slice(0, 26), "pr1"), readWordT(B.DOLCH.primer.slice(0, 26), "pr1", "sight")], levels: 2 },
   ] },
-  { id: "sent1", title: "Sentence Sea", emoji: "📗", grade: "k", blurb: "Read whole sentences — then show you got it.", stages: [
+  { id: "sent1", title: "Sentence Sea", emoji: "📗", grade: "k", blurb: "Read whole sentences, then show you got it.", stages: [
     { title: "First sentences", emoji: "📗", topics: [sightFillT], levels: 4, fixed: (_r, li) => sentenceLesson(li * 3)(), titles: ["My first sentences", "Read and find", "Sentence star", "Sentence captain"] },
     { title: "Fill it in", emoji: "✏️", topics: [sightFillT], levels: 1 },
   ] },
@@ -543,7 +543,7 @@ const WORLDS: WorldDef[] = [
     { title: "ai and ay", emoji: "🌧️", topics: [buildT([...B.VOWEL_TEAMS.ai, ...B.VOWEL_TEAMS.ay], "aiay"), sortT(B.VOWEL_TEAMS, ["ai", "ay"])], levels: 2 },
     { title: "oa and ow", emoji: "⛵", topics: [buildT([...B.VOWEL_TEAMS.oa, ...B.VOWEL_TEAMS.ow], "oaow"), missingPatternT(B.VOWEL_TEAMS, ["oa", "ai", "ee"])], levels: 2 },
   ] },
-  { id: "teams2", title: "Sound Swirl", emoji: "🌙", grade: "1", blurb: "oo, ou, ow, oi, oy — the tricky teams.", stages: [
+  { id: "teams2", title: "Sound Swirl", emoji: "🌙", grade: "1", blurb: "oo, ou, ow, oi, oy: the tricky teams.", stages: [
     { title: "oo", emoji: "🌙", topics: [buildT(B.VOWEL_TEAMS.oo, "oo"), blendT(B.VOWEL_TEAMS.oo, "oo")], levels: 2 },
     { title: "ou and ow", emoji: "🐮", topics: [buildT([...B.VOWEL_TEAMS.ou, ...B.VOWEL_TEAMS.ow2], "ouow"), sortT(B.VOWEL_TEAMS, ["ou", "ow2"], (k) => (k === "ow2" ? "ow" : k))], levels: 2 },
     { title: "oi and oy", emoji: "🪙", topics: [buildT([...B.VOWEL_TEAMS.oi, ...B.VOWEL_TEAMS.oy], "oioy"), picWordT([...B.VOWEL_TEAMS.oi, ...B.VOWEL_TEAMS.oy], "oioy")], levels: 2 },
@@ -600,7 +600,7 @@ const WORLDS: WorldDef[] = [
     { title: "Context clues", emoji: "🔍", topics: [contextT], levels: 2 },
     { title: "Fact or opinion", emoji: "💭", topics: [factOpinionT], levels: 2 },
   ] },
-  { id: "stories3", title: "Lighthouse Library", emoji: "🗼", grade: "3", blurb: "Longer passages — main idea, cause and effect, inference.", stages: [passageStage("3")] },
+  { id: "stories3", title: "Lighthouse Library", emoji: "🗼", grade: "3", blurb: "Longer passages: main idea, cause and effect, inference.", stages: [passageStage("3")] },
   // 4th grade
   { id: "roots", title: "Root Rapids", emoji: "🌱", grade: "4", blurb: "Greek and Latin roots unlock big words.", stages: [
     { title: "Word roots", emoji: "🌱", topics: [rootT], levels: 4 },
@@ -613,10 +613,10 @@ const WORLDS: WorldDef[] = [
     { title: "Write it right", emoji: "✍️", topics: [grammarT], levels: 2 },
     { title: "Adverbs", emoji: "🏃", topics: [adverbT, posSortT(["adjective", "adverb"])], levels: 2 },
   ] },
-  { id: "stories4", title: "Explorer's Archive", emoji: "🧭", grade: "4", blurb: "Nonfiction and fiction — evidence, inference and theme.", stages: [passageStage("4"), { title: "Word meaning", emoji: "🔍", topics: [contextT, rootT], levels: 1 }] },
+  { id: "stories4", title: "Explorer's Archive", emoji: "🧭", grade: "4", blurb: "Nonfiction and fiction: evidence, inference and theme.", stages: [passageStage("4"), { title: "Word meaning", emoji: "🔍", topics: [contextT, rootT], levels: 1 }] },
   // 5th grade
   { id: "stories5", title: "Captain's Library", emoji: "📚", grade: "5", blurb: "Challenging passages and big ideas.", stages: [passageStage("5")] },
-  { id: "wordwizard", title: "Word Wizard Waters", emoji: "🧙", grade: "5", blurb: "Roots, figurative language and context — all mixed.", stages: [
+  { id: "wordwizard", title: "Word Wizard Waters", emoji: "🧙", grade: "5", blurb: "Roots, figurative language and context, all mixed.", stages: [
     { title: "Word wizardry", emoji: "🧙", topics: [rootT, idiomT, contextT, figurativeT], levels: 3 },
   ] },
 ];

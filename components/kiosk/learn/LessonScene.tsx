@@ -83,9 +83,10 @@ function Waves({ className, color }: { className?: string; color: string }) {
 export function SeaLane({ done, total, boss, look, reduced, hot, petReact }: { done: number; total: number; boss?: boolean; look: BoatLook; reduced?: boolean; hot?: boolean; petReact?: PetReact }) {
   const p = total ? Math.min(1, done / total) : 0;
   const n = Math.min(total, 14);
-  // The boat (86px) sails from the lane's start to just short of the island, never over the buttons
-  // beside the lane; the gold fill and the buoys follow the boat's middle.
-  const along = (f: number) => `calc(43px + ${f} * (100% - 126px))`;
+  // The boat (76px: the tallest one's flag still clears the top of the screen) sails from the lane's
+  // start to just short of the island, never over the buttons beside the lane; the gold fill and the
+  // buoys follow the boat's middle.
+  const along = (f: number) => `calc(38px + ${f} * (100% - 116px))`;
   return (
     <div className="relative h-[84px] flex-1">
       {/* The lane (the boat floats on it by its waterline): the water sailed so far is gold. */}
@@ -98,12 +99,12 @@ export function SeaLane({ done, total, boss, look, reduced, hot, petReact }: { d
         return <span key={k} className="sea-lane__buoy" data-passed={p >= at || undefined} style={{ left: along(at) }} />;
       })}
       {/* The island (or the Kraken) at the end. */}
-      <span className={cn("absolute bottom-[calc(34%-16px)] right-0 translate-x-[10%]", !reduced && "l-bob")} style={{ filter: "drop-shadow(0 6px 8px rgba(0,0,0,0.4))" }}>
+      <span className={cn("absolute bottom-[4px] right-0 translate-x-[10%]", !reduced && "l-bob")} style={{ filter: "drop-shadow(0 6px 8px rgba(0,0,0,0.4))" }}>
         <Glyph e={boss ? "🐙" : "🏝️"} size={64} />
       </span>
       {/* The boat. */}
-      <span className="absolute bottom-[calc(34%-17px)] transition-[left] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ left: `calc(${p} * (100% - 126px))` }}>
-        <SideBoat look={look} size={86} bob={!reduced} petReact={petReact} still={reduced} showTrail={hot} />
+      <span className="absolute bottom-[4px] transition-[left] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ left: `calc(${p} * (100% - 116px))` }}>
+        <SideBoat look={look} size={76} bob={!reduced} petReact={petReact} still={reduced} showTrail={hot} />
         {/* A splash each time it surges ahead. */}
         {done > 0 && !reduced && (
           <svg key={done} viewBox="0 0 60 30" className="l-splash pointer-events-none absolute -left-3 bottom-[10%] w-16" aria-hidden>

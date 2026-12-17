@@ -688,7 +688,7 @@ const BEAT_LAB_PRO: WorldDef = {
   emoji: "🎛️",
   grade: "6",
   theme: "night",
-  blurb: "Program drums like a producer: 16 steps, the backbeat, genre grooves, swing and ghost notes.",
+  blurb: "Program drums like a producer: the backbeat, genre grooves, swing.",
   talk: ["Which genre's drum beat is your favorite: rock, hip hop, house, trap or funk?", "Can you beatbox a boom-bap beat? Kick (“b”), snare (“k”), hi-hat (“ts”)."],
   challenge: "Play a favorite song and drum along: kick on your leg, snare on the table. Where does the snare land?",
   stages: [
@@ -827,7 +827,7 @@ const BASS_CLEF_BAY: WorldDef = {
   emoji: "🐋",
   grade: "6",
   theme: "deep",
-  blurb: "Read the low notes: the F clef, octave numbers, middle C and the grand staff.",
+  blurb: "Read the low notes: the F clef, middle C and the grand staff.",
   talk: ["Which instruments in a band or orchestra read bass clef?", "“Good Boys Do Fine Always”: can you invent your own sentence for G B D F A?"],
   challenge: "Find the bass line in a song you like and hum only the bass. Does it follow the kick drum?",
   stages: [
@@ -1063,7 +1063,7 @@ const SOUND_SCIENCE: WorldDef = {
   emoji: "🔊",
   grade: "6",
   theme: "storm",
-  blurb: "The physics of sound: frequency, amplitude, octaves, wavelength, harmonics and how ears hear.",
+  blurb: "The physics of sound: frequency, amplitude, octaves and harmonics.",
   talk: ["Why can't sound travel through space?", "If thunder comes 9 seconds after the lightning, how far away is the storm? (About 3 km.)"],
   challenge: "Next storm, count the seconds between lightning and thunder. Divide by 3 to get kilometers.",
   stages: [
@@ -1924,7 +1924,7 @@ const PRODUCER_101: WorldDef = {
   emoji: "🎧",
   grade: "6",
   theme: "candy",
-  blurb: "Layer drums, bass, chords and a hook, then arrange and mix your first full track.",
+  blurb: "Layer drums, bass, chords and a hook, then mix your first full track.",
   talk: ["In your favorite song, when do instruments drop out, and when do they come back?", "Which part of a song gives you the most energy: the verse, the chorus or the drop?"],
   challenge: "Listen to a song and write down its sections in order: intro, verse, chorus… Is there a bridge?",
   stages: [

@@ -630,7 +630,7 @@ const HABIT_MATCH: MatchBank = [
 // ═══ The voyage ════════════════════════════════════════════════════════════════════════════
 export const LITTLE_WORLDS: WorldDef[] = [
   // Pre-K
-  { id: "senses", title: "Five Senses Shore", emoji: "👀", grade: "prek", items: 5, blurb: "See, hear, smell, taste and touch — explore the world with all five senses!",
+  { id: "senses", title: "Five Senses Shore", emoji: "👀", grade: "prek", items: 5, blurb: "See, hear, smell, taste and touch: explore with all five senses.",
     talk: ["What's the best smell you can think of?", "What sounds did you hear on the way home today?"],
     challenge: "Go on a listening walk with your grown-up: stop, close your eyes, and name three sounds you hear.",
     stages: [
@@ -639,7 +639,7 @@ export const LITTLE_WORLDS: WorldDef[] = [
       stage("Sense words", "🧸", [sortT("senses-soft-hard", SOFT_HARD, true, 6, "s"), matchT("senses-words", "Match each word to its picture", SENSE_WORDS, true, "s")]),
       stage("Super senses", "🦉", [politeT("senses-animals", SUPER_SENSES, true, "s"), sortT("senses-loud-quiet", LOUD_QUIET, true, 6, "s")]),
     ] },
-  { id: "alive", title: "Living Lagoon", emoji: "🐞", grade: "prek", items: 5, blurb: "Living things eat, drink, breathe and grow — rocks and toys don't!",
+  { id: "alive", title: "Living Lagoon", emoji: "🐞", grade: "prek", items: 5, blurb: "Living things eat, drink, breathe and grow. Rocks and toys don't.",
     talk: ["Can you name something living and something not living at this table?", "What do you need every day to grow big and strong?"],
     challenge: "Find three things that are living and three things that are not living — inside or outside!",
     stages: [
@@ -647,7 +647,7 @@ export const LITTLE_WORLDS: WorldDef[] = [
       stage("Food, water, air", "💧", [politeT("alive-needs", NEEDS_Q, true, "s"), matchT("alive-food", "Match each animal to its food", ANIMAL_FOOD, true, "s")]),
       stage("Growing up", "📏", [politeT("alive-grow", GROW_Q, true, "s"), orderT("alive-grow-up", "Put them in order, from baby to grown-up", GROW_UP, true, "s")]),
     ] },
-  { id: "animal-homes", title: "Animal Homes Harbor", emoji: "🏠", grade: "prek", items: 5, blurb: "Nests, hives, dens and burrows — every animal needs a cozy home.",
+  { id: "animal-homes", title: "Animal Homes Harbor", emoji: "🏠", grade: "prek", items: 5, blurb: "Nests, hives, dens and burrows. Every animal needs a home.",
     talk: ["If you were an animal, what kind of home would you live in?", "Why do you think birds build their nests up high?"],
     challenge: "Go on a home hunt outside with your grown-up: look for a nest, a web or a hole where an animal lives — just look, don't touch!",
     stages: [
@@ -655,7 +655,7 @@ export const LITTLE_WORLDS: WorldDef[] = [
       stage("Sea, land or sky?", "🌊", [sortManyT("homes-where", WHERE_SORT, true, 2, "s"), politeT("homes-habitat", HABITAT_Q, true, "s")]),
       stage("Animal builders", "🪵", [politeT("homes-build", BUILD_Q, true, "s"), orderT("homes-nest", "Help the bird family! Put it in order", NEST_STEPS, true, "s")]),
     ] },
-  { id: "baby-animals", title: "Baby Animal Bay", emoji: "🐣", grade: "prek", items: 5, blurb: "Puppies, kittens, chicks and joeys — meet the babies and their grown-ups!",
+  { id: "baby-animals", title: "Baby Animal Bay", emoji: "🐣", grade: "prek", items: 5, blurb: "Puppies, kittens, chicks and joeys, and their grown-ups.",
     talk: ["Which baby animal would you most like to cuddle?", "Can you name three animals that hatch from eggs?"],
     challenge: "With your grown-up, name as many baby animals as you can — can you get to ten?",
     stages: [
@@ -665,7 +665,7 @@ export const LITTLE_WORLDS: WorldDef[] = [
     ] },
 
   // Kindergarten
-  { id: "weather", title: "Weather Watch Wharf", emoji: "⛅", grade: "k", items: 5, blurb: "Sunny, rainy, snowy, windy — be a weather watcher and dress for the day!",
+  { id: "weather", title: "Weather Watch Wharf", emoji: "⛅", grade: "k", items: 5, blurb: "Sunny, rainy, snowy, windy. Watch the sky and dress for the day.",
     talk: ["What was the weather like today? What did you wear?", "What's your favorite kind of weather, and why?"],
     challenge: "Be a weather watcher: look outside this morning and again at bedtime — did the weather change?",
     stages: [
@@ -674,7 +674,7 @@ export const LITTLE_WORLDS: WorldDef[] = [
       stage("Storm safety", "⚡", [politeT("weather-safe", SAFE_Q, true, "s"), orderT("weather-thunder", "Thunder! Put the safe steps in order", THUNDER_STEPS, true, "s")]),
       stage("Weather watchers", "🌡️", [politeT("weather-tools", TOOLS_Q, true, "s"), matchT("weather-gear", "Match the weather to what goes with it", WEATHER_GEAR, true, "s")]),
     ] },
-  { id: "day-night", title: "Day & Night Dock", emoji: "🌙", grade: "k", items: 5, blurb: "The Sun lights our day, the Moon and stars shine at night — and night animals wake up!",
+  { id: "day-night", title: "Day & Night Dock", emoji: "🌙", grade: "k", items: 5, blurb: "The Sun lights the day. At night the Moon and stars come out.",
     talk: ["What do you love to do in the daytime? At night?", "Why do you think owls stay awake all night?"],
     challenge: "Tonight, look for the Moon with your grown-up and talk about its shape — if it's hiding, try again tomorrow!",
     stages: [
@@ -683,7 +683,7 @@ export const LITTLE_WORLDS: WorldDef[] = [
       stage("Night animals", "🦉", [sortT("daynight-animals", NOCTURNAL_SORT, true, 6, "s"), politeT("daynight-nocturnal", NOCTURNAL_Q, true, "s")]),
       stage("Sunshine & shadows", "🌅", [politeT("daynight-sun", SUN_Q, true, "s"), orderT("daynight-order", "Put the day in order, from morning to night", DAY_STEPS, true, "s")]),
     ] },
-  { id: "plants-grow", title: "Seed Sprout Cove", emoji: "🌱", grade: "k", items: 5, blurb: "Plant a seed, give it water and sun, and watch it sprout into a flower!",
+  { id: "plants-grow", title: "Seed Sprout Cove", emoji: "🌱", grade: "k", items: 5, blurb: "Plant a seed, give it water and sun, and watch it grow.",
     talk: ["What do you think a seed needs to grow?", "Which plant part did you eat today — a root, a leaf, a fruit or a seed?"],
     challenge: "With your grown-up, plant a seed in a cup of soil, water it, set it in a sunny spot — and check on it every day!",
     stages: [
@@ -691,7 +691,7 @@ export const LITTLE_WORLDS: WorldDef[] = [
       stage("Seed to flower", "🌻", [orderT("plants-life", "Put the plant's life in order", SEED_STEPS, true, "s"), politeT("plants-grow", GROW_PLANT_Q, true, "s"), orderT("plants-planting", "How do you plant a seed? Put the steps in order", PLANTING_STEPS, true, "s")]),
       stage("Parts of a plant", "🌷", [matchT("plants-parts", "Match each plant part to its job", PARTS_MATCH, true, "s"), politeT("plants-parts-q", PARTS_Q, true, "s")]),
     ] },
-  { id: "push-pull", title: "Push & Pull Pier", emoji: "🛒", grade: "k", items: 5, blurb: "Pushes and pulls make things move — and a bigger push sends them farther!",
+  { id: "push-pull", title: "Push & Pull Pier", emoji: "🛒", grade: "k", items: 5, blurb: "Pushes and pulls make things move. A bigger push sends them farther.",
     talk: ["What did you push today? What did you pull?", "How could you make a ball roll farther?"],
     challenge: "Roll a ball with a tiny push, then with a bigger push — which one went farther?",
     stages: [
@@ -700,7 +700,7 @@ export const LITTLE_WORLDS: WorldDef[] = [
       stage("Roll or slide?", "⚽", [sortT("push-roll", ROLL_SLIDE, true, 6, "s"), politeT("push-roll-q", ROLL_Q, true, "s")]),
       stage("Heavy or light?", "🪶", [sortT("push-heavy", HEAVY_LIGHT, true, 6, "s"), politeT("push-heavy-q", HEAVY_Q, true, "s")]),
     ] },
-  { id: "healthy-me", title: "Healthy Me Harbor", emoji: "💪", grade: "k", items: 5, blurb: "Wash, brush, rest, move and eat a rainbow — take care of your amazing body!",
+  { id: "healthy-me", title: "Healthy Me Harbor", emoji: "💪", grade: "k", items: 5, blurb: "Wash, brush, rest, move and eat well. Take care of your body.",
     talk: ["What's one healthy thing you did today?", "Which everyday food would you like to try this week?"],
     challenge: "Wash your hands with soap while you hum “Happy Birthday” twice — that's about 20 seconds of scrubbing!",
     stages: [

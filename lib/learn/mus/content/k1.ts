@@ -127,7 +127,7 @@ const BEAT_BEACH: WorldDef = {
   emoji: "🥁",
   grade: "k",
   items: 5,
-  blurb: "Feel the steady beat — like a heartbeat!",
+  blurb: "Feel the steady beat, like a heartbeat.",
   talk: ["Can you clap the beat of your favorite song?", "What else has a steady beat? (A clock, your heart, footsteps…)"],
   challenge: "March around the room to a song and stomp on every beat!",
   stages: [
@@ -271,7 +271,7 @@ const LOUD_SOFT: WorldDef = {
   emoji: "🐘",
   grade: "k",
   items: 5,
-  blurb: "Big elephant sounds, tiny mouse sounds — and you're the boss of the volume!",
+  blurb: "Big elephant sounds, tiny mouse sounds. You're in charge of the volume.",
   talk: ["What's the loudest sound in our house? What's the softest?", "When should music be soft? (At bedtime, when the baby is sleeping…)"],
   challenge: "Sing your favorite song in a tiny mouse voice, then in a big elephant voice!",
   stages: [
@@ -400,7 +400,7 @@ const FAST_SLOW: WorldDef = {
   emoji: "🐇",
   grade: "k",
   items: 5,
-  blurb: "Hop like a bunny, creep like a turtle — music can go fast or slow!",
+  blurb: "Hop like a bunny, creep like a turtle. Music can go fast or slow.",
   talk: ["Which songs make you want to run? Which make you want to rest?", "Is your heartbeat fast or slow after you run around?"],
   challenge: "Walk around the room to a song — then walk super slow, then super fast!",
   stages: [
@@ -560,7 +560,7 @@ const HIGH_LOW: WorldDef = {
   emoji: "🗼",
   grade: "k",
   items: 5,
-  blurb: "Birds sing high, bears growl low — climb the lighthouse of sound!",
+  blurb: "Birds sing high, bears growl low. Climb the lighthouse of sound.",
   talk: ["Can you make a high sound like a bird? A low sound like a bear?", "Who in our family has the highest voice? Who has the lowest?"],
   challenge: "Tap a spoon on a big pot and on a small cup. Which one sings higher?",
   stages: [
@@ -707,7 +707,7 @@ const SOUND_SILENCE: WorldDef = {
   emoji: "🤫",
   grade: "k",
   items: 5,
-  blurb: "Long snake sounds, short ladybug hops, quiet shh beats — and the drum beats hiding in words!",
+  blurb: "Long snake sounds, short ladybug hops, and quiet beats.",
   talk: ["Can you clap your name? How many claps is it?", "What makes a long sound? What makes a short sound?"],
   challenge: "Clap the parts of everyone's name at dinner tonight!",
   stages: [
@@ -875,7 +875,7 @@ const MUSIC_FRIENDS: WorldDef = {
   emoji: "🎺",
   grade: "k",
   items: 5,
-  blurb: "Drums, shakers, trumpets and guitars — meet the band and learn how each one sings!",
+  blurb: "Drums, shakers, trumpets and guitars: meet the band.",
   talk: ["Which instrument would you most like to play? Why?", "How do you make a sound on a drum? On a guitar? On a trumpet?"],
   challenge: "Make a shaker: put a spoonful of rice in a closed container and shake along to a song!",
   stages: [
@@ -965,7 +965,7 @@ const SONG_MAKER: WorldDef = {
   emoji: "🎤",
   grade: "k",
   items: 5,
-  blurb: "Build a beat, write a tune, and play a concert of your very own song!",
+  blurb: "Build a beat, write a tune, and play your very own concert.",
   talk: ["Ask your child to play you the song they made today!", "What would you name your song?"],
   challenge: "Give a living-room concert: sing or hum your own made-up song for the family!",
   stages: [
@@ -1101,7 +1101,7 @@ const TA_TITI: WorldDef = {
   emoji: "🦀",
   grade: "1",
   items: 6,
-  blurb: "One sound on a beat, two sounds on a beat — read, play and write your first rhythms!",
+  blurb: "One sound on a beat, two sounds on a beat. Your first rhythms.",
   talk: ["Can you clap 'ta, ta, ti-ti, ta'? Now clap your name!", "Which foods are ta (pear, cheese) and which are ti-ti (apple, pizza)?"],
   challenge: "Chant and clap: 'Pear, pear, ap-ple, pear!' Then make up a food rhythm of your own!",
   stages: [
@@ -1218,7 +1218,7 @@ const REST_REEF: WorldDef = {
   emoji: "🐠",
   grade: "1",
   items: 6,
-  blurb: "Sometimes the best sound is no sound at all — meet the quarter rest!",
+  blurb: "Sometimes the best sound is no sound at all. Meet the quarter rest.",
   talk: ["Can you clap 'ta, ti-ti, shh, ta'? What do your hands do on the shh?", "Where do you hear quiet moments in songs you know?"],
   challenge: "Play freeze dance: dance to music, and freeze like a statue every time it rests!",
   stages: [
@@ -1342,7 +1342,7 @@ const SOL_MI: WorldDef = {
   emoji: "🐦",
   grade: "1",
   items: 6,
-  blurb: "So and mi — the cuckoo's call. Then la joins in, and you write your first songs!",
+  blurb: "So and mi, the cuckoo's call. Then la joins in.",
   talk: ["Can you sing 'so-mi' like a cuckoo? Like someone calling your name?", "Sing 'Rain, Rain, Go Away' together. Which words are so? Which are mi?"],
   challenge: "Call someone in the family with so-mi: 'Din-ner!' (so on din, mi on ner). Can they answer you in so-mi?",
   stages: [
@@ -1512,7 +1512,7 @@ const BEAT_RHYTHM: WorldDef = {
   emoji: "❤️",
   grade: "1",
   items: 6,
-  blurb: "The steady heartbeat and the bouncy words — strong beats, repeating patterns, and the rhythm of your name!",
+  blurb: "The steady heartbeat, the bouncy words, and the rhythm of your name.",
   talk: ["Pat the steady beat on your knees while you sing a song. Now clap the words. Which is the beat?", "How many parts are in each family member's name?"],
   challenge: "Make up an ostinato with your hands (pat, pat, clap-clap) and keep it going while someone sings!",
   stages: [
@@ -1698,7 +1698,7 @@ const FAMILIES: WorldDef = {
   emoji: "🎻",
   grade: "1",
   items: 6,
-  blurb: "Strings, woodwinds, brass and percussion — meet the four families of the orchestra!",
+  blurb: "Strings, woodwinds, brass and percussion: the four families.",
   talk: ["Which instrument family would you join? Why?", "Big instruments play low and small ones play high. Can you think of an example?"],
   challenge: "Make a family band: rubber bands on a box (strings), blow across a bottle (woodwind), and a pot drum (percussion)!",
   stages: [
@@ -1875,7 +1875,7 @@ const MOOD: WorldDef = {
   emoji: "🎭",
   grade: "1",
   items: 6,
-  blurb: "Happy or sad, calm or exciting — hear how music makes feelings, then make some of your own!",
+  blurb: "Happy or sad, calm or exciting. How music makes feelings.",
   talk: ["Which song makes you feel happy? Which one feels calm?", "If you made the music for a movie about our family, how would it sound?"],
   challenge: "Hum a happy tune, then turn it into a sad one — slower, softer and lower!",
   stages: [
@@ -1968,7 +1968,7 @@ const SONG_STUDIO: WorldDef = {
   emoji: "🎧",
   grade: "1",
   items: 6,
-  blurb: "Meet do, the home note — then put a beat, a rhythm, words and a tune together into your song!",
+  blurb: "Meet do, the home note. Then put a whole song together.",
   talk: ["Ask to hear the song your child wrote today. What's it called?", "Why does a song sound finished when it lands on do?"],
   challenge: "Write the words for a family song (about your pet, your house or your favorite food) and sing it with a so-mi-la tune!",
   stages: [

@@ -77,9 +77,9 @@ export function Chunk({
  * own hue, its name, one line under it) and, on the right, what belongs to this page (shells, a
  * way to practice). The same on every screen, so a child always finds the way out in one place.
  */
-export function LearnHead({ onBack, backLabel = "Back", mark, tone, title, sub, right, sticky = false, className }: { onBack: () => void; /** What the back button does, when "Back" isn't it. */ backLabel?: string; mark?: ReactNode; /** The place's hue (its mark is lit with it). */ tone?: string; title: ReactNode; sub?: ReactNode; right?: ReactNode; /** Stays at the top while the page scrolls under it. */ sticky?: boolean; className?: string }) {
+export function LearnHead({ onBack, backLabel = "Back", mark, tone, title, sub, right, className }: { onBack: () => void; /** What the back button does, when "Back" isn't it. */ backLabel?: string; mark?: ReactNode; /** The place's hue (its mark is lit with it). */ tone?: string; title: ReactNode; sub?: ReactNode; right?: ReactNode; className?: string }) {
   return (
-    <header className={cn("l-head", sticky && "l-head--sticky", className)} style={tone ? ({ "--tone": tone } as CSSProperties) : undefined}>
+    <header className={cn("l-head", className)} style={tone ? ({ "--tone": tone } as CSSProperties) : undefined}>
       <button type="button" onClick={onBack} aria-label={backLabel} className="l-pill" data-round>
         <ArrowLeft className="h-6 w-6" strokeWidth={2.6} />
       </button>

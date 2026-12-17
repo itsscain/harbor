@@ -200,7 +200,7 @@ const WORLDS: WorldDef[] = [
       gSea(r, "Find the way!", { w: 5, h: 4, rocks: 7, len: [7, 8], turns: 3, detour: true }),
     ] },
   ] },
-  { id: "dance", title: "Robot Dance Party", emoji: "🤖", grade: "prek", blurb: "Watch the dance, then program the robot to copy it!", lessons: [
+  { id: "dance", title: "Robot Dance Party", emoji: "🤖", grade: "prek", blurb: "Watch the dance, then program the robot to copy it.", lessons: [
     { title: "First moves", emoji: "👋", levels: [
       dance("Copy the dance!", ["wave", "jump"]),
       dance("Copy the dance!", ["clap", "spin", "clap"]),
@@ -219,7 +219,7 @@ const WORLDS: WorldDef[] = [
       dance("The big finale!", ["kick", "kick", "jump", "wave", "spin", "bow"]),
     ] },
   ] },
-  { id: "pettricks", title: "Pet Trick Show", emoji: "🦜", grade: "prek", blurb: "Program your pet's trick show!", story: "Your pet wants to put on a show! Watch the tricks first — then put the trick blocks in order so your pet can do them too.", lessons: [
+  { id: "pettricks", title: "Pet Trick Show", emoji: "🦜", grade: "prek", blurb: "Program your pet's own trick show.", story: "Your pet wants to put on a show! Watch the tricks first — then put the trick blocks in order so your pet can do them too.", lessons: [
     { title: "First tricks", emoji: "🦜", levels: [
       petShow("Copy the trick show!", ["wave", "jump"]),
       petShow("Copy the trick show!", ["spin", "clap"]),
@@ -235,14 +235,14 @@ const WORLDS: WorldDef[] = [
     { title: "Star of the show", emoji: "🏆", kind: "boss", levels: (r) => [gPetShow(r, 5), gPetLoop(r, { body: [2, 3], times: [2, 3] }), gPetShow(r, 6)] },
   ] },
   // ── Code Lab (Pre-K) ──
-  { id: "chef", title: "Robot Chef", emoji: "🤖", grade: "prek", blurb: "The robot does exactly what you say — in the order you say it!", lessons: [
+  { id: "chef", title: "Robot Chef", emoji: "🤖", grade: "prek", blurb: "The robot does exactly what you say, in the order you say it.", lessons: [
     { title: "Breakfast bot", emoji: "🥣", levels: (r) => [recipeAct(r, "cereal"), recipeAct(r, "fish")] },
     { title: "Bathroom bot", emoji: "🪥", levels: (r) => [recipeAct(r, "teeth"), recipeAct(r, "cereal", true)] },
     { title: "Garden bot", emoji: "🌱", levels: (r) => [recipeAct(r, "seed"), recipeAct(r, "fish", true)] },
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [recipeAct(r, "teeth", true), recipeAct(r, "seed", true)] },
     { title: "Chef's challenge", emoji: "🏆", kind: "boss", levels: (r) => [recipeAct(r, "sandwich"), recipeAct(r, "dressed")] },
   ] },
-  { id: "patterns", title: "Pattern Parade", emoji: "🎉", grade: "prek", blurb: "Find what repeats — and squeeze it into a loop.", lessons: [
+  { id: "patterns", title: "Pattern Parade", emoji: "🎉", grade: "prek", blurb: "Find what repeats, then squeeze it into a loop.", lessons: [
     { title: "Spot the pattern", emoji: "👀", levels: (r) => [loopFindAct(r, "dance", [2, 2], [3, 3]), loopFindAct(r, "notes", [2, 2], [3, 3]), loopFindAct(r, "dance", [2, 2], [2, 3])] },
     { title: "Pattern power", emoji: "💪", levels: (r) => [loopFindAct(r, "arrows", [2, 2], [3, 3]), predictCount(r, "music", false), loopFindAct(r, "dance", [2, 2], [3, 4])] },
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [loopFindAct(r, "notes", [2, 3], [2, 3]), predictCount(r, "dance", false), gDance(r, 4)] },
@@ -312,7 +312,7 @@ const WORLDS: WorldDef[] = [
       gSea(r, "Collect them all!", { w: 5, h: 5, rocks: 7, shells: 3, len: [9, 11], turns: 4 }),
     ] },
   ] },
-  { id: "wharf", title: "Word Wharf", emoji: "📖", grade: "k", blurb: "No arrows here — read the code words!", story: "At Word Wharf the blocks have no arrows — only words! Read each one — up, down, left, right — and tell your boat where to go.", lessons: [
+  { id: "wharf", title: "Word Wharf", emoji: "📖", grade: "k", blurb: "No arrows here. Read the code words.", story: "At Word Wharf the blocks have no arrows — only words! Read each one — up, down, left, right — and tell your boat where to go.", lessons: [
     { title: "Read and sail", emoji: "📖", levels: [
       words(sea("Read the words — sail to the island!", ["S..G"], [R, R, R], { hint: "Find the word right." })),
       words(sea("Read the words — sail to the island!", ["S", ".", "G"], [D, D], { hint: "Find the word down." })),
@@ -362,7 +362,7 @@ const WORLDS: WorldDef[] = [
       gChannel(r, false, [4, 5]),
     ] },
   ] },
-  { id: "explorer", title: "Ocean Explorer", emoji: "🔭", grade: "k", blurb: "Bigger seas, trickier reefs — plan the whole trip.", lessons: [
+  { id: "explorer", title: "Ocean Explorer", emoji: "🔭", grade: "k", blurb: "Bigger seas, trickier reefs. Plan the whole trip.", lessons: [
     { title: "Open water", emoji: "🌊", levels: (r) => [
       gSea(r, "Find the way!", { w: 5, h: 4, rocks: 6, len: [6, 8], turns: 2, detour: true }),
       gSea(r, "Find the way!", { w: 5, h: 4, rocks: 7, len: [7, 9], turns: 3, detour: true }),
@@ -381,14 +381,14 @@ const WORLDS: WorldDef[] = [
     ] },
   ] },
   // ── Code Lab (K) ──
-  { id: "computer", title: "Be the Computer", emoji: "🖥️", grade: "k", blurb: "Read the program first — where will it go?", lessons: [
+  { id: "computer", title: "Be the Computer", emoji: "🖥️", grade: "k", blurb: "Read the program first. Where will it go?", lessons: [
     { title: "Where will it stop?", emoji: "📍", levels: (r) => [predictEnd(r, { w: 3, h: 3, loop: false, rocks: 1 }), predictEnd(r, { w: 4, h: 3, loop: false, rocks: 1 }), predictEnd(r, { w: 4, h: 3, loop: false, rocks: 2 })] },
     { title: "Count it", emoji: "🔢", levels: (r) => [predictCount(r, "music", false), predictCount(r, "dance", false), predictEnd(r, { w: 4, h: 4, loop: false, rocks: 2 })] },
     { title: "Which one works?", emoji: "🤔", levels: (r) => [predictPick(r, { w: 3, h: 3, rocks: 2, len: [3, 4], turns: 1 }), predictPick(r, { w: 4, h: 3, rocks: 3, len: [4, 5], turns: 2 }), predictEnd(r, { w: 4, h: 4, loop: true, rocks: 2 })] },
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [predictEnd(r, { w: 4, h: 4, loop: true, rocks: 2 }), predictCount(r, "music", false), predictPick(r, { w: 4, h: 3, rocks: 3, len: [4, 5], turns: 2 })] },
     { title: "Computer boss", emoji: "🏆", kind: "boss", levels: (r) => [predictEnd(r, { w: 5, h: 4, loop: true, rocks: 3 }), predictPick(r, { w: 4, h: 4, rocks: 4, len: [5, 6], turns: 2 }), predictCount(r, "dance", false)] },
   ] },
-  { id: "events", title: "Event Island", emoji: "⚡", grade: "k", blurb: "When you tap it, it does something — make your own app!", lessons: [
+  { id: "events", title: "Event Island", emoji: "⚡", grade: "k", blurb: "Tap it and it does something. Make your own app.", lessons: [
     { title: "When I tap…", emoji: "👆", levels: (r) => [concept("event", "little"), eventsAct(r, 2), eventsAct(r, 2)] },
     { title: "Tiny apps", emoji: "📱", levels: (r) => [eventsAct(r, 2), eventsAct(r, 3)] },
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [eventsAct(r, 3), recipeAct(r, "seed", true)] },
@@ -472,7 +472,7 @@ const WORLDS: WorldDef[] = [
       gSea(r, "Find the way!", { w: 6, h: 5, rocks: 11, len: [10, 13], turns: 4, boat: true, detour: true }),
     ] },
   ] },
-  { id: "bugs", title: "Bug Hunt", emoji: "🐞", grade: "1", blurb: "Something's wrong with the program — find it and fix it.", lessons: [
+  { id: "bugs", title: "Bug Hunt", emoji: "🐞", grade: "1", blurb: "Something's wrong with the program. Find it and fix it.", lessons: [
     { title: "Fix the bug", emoji: "🐞", levels: [
       concept("bug", "middle"),
       debug(sea("", ["S...G"], [R, R, R, R]), [R, R, R], "Is it one step short?"),
@@ -506,7 +506,7 @@ const WORLDS: WorldDef[] = [
     { title: "Lagoon boss", emoji: "🏆", kind: "boss", levels: (r) => [gChannel(r, true, [4, 4]), gLoopDance(r, { body: [3, 3], times: [3, 4], tail: 1 }), gChannel(r, true, [4, 5])] },
   ] },
   // ── Code Lab (1st) ──
-  { id: "factory", title: "Sorting Factory", emoji: "🏭", grade: "1", blurb: "If it's red, the red bin. Else, the gray bin. Build the rule!", lessons: [
+  { id: "factory", title: "Sorting Factory", emoji: "🏭", grade: "1", blurb: "If it's red, the red bin. Else, the gray bin. Build the rule.", lessons: [
     { title: "If or else", emoji: "❓", levels: (r) => [concept("condition", "middle"), factoryAct(r, "red"), factoryAct(r, "animal")] },
     { title: "Shape sorter", emoji: "⚪", levels: (r) => [factoryAct(r, "circle"), factoryAct(r, "wings")] },
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [factoryAct(r, "red"), factoryAct(r, "circle"), recipeAct(r, "sandwich", true)] },
@@ -540,7 +540,7 @@ const WORLDS: WorldDef[] = [
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [gAdv(r, "Catch every fish, then dock!", { w: 5, h: 3, kind: "fish", fish: 2, len: [6, 10], rocks: 1 }), gAdv(r, "Through the tunnel!", { w: 5, h: 3, kind: "pool", len: [3, 7] })] },
     { title: "Fishing boss", emoji: "🏆", kind: "boss", levels: (r) => [sea("Loop it!", ["S.f.f.f.f.G"], [rep(4, R, R, blk("catch")), R, R], { loops: true }), gAdv(r, "Catch every fish!", { w: 6, h: 3, kind: "fish", fish: 3, len: [8, 13], rocks: 2 }), gAdv(r, "Button, bridge, fish!", { w: 6, h: 3, kind: "bridge", fish: 1, len: [7, 12] })] },
   ] },
-  { id: "rapids", title: "Current Rapids", emoji: "🌊", grade: "1", blurb: "Currents push your boat. Ride them — or go around!", story: "Whoosh! The white arrows in the water are currents. Sail onto one and it carries you along — sometimes that's a shortcut, sometimes it's the wrong way!", lessons: [
+  { id: "rapids", title: "Current Rapids", emoji: "🌊", grade: "1", blurb: "Currents push your boat. Ride them, or go around.", story: "Whoosh! The white arrows in the water are currents. Sail onto one and it carries you along — sometimes that's a shortcut, sometimes it's the wrong way!", lessons: [
     { title: "Ride the current", emoji: "🏄", levels: [
       chart("Ride the current to the island!", ["S>>>.G"]),
       chart("One block is all it takes!", ["S....", "v####", ">>>>G"]),
@@ -608,7 +608,7 @@ const WORLDS: WorldDef[] = [
     { title: "Bug boss", emoji: "🏆", kind: "boss", levels: (r) => [gBug(r, pixel("", PICS.ell)), gBug(r, gChannel(r, true, [4, 5])), gBug(r, gSea(r, "", { w: 5, h: 5, rocks: 8, len: [9, 12], turns: 4, boat: true }))] },
   ] },
   // ── Code Lab (2nd) ──
-  { id: "captain", title: "Code Captain", emoji: "💻", grade: "2", blurb: "Write real code — line by line.", story: "Real programmers write code as words, one line at a time. Tap code lines to build your program — then your boat runs it, line by line!", lessons: [
+  { id: "captain", title: "Code Captain", emoji: "💻", grade: "2", blurb: "Write real code, line by line.", story: "Real programmers write code as words, one line at a time. Tap code lines to build your program — then your boat runs it, line by line!", lessons: [
     { title: "First lines", emoji: "💻", levels: [
       codeLines(sea("Write the code: sail to the island!", ["S..G"], [R, R, R], { hint: "right() moves the boat one square to the right." })),
       codeLines(sea("Write the code: around the rocks!", ["S..", "##.", "G.."], [R, R, D, D, L, L], { hint: "Each line is one move. Read your code from the top." })),
@@ -640,7 +640,7 @@ const WORLDS: WorldDef[] = [
     { title: "Four lights", emoji: "🔆", levels: (r) => [binaryAct(r, 4, "make"), binaryAct(r, 4, "read"), binaryAct(r, 4, "make")] },
     { title: "Beacon boss", emoji: "🏆", kind: "boss", levels: (r) => [binaryAct(r, 4, "make"), binaryAct(r, 4, "read"), binaryAct(r, 4, "make"), binaryAct(r, 4, "read")] },
   ] },
-  { id: "hunt", title: "Number Hunt", emoji: "🎯", grade: "2", blurb: "Guess the middle — the fastest way to find anything.", lessons: [
+  { id: "hunt", title: "Number Hunt", emoji: "🎯", grade: "2", blurb: "Guess the middle: the fastest way to find anything.", lessons: [
     { title: "Higher or lower?", emoji: "⬆️", levels: () => [concept("search", "middle"), searchAct(10, true), searchAct(16, true)] },
     { title: "Halve it!", emoji: "✂️", levels: () => [searchAct(20, true), searchAct(20), searchAct(16)] },
     { title: "Hunt boss", emoji: "🏆", kind: "boss", levels: () => [searchAct(30), searchAct(25), searchAct(32)] },
@@ -651,7 +651,7 @@ const WORLDS: WorldDef[] = [
     { title: "Floor boss", emoji: "🏆", kind: "boss", levels: (r) => [factoryAct(r, "colors"), factoryAct(r, "habitat"), factoryAct(r, "produce")] },
   ] },
   // ── Adventure seas (2nd) ──
-  { id: "sharks", title: "Shark Shallows", emoji: "🦈", grade: "2", blurb: "Timing! Wait for the shark to swim by.", story: "A shark patrols the bay, back and forth, one square every time your boat does a block. Watch its path — and use the new Wait block to let it swim by!", lessons: [
+  { id: "sharks", title: "Shark Shallows", emoji: "🦈", grade: "2", blurb: "It's all timing. Wait for the shark to swim by.", story: "A shark patrols the bay, back and forth, one square every time your boat does a block. Watch its path — and use the new Wait block to let it swim by!", lessons: [
     { title: "Wait for it…", emoji: "⏳", levels: [
       chart("Wait for the shark to pass!", ["#N#", "S.G", "#.#"]),
       chart("Time it right — then cross!", ["##.##", "S.N.G", "##.##"]),
@@ -661,7 +661,7 @@ const WORLDS: WorldDef[] = [
     { title: "Treasure review", emoji: "🗺️", kind: "review", levels: (r) => [gAdv(r, "Don't get chomped!", { w: 5, h: 4, kind: "shark", len: [5, 11] }), gAdv(r, "Catch every fish!", { w: 5, h: 3, kind: "fish", fish: 2, len: [6, 10] })] },
     { title: "Shark boss", emoji: "🏆", kind: "boss", levels: (r) => [gAdv(r, "Sneak past the shark!", { w: 6, h: 3, kind: "shark", len: [6, 12], shells: 1 }), gAdv(r, "Sneak past — and catch a fish!", { w: 6, h: 4, kind: "shark", len: [6, 13], fish: 1 }), chart("Two sharks — time both crossings!", ["#.##.#", "S....G", "#N##N#"], { boat: true })] },
   ] },
-  { id: "vault", title: "Treasure Vault", emoji: "🗝️", grade: "2", blurb: "Two gates, two keys — plan the whole trip.", story: "The pirate's treasure island is behind two locked gates. Find a key for each one — and plan your trip before you press Play.", lessons: [
+  { id: "vault", title: "Treasure Vault", emoji: "🗝️", grade: "2", blurb: "Two gates, two keys. Plan the whole trip.", story: "The pirate's treasure island is behind two locked gates. Find a key for each one — and plan your trip before you press Play.", lessons: [
     { title: "Two keys", emoji: "🗝️", levels: (r) => [gAdv(r, "Two keys, two gates!", { w: 7, h: 3, kind: "keys2", len: [8, 14] }), gAdv(r, "Two keys, two gates!", { w: 7, h: 3, kind: "keys2", len: [8, 14] })] },
     { title: "Everything at once", emoji: "🧭", levels: [
       chart("Key, gate, button, bridge!", ["S.k#..", "##.D.b", "G=.#.."]),
@@ -706,7 +706,7 @@ const WORLDS: WorldDef[] = [
       pixel("Paint the stripes!", ["ryryr", "ryryr", "ryryr"], [rep(2, blk("color:r"), rep(3, P, D), R, blk("color:y"), rep(3, P, U), R), blk("color:r"), rep(3, P, D)], { loops: true, hint: "Paint down one column, up the next." }),
     ] },
   ] },
-  { id: "songs", title: "Song Factory", emoji: "🎼", grade: "3", blurb: "Real songs are full of repeats — loop them!", lessons: [
+  { id: "songs", title: "Song Factory", emoji: "🎼", grade: "3", blurb: "Real songs are full of repeats. Loop them.", lessons: [
     { title: "Loop the song", emoji: "🎵", levels: [
       music("Frère Jacques!", ["C", "D", "E", "C", "C", "D", "E", "C", "E", "F", "G", "E", "F", "G"], [rep(2, ...seqOf(["C", "D", "E", "C"])), rep(2, ...seqOf(["E", "F", "G"]))], { loops: true }),
       music("Hot Cross Buns!", ["E", "D", "C", "E", "D", "C", "C", "C", "C", "C", "D", "D", "D", "D", "E", "D", "C"], [rep(2, ...seqOf(["E", "D", "C"])), rep(4, blk("C")), rep(4, blk("D")), ...seqOf(["E", "D", "C"])], { loops: true }),
@@ -793,17 +793,17 @@ const WORLDS: WorldDef[] = [
     { title: "Search smarter", emoji: "🔍", levels: (r) => [searchAct(50), swapSortAct(r, 5), searchAct(64)] },
     { title: "Shipyard boss", emoji: "🏆", kind: "boss", levels: (r) => [swapSortAct(r, 6), searchAct(100), swapSortAct(r, 6)] },
   ] },
-  { id: "logic", title: "Logic Lighthouse", emoji: "🔌", grade: "4", blurb: "AND, OR, NOT — the tiny switches inside every computer.", lessons: [
+  { id: "logic", title: "Logic Lighthouse", emoji: "🔌", grade: "4", blurb: "AND, OR, NOT: the tiny switches inside every computer.", lessons: [
     { title: "AND and OR", emoji: "🔀", levels: (r) => [concept("logic", "big"), logicAct(r, "AND", "light"), logicAct(r, "OR", "light"), logicAct(r, "AND", "predict")] },
     { title: "NOT and more", emoji: "🔁", levels: (r) => [logicAct(r, "NOT", "light"), logicAct(r, "OR", "predict"), logicAct(r, "NOT", "predict"), logicAct(r, "AND", "predict")] },
     { title: "Lighthouse boss", emoji: "🏆", kind: "boss", levels: (r) => [logicAct(r, "OR", "predict"), logicAct(r, "AND", "predict"), logicAct(r, "NOT", "predict"), logicAct(r, "OR", "light")] },
   ] },
-  { id: "machines", title: "Function Machines", emoji: "⚙️", grade: "4", blurb: "A number goes in, a rule changes it, a number comes out. Crack the rule!", lessons: [
+  { id: "machines", title: "Function Machines", emoji: "⚙️", grade: "4", blurb: "A number goes in, a rule changes it, a number comes out.", lessons: [
     { title: "What comes out?", emoji: "➡️", levels: (r) => [concept("machine", "big"), machineAct(r, 1, "output"), machineAct(r, 2, "output")] },
     { title: "Crack the rule", emoji: "🔓", levels: (r) => [machineAct(r, 1, "rule"), machineAct(r, 2, "rule"), machineAct(r, 2, "output")] },
     { title: "Machine boss", emoji: "🏆", kind: "boss", levels: (r) => [machineAct(r, 3, "output"), machineAct(r, 3, "rule"), machineAct(r, 3, "rule")] },
   ] },
-  { id: "smart-factory", title: "Smart Factory", emoji: "🧠", grade: "4", blurb: "AND conditions — and why the order of your rules matters.", lessons: [
+  { id: "smart-factory", title: "Smart Factory", emoji: "🧠", grade: "4", blurb: "AND conditions, and why the order of your rules matters.", lessons: [
     { title: "Both at once", emoji: "🔴", levels: (r) => [factoryAct(r, "redCircle"), factoryAct(r, "redFruit")] },
     { title: "Order matters", emoji: "🔢", levels: (r) => [factoryAct(r, "order"), factoryAct(r, "redCircle")] },
     { title: "Factory boss", emoji: "🏆", kind: "boss", levels: (r) => [factoryAct(r, "redFruit"), factoryAct(r, "order"), factoryAct(r, "habitat")] },
@@ -855,7 +855,7 @@ const WORLDS: WorldDef[] = [
     { title: "Read the code", emoji: "👓", levels: (r) => [predictPick(r, { w: 5, h: 5, rocks: 7, len: [7, 9], turns: 3 }), predictEnd(r, { w: 7, h: 5, loop: true, rocks: 4 }), machineAct(r, 3, "rule")] },
     { title: "Academy final", emoji: "🏆", kind: "boss", levels: (r) => [searchAct(128), swapSortAct(r, 7), variableAct(r, 5), predictPick(r, { w: 6, h: 5, rocks: 9, len: [8, 10], turns: 4 })] },
   ] },
-  { id: "python-pro", title: "Python Pro", emoji: "🐍", grade: "5", blurb: "If, elif, functions, lists and loops inside loops — in real Python.", lessons: [
+  { id: "python-pro", title: "Python Pro", emoji: "🐍", grade: "5", blurb: "If, elif, functions, lists and loops inside loops, in real Python.", lessons: [
     { title: "Decisions", emoji: "❓", levels: (r) => [concept("python", "big"), ...pythonSet(r, [2, 3, 3, 3])] },
     { title: "Functions and lists", emoji: "🧩", levels: (r) => pythonSet(r, [3, 3, 3, 3]) },
     { title: "Loops inside loops", emoji: "🌀", levels: (r) => pythonSet(r, [4, 3, 4, 4]) },

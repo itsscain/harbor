@@ -243,7 +243,7 @@ const LA_LAGOON: WorldDef = {
   grade: "2",
   theme: "shallows",
   items: 6,
-  blurb: "So and mi meet a new friend: la! Sing it, ring it, read it, and write a song with it.",
+  blurb: "So and mi meet a new friend, la. Sing it, ring it, read it, write it.",
   talk: ["Can you sing a so-mi-la call? (So, mi, la, so, mi!) Can you sing it back to each other?", "Which songs do you know that climb up high and come back down?"],
   challenge: "Sing a so-mi-la call to someone at home. Then have them sing an answer back!",
   stages: [
@@ -380,7 +380,7 @@ const HALF_HAVEN: WorldDef = {
   grade: "2",
   theme: "kelp",
   items: 6,
-  blurb: "Long notes that ring and ring: ta-a and the whole note. Then cut music into bars of 4!",
+  blurb: "Long notes that ring and ring, and music cut into bars of 4.",
   talk: ["Can you clap ta, ta, ta-a and hold your hands together for the long note?", "What sounds in our house are long, and which are short?"],
   challenge: "Sing a song and hold the very last note for 4 beats, like a whole note!",
   stages: [
@@ -552,7 +552,7 @@ const DO_RE_MI_RIDGE: WorldDef = {
   grade: "2",
   theme: "volcano",
   items: 6,
-  blurb: "Find do, the home note, and re, the step between. Then climb the five-note pentatonic scale!",
+  blurb: "Do, the home note, then re. Climb the five-note scale.",
   talk: ["Can you sing Hot Cross Buns with do, re, mi? (Mi re do, mi re do!)", "Why does a song sound finished when it ends on do?"],
   challenge: "Hum a song you know. Does its last note feel like home? That's do!",
   stages: [
@@ -714,7 +714,7 @@ const METER_MARSH: WorldDef = {
   grade: "2",
   theme: "jungle",
   items: 6,
-  blurb: "Feel the strong beats! March in 2s, waltz in 3s, and read the time signature.",
+  blurb: "Feel the strong beats. March in 2s, waltz in 3s.",
   talk: ["Can you march (in 2) and then waltz (in 3) around the kitchen?", "Clap a song you know. Which beats feel strong?"],
   challenge: "Put on any song and find its strong beat. Stomp on it, and clap the others!",
   stages: [
@@ -858,7 +858,7 @@ const FORM_FJORD: WorldDef = {
   grade: "2",
   theme: "ice",
   items: 6,
-  blurb: "Songs have parts! Hear same and different, build AB and ABA, and answer a musical call.",
+  blurb: "Songs have parts. Hear same and different, and build AB and ABA.",
   talk: ["Sing Twinkle, Twinkle. Where does the A part come back?", "Can you clap a question, and have someone clap an answer?"],
   challenge: "Listen to a favorite song. Can you hear a part that comes back again? That's its A!",
   stages: [
@@ -1003,7 +1003,7 @@ const STAFF_STATION: WorldDef = {
   grade: "2",
   theme: "coral",
   items: 6,
-  blurb: "Five lines, four spaces: the staff! Read notes going up and down, and meet the treble clef.",
+  blurb: "Five lines, four spaces: the staff. Read notes going up and down.",
   talk: ["Can you draw a staff with 5 lines? Put a note on a line and a note in a space!", "Why do you think composers write their music down?"],
   challenge: "Find written music somewhere (a songbook, a hymnal, a piano book). Count the lines on the staff!",
   stages: [
@@ -1091,7 +1091,7 @@ const SONG_STUDIO: WorldDef = {
   grade: "2",
   theme: "night",
   items: 6,
-  blurb: "Your first whole song: a beat, a pentatonic tune, and an A-B-A plan. Then play it for everyone!",
+  blurb: "Your first whole song: a beat, a tune and an A-B-A plan.",
   talk: ["What should your song be about? Give it a name!", "Which part of your song do you like best: the beat, the tune, or the B part?"],
   challenge: "Play your Song Studio song for your family. Can they clap along to the beat?",
   stages: [
@@ -1267,7 +1267,7 @@ const TREBLE_TRAIL: WorldDef = {
   grade: "3",
   theme: "jungle",
   items: 7,
-  blurb: "Every note on the treble staff has a letter name. Learn the lines and spaces, spell words with notes, and read real songs.",
+  blurb: "Name the lines and spaces, spell words with notes, read real songs.",
   talk: ["What's your own sentence for the lines E, G, B, D, F?", "Which words can you spell with only the letters A to G? (CAB, BAG, FACE, CABBAGE…)"],
   challenge: "Write a secret word on a staff with notes (only letters A–G!). Can someone at home decode it?",
   stages: [
@@ -1397,7 +1397,7 @@ const SIXTEENTH_SURF: WorldDef = {
   grade: "3",
   theme: "storm",
   items: 7,
-  blurb: "Split the beat into four: ti-ka-ti-ka! Gallop with ti-ti-ka, trip with ti-ka-ti, and build racing 16-step beats.",
+  blurb: "Split the beat into four: ti-ka-ti-ka. Build racing 16-step beats.",
   talk: ["Can you say ti-ka-ti-ka four times fast, and keep it even?", "Which sounds in the world are fast like sixteenths? (Rain, a horse galloping, a woodpecker…)"],
   challenge: "Tap ti-ka-ti-ka on the table with your fingers while someone claps a slow, steady beat.",
   stages: [
@@ -1551,7 +1551,7 @@ const PIANO_PIER: WorldDef = {
   grade: "3",
   theme: "pirate",
   items: 7,
-  blurb: "Find your way on the piano with the black-key groups, name every white key, step and skip, and discover low la and low so.",
+  blurb: "Use the black-key groups to find and name every white key.",
   talk: ["How do the black keys help you find C on a piano?", "Can you hum a tune that moves in steps? One that skips?"],
   challenge: "Find a piano or keyboard (or a piano app) and play every C, from the lowest to the highest!",
   stages: [
@@ -1694,7 +1694,7 @@ const RONDO_REEF: WorldDef = {
   grade: "3",
   theme: "coral",
   items: 7,
-  blurb: "Repetition and contrast make music make sense. Ride the rondo merry-go-round, and dress up a tune in variations, like Mozart.",
+  blurb: "What comes back and what changes: rondos and variations.",
   talk: ["What part of your favorite song comes back again and again?", "If you made a variation of Happy Birthday, what would you change?"],
   challenge: "Sing Twinkle, Twinkle three ways: fast, slow, and in a spooky voice. You just made variations!",
   stages: [
@@ -1837,7 +1837,7 @@ const ORCHESTRA: WorldDef = {
   grade: "3",
   theme: "deep",
   items: 7,
-  blurb: "Meet the orchestra family by family: who plays high, who plays low, where everyone sits, and how the conductor leads them all.",
+  blurb: "Who plays high, who plays low, where they sit, and who leads them.",
   talk: ["If you could play one orchestra instrument, which would it be, and why?", "Why do you think the biggest instruments play the lowest notes?"],
   challenge: "Watch a video of an orchestra. Point to the strings, woodwinds, brass and percussion. Can you spot the conductor's baton?",
   stages: [
@@ -2006,7 +2006,7 @@ const COMPOSER_COVE: WorldDef = {
   grade: "3",
   theme: "sky",
   items: 7,
-  blurb: "Meet Bach, Mozart, Beethoven, Grieg, Scott Joplin, Sousa and Florence Price, and hear their real music. Then write like them!",
+  blurb: "Bach, Mozart, Joplin, Florence Price and more: hear their real music.",
   talk: ["Which composer's music did you like best? What did it make you imagine?", "Beethoven kept composing after he lost his hearing. How do you think he did it?"],
   challenge: "Ask a grown-up to play a piece by one of today's composers (Ode to Joy, The Entertainer, the Mountain King…). Dance or draw while you listen!",
   stages: [
@@ -2057,7 +2057,7 @@ const SHOWCASE: WorldDef = {
   grade: "3",
   theme: "candy",
   items: 7,
-  blurb: "Your own piece: a 2-bar melody with real letter names, a sixteenth-note rhythm and a beat. Then the premiere!",
+  blurb: "Your own piece: a 2-bar melody, a sixteenth-note rhythm and a beat.",
   talk: ["What would you name your piece?", "Who would you like to play your piece for first?"],
   challenge: "Perform your Showcase piece for your family. Tell them the letter names of your melody!",
   stages: [

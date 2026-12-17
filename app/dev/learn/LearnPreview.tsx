@@ -5,7 +5,8 @@ import { ChildView } from "@/components/kiosk/ChildView";
 import { LearnApp } from "@/components/kiosk/learn/LearnApp";
 import type { useKiosk } from "@/components/kiosk/useKiosk";
 import type { KioskSnapshot, KioskState } from "@/lib/kiosk/types";
-import type { LearnResult } from "@/lib/learn/types";
+import { COURSES, startUnitIndex } from "@/lib/learn/curriculum";
+import { isGrade, type LearnResult, type SubjectId } from "@/lib/learn/types";
 import type { LearnEvent, LearnSnapshot } from "@/lib/learn/progress";
 import { CREATURES } from "@/lib/learn/reef";
 import { DECOR, TANKS } from "@/lib/learn/aquarium";
@@ -23,7 +24,7 @@ function dayKey(offset: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function makeState(grade: string, fresh: boolean, aq: string | null, tank: string | null): KioskState {
+function makeState(grade: string, fresh: boolean, aq: string | null, tank: string | null, far: number, boat: string): KioskState {
   const now = new Date().toISOString();
   const snapshot: KioskSnapshot = {
     household: { id: HH, name: "Rivera Family", plus_active: false, parent_pin_set: false, settings: { timezone: "America/New_York" } },
@@ -72,7 +73,7 @@ function makeState(grade: string, fresh: boolean, aq: string | null, tank: strin
             // A pup on deck, a lantern and a wavy paint job; two eggs bought (hatched below), a flakes pack,
             // three decorations.
             owned: ["sail-stripes", "pet-dog", "gear-lantern", "paint-waves", "egg:sea:dev002", "egg:rare:dev003", "food:flakes:dev001", "decor:grass", "decor:castle", "decor:balloon"],
-            look: { boat: "boat-sloop", hull: "hull-coral", paint: "paint-waves", sail: "sail-stripes", flag: "flag-pennant", pet: "pet-dog", deck: ["gear-lantern"], trail: null },
+            look: { boat: `boat-${boat}`, hull: "hull-coral", paint: "paint-waves", sail: "sail-stripes", flag: "flag-pennant", pet: "pet-dog", deck: ["gear-lantern"], trail: null },
             daily: null,
             // A returning learner has been through Boat School (a fresh one gets it first) and has
             // three aquarium friends, one of which had two treats today.
@@ -89,6 +90,14 @@ function makeState(grade: string, fresh: boolean, aq: string | null, tank: strin
   };
   // ?aq=full — every creature (at every growth stage), every decoration and tank, food to give.
   const kid = learn.kids[KID];
+  // ?far=N: the first N levels of every course, from where this child starts, are passed.
+  if (kid && far && isGrade(grade))
+    for (const id of Object.keys(COURSES) as SubjectId[])
+      COURSES[id].units
+        .slice(startUnitIndex(id, grade))
+        .flatMap((u) => u.lessons)
+        .slice(0, far)
+        .forEach((l, i) => (kid.lessons[l.id] = [3 - ((i * 2) % 3), 1, now]));
   if (kid && aq === "full") {
     kid.xp = 1500;
     kid.shells = 4000;
@@ -100,8 +109,8 @@ function makeState(grade: string, fresh: boolean, aq: string | null, tank: strin
   return { deviceSecret: "dev", householdId: HH, kind: "wall", snapshot, pinHash: null, lastSync: now, points: { [KID]: 12 }, progress: {}, outbox: [], learn, learnOutbox: [], learnEvents: [] };
 }
 
-export function LearnPreview({ lesson, only, grade, fresh, aq, tank }: { lesson: string | null; only: string | null; grade: string; fresh: boolean; aq: string | null; tank: string | null }) {
-  const [state, setState] = useState<KioskState>(() => makeState(grade, fresh, aq, tank));
+export function LearnPreview({ lesson, only, grade, fresh, aq, tank, far = 0, boat = "sloop" }: { lesson: string | null; only: string | null; grade: string; fresh: boolean; aq: string | null; tank: string | null; far?: number; boat?: string }) {
+  const [state, setState] = useState<KioskState>(() => makeState(grade, fresh, aq, tank, far, boat));
   const kiosk = useMemo(() => {
     const base = {
       state,

@@ -6,7 +6,7 @@ import type { KioskChild } from "@/lib/kiosk/types";
 import { cn } from "@/lib/cn";
 import { useWallPrefs } from "@/lib/kiosk/wallPrefs";
 import { bandOf, type LearnResult, type Lesson, type SubjectId } from "@/lib/learn/types";
-import { COURSES, lessonById, levelLabel, mixedPractice, nextLessonFor, practiceLesson, unitById } from "@/lib/learn/curriculum";
+import { COURSES, isSubject, lessonById, levelLabel, mixedPractice, nextLessonFor, practiceLesson, unitById } from "@/lib/learn/curriculum";
 import { albumProgress, pickSticker, type ChestKind } from "@/lib/learn/stickers";
 import { mergeKid, starsFor, streakFrom, xpFor } from "@/lib/learn/progress";
 import { SHELLS, equipItem, shellsForLesson, type BoatLook, type ShopItem } from "@/lib/learn/meta";
@@ -92,11 +92,14 @@ export function LearnApp({
   funPaused?: boolean;
   funNote?: string;
   /** Open straight into this level (previews): "<lesson id>", or "<lesson id>#<activity kind>" for
-   *  just that level's activities of one kind. */
+   *  just that level's activities of one kind. "map:<subject>:<lesson id>" = the subject's map as it
+   *  opens after passing that level (the boat sails). */
   startWith?: string | null;
 }) {
   const [screen, setScreen] = useState<Screen>(() => {
     const [id, only] = (startWith ?? "").split("#");
+    const [place, subject, from] = id.split(":");
+    if (place === "map" && isSubject(subject)) return { s: "map", subject, sailFrom: from || null };
     const l = id ? lessonById(id) : null;
     const picked = l && only ? l.activities.filter((a) => a.kind === only) : [];
     const lesson = l && picked.length ? { ...l, activities: picked } : l;

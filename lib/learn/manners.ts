@@ -233,7 +233,7 @@ const WORLDS: WorldDef[] = [
     { title: "Stay safe", emoji: "⛑️", topics: [scenarioT("safety", SAFETY, true)], levels: 3 },
     { title: "Crossing the street", emoji: "🚦", topics: [orderT("crossing", "Put the street-crossing steps in order", CROSS_STEPS, true), scenarioT("safety", SAFETY, true)], levels: 1 },
   ] },
-  { id: "trust-bridge", title: "Trust Bridge", emoji: "🌉", grade: "1", blurb: "How lies break trust — and how honesty builds it back.",
+  { id: "trust-bridge", title: "Trust Bridge", emoji: "🌉", grade: "1", blurb: "How lies break trust, and how honesty builds it back.",
     talk: ["Why didn't anyone believe the boy who cried wolf?", "What's one thing you can do this week to build trust?"],
     challenge: "Do exactly what you say you'll do today — every single time.",
     stages: [
@@ -241,7 +241,7 @@ const WORLDS: WorldDef[] = [
       { title: "Build the bridge", emoji: "🌉", topics: [rewindT("trust", TRUST, true, { trust: true })], levels: 2 },
       { title: "Trust builders", emoji: "🔨", topics: [politeT("trust-builders", TRUST_POL, true), orderT("rebuild-trust", "How do you rebuild trust? Put the steps in order", TRUST_STEPS, true)], levels: 2 },
     ] },
-  { id: "tattle-tell", title: "Tattle-or-Tell Bay", emoji: "📢", grade: "1", blurb: "When to tell a grown-up — and when to solve it yourself.",
+  { id: "tattle-tell", title: "Tattle-or-Tell Bay", emoji: "📢", grade: "1", blurb: "When to tell a grown-up, and when to solve it yourself.",
     talk: ["What's the difference between tattling and telling?", "What small problem could you solve with kind words?"],
     challenge: "Try solving one small problem with kind words before asking for help.",
     stages: [
@@ -277,7 +277,7 @@ const WORLDS: WorldDef[] = [
     { title: "Disagree kindly", emoji: "🗣️", topics: [scenarioT("disagree", DISAGREE, false)], levels: 2 },
     { title: "Respect check", emoji: "👍", topics: [sortT("respect", RESPECT_SORT, false), politeT("attitude", ATTITUDE, false)], levels: 1 },
   ] },
-  { id: "integrity", title: "Integrity Isle", emoji: "🧭", grade: "3", blurb: "Half-truths, excuses and sneaky lies — and the strength to be honest.",
+  { id: "integrity", title: "Integrity Isle", emoji: "🧭", grade: "3", blurb: "Half-truths, excuses and sneaky lies, and the strength to be honest.",
     talk: ["What's a half-truth? Why is it still a lie?", "What's the best reason to be honest when no one would ever find out?"],
     challenge: "Catch yourself if you start to exaggerate or make an excuse — and say it the honest way.",
     stages: [
@@ -294,7 +294,7 @@ const WORLDS: WorldDef[] = [
     { title: "Empathy", emoji: "💗", topics: [scenarioT("empathy", EMPATHY, false)], levels: 2 },
     { title: "Growth mindset", emoji: "🌱", topics: [politeT("growth", GROWTH, false)], levels: 1 },
   ] },
-  { id: "honor", title: "Honor Harbor", emoji: "🎖️", grade: "4", blurb: "Respecting parents, teachers, coaches and elders — and when to say no.",
+  { id: "honor", title: "Honor Harbor", emoji: "🎖️", grade: "4", blurb: "Respecting parents, teachers, coaches and elders, and when to say no.",
     talk: ["How can you disagree with a grown-up respectfully?", "When is it right NOT to do what an older person says?"],
     challenge: "Thank a teacher, coach or grandparent this week — and mean it.",
     stages: [
@@ -302,7 +302,7 @@ const WORLDS: WorldDef[] = [
       { title: "Respect check", emoji: "🙌", topics: [sortT("respect-big", RESPECT_SORT_BIG, false)], levels: 1 },
       { title: "Disagree with respect", emoji: "🗣️", topics: [slotsT("disagree-kit", "Build a respectful disagreement", DISAGREE_KIT, false), rewindT("respect-authority", RESPECT_BIG, false)], levels: 2 },
     ] },
-  { id: "self-control", title: "Self-Control Straits", emoji: "🛑", grade: "4", blurb: "Stop, breathe, think, choose — even when feelings are huge.",
+  { id: "self-control", title: "Self-Control Straits", emoji: "🛑", grade: "4", blurb: "Stop, breathe, think, choose, even when feelings are huge.",
     talk: ["What helps you calm down when you're really mad?", "What would Future You thank you for?"],
     challenge: "Next time a big feeling hits, try Stop · Breathe · Think · Choose.",
     stages: [
@@ -315,7 +315,7 @@ const WORLDS: WorldDef[] = [
     { title: "Emergencies", emoji: "🚨", topics: [scenarioT("emergency", EMERGENCY, false)], levels: 2 },
     { title: "Common sense", emoji: "🧠", topics: [sortT("common-sense", COMMON_SENSE_SORT, false)], levels: 1 },
   ] },
-  { id: "owning-it", title: "Owning-It Outpost", emoji: "🙋", grade: "5", blurb: "No excuses, no blame — real apologies that make it right.",
+  { id: "owning-it", title: "Owning-It Outpost", emoji: "🙋", grade: "5", blurb: "No excuses, no blame. Real apologies that make it right.",
     talk: ["What are the four parts of a real apology?", "Why isn't “sorry, but…” a real apology?"],
     challenge: "If you mess up this week, try a four-part apology: say it, own it, make it right, next time.",
     stages: [

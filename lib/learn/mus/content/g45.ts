@@ -261,7 +261,7 @@ const DUNES: WorldDef = {
   title: "Dotted Rhythm Dunes",
   emoji: "🏜️",
   grade: "4",
-  blurb: "The magic dot, long–short tam-ti, ties, and the feel of 3/4 and 4/4.",
+  blurb: "The magic dot, long-short tam-ti, ties, and the feel of 3/4 and 4/4.",
   talk: ["Can you clap the start of “London Bridge” and hear the long–short tam-ti?", "Which songs do you know that feel like a waltz (ONE two three)?"],
   challenge: "Clap a rhythm with a dotted note in it — can a grown-up clap it back exactly?",
   stages: [
@@ -420,7 +420,7 @@ const MOUNTAIN: WorldDef = {
   title: "Major Scale Mountain",
   emoji: "⛰️",
   grade: "4",
-  blurb: "Whole steps, half steps, and the two missing notes — fa and ti — that complete the major scale.",
+  blurb: "Whole steps, half steps, and the two notes that finish the major scale.",
   talk: ["Sing do-re-mi-fa-so-la-ti… and stop. Which note does everyone want to sing next?", "On a piano (or a picture of one), where are the two white keys with no black key between them?"],
   challenge: "Hum a scale going up but stop on ti. Does it make you want to sing the last note?",
   stages: [
@@ -563,7 +563,7 @@ const SHOALS: WorldDef = {
   title: "Sharps & Flats Shoals",
   emoji: "🦈",
   grade: "4",
-  blurb: "Sharps, flats and naturals, the two names of every black key, and your first key signatures.",
+  blurb: "Sharps, flats and naturals, and your first key signatures.",
   talk: ["Why do you think every black key on a piano has two names?", "If a song is in G major, which note always gets a sharp?"],
   challenge: "Find a piano, keyboard app or picture of a keyboard. Point to C♯ — then point to D♭. Same key!",
   stages: [
@@ -733,7 +733,7 @@ const COVE_W: WorldDef = {
   title: "Chord Cove",
   emoji: "🎹",
   grade: "4",
-  blurb: "Stack thirds into triads, meet the mighty I, IV and V, and write a melody over real chords.",
+  blurb: "Stack thirds into triads, and write a melody over I, IV and V.",
   talk: ["Why do you think so many songs use the same three chords (I, IV and V)?", "Hum the last note of a song you know. Does it sound like home?"],
   challenge: "Listen to a song with a grown-up and raise your hand every time you think the chord changes.",
   stages: [
@@ -944,7 +944,7 @@ const TOWER: WorldDef = {
   title: "Tempo Terms Tower",
   emoji: "🗼",
   grade: "4",
-  blurb: "Largo to Presto, pianissimo to fortissimo — learn the Italian words, then conduct the band yourself.",
+  blurb: "Largo to Presto, pianissimo to fortissimo. Then conduct the band.",
   talk: ["What tempo word fits the way you walk to school? The way you run at recess?", "Can you think of a movie scene where the music gets louder and louder (a crescendo)?"],
   challenge: "Put on a song and conduct it in the kitchen: tap the beat, and make your hand big for the loud parts and small for the soft parts.",
   stages: [
@@ -1108,7 +1108,7 @@ const HISTORY: WorldDef = {
   title: "History Harbor",
   emoji: "🏛️",
   grade: "4",
-  blurb: "Sail through time: Bach, Haydn, Mozart and Beethoven, Grieg's trolls, spirituals, gospel, ragtime and jazz.",
+  blurb: "From Bach and Beethoven to spirituals, gospel, ragtime and jazz.",
   talk: ["Which era's music did you like best — Baroque, Classical, Romantic, or jazz? Why?", "Can you do a call and response together? One person sings a line, everyone sings an answer."],
   challenge: "Ask a grown-up what music they loved when they were your age, and listen to one song from it together.",
   stages: [
@@ -1206,7 +1206,7 @@ const STUDIO_4: WorldDef = {
   title: "Studio 4",
   emoji: "🎤",
   grade: "4",
-  blurb: "Put it all together: rhyming lyrics, verse and chorus, I–IV–V chords, a melody and a beat.",
+  blurb: "Rhyming lyrics, verse and chorus, three chords, a melody and a beat.",
   talk: ["What's the catchiest chorus you know? Why do you think it sticks in your head?", "Make up a rhyming couplet together about something that happened today."],
   challenge: "Write two rhyming lines about your family, then sing them to a tune you made up.",
   stages: [
@@ -1326,7 +1326,7 @@ const MINES: WorldDef = {
   title: "Major vs Minor Mines",
   emoji: "⛏️",
   grade: "5",
-  blurb: "Dig into the dark side of music: the minor 3rd, the natural minor scale, relative keys and minor chords.",
+  blurb: "The minor third, the minor scale, relative keys and minor chords.",
   talk: ["Think of a movie scene with scary or sad music. Was it probably major or minor?", "Hum a happy song in major, then try humming it “in minor.” How does it change?"],
   challenge: "Listen to two songs today and decide: major or minor? Explain your choice to someone.",
   stages: [
@@ -1434,7 +1434,7 @@ const SYNCO_SEA: WorldDef = {
   title: "Syncopation Sea",
   emoji: "🌊",
   grade: "5",
-  blurb: "Ride the off-beats: ti-ta-ti, ties across the beat, rolling triplets, and the reggae one drop.",
+  blurb: "Ride the off-beats: ties, triplets, and the reggae one drop.",
   talk: ["Clap a steady beat while someone else claps ti-TA-ti. Can you feel the surprise?", "Why do you think syncopated music makes people want to dance?"],
   challenge: "Find a song you like and try to clap along with a part that lands between the beats.",
   stages: [
@@ -1599,7 +1599,7 @@ const BLUES_BAYOU: WorldDef = {
   title: "Blues Bayou",
   emoji: "🐊",
   grade: "5",
-  blurb: "Twelve bars, three chords, a scale full of blue notes, and a groove that swings.",
+  blurb: "Twelve bars, three chords, blue notes, and a groove that swings.",
   talk: ["Why do you think singing about hard times can make people feel better?", "Make up an AAB blues verse together about something small that went wrong today."],
   challenge: "Sing a blues verse: line 1, the same line again, then a rhyming answer. Bonus: clap a shuffle beat under it.",
   stages: [
@@ -1731,7 +1731,7 @@ const SIX8_SHORES: WorldDef = {
   title: "Six-Eight Shores",
   emoji: "🛶",
   grade: "5",
-  blurb: "Row in 6/8: two big beats of three, jigs versus waltzes, and words that rock like a boat.",
+  blurb: "Row in 6/8: two big beats of three, and jigs versus waltzes.",
   talk: ["Sing “Row, Row, Row Your Boat” and sway on the big beats. How many sways in each bar?", "Can you think of other songs that feel like they're rocking or rolling?"],
   challenge: "Pat your knees six times (ONE-two-three FOUR-five-six) while someone sings “Row, Row, Row Your Boat.”",
   stages: [
@@ -1865,7 +1865,7 @@ const GENRE_JETTY: WorldDef = {
   title: "Genre Jetty",
   emoji: "🎧",
   grade: "5",
-  blurb: "Rock, hip hop, jazz, country, reggae, Latin, gospel, electronic: what makes each one tick — and its signature beat.",
+  blurb: "Rock, hip hop, jazz, country, reggae, gospel: what makes each one tick.",
   talk: ["What's your favorite genre right now? What instruments and beat make it sound that way?", "Which genre would a grown-up in the family pick? Play one song from each and compare."],
   challenge: "Listen to the radio or a playlist for 10 minutes and name the genre of every song you hear.",
   stages: [
@@ -2039,7 +2039,7 @@ const SONGWRITER: WorldDef = {
   title: "Songwriter's Studio",
   emoji: "✍️",
   grade: "5",
-  blurb: "Write like a pro: verse, chorus and bridge, catchy hooks, rhyme schemes, and the four chords behind a thousand hits.",
+  blurb: "Verse, chorus and bridge, catchy hooks, rhyme schemes, four chords.",
   talk: ["What makes a chorus catchy? Sing the hook of a song you love.", "Can you write a four-line verse together with an ABAB rhyme scheme?"],
   challenge: "Write a chorus about your family or your pet — four lines that rhyme — and sing it over any song's chords.",
   stages: [
